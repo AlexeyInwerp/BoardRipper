@@ -6,6 +6,8 @@ import { loadBoardWithAscSiblings } from './asc-open';
 import { log } from './log-store';
 import { boardCache } from './board-cache';
 import { folderLibrary } from './folder-library';
+import { pinDisplayId } from '../parsers/types';
+import { hasHttpBackend } from './build-mode';
 
 /**
  * Open a local-folder file from what is already in the browser, without
@@ -213,4 +215,173 @@ export async function openLibraryFileById(
   // the tab after the board, not after the section that was asked for.
   const opened = file.file_type === 'board' ? boardStore.activeTab?.fileName : undefined;
   return { name: opened ?? fileObj.name, file_type: file.file_type };
+}
+
+/** Fold case and `_`/`-`/whitespace differences so a URL-typed name
+ *  matches the board's parsed spelling. Deep-link-local: nothing else in
+ *  BoardRipper compares two net-name spellings. */
+function normalizeKey(name: string): string {
+  return name.trim().toUpperCase().replace(/[_\-\s]+/g, '_');
+}
+
+/** Resolve a requested name against the board's names. An unambiguous
+ *  case/separator-insensitive match wins; a name matching more than one
+ *  distinct spelling is an error, never "take the first". */
+function resolveName(
+  names: Iterable<string>,
+  requested: string,
+): { ok: true; name: string } | { ok: false; reason: 'not-found' } | { ok: false; reason: 'ambiguous'; candidates: string[] } {
+  const target = normalizeKey(requested);
+  const candidates: string[] = [];
+  for (const name of names) if (normalizeKey(name) === target) candidates.push(name);
+  if (candidates.length === 0) return { ok: false, reason: 'not-found' };
+  if (candidates.length > 1) return { ok: false, reason: 'ambiguous', candidates };
+  return { ok: true, name: candidates[0] };
+}
+
+/** The deep link's parameters, read off `location.search`. */
+export interface DeepLink {
+  /** Library id of the exact file (`?file=1482`). Wins over `board`. */
+  file?: number;
+  /** Board key: the library directory, the board number or the resolved key (`?board=820-02016`). */
+  board?: string;
+  net?: string;
+  part?: string;
+  /** Pin name or number on `part`. */
+  pin?: string;
+  side?: 'top' | 'bottom';
+}
+
+export function parseDeepLink(search: string): DeepLink | null {
+  const params = new URLSearchParams(search);
+  const link: DeepLink = {};
+  const file = params.get('file');
+  if (file && /^\d+$/.test(file)) link.file = Number(file);
+  const board = params.get('board')?.trim();
+  if (board) link.board = board;
+  if (link.file === undefined && !link.board) return null;
+  const net = params.get('net')?.trim(); if (net) link.net = net;
+  const part = params.get('part')?.trim(); if (part) link.part = part;
+  const pin = params.get('pin')?.trim(); if (pin) link.pin = pin;
+  const side = params.get('side')?.trim().toLowerCase();
+  if (side === 'top' || side === 'bottom') link.side = side;
+  return link;
+}
+
+const DEEP_LINK_PARAMS = ['file', 'board', 'net', 'part', 'pin', 'side'];
+
+/** Drop the deep-link parameters from the address bar once they have been
+ *  acted on, so a reload does not re-open and re-light. */
+function consumeDeepLinkParams(): void {
+  try {
+    const url = new URL(window.location.href);
+    for (const k of DEEP_LINK_PARAMS) url.searchParams.delete(k);
+    window.history.replaceState(window.history.state, '', url.toString());
+  } catch { /* a file:// page or a locked history: the parameters stay */ }
+}
+
+/**
+ * Deep-link entry point for `/?board=<key>&net=<name>` and friends: opens a
+ * library board through the same path a Library click uses
+ * (`openLibraryFileById` → `loadLibraryBoard`), then lights what the link
+ * names through the store's ordinary methods — `highlightNet`, `focusPart`,
+ * `selectPin`, the side switch — the ones the MCP drive-UI tools call too.
+ * No-op without a backend (the lite build and the desktop app's `file://`
+ * page have no library to resolve against) or when neither `file` nor
+ * `board` is given. Every failure (unknown board, several boardview files,
+ * unknown or ambiguous net / part / pin) is a toast naming what was asked,
+ * never a blank screen.
+ *
+ * After rilya888/BoardRipper deae5977 (`board` + `net`); `file`, `part`,
+ * `pin` and `side` added here. Spec: docs/specs/2026-12-03-deep-link.md.
+ */
+export async function openDeepLink(search: string): Promise<void> {
+  const link = parseDeepLink(search);
+  if (!link) return;
+  if (!hasHttpBackend()) {
+    log.ui.log(`deep link ignored: no library backend to resolve ${JSON.stringify(link)} against`);
+    return;
+  }
+  consumeDeepLinkParams();
+  const what = link.file !== undefined ? `file ${link.file}` : `board "${link.board}"`;
+
+  let fileId: number;
+  if (link.file !== undefined) {
+    fileId = link.file;
+  } else {
+    const files = await databankStore.filesByBoardKey(link.board!);
+    if (files === null) {
+      boardStore.addToast(`Link: could not reach the library to resolve ${what}.`);
+      return;
+    }
+    if (files.length === 0) {
+      boardStore.addToast(`Link: no board file found for ${what}.`);
+      return;
+    }
+    if (files.length > 1) {
+      const names = files.map((f) => f.filename).join(', ');
+      boardStore.addToast(`Link: ${what} has ${files.length} boardview files (${names}) — pick one in the Library, or link its file id.`);
+      return;
+    }
+    fileId = files[0].id;
+  }
+
+  let opened: { name: string; file_type: string };
+  try {
+    opened = await openLibraryFileById(fileId);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    boardStore.addToast(`Link: failed to open ${what}: ${msg}`);
+    return;
+  }
+  if (opened.file_type !== 'board') return;
+  log.ui.log(`deep link opened ${what} as "${opened.name}"`);
+
+  if (link.side) {
+    if (link.side === 'bottom') boardStore.selectBottom(); else boardStore.selectTop();
+  }
+  if (!link.net && !link.part) return;
+
+  const board = boardStore.activeTab?.board;
+  if (!board) {
+    boardStore.addToast(`Link: ${what} opened as "${opened.name}" but has no board data to light.`);
+    return;
+  }
+
+  if (link.part) {
+    const r = resolveName(board.parts.map(p => p.name), link.part);
+    if (!r.ok) {
+      boardStore.addToast(r.reason === 'ambiguous'
+        ? `Link: part "${link.part}" is ambiguous on ${opened.name} — matches ${r.candidates.join(', ')}.`
+        : `Link: part "${link.part}" not found on ${opened.name}.`);
+    } else {
+      const partIndex = board.parts.findIndex(p => p.name === r.name);
+      const part = board.parts[partIndex];
+      let pinIndex = -1;
+      if (link.pin) {
+        const want = normalizeKey(link.pin);
+        pinIndex = part.pins.findIndex((pin, i) => normalizeKey(pinDisplayId(pin, i)) === want || normalizeKey(pin.number ?? '') === want);
+        if (pinIndex < 0) boardStore.addToast(`Link: pin "${link.pin}" not found on ${part.name}.`);
+      }
+      if (pinIndex >= 0) {
+        boardStore.focusPart(part.name, { cause: 'lookup' });
+        boardStore.selectPin(partIndex, pinIndex, { cause: 'lookup' });
+      } else {
+        boardStore.focusPart(part.name, { cause: 'lookup' });
+      }
+      if (!link.net) return;
+    }
+  }
+
+  if (link.net) {
+    const r = resolveName(board.nets.keys(), link.net);
+    if (!r.ok) {
+      boardStore.addToast(r.reason === 'ambiguous'
+        ? `Link: net "${link.net}" is ambiguous on ${opened.name} — matches ${r.candidates.join(', ')}.`
+        : `Link: net "${link.net}" not found on ${opened.name}.`);
+      return;
+    }
+    if (link.part) boardStore.highlightNet(r.name, { cause: 'lookup' });
+    else boardStore.focusNet(r.name, { cause: 'lookup' });
+  }
 }
