@@ -1,5 +1,14 @@
 # BoardRipper changelog
 
+## v0.53.2 — unreleased
+
+### Fixed
+
+- **The minimap no longer drags with a long worklist loaded.** In Worklist
+  mode it redrew every worklist mark on every frame while you panned; the
+  marks are now drawn once and redrawn only when the worklist, the board
+  view or the selection changes.
+
 ## v0.53.1 — 2026-11-24
 
 ### Added

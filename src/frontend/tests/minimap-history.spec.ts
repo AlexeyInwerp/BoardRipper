@@ -132,6 +132,14 @@ test('switches to the loaded worklist: marks its parts and steps through its row
   await page.getByTestId('minimap-history-back').click();
   await expect.poll(selName).toBe(names[0]);
 
+  // The marks are cached between frames; an edit of the worklist must
+  // repaint them (data-wl-marks is the cached paint's own count).
+  await page.evaluate(() => {
+    const w = window as unknown as { __boardStore: W['__boardStore']; __worklistStore: { pushRefdesToActive(r: string): unknown } };
+    w.__worklistStore.pushRefdesToActive(w.__boardStore.board.parts[40].name);
+  });
+  await expect(map).toHaveAttribute('data-wl-marks', '3');
+
   // The header's tab button now opens the board's Worklist tab.
   await page.getByTestId('minimap-open-tab').click();
   await expect(page.getByTestId('worklist-panel')).toBeVisible();

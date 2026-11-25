@@ -202,11 +202,13 @@ const partIndexCache = new WeakMap<BoardData, Map<string, number>>();
 /** A stable id per BoardData object, for the board picture's cache key: a
  *  new parse, revision or Swap-sides view is a new object with the same
  *  roots and part count. */
-const boardIds = new WeakMap<BoardData, number>();
+const boardIds = new WeakMap<object, number>();
 let nextBoardId = 1;
-function boardId(b: BoardData): number {
-  let id = boardIds.get(b);
-  if (id === undefined) { id = nextBoardId++; boardIds.set(b, id); }
+function boardId(b: BoardData): number { return objId(b); }
+/** The same for any object — the worklist view is a new object per edit. */
+function objId(o: object): number {
+  let id = boardIds.get(o);
+  if (id === undefined) { id = nextBoardId++; boardIds.set(o, id); }
   return id;
 }
 function partIndexByName(board: BoardData): Map<string, number> {
@@ -334,10 +336,9 @@ function paintTrail(ctx: CanvasRenderingContext2D, model: Model, tabId: number |
 
 /** The loaded worklist's parts in their mark colours; the current row ringed
  *  in the selection colour. */
-function paintWorklist(ctx: CanvasRenderingContext2D, model: Model, wl: Worklist | null, k: number, ox: number, oy: number, pc: PaintCtx) {
+function paintWorklist(ctx: CanvasRenderingContext2D, model: Model, wl: Worklist | null, k: number, ox: number, oy: number, pc: PaintCtx): number {
   const rows = (wl?.entries ?? []).filter(e => !e.unresolved && e.partIndex >= 0);
-  setData(mapRoot(ctx.canvas), 'wlMarks', String(rows.length));
-  if (rows.length === 0) return;
+  if (rows.length === 0) return 0;
   const { board } = model;
   const primaryBottom = board.primarySide === 'bottom';
   const ring = `rgb(${pc.hot.join(',')})`;
@@ -354,6 +355,7 @@ function paintWorklist(ctx: CanvasRenderingContext2D, model: Model, wl: Worklist
     }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  return rows.length;
 }
 
 export function BoardMinimap({ renderer, tabId = null, mode }: { renderer: BoardRenderer | null; tabId?: number | null; mode: 'always' | 'onPan' | 'off' }) {
@@ -363,6 +365,10 @@ export function BoardMinimap({ renderer, tabId = null, mode }: { renderer: Board
    *  the marks keep their contrast on a faded map. */
   const marksRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<{ sig: string; canvas: HTMLCanvasElement; k: number; ox: number; oy: number; w: number; h: number } | null>(null);
+  /** The worklist marks, painted once per (board picture, worklist edit):
+   *  a pan frame only moves the view box, and redrawing a few hundred marks
+   *  on every frame is what made a long worklist drag the map down. */
+  const wlMarksRef = useRef<{ sig: string; canvas: HTMLCanvasElement; count: number } | null>(null);
   const activity = useRef(new PanActivity());
   const [shown, setShown] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -448,7 +454,21 @@ export function BoardMinimap({ renderer, tabId = null, mode }: { renderer: Board
     const nav = renderSettingsStore.settings.minimapNav ?? 'history';
     if (nav === 'worklist') {
       setData(root, 'trail', '0');
-      paintWorklist(ctx, model, worklistStore.worklistForTab(tabId), base.k, base.ox, base.oy, pc);
+      const wlView = worklistStore.worklistForTab(tabId);
+      const wsig = `${base.sig}|${pc.hot.join(",")}|${wlView ? objId(wlView) : 0}`;
+      let cache = wlMarksRef.current;
+      if (!cache || cache.sig !== wsig) {
+        const off = cache?.canvas ?? document.createElement('canvas');
+        off.width = mk.width; off.height = mk.height;
+        const octx = off.getContext('2d')!;
+        octx.setTransform(1, 0, 0, 1, 0, 0);
+        octx.clearRect(0, 0, off.width, off.height);
+        const count = paintWorklist(octx, model, wlView, base.k, base.ox, base.oy, pc);
+        cache = { sig: wsig, canvas: off, count };
+        wlMarksRef.current = cache;
+      }
+      setData(root, 'wlMarks', String(cache.count));
+      if (cache.count > 0) ctx.drawImage(cache.canvas, 0, 0);
     } else {
       setData(root, 'wlMarks', '0');
       if (renderSettingsStore.settings.minimapShowHistory !== false) {
