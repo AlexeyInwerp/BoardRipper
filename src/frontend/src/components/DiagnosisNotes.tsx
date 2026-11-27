@@ -100,7 +100,13 @@ function DiagnosisNoteView({ note, board }: { note: ObdNote; board: BoardData | 
 /** Tokenises the note body, replacing [n:NET] / [p:PART] / [p:PART:PIN]
  *  with clickable chips. Plain text is preserved with whitespace as-is.
  *  Exported so the worklist AI-mode transcript reuses the same chips. */
-export function NoteBody({ body, board }: { body: string; board: BoardData | null }) {
+export function NoteBody({ body, board, renderText }: {
+  body: string;
+  board: BoardData | null;
+  /** How plain text between chips is drawn; the assistant links part and net
+   *  names in it (BoardRefLinks). Default: as is. */
+  renderText?: (text: string, key: string) => React.ReactNode;
+}) {
   // Build a part-name → index lookup once per body.
   const partIndex = useMemo(() => {
     const map = new Map<string, number>();
@@ -122,7 +128,8 @@ export function NoteBody({ body, board }: { body: string; board: BoardData | nul
   let key = 0;
   while ((match = re.exec(body)) !== null) {
     if (match.index > cursor) {
-      parts.push(<span key={`t${key++}`}>{body.slice(cursor, match.index)}</span>);
+      const k = `t${key++}`;
+      parts.push(<span key={k}>{renderText ? renderText(body.slice(cursor, match.index), k) : body.slice(cursor, match.index)}</span>);
     }
     const [, kind, name, pin] = match;
     if (kind === 'n') {
@@ -133,7 +140,8 @@ export function NoteBody({ body, board }: { body: string; board: BoardData | nul
     cursor = match.index + match[0].length;
   }
   if (cursor < body.length) {
-    parts.push(<span key={`t${key++}`}>{body.slice(cursor)}</span>);
+    const k = `t${key++}`;
+    parts.push(<span key={k}>{renderText ? renderText(body.slice(cursor), k) : body.slice(cursor)}</span>);
   }
   return <>{parts}</>;
 }

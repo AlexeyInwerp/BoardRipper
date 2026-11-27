@@ -10631,3 +10631,20 @@ button.wl-tag:hover { color: var(--text-primary); }
 .board-3d-tip { position: absolute; z-index: 6; pointer-events: none; max-width: 360px; padding: 6px 9px; border-radius: 6px; font-size: 12px; background: var(--tooltip-bg); border: 1px solid var(--border); color: var(--tooltip-fg); }
 .board-3d-tip b { color: var(--accent); }
 .board-3d-tip div { opacity: 0.75; margin-top: 2px; }
+
+/* Assistant answers: part and net names of the open board as links (BoardRefLinks). */
+.asst-ref {
+  all: unset;
+  cursor: pointer;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+.asst-ref-net { text-decoration-style: dashed; }
+.asst-ref:hover { text-decoration-thickness: 2px; }
+.asst-ref:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
+.asst-ref-code { padding: 0 3px; border-radius: 3px; background: var(--bg-secondary, rgba(127, 127, 127, 0.15)); }

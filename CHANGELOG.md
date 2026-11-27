@@ -2,6 +2,18 @@
 
 ## v0.53.2 — unreleased
 
+### Added
+
+- **Part and net names in Assistant answers are links.** Any part or net
+  of the open board that an answer mentions — written plainly, in bold or
+  as code — can be clicked: a part is selected and shown on the board, a
+  net is lit (click again to clear it). DeepSeek and most other models write
+  names this way.
+- **Connected agents can read schematics.** The MCP `pdf_page_image` tool
+  zooms: to a part or net by name (finding its page), or to any region of a
+  page, rendered sharp at up to 4096 px on a white background, from any open
+  PDF. Before, it sent the whole page at its paper size, too small to read.
+
 ### Fixed
 
 - **Large GenCAD boards open in seconds, not minutes.** The RTX 4090

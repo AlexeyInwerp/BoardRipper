@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconPlayerStopFilled, IconSend2, IconSettings, IconPlus } from '@tabler/icons-react';
 import { assistantStore, useAssistant, takePendingDraft, type AssistantProvider, type PendingApproval, type ChatMessage } from '../store/assistant-store';
 import { NoteBody } from '../components/DiagnosisNotes';
+import { linkBoardRefs, resolveRef, boardRefIndex, RefLink } from '../components/BoardRefLinks';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { boardStore } from '../store/board-store';
 import { hasBackend, isElectron } from '../store/databank-store';
@@ -29,20 +30,29 @@ const SUGGESTIONS = [
 
 // ---- text rendering: short paragraphs, bullets, **bold**, `code`, chips ----
 
+/** Plain text with the board's part and net names as links. */
+const linked = (board: BoardData | null) => (text: string, key: string) => linkBoardRefs(text, board, key);
+
 function Inline({ text, board }: { text: string; board: BoardData | null }) {
   const out: React.ReactNode[] = [];
   const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
   let cursor = 0;
   let m: RegExpExecArray | null;
   let k = 0;
+  const rt = linked(board);
   while ((m = re.exec(text)) !== null) {
-    if (m.index > cursor) out.push(<NoteBody key={k++} body={text.slice(cursor, m.index)} board={board} />);
+    if (m.index > cursor) out.push(<NoteBody key={k++} body={text.slice(cursor, m.index)} board={board} renderText={rt} />);
     const tok = m[0];
-    if (tok.startsWith('**')) out.push(<strong key={k++}><NoteBody body={tok.slice(2, -2)} board={board} /></strong>);
-    else out.push(<code key={k++}>{tok.slice(1, -1)}</code>);
+    if (tok.startsWith('**')) out.push(<strong key={k++}><NoteBody body={tok.slice(2, -2)} board={board} renderText={rt} /></strong>);
+    else {
+      // `U2` / `PP3V3_S5` in code style: a link when it is exactly a name.
+      const inner = tok.slice(1, -1);
+      const ref = board ? resolveRef(inner.trim(), boardRefIndex(board)) : null;
+      out.push(ref ? <RefLink key={k++} r={ref} code /> : <code key={k++}>{inner}</code>);
+    }
     cursor = m.index + tok.length;
   }
-  if (cursor < text.length) out.push(<NoteBody key={k++} body={text.slice(cursor)} board={board} />);
+  if (cursor < text.length) out.push(<NoteBody key={k++} body={text.slice(cursor)} board={board} renderText={rt} />);
   return <>{out}</>;
 }
 
