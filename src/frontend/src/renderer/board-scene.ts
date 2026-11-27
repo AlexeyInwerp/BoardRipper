@@ -839,6 +839,61 @@ export type PartOverrideMap = ReadonlyMap<string, { hidden?: boolean; sendToBack
 
 const EMPTY_PART_OVERRIDES: PartOverrideMap = new Map();
 
+/** A trace endpoint within this distance of a via (15 mil, squared) joins
+ *  the via to that endpoint's layer. */
+const VIA_MATCH_R2 = 15 * 15;
+const VIA_MATCH_CELL = 15;
+
+/**
+ * For each via, the sorted copper layers that a trace of the via's own net
+ * ends on within 15 mil — the via's layer span. Trace data is the source of
+ * truth here. Endpoints are bucketed per net into a 15-mil grid, so a via
+ * reads only the nine cells around it; the old scan read every endpoint of
+ * its net, which on a GPU board (RTX 4090: 515k traces, 13k vias, most on
+ * GND or a rail) was billions of distance tests and an 8 s frozen load.
+ */
+export function viaLayersFromTraces(
+  traces: readonly { net?: string; layer?: number; start: { x: number; y: number }; end: { x: number; y: number } }[],
+  vias: readonly { net?: string; position: { x: number; y: number } }[],
+): number[][] {
+  const cellOf = (v: number) => Math.floor(v / VIA_MATCH_CELL);
+  const key = (cx: number, cy: number) => cx * 4_194_304 + cy; // 2^22 cells a side is far beyond any board
+  const byNet = new Map<string, Map<number, number[]>>(); // cell → [layer, x, y, layer, x, y, …]
+  const add = (cells: Map<number, number[]>, layer: number, x: number, y: number) => {
+    const k = key(cellOf(x), cellOf(y));
+    let a = cells.get(k);
+    if (!a) { a = []; cells.set(k, a); }
+    a.push(layer, x, y);
+  };
+  for (const t of traces) {
+    if (!t.net || t.layer == null) continue;
+    let cells = byNet.get(t.net);
+    if (!cells) { cells = new Map(); byNet.set(t.net, cells); }
+    add(cells, t.layer, t.start.x, t.start.y);
+    add(cells, t.layer, t.end.x, t.end.y);
+  }
+  const out: number[][] = [];
+  for (const via of vias) {
+    const cells = via.net ? byNet.get(via.net) : undefined;
+    if (!cells) { out.push([]); continue; }
+    const { x, y } = via.position;
+    const cx = cellOf(x), cy = cellOf(y);
+    const connected = new Set<number>();
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const a = cells.get(key(cx + dx, cy + dy));
+        if (!a) continue;
+        for (let i = 0; i < a.length; i += 3) {
+          const ex = a[i + 1] - x, ey = a[i + 2] - y;
+          if (ex * ex + ey * ey < VIA_MATCH_R2) connected.add(a[i]);
+        }
+      }
+    }
+    out.push([...connected].sort((p, q) => p - q));
+  }
+  return out;
+}
+
 /**
  * Build a PixiJS scene graph for a board.
  * Pure function — no side effects on any store.
@@ -2396,36 +2451,15 @@ export function buildBoardScene(
     // ── Resolve per-via layer connectivity from trace endpoints ──────────
     // Trace coloring works perfectly, so trace data is our source of truth.
     // For each via, find traces on the same net with an endpoint touching the via.
-    const VIA_MATCH_R2 = 15 * 15; // 15 mils squared
-    // Index: net → array of { layer, x, y } from trace endpoints
-    const traceEndpointsByNet = new Map<string, { layer: number; x: number; y: number }[]>();
-    if (board.traces) {
-      for (const t of board.traces) {
-        if (!t.net || t.layer == null) continue;
-        let arr = traceEndpointsByNet.get(t.net);
-        if (!arr) { arr = []; traceEndpointsByNet.set(t.net, arr); }
-        arr.push({ layer: t.layer, x: t.start.x, y: t.start.y });
-        arr.push({ layer: t.layer, x: t.end.x, y: t.end.y });
-      }
-    }
+    const viaLayers = viaLayersFromTraces(board.traces ?? [], board.vias);
 
     const viaFontSize = quantizeFontSize(4);
 
+    let viaIndex = 0;
     for (const via of board.vias) {
       const { x, y } = via.position;
 
-      // Find which layers have trace endpoints near this via
-      const connected = new Set<number>();
-      const endpoints = via.net ? traceEndpointsByNet.get(via.net) : null;
-      if (endpoints) {
-        for (const ep of endpoints) {
-          const dx = ep.x - x, dy = ep.y - y;
-          if (dx * dx + dy * dy < VIA_MATCH_R2) {
-            connected.add(ep.layer);
-          }
-        }
-      }
-      const sorted = [...connected].sort((a, b) => a - b);
+      const sorted = viaLayers[viaIndex++];
       viaConnectedLayers.push(sorted);
 
       // Pad ring sized to the via's real diameter, with a small visibility floor.

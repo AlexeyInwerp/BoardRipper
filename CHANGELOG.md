@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- **Large GenCAD boards open in seconds, not minutes.** The RTX 4090
+  (MSI V510, 515,000 trace segments, 13,000 vias) froze the window for
+  about 9 seconds while its vias were matched to their layers — far
+  longer on a tablet. That step now takes a fraction of a second; the
+  board is on screen in about 4 seconds instead of 14.
 - **The minimap no longer drags with a long worklist loaded.** In Worklist
   mode it redrew every worklist mark on every frame while you panned; the
   marks are now drawn once and redrawn only when the worklist, the board

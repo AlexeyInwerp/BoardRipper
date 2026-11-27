@@ -113,8 +113,10 @@ test('vias: no wider than twice the thinnest trace, faint when unlit, flashing o
   const net = await page.evaluate(() => { const b = (window as unknown as W).__boardStore.board; const byNet = new Map<string, number>(); for (const t of b.traces) byNet.set(t.net, (byNet.get(t.net) ?? 0) + 1); return [...byNet.entries()].filter(([n]) => n && !/GND|VCC|3V3|1V2/.test(n)).sort((a, b) => b[1] - a[1])[0][0]; });
   await page.evaluate(n => (window as unknown as W).__boardStore.highlightNet(n), net);
   await expect.poll(() => stack(page).then(s => s!.litVias)).toBeGreaterThan(0);
-  const seen = new Set<number>(); for (let i = 0; i < 10; i++) { seen.add(Math.round((await stack(page))!.litViaOpacity * 100)); await page.waitForTimeout(120); }
-  expect(seen.size).toBeGreaterThan(1); // the lit vias flash
+  // the lit vias flash (350 ms on, 350 ms dim): watch until the opacity changes, up to 5 s — a fixed 1.2 s
+  // window failed whenever the main thread was busy across it, old code and new alike
+  const seen = new Set<number>();
+  await expect.poll(async () => { seen.add(Math.round((await stack(page))!.litViaOpacity * 100)); return seen.size; }, { timeout: 5000, intervals: [100] }).toBeGreaterThan(1);
   // the size slider is a multiple of the thinnest trace
   await page.getByTestId('board-3d-settings').click(); await page.getByTestId('view3d-viaScale').fill('200'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   const r2 = (await stack(page))!.viaRadius; // a via limited by its own drill does not grow; none passes twice the cap
