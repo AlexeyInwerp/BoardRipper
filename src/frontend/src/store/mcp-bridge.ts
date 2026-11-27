@@ -12,7 +12,7 @@ import { computeAdjacentNets, type BoardData } from '../parsers/types';
 import { log } from './log-store';
 import { isLiteBuild } from './build-mode';
 import { classifyNetName, buildOverview, pageText, searchTextPages } from './mcp-bridge-helpers';
-import { renderPdfPageToPng } from './pdf-render';
+import { renderPdfPageImage, regionAroundText, clampRegion, type PageRegion } from './pdf-render';
 import { getActiveApp } from '../renderer/renderer-registry';
 import { openLibraryFileById } from './file-actions';
 
@@ -266,6 +266,30 @@ function boardForTab(tab: unknown): BoardData {
   return t.board;
 }
 
+/** The PDF to read: by file name when given (exact, then containing),
+ *  else the active one. */
+function pickPdf(file: unknown) {
+  const want = typeof file === 'string' ? file.trim().toLowerCase() : '';
+  if (!want) return activePdf();
+  const names = pdfStore.loadedFileNames;
+  const name = names.find(n => n.toLowerCase() === want) ?? names.find(n => n.toLowerCase().includes(want));
+  const d = name ? pdfStore.documentByName(name) : null;
+  if (!d) throw new Error(`no open PDF matches "${file}". Open: ${names.join(', ') || 'none'}`);
+  return d;
+}
+
+/** Pages whose extracted text contains `text`, in order; every page when the
+ *  text layer is not extracted yet (regionAroundText reads each page itself). */
+function findPagesWithText(d: { textPages: { str: string }[][]; pageCount: number }, text: string): number[] {
+  const q = text.toLowerCase();
+  const out: number[] = [];
+  for (let i = 0; i < d.pageCount; i++) {
+    const items = d.textPages[i];
+    if (!items || items.some(it => it.str.toLowerCase().includes(q))) out.push(i + 1);
+  }
+  return out;
+}
+
 /** The focused PDF document, or throw — used by pdf_page_text / pdf_search_open,
  *  which read the OPEN PDF's cached text layer (distinct from the library-wide
  *  pdf_search tool, which is backend-native and works with no PDF open). */
@@ -346,6 +370,9 @@ function partInfo(part: BoardData['parts'][number]) {
     pins: part.pins.map((pn) => ({ name: pn.name, number: pn.number, net: pn.net })),
   };
 }
+
+// Dev builds only: lets an E2E spec call a bridge op without an MCP server.
+if (import.meta.env.DEV) (window as unknown as { __mcpDispatch?: unknown }).__mcpDispatch = (op: string, p: unknown) => dispatch(op, p);
 
 async function dispatch(op: string, p: any): Promise<any> {
   switch (op) {
@@ -526,13 +553,37 @@ async function dispatch(op: string, p: any): Promise<any> {
       return { matches, total: matches.length };
     }
     case 'pdf_page_image': {
-      const d = activePdf();
-      const page = typeof p.page === 'number' && p.page > 0 ? p.page : d.currentPage;
+      const d = pickPdf(p.file);
       // Use the clean-aware proxy (returns strippedDoc when cleanMode is on and
       // available) so a watermark-stripped page is what MCP callers see too.
       const doc = pdfStore.getDocProxy(d.fileName) ?? d.doc;
-      const { base64, w, h } = await renderPdfPageToPng(doc, page, { rotation: d.rotation, mirror: d.mirror });
-      return { base64, mime: 'image/png', page, w, h };
+      const find = typeof p.find === 'string' ? p.find.trim() : '';
+      let page = typeof p.page === 'number' && p.page > 0 ? Math.floor(p.page) : 0;
+      if (page > d.pageCount) throw new Error(`page ${page} out of range (1-${d.pageCount})`);
+      let region: PageRegion | undefined = Array.isArray(p.region) && p.region.length === 4 ? clampRegion(p.region.map(Number)) : undefined;
+      if (find) {
+        // No page given: the first page whose text holds it.
+        const pages = page ? [page] : findPagesWithText(d, find);
+        let found: PageRegion | null = null;
+        for (const pg of pages) {
+          found = await regionAroundText(doc, pg, find, { rotation: d.rotation, mirror: d.mirror, size: typeof p.zoom === 'number' ? 1 / Math.max(1, p.zoom) : undefined });
+          if (found) { page = pg; break; }
+        }
+        if (!found) throw new Error(`"${find}" not found ${page ? `on page ${page}` : 'in'} ${d.fileName}. Try pdf_search_open, or pass page and region instead.`);
+        region ??= found;
+      }
+      if (!page) page = d.currentPage;
+      const img = await renderPdfPageImage(doc, page, {
+        rotation: d.rotation, mirror: d.mirror, region,
+        maxPx: typeof p.max_px === 'number' ? p.max_px : undefined,
+        format: p.format === 'jpeg' ? 'jpeg' : 'png',
+      });
+      return {
+        base64: img.base64, mime: img.mime, file: d.fileName, page, page_count: d.pageCount,
+        w: img.w, h: img.h, scale: Math.round(img.scale * 100) / 100,
+        region: img.region.map(v => Math.round(v * 1000) / 1000),
+        ...(find ? { found: find } : {}),
+      };
     }
     case 'pdf_download': {
       const d = activePdf();

@@ -355,8 +355,11 @@ func TestServerInstructions(t *testing.T) {
 
 func TestBinaryResult_ImageRoundTrips(t *testing.T) {
 	res := binaryResult("image/png", []byte{0x89, 'P', 'N', 'G'}, map[string]any{"w": 4, "h": 2})
-	if res.IsError || len(res.Content) != 1 {
-		t.Fatalf("want 1 content block, got err=%v n=%d", res.IsError, len(res.Content))
+	if res.IsError || len(res.Content) != 2 {
+		t.Fatalf("want image + metadata text, got err=%v n=%d", res.IsError, len(res.Content))
+	}
+	if txt, ok := res.Content[1].(*mcp.TextContent); !ok || !contains(txt.Text, `"w":4`) {
+		t.Fatalf("content[1] should carry the metadata as text, got %T", res.Content[1])
 	}
 	img, ok := res.Content[0].(*mcp.ImageContent)
 	if !ok {

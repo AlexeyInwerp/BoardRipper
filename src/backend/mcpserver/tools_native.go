@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -46,8 +47,17 @@ func binaryResult(mime string, data []byte, meta map[string]any) *mcp.CallToolRe
 			URI: "boardripper://download", MIMEType: mime, Blob: data,
 		}}
 	}
+	contents := []mcp.Content{content}
+	// Many clients show only the content blocks, not structured content; an
+	// image without its page / region / scale cannot be followed up (move or
+	// zoom further), so the facts ride along as text too.
+	if strings.HasPrefix(mime, "image/") && len(meta) > 0 {
+		if b, err := json.Marshal(meta); err == nil {
+			contents = append(contents, &mcp.TextContent{Text: string(b)})
+		}
+	}
 	return &mcp.CallToolResult{
-		Content:           []mcp.Content{content},
+		Content:           contents,
 		StructuredContent: meta,
 	}
 }

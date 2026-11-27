@@ -228,6 +228,21 @@ type pdfPageArgs struct {
 
 func (a pdfPageArgs) session() string { return a.Session }
 
+// pdfImageArgs is pdf_page_image: a page of an open PDF, or a zoomed region
+// of it, as an image an agent can read.
+type pdfImageArgs struct {
+	Page    int       `json:"page,omitempty" jsonschema:"1-based page (default: the page containing find, else the current page)"`
+	File    string    `json:"file,omitempty" jsonschema:"which open PDF, by file name or part of it (default: the active PDF)"`
+	Find    string    `json:"find,omitempty" jsonschema:"text to zoom to, e.g. a part (U2) or net (PP3V3_S5); without page, the first page containing it is used"`
+	Zoom    float64   `json:"zoom,omitempty" jsonschema:"with find: how far to zoom in, 1 = whole page, default 4 (a quarter of the page each way)"`
+	Region  []float64 `json:"region,omitempty" jsonschema:"[x, y, w, h] as fractions of the displayed page (0-1, origin top-left), e.g. [0.5, 0, 0.5, 0.5] for the top-right quarter"`
+	MaxPx   int       `json:"max_px,omitempty" jsonschema:"longest side of the image in pixels (default 2000, max 4096); small pages and regions are scaled up to it"`
+	Format  string    `json:"format,omitempty" jsonschema:"png (default) or jpeg (smaller)"`
+	Session string    `json:"session,omitempty"`
+}
+
+func (a pdfImageArgs) session() string { return a.Session }
+
 // pdfFindArgs is pdf_search_open: case-insensitive substring search within the
 // OPEN PDF document (distinct from the library-wide pdf_search tool).
 type pdfFindArgs struct {
@@ -290,7 +305,7 @@ func registerLiveTools(s *mcp.Server, deps *Deps) {
 	liveTool[pdfPageArgs](s, b, "pdf_page_text", "Extracted text of a page of the open PDF (defaults to the current page). Reads the already-cached text layer; no re-extraction.", "pdf_page_text", true, nil)
 	liveTool[pdfFindArgs](s, b, "pdf_search_open", "Search WITHIN the open PDF document (instant, in-memory; also works for drag-dropped files). For library-wide search use pdf_search.", "pdf_search_open", true, nil)
 	liveBinaryTool[emptyArgs](s, b, "pdf_download", "Download the currently open PDF as bytes (application/pdf) so the model can read the schematic natively. Works for library and drag-dropped files.", "pdf_download", nil)
-	liveBinaryTool[pdfPageArgs](s, b, "pdf_page_image", "Render a page of the open PDF to a PNG image (defaults to the current page). Honors the doc's rotation/mirror. Prefer text (pdf_page_text/pdf_search_open) first; use this when text is insufficient or to inspect a region visually.", "pdf_page_image", nil)
+	liveBinaryTool[pdfImageArgs](s, b, "pdf_page_image", "See a page of an open PDF (schematic) as an image: the whole page, a region, or zoomed to a part/net by name. Schematic text is small: to read it, zoom — pass find (e.g. \"U2\", \"PP3V3_S5\") to centre on it, or region [x,y,w,h] in page fractions; the region is rendered sharp at max_px, not an enlarged full page. White background; honors the doc's rotation/mirror. file picks another open PDF. The reply text gives page, region and scale, so a next call can move or zoom further. Prefer pdf_page_text/pdf_search_open for plain text.", "pdf_page_image", nil)
 	liveBinaryTool[emptyArgs](s, b, "board_snapshot", "Capture the live board view as a PNG (what the user currently sees — side, zoom, highlight). Prefer topology/text tools first; use this to correlate the board visually.", "board_snapshot", nil)
 
 	// --- drive-UI tools (always registered; gated per-call on DriveUI()) ---

@@ -663,6 +663,8 @@ class PdfStore extends Emitter {
 
   /** All loaded PDF filenames */
   get loadedFileNames(): string[] { return [...this._documents.keys()]; }
+  /** An open document by its file name (MCP: render a page of a PDF other than the active one). */
+  documentByName(fileName: string): PdfDocument | null { return this._documents.get(fileName) ?? null; }
 
   /** Identity of every open PDF document, for session persistence. */
   openPdfEntries(): { fileName: string; fileSize: number; fileLastModified: number; fileId?: number }[] {
