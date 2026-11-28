@@ -41,10 +41,17 @@ test('plain, bold and code names link to the board; prose does not', async ({ pa
 
   type S = { selection: { partIndex: number | null; highlightedNet: string | null }; board: { parts: { name: string }[] } };
   const state = () => page.evaluate(() => { const b = (window as unknown as { __boardStore: S }).__boardStore; return { part: b.selection.partIndex === null ? null : b.board.parts[b.selection.partIndex].name, net: b.selection.highlightedNet }; });
+  // The view moves too, as with Find part / Find net: a part link centres the
+  // part (zooming per Settings ▸ Navigation), a net link frames all its pins.
+  const view = () => page.evaluate(() => { const vp = (window as unknown as { __boardRenderer: { viewport: { scale: { x: number }; center: { x: number; y: number } } } }).__boardRenderer.viewport; return { s: vp.scale.x, x: vp.center.x, y: vp.center.y }; });
+  const fit = await view();
   await answer.locator('[data-ref="U9"]').click();
   await expect.poll(async () => (await state()).part).toBe('U9');
+  await expect.poll(async () => { const v = await view(); return Math.abs(v.s - fit.s) + Math.abs(v.x - fit.x) + Math.abs(v.y - fit.y); }, { timeout: 5000 }).toBeGreaterThan(1);
+  const onPart = await view();
   await answer.locator('[data-ref="SPI_CLK"]').click();
   await expect.poll(async () => (await state()).net).toBe('SPI_CLK');
+  await expect.poll(async () => { const v = await view(); return Math.abs(v.s - onPart.s) + Math.abs(v.x - onPart.x) + Math.abs(v.y - onPart.y); }, { timeout: 5000 }).toBeGreaterThan(1);
   await answer.locator('[data-ref="SPI_CLK"]').click();   // a second click clears it
   await expect.poll(async () => (await state()).net).toBeNull();
 });

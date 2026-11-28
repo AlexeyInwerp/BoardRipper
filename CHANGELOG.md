@@ -6,8 +6,10 @@
 
 - **Part and net names in Assistant answers are links.** Any part or net
   of the open board that an answer mentions — written plainly, in bold or
-  as code — can be clicked: a part is selected and shown on the board, a
-  net is lit (click again to clear it). DeepSeek and most other models write
+  as code — can be clicked, and the board goes there as with Find part /
+  Find net: a part is selected and centred (zoomed per Settings ▸
+  Navigation, on its side of the board), a net is lit and framed (click
+  again to clear it). DeepSeek and most other models write
   names this way.
 - **Connected agents can read schematics.** The MCP `pdf_page_image` tool
   zooms: to a part or net by name (finding its page), or to any region of a

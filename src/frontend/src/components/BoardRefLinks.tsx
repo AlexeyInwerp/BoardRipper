@@ -3,8 +3,8 @@
  * open board. Models are asked to write `[p:U2]` / `[n:PP3V3_S5]` chips
  * (NoteBody renders those), but most write plain `U2`, **U2** or `U2`; any
  * word that is exactly a part or a net of the open board becomes a link here.
- * A part link selects and frames the part, a net link lights the net (a
- * second click clears it).
+ * A part link selects the part and frames it (turning the board to its side),
+ * a net link lights the net and frames its pins; a second click clears it.
  */
 import type React from 'react';
 import type { BoardData } from '../parsers';
@@ -84,9 +84,14 @@ export function linkBoardRefs(text: string, board: BoardData | null, keyBase = '
 }
 
 export function RefLink({ r, code = false }: { r: BoardRef; code?: boolean }) {
+  // The same paths as the ribbon's Find part / Find net: the view flips to
+  // the part's side and frames it, or frames every pin of the net; history
+  // records it as a lookup from the assistant.
   const click = () => {
-    if (r.kind === 'part') boardStore.focusPart(r.name);
-    else boardStore.highlightNet(boardStore.selection.highlightedNet === r.name ? null : r.name);
+    const nav = { cause: 'lookup' as const, from: 'Assistant' };
+    if (r.kind === 'part') boardStore.focusPart(r.name, nav);
+    else if (boardStore.selection.highlightedNet === r.name) boardStore.highlightNet(null);
+    else boardStore.focusNet(r.name, nav);
   };
   return (
     <button
@@ -95,7 +100,7 @@ export function RefLink({ r, code = false }: { r: BoardRef; code?: boolean }) {
       data-testid={`asst-ref-${r.kind}`}
       data-ref={r.name}
       translate="no"
-      title={r.kind === 'part' ? `Show ${r.name} on the board` : `Light net ${r.name}`}
+      title={r.kind === 'part' ? `Show ${r.name} on the board` : `Show net ${r.name} on the board`}
       onClick={click}
     >
       {r.name}
