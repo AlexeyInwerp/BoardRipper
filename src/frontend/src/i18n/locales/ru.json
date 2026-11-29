@@ -1,6 +1,7 @@
 {
   "common.close": "Закрыть",
   "drop.addingToLibrary": "{n, plural, one {Добавляется # файл} few {Добавляются # файла} many {Добавляются # файлов} other {Добавляются # файла}} в библиотеку…",
+  "drop.andMore": "(+{n} ещё)",
   "drop.ignoredUnsupported": "{n, plural, one {Пропущен неподдерживаемый файл: {list}} few {Пропущено # неподдерживаемых файла: {list}} many {Пропущено # неподдерживаемых файлов: {list}} other {Пропущено # неподдерживаемых файла: {list}}}. BoardRipper открывает файлы бордвью и PDF.",
   "legend.keys.pan": "Сдвиг",
   "panel.databaseEditor.title": "Редактор базы данных",
@@ -113,5 +114,9 @@
   "status.pin": "Вывод: {pin} → {net}",
   "status.selected": "Выбрано: {name}",
   "status.traces": "Дорожек: {n}",
-  "status.version.title": "Версия BoardRipper"
+  "status.version.title": "Версия BoardRipper",
+  "toolbar.sidebarCycle.legacy": "Показать или скрыть панель библиотеки / настроек",
+  "toolbar.sidebarCycle.toHidden": "Боковая панель → скрыть полностью (только плата)",
+  "toolbar.sidebarCycle.toIcons": "Боковая панель → только значки",
+  "toolbar.sidebarCycle.toOpen": "Боковая панель → показать {name}"
 }

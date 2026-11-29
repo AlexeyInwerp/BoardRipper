@@ -1,6 +1,7 @@
 {
   "common.close": "关闭",
   "drop.addingToLibrary": "{n, plural, other {正在将 # 个文件添加到资料库…}}",
+  "drop.andMore": "（另外 {n} 个）",
   "drop.ignoredUnsupported": "{n, plural, other {已忽略 # 个不支持的文件：{list}}}。BoardRipper 只打开板图文件和 PDF。",
   "legend.keys.pan": "平移",
   "panel.databaseEditor.title": "数据库编辑器",
@@ -113,5 +114,9 @@
   "status.pin": "引脚：{pin} → {net}",
   "status.selected": "已选中：{name}",
   "status.traces": "走线：{n}",
-  "status.version.title": "BoardRipper版本"
+  "status.version.title": "BoardRipper版本",
+  "toolbar.sidebarCycle.legacy": "显示或隐藏资料库 / 设置面板",
+  "toolbar.sidebarCycle.toHidden": "侧边栏 → 完全隐藏（只留电路板）",
+  "toolbar.sidebarCycle.toIcons": "侧边栏 → 仅图标",
+  "toolbar.sidebarCycle.toOpen": "侧边栏 → 显示{name}"
 }

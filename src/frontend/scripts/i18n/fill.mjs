@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import { readJson, writeJson, EN_PATH, catalogPath, statePath, hashOf, today, languages, placeholders, secret, GLOSSARY_PATH } from './lib.mjs';
 
 const args = process.argv.slice(2);
-const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
+const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : dflt; };
 const dryRun = args.includes('--dry-run');
 const langs = (opt('langs', languages().join(','))).split(',').filter(Boolean);
 const batchSize = Number(opt('batch', 40));
@@ -68,9 +68,29 @@ async function callDeepseek(system, user, model) {
 }
 
 function parseArray(text) {
-  const a = text.indexOf('['), b = text.lastIndexOf(']');
-  if (a < 0 || b < a) throw new Error('no JSON array in the answer');
-  return JSON.parse(text.slice(a, b + 1));
+  // The answer should be a bare JSON array; tolerate a preamble or a code fence
+  // by trying every '[' from the first to the last ']'.
+  const b = text.lastIndexOf(']');
+  for (let a = text.indexOf('['); a >= 0 && a < b; a = text.indexOf('[', a + 1)) {
+    try { const v = JSON.parse(text.slice(a, b + 1)); if (Array.isArray(v)) return v; } catch { /* next '[' */ }
+  }
+  throw new Error('no JSON array in the answer');
+}
+
+function accept(lang, cat, st, en, keys, got, stamp) {
+  let written = 0;
+  const skipped = [];
+  for (const k of keys) {
+    const text = got[k];
+    if (typeof text !== 'string' || !text.trim()) { skipped.push(`${k} (no answer)`); continue; }
+    if (placeholders(text).join(',') !== placeholders(en[k]).join(',')) { skipped.push(`${k} (placeholders {${placeholders(text)}} ≠ {${placeholders(en[k])}})`); continue; }
+    cat[k] = text;
+    st[k] = { state: 'machine', src: hashOf(en[k]), at: today(), by: stamp };
+    written++;
+  }
+  writeJson(catalogPath(lang), cat);
+  writeJson(statePath(lang), st);
+  return { written, skipped };
 }
 
 const model = opt('model', engine === 'deepseek' ? 'deepseek-chat' : 'claude-sonnet-5-5');
@@ -93,33 +113,34 @@ for (const lang of langs) {
   if (vettedStale.length) console.log(`${lang}: ${vettedStale.length} vetted translation(s) whose English changed — left for the vetter: ${vettedStale.slice(0, 8).join(', ')}${vettedStale.length > 8 ? ', …' : ''}`);
   if (!todo.length) { console.log(`${lang}: nothing to fill`); continue; }
 
-  let got = {};
+  let written = 0;
+  const skipped = [];
   if (engine === 'manual') {
-    got = readJson(from, null);
+    const got = readJson(from, null);
     if (!got) { console.error(`cannot read ${from}`); process.exit(2); }
+    const foreign = Object.keys(got).filter(k => !todo.includes(k));
+    if (foreign.length) console.log(`${lang}: ${foreign.length} entr${foreign.length === 1 ? 'y' : 'ies'} in ${from} not taken (vetted, current, or unknown): ${foreign.slice(0, 6).join(', ')}${foreign.length > 6 ? ', …' : ''}`);
+    const r = accept(lang, cat, st, en, todo, got, stamp);
+    written += r.written; skipped.push(...r.skipped);
   } else {
     for (let i = 0; i < todo.length; i += batchSize) {
-      const batch = todo.slice(i, i + batchSize).map(k => ({ key: k, en: en[k] }));
-      const user = JSON.stringify(batch, null, 1);
-      if (dryRun) { console.log(`--- ${lang} batch ${i / batchSize + 1} (${batch.length}) ---\n${user}`); continue; }
-      const text = engine === 'anthropic' ? await callAnthropic(systemPrompt(lang), user, model) : await callDeepseek(systemPrompt(lang), user, model);
-      for (const e of parseArray(text)) if (e && typeof e.key === 'string' && typeof e.text === 'string') got[e.key] = e.text;
-      console.log(`${lang}: batch ${i / batchSize + 1} — ${Object.keys(got).length}/${todo.length}`);
+      const keys = todo.slice(i, i + batchSize);
+      const user = JSON.stringify(keys.map(k => ({ key: k, en: en[k] })), null, 1);
+      if (dryRun) { console.log(`--- ${lang} batch ${i / batchSize + 1} (${keys.length}) ---\n${user}`); continue; }
+      let got = {};
+      try {
+        const text = engine === 'anthropic' ? await callAnthropic(systemPrompt(lang), user, model) : await callDeepseek(systemPrompt(lang), user, model);
+        for (const e of parseArray(text)) if (e && typeof e.key === 'string' && typeof e.text === 'string') got[e.key] = e.text;
+      } catch (err) {
+        // Earlier batches are already on disk; say what is left and stop this language.
+        console.error(`${lang}: batch ${i / batchSize + 1} failed (${err.message}); ${written} written so far, ${todo.length - i} still missing — re-run to continue`);
+        break;
+      }
+      const r = accept(lang, cat, st, en, keys, got, stamp);   // written after EVERY batch
+      written += r.written; skipped.push(...r.skipped);
+      console.log(`${lang}: batch ${i / batchSize + 1} — ${written}/${todo.length}`);
     }
     if (dryRun) continue;
   }
-
-  let written = 0;
-  const skipped = [];
-  for (const k of todo) {
-    const text = got[k];
-    if (typeof text !== 'string' || !text.trim()) { skipped.push(`${k} (no answer)`); continue; }
-    if (placeholders(text).join(',') !== placeholders(en[k]).join(',')) { skipped.push(`${k} (placeholders {${placeholders(text)}} ≠ {${placeholders(en[k])}})`); continue; }
-    cat[k] = text;
-    st[k] = { state: 'machine', src: hashOf(en[k]), at: today(), by: stamp };
-    written++;
-  }
-  writeJson(catalogPath(lang), cat);
-  writeJson(statePath(lang), st);
   console.log(`${lang}: ${written} written as machine (${stamp})${skipped.length ? `, ${skipped.length} skipped:\n  ${skipped.join('\n  ')}` : ''}`);
 }

@@ -1,6 +1,7 @@
 {
   "common.close": "Close",
   "drop.addingToLibrary": "Adding {n, plural, one {# file} other {# files}} to the library…",
+  "drop.andMore": "(+{n} more)",
   "drop.ignoredUnsupported": "{n, plural, one {Ignored unsupported file: {list}} other {Ignored # unsupported files: {list}}}. BoardRipper opens boardview files and PDFs.",
   "legend.keys.pan": "Pan",
   "panel.databaseEditor.title": "Database Editor",
@@ -113,5 +114,9 @@
   "status.pin": "Pin: {pin} → {net}",
   "status.selected": "Selected: {name}",
   "status.traces": "Traces: {n}",
-  "status.version.title": "BoardRipper version"
+  "status.version.title": "BoardRipper version",
+  "toolbar.sidebarCycle.legacy": "Toggle Library / Settings panel",
+  "toolbar.sidebarCycle.toHidden": "Sidebar → hide completely (nothing but the board)",
+  "toolbar.sidebarCycle.toIcons": "Sidebar → icons only",
+  "toolbar.sidebarCycle.toOpen": "Sidebar → show {name}"
 }

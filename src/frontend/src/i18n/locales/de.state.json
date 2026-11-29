@@ -11,6 +11,12 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "drop.andMore": {
+    "state": "machine",
+    "src": "691f88de",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
   "drop.ignoredUnsupported": {
     "state": "machine",
     "src": "9aaa0db7",
@@ -686,6 +692,30 @@
   "status.version.title": {
     "state": "machine",
     "src": "a6c2a879",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toolbar.sidebarCycle.legacy": {
+    "state": "machine",
+    "src": "41a09d66",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toolbar.sidebarCycle.toHidden": {
+    "state": "machine",
+    "src": "4c6b5f2f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toolbar.sidebarCycle.toIcons": {
+    "state": "machine",
+    "src": "6289b17c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toolbar.sidebarCycle.toOpen": {
+    "state": "machine",
+    "src": "155dfe95",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   }

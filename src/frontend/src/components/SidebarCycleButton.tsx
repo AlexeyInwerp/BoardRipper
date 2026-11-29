@@ -18,18 +18,20 @@ import {
 } from '@tabler/icons-react';
 import { cycleSidebar, TAB_LABELS } from './Sidebar.utils';
 import { useSidebarState } from '../hooks/useSidebarState';
+import { useT } from '../i18n/react';
 
 export function SidebarCycleButton() {
+  const t = useT();
   const { rail, side, stage, activeTab } = useSidebarState();
   const willExpand = stage === 'hidden';
   const Ico = side === 'left'
     ? (willExpand ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse)
     : (willExpand ? IconLayoutSidebarRightExpand : IconLayoutSidebarRightCollapse);
   const tip = !rail
-    ? 'Toggle Library / Settings panel'
-    : stage === 'open' ? 'Sidebar → icons only'
-    : stage === 'icons' ? 'Sidebar → hide completely (nothing but the board)'
-    : `Sidebar → show ${TAB_LABELS[activeTab]}`;
+    ? t('toolbar.sidebarCycle.legacy', 'Toggle Library / Settings panel')
+    : stage === 'open' ? t('toolbar.sidebarCycle.toIcons', 'Sidebar → icons only')
+    : stage === 'icons' ? t('toolbar.sidebarCycle.toHidden', 'Sidebar → hide completely (nothing but the board)')
+    : t('toolbar.sidebarCycle.toOpen', 'Sidebar → show {name}', { name: t(TAB_LABELS[activeTab]) });
   return (
     <button
       onClick={cycleSidebar}

@@ -76,7 +76,7 @@ export function placeholders(text) {
       let ok = true;
       const bodies = [];
       for (;;) {
-        while (src[j] === ' ' || src[j] === '\n') j++;
+        while (j < src.length && /\s/.test(src[j])) j++;
         if (src[j] === '}') { j++; break; }
         const km = /^(=\d+|[A-Za-z_][A-Za-z0-9_]*)/.exec(src.slice(j));
         if (!km) { ok = false; break; }
@@ -116,7 +116,7 @@ export function listSourceFiles() {
   return out.sort();
 }
 
-const IMPORTS_I18N = /from\s+['"][^'"]*\/i18n(?:\/react)?(?:\.ts)?['"]/;
+const IMPORTS_I18N = /from\s+['"][^'"]*\/i18n(?:\/index|\/react)?(?:\.ts)?['"]/;
 
 function literalText(node) {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
@@ -126,18 +126,23 @@ function literalText(node) {
 /**
  * Every `t('key', 'English', …)` and `msg('key', 'English')` in the source.
  * Returns { messages: Map<key, {en, sites: [{file, line}]}>, errors: string[],
- *           componentFilesWithoutUseT: string[] }.
+ *           componentFilesWithoutUseT: string[], shadowedT: string[] }.
+ * `shadowedT`: files that bind `const t = useT()` and also declare another
+ * binding named `t` (a lambda parameter, a destructured prop, a loop variable)
+ * — that binding silently replaces the translator in its scope.
  */
 export function scanMessages() {
   const messages = new Map();
   const errors = [];
   const componentFilesWithoutUseT = [];
+  const shadowedT = [];
   for (const file of listSourceFiles()) {
     const text = fs.readFileSync(file, 'utf8');
     if (!IMPORTS_I18N.test(text)) continue;
     const rel = path.relative(FRONTEND, file);
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-    const importsT = /import\s*\{[^}]*\bt\b[^}]*\}\s*from\s+['"][^'"]*\/i18n['"]/.test(text);
+    const importsT = /import\s*\{[^}]*\bt\b[^}]*\}\s*from\s+['"][^'"]*\/i18n(?:\/index)?(?:\.ts)?['"]/.test(text);
+    const usesUseT = /\buseT\(\)/.test(text) && !file.endsWith('i18n/react.ts');
     if (file.endsWith('.tsx') && importsT && !/\buseT\b/.test(text) && !/i18n:\s*t-outside-render/.test(text)) {
       componentFilesWithoutUseT.push(rel);
     }
@@ -166,6 +171,8 @@ export function scanMessages() {
             const en = b ? literalText(b) : null;
             if (key === null || en === null) errors.push(`${rel}:${lineOf(node)} msg() needs two string literals`);
             else record(key, en, node);
+          } else if (key === null && a && b && literalText(b) !== null) {
+            errors.push(`${rel}:${lineOf(node)} t() with a computed key: the extractor cannot read it — list every key as a msg() in a registry instead`);
           } else if (key !== null) {
             // t('key', 'English', params?) — the ref form t(ref, params?) records nothing.
             const en = b ? literalText(b) : null;
@@ -179,11 +186,34 @@ export function scanMessages() {
           }
         }
       }
+      if (usesUseT && ts.isIdentifier(node) && node.text === 't' && node.parent) {
+        const par = node.parent;
+        const isType = ts.isParameter(par) && par.parent && (ts.isFunctionTypeNode(par.parent) || ts.isMethodSignature(par.parent) || ts.isConstructorTypeNode(par.parent));
+        const declares = !isType && (ts.isParameter(par) || ts.isBindingElement(par) || ts.isVariableDeclaration(par)) && par.name === node;
+        const isUseT = ts.isVariableDeclaration(par) && par.initializer && ts.isCallExpression(par.initializer)
+          && ts.isIdentifier(par.initializer.expression) && par.initializer.expression.text === 'useT';
+        if (declares && !isUseT) {
+          // A problem only inside a scope that binds t = useT(): walk up and look
+          // for that declaration in an enclosing function body.
+          let scope = par.parent;
+          let shadows = false;
+          while (scope && !shadows) {
+            if (ts.isFunctionLike(scope) && scope.body && ts.isBlock(scope.body)) {
+              for (const st of scope.body.statements) {
+                if (ts.isVariableStatement(st) && st.declarationList.declarations.some(d => ts.isIdentifier(d.name) && d.name.text === 't'
+                  && d.initializer && ts.isCallExpression(d.initializer) && ts.isIdentifier(d.initializer.expression) && d.initializer.expression.text === 'useT')) { shadows = true; break; }
+              }
+            }
+            scope = scope.parent;
+          }
+          if (shadows) shadowedT.push(`${rel}:${lineOf(node)}`);
+        }
+      }
       ts.forEachChild(node, visit);
     };
     visit(sf);
   }
-  return { messages, errors, componentFilesWithoutUseT };
+  return { messages, errors, componentFilesWithoutUseT, shadowedT };
 }
 
 export function englishFromScan(messages) {

@@ -413,6 +413,24 @@ but needs the migration pass to apply it, ✗ needs a feature (phase noted).
 | `useCallback`/`useMemo` deps | — | ✓ | `t` is a stable function; the hooks rule wants it listed — add `t` to the deps (one site so far). |
 | Right-to-left languages | — | — | out of scope; nothing in the layout assumes it. |
 
+An independent review of the runtime and scripts (2026-11-29) found one real defect in
+the slice — `SidebarCycleButton` still read `TAB_LABELS[tab]` as a string and would have
+shown `[object Object]` in the tooltip once the rail was hidden; tsc accepts an object in a
+template — and fourteen hardening points, all applied: a `MessageRef` used as a string now
+prints `[i18n ref <key>]` (and errors in dev) so the same slip can never pass a text
+assertion; option tables are prototype-free and parameters are looked up with
+`Object.hasOwn` (a `select` on `'constructor'` threw inside a render); `setLanguage`
+refuses an unknown id; `useT()` returns a per-language `t` so `[t]` in a memo recomputes;
+Dockview panels render through portals, so App's `useT()` does **not** reach them — every
+panel root needs its own (the check enforces it); the dockview title listeners are disposed
+on re-entry; whitespace between plural options is any whitespace; `'#'` is the one escape
+(a literal hash inside a plural body) and `#1` is flagged; the pseudo-locale accents
+plural/select bodies too; `fill` writes after every batch and tolerates a preamble; `vet`
+works without `--by`; a computed `t()` key is an error; the shadowed-`t` check walks the
+AST for a `t` declared inside a scope that binds `useT()`. A parity test now runs the
+scripts' placeholder port against the TypeScript parser over every catalog string plus a
+hostile corpus (62 unit tests in all).
+
 Three traps found by building, now guarded: (1) `useT()` must be inside the component, not
 its props type — a mechanical insert put it between `{` and `}` of a destructured
 parameter once; (2) the placeholder check cannot be a regex: `one {Ignored file}` reads as
@@ -425,7 +443,7 @@ test that never switches — `check` fails it.
 - Runtime: `src/i18n/index.ts` (t, msg, detection, live switch, pseudo-locale), `format.ts`
   (ICU subset, Intl helpers), `react.ts` (useT, useLanguage). No dependency, no store
   import. 26 unit tests.
-- Catalogs: `en.json` generated (115 keys), `de` / `zh-CN` / `ru` complete, all 115 ×3
+- Catalogs: `en.json` generated (120 keys), `de` / `zh-CN` / `ru` complete, all 120 ×3
   tagged `machine` — 96 Chinese from the fork (`by: fork:yueqihe@c192dd3`), the rest and
   all German and Russian by this session (`by: manual:claude-fable-5.1-session`). Nothing
   is vetted. `GLOSSARY.md` seeded.

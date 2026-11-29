@@ -135,7 +135,9 @@ function isDockerImageTarball(name: string): boolean {
 }
 
 function App() {
-  // Subscribes the whole tree to the interface language: a switch re-renders from here.
+  // Subscribes App itself to the interface language. Dockview panels render
+  // through portals and are NOT reached from here: every panel root and every
+  // component that shows text calls useT() on its own (i18n:check enforces it).
   const t = useT();
   themeStore.init();
   useKeyboardShortcuts();
@@ -297,7 +299,7 @@ function App() {
     // Never discard a drop silently — name what was ignored and why.
     if (skipped.length > 0) {
       const shown = skipped.slice(0, 3).join(', ');
-      const more = skipped.length > 3 ? ` (+${skipped.length - 3} more)` : '';
+      const more = skipped.length > 3 ? ' ' + t('drop.andMore', '(+{n} more)', { n: skipped.length - 3 }) : '';
       boardStore.addToast(
         t('drop.ignoredUnsupported', '{n, plural, one {Ignored unsupported file: {list}} other {Ignored # unsupported files: {list}}}. BoardRipper opens boardview files and PDFs.', { n: skipped.length, list: shown + more }),
         'error',

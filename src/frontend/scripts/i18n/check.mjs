@@ -6,22 +6,11 @@
 import { scanMessages, englishFromScan, readJson, EN_PATH, languages, catalogPath, statePath, hashOf, placeholders } from './lib.mjs';
 
 const problems = [];
-const { messages, errors, componentFilesWithoutUseT } = scanMessages();
+const { messages, errors, componentFilesWithoutUseT, shadowedT } = scanMessages();
 problems.push(...errors);
 for (const f of componentFilesWithoutUseT) problems.push(`${f} imports t but never calls useT(): a component would not follow a language switch (or add "// i18n: t-outside-render")`);
 
-// A component that binds `const t = useT()` must not also use `t` as a lambda
-// parameter: `items.map(t => t.label)` would silently shadow the translator.
-import fs from 'node:fs';
-import path from 'node:path';
-import { listSourceFiles, FRONTEND } from './lib.mjs';
-for (const f of listSourceFiles()) {
-  const text = fs.readFileSync(f, 'utf8');
-  if (!/\buseT\(\)/.test(text)) continue;
-  if (f.endsWith('/i18n/react.ts')) continue;
-  const shadow = text.match(/(?:\(\s*t\s*[,)]|[^.\w]t\s*=>|\b(?:const|let|var)\s+t\s*=(?!\s*useT\(\)))/);
-  if (shadow) problems.push(`${path.relative(FRONTEND, f)} binds t = useT() and also uses \`t\` as another variable (\`${shadow[0].trim()}\`) — rename the lambda parameter`);
-}
+for (const site of shadowedT) problems.push(`${site} declares another \`t\` in a file that binds t = useT() — it shadows the translator; rename it`);
 
 const fresh = englishFromScan(messages);
 const en = readJson(EN_PATH);

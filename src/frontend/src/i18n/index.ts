@@ -22,7 +22,7 @@
 import de from './locales/de.json';
 import zhCN from './locales/zh-CN.json';
 import ru from './locales/ru.json';
-import { formatMessage, type Params } from './format';
+import { formatMessage, mapLiterals, type Params } from './format';
 
 export type { Params } from './format';
 export { fmtNumber, fmtDate, fmtDateTime, fmtRelative, fmtBytes } from './format';
@@ -50,7 +50,18 @@ export interface MessageRef {
 
 /** A message for a registry (labels, hints): data, resolved by `t(ref)` where shown. */
 export function msg(key: string, en: string): MessageRef {
-  return { key, en };
+  const ref: MessageRef = { key, en };
+  // A ref that lands in a template or JSX text unresolved used to print
+  // "[object Object]" (SidebarCycleButton, 2026-11-29). Make it visible and
+  // say which key — tests asserting the English text fail on it.
+  Object.defineProperty(ref, 'toString', {
+    enumerable: false,
+    value: () => {
+      if (DEV) console.error(`[i18n] MessageRef ${key} used as a string — resolve it with t(ref)`);
+      return `[i18n ref ${key}]`;
+    },
+  });
+  return ref;
 }
 
 export function isLang(v: unknown): v is Lang {
@@ -109,7 +120,7 @@ function readInitial(): UiLang {
 
 let current: UiLang = readInitial();
 const listeners = new Set<() => void>();
-const reported = new Set<string>();
+const reported = new Map<UiLang, Set<string>>();
 
 export function getLanguage(): UiLang { return current; }
 
@@ -121,7 +132,7 @@ export function subscribeLanguage(cb: () => void): () => void {
 /** Switch live: catalogs are in the bundle, subscribers re-render, no reload. */
 export function setLanguage(next: UiLang): void {
   if (next === current) return;
-  if (next === 'pseudo' && !DEV) return;
+  if (next === 'pseudo' ? !DEV : !isLang(next)) return; // an unknown id would make every t() fall back silently; refuse it
   current = next;
   try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* storage blocked: the choice lasts this page */ }
   applyDocumentLanguage();
@@ -134,16 +145,18 @@ export function applyDocumentLanguage(): void {
   document.documentElement.lang = current === 'pseudo' ? 'en' : current;
 }
 
-/** The keys whose translation was missing in the current language, for the Debug panel. */
-export function missingTranslations(): string[] { return [...reported].sort(); }
+/** The keys whose translation was missing in the given (default: current) language, for the Debug panel. */
+export function missingTranslations(lang: UiLang = current): string[] { return [...(reported.get(lang) ?? [])].sort(); }
 
 function lookup(key: string, en: string): string {
   if (current === 'en') return en;
   if (current === 'pseudo') return pseudoLocalize(en);
-  const text = CATALOGS[current][key];
+  const text = CATALOGS[current]?.[key];
   if (text !== undefined) return text;
-  if (!reported.has(key)) {
-    reported.add(key);
+  let seen = reported.get(current);
+  if (!seen) { seen = new Set(); reported.set(current, seen); }
+  if (!seen.has(key)) {
+    seen.add(key);
     // Dev only, once per key: the fallback is the English, which is correct, just untranslated.
     if (DEV) console.warn(`[i18n] no ${current} text for ${key}`);
   }
@@ -168,17 +181,20 @@ const ACCENTS: Record<string, string> = {
   N: 'Ñ', O: 'Ö', P: 'Þ', Q: 'Q', R: 'Ŕ', S: 'Š', T: 'Ţ', U: 'Ü', V: 'Ṿ', W: 'Ŵ', X: 'Ẍ', Y: 'Ÿ', Z: 'Ž',
 };
 
-/** Accent every letter outside `{…}` and pad to +35 %: truncation shows without a translator. */
+/**
+ * Accent every letter of every literal run — inside plural and select bodies
+ * too, which is where the length varies most — keep the syntax, and pad to
+ * +35 %: truncation shows without a translator.
+ */
 export function pseudoLocalize(en: string): string {
-  let out = '';
-  let depth = 0;
   let letters = 0;
-  for (const ch of en) {
-    if (ch === '{') depth++;
-    if (depth === 0 && ACCENTS[ch]) { out += ACCENTS[ch]; letters++; }
-    else out += ch;
-    if (ch === '}') depth = Math.max(0, depth - 1);
-  }
+  const out = mapLiterals(en, run => {
+    let r = '';
+    for (const ch of run) {
+      if (ACCENTS[ch]) { r += ACCENTS[ch]; letters++; } else r += ch;
+    }
+    return r;
+  });
   const pad = Math.ceil(letters * 0.35);
   return `[${out}${'~'.repeat(pad)}]`;
 }

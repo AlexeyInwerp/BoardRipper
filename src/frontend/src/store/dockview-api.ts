@@ -19,7 +19,7 @@ const STATIC_PANEL_TITLES: Record<string, MessageRef> = {
 
 function retitleStaticPanels(api: DockviewApi, only?: IDockviewPanel): void {
   for (const p of only ? [only] : api.panels) {
-    const ref = STATIC_PANEL_TITLES[(p as IDockviewPanel & { view?: { contentComponent?: string } }).view?.contentComponent ?? ''];
+    const ref = STATIC_PANEL_TITLES[p.view?.contentComponent ?? ''];
     if (ref) p.api.setTitle(t(ref));
   }
 }
@@ -67,9 +67,13 @@ export function onAutoSwitchChange(fn: () => void): () => void {
   return () => { _autoSwitchListeners.delete(fn); };
 }
 
+let _titleDisposers: (() => void)[] = [];
+
 export function setDockviewApi(api: DockviewApi) {
-  api.onDidAddPanel(p => retitleStaticPanels(api, p));
-  subscribeLanguage(() => retitleStaticPanels(api));
+  // Same re-entry guard as _modeUnsubscribe below: StrictMode and HMR call this twice.
+  _titleDisposers.forEach(d => d());
+  const added = api.onDidAddPanel(p => retitleStaticPanels(api, p));
+  _titleDisposers = [() => added.dispose(), subscribeLanguage(() => retitleStaticPanels(api))];
   retitleStaticPanels(api);
   _api = api;
   if (_modeUnsubscribe) { _modeUnsubscribe(); _modeUnsubscribe = null; }

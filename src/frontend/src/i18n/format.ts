@@ -45,6 +45,12 @@ function parseNodes(src: string, inPlural: boolean): Node[] {
   const flush = () => { if (lit) { out.push(lit); lit = ''; } };
   while (i < src.length) {
     const ch = src[i];
+    if (inPlural && ch === "'" && src[i + 1] === '#' && src[i + 2] === "'") {
+      // '#' — a literal hash inside a plural body (the only escape there is)
+      lit += '#';
+      i += 3;
+      continue;
+    }
     if (ch === '#' && inPlural) {
       flush();
       out.push({ kind: 'arg', name: '#', style: 'number' });
@@ -81,10 +87,10 @@ function parseNodes(src: string, inPlural: boolean): Node[] {
     if (src[j] !== ',' || (type !== 'plural' && type !== 'select')) { lit += ch; i++; continue; }
     j++;
     // options: key {…} key {…} … until the closing brace of this argument
-    const options: Record<string, Node[]> = {};
+    const options: Record<string, Node[]> = Object.create(null);
     let ok = true;
     for (;;) {
-      while (src[j] === ' ' || src[j] === '\n') j++;
+      while (j < src.length && /\s/.test(src[j])) j++;
       if (src[j] === '}') { j++; break; }
       const km = /^(=\d+|[A-Za-z_][A-Za-z0-9_]*)/.exec(src.slice(j));
       if (!km) { ok = false; break; }
@@ -139,7 +145,21 @@ export function messageProblems(text: string): string[] {
     }
   };
   walk(parseMessage(text));
+  if (/\{[A-Za-z_][A-Za-z0-9_]*\s*,\s*(plural|select)\s*\}/.test(text)) problems.push('a plural/select argument without options');
+  // "Pin #1" inside a plural body would print the count: write '#' for a literal hash.
+  if (/#\d/.test(text) && /plural/.test(text)) problems.push("'#' followed by a digit inside a plural: escape it as '#'");
   return problems;
+}
+
+/** Rebuild a message with every literal run passed through `fn`; the syntax is kept. Used by the pseudo-locale. */
+export function mapLiterals(text: string, fn: (s: string) => string): string {
+  const ser = (nodes: Node[], inPlural: boolean): string => nodes.map(n => {
+    if (typeof n === 'string') return fn(n);
+    if (n.kind === 'arg') return n.name === '#' ? '#' : n.style ? `{${n.name}, ${n.style}}` : `{${n.name}}`;
+    const opts = Object.entries(n.options).map(([k, v]) => `${k} {${ser(v, inPlural || n.kind === 'plural')}}`).join(' ');
+    return `{${n.name}, ${n.kind}, ${opts}}`;
+  }).join('');
+  return ser(parseMessage(text), false);
 }
 
 // ── Intl helpers ──────────────────────────────────────────────────────────────
@@ -207,10 +227,10 @@ function render(nodes: Node[], params: Params, lang: string, count: number | und
     if (typeof n === 'string') { s += n; continue; }
     if (n.kind === 'arg') {
       if (n.name === '#') { s += count === undefined ? '#' : fmtNumber(count, lang); continue; }
-      s += n.name in params ? formatValue(params[n.name], n.style, lang) : `{${n.name}}`;
+      s += Object.hasOwn(params, n.name) ? formatValue(params[n.name], n.style, lang) : `{${n.name}}`;
       continue;
     }
-    const raw = params[n.name];
+    const raw = Object.hasOwn(params, n.name) ? params[n.name] : undefined;
     if (n.kind === 'plural') {
       const c = typeof raw === 'number' ? raw : Number(raw);
       const branch = n.options[`=${c}`] ?? n.options[Number.isFinite(c) ? pluralRule(lang).select(c) : 'other'] ?? n.options.other ?? [];

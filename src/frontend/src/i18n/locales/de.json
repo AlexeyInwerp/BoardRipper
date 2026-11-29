@@ -1,6 +1,7 @@
 {
   "common.close": "Schließen",
   "drop.addingToLibrary": "{n, plural, one {# Datei wird} other {# Dateien werden}} zur Bibliothek hinzugefügt…",
+  "drop.andMore": "(+{n} weitere)",
   "drop.ignoredUnsupported": "{n, plural, one {Nicht unterstützte Datei übersprungen: {list}} other {# nicht unterstützte Dateien übersprungen: {list}}}. BoardRipper öffnet Boardview-Dateien und PDFs.",
   "legend.keys.pan": "Verschieben",
   "panel.databaseEditor.title": "Datenbank-Editor",
@@ -113,5 +114,9 @@
   "status.pin": "Pin: {pin} → {net}",
   "status.selected": "Ausgewählt: {name}",
   "status.traces": "Leiterbahnen: {n}",
-  "status.version.title": "BoardRipper-Version"
+  "status.version.title": "BoardRipper-Version",
+  "toolbar.sidebarCycle.legacy": "Bibliothek / Einstellungen ein- oder ausblenden",
+  "toolbar.sidebarCycle.toHidden": "Seitenleiste → ganz ausblenden (nur die Platine)",
+  "toolbar.sidebarCycle.toIcons": "Seitenleiste → nur Symbole",
+  "toolbar.sidebarCycle.toOpen": "Seitenleiste → {name} anzeigen"
 }

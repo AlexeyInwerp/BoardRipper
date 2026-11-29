@@ -6,7 +6,7 @@ import { readJson, writeJson, EN_PATH, catalogPath, statePath, hashOf, today, gl
 const args = process.argv.slice(2);
 const byIdx = args.indexOf('--by');
 const by = byIdx >= 0 ? args[byIdx + 1] : (process.env.USER ?? 'maintainer');
-const positional = args.filter((a, i) => !a.startsWith('--') && i !== byIdx + 1);
+const positional = args.filter((a, i) => !a.startsWith('--') && (byIdx < 0 || i !== byIdx + 1));
 const [lang, ...patterns] = positional;
 if (!lang || !languages().includes(lang) || patterns.length === 0) {
   console.error('usage: npm run i18n:vet -- <lang> <key-or-glob…> [--by name]');
