@@ -55,6 +55,8 @@ test('the Settings picker switches live, without a navigation, and the choice pe
 
 test('the shortcuts cheat sheet reads the registry through the language', async ({ page }) => {
   await page.goto('/?lang=de');
+  // The `?` listener is mounted by React; wait for the app before pressing.
+  await expect(rail(page, 'library')).toHaveAttribute('aria-label', 'Bibliothek');
   await page.keyboard.press('Shift+?');
   const sheet = page.locator('.shortcuts-overlay');
   await expect(sheet).toBeVisible();
