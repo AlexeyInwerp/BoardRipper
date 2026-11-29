@@ -19,6 +19,10 @@ import { fileInputRefs } from '../store/file-inputs';
 import { findInBoardTab, countInBoardTab, findInPdf } from '../store/cross-target-search';
 import { SearchScopeBadge } from './SearchScopeBadge';
 import { copyText } from '../clipboard';
+import { useT } from '../i18n/react';
+
+/** The translator a component gets from `useT()`; helpers outside a component take it as a parameter. */
+type TFn = ReturnType<typeof useT>;
 
 /**
  * ============================================================================
@@ -99,24 +103,27 @@ function shortBoardName(fileName: string): string {
 /** "Ask the assistant" rows for a part (and its pin's net). Shown wherever the
  *  assistant exists (a build with a server); an assistant that is not set up
  *  yet keeps the question in its composer. */
-function assistantItems(part: string, pin: string | null | undefined, net: string | null | undefined): React.ReactNode {
+function assistantItems(t: TFn, part: string, pin: string | null | undefined, net: string | null | undefined): React.ReactNode {
   if (isLiteBuild() || !hasBackend()) return null;
   const ask = (q: string) => { contextMenuStore.hide(); void askAssistant(q); };
+  // The questions handed to the assistant (the `ask(…)` arguments) are
+  // model-facing prompts and stay English on purpose; only the row labels
+  // are translated.
   return (
     <>
-      <div className="context-menu-label">Ask the assistant</div>
-      <div className="context-menu-item" data-testid="ctx-ai-describe" onClick={() => ask(`Describe [p:${part}]: what is it, what does it do on this board, and what should I check on it?`)}>
-        Describe {part}
+      <div className="context-menu-label">{t('menu.assistant.header', 'Ask the assistant')}</div>
+      <div className="context-menu-item" data-testid="ctx-ai-describe" translate="no" onClick={() => ask(`Describe [p:${part}]: what is it, what does it do on this board, and what should I check on it?`)}>
+        {t('menu.assistant.describe', 'Describe {part}', { part })}
       </div>
       <div className="context-menu-item" data-testid="ctx-ai-datasheet" onClick={() => ask(`Find the datasheet for [p:${part}]. Identify the exact part number from the board data and the schematic first, and say how sure you are.`)}>
-        Find the datasheet
+        {t('menu.assistant.datasheet', 'Find the datasheet')}
       </div>
       <div className="context-menu-item" data-testid="ctx-ai-equivalent" onClick={() => ask(`Find replacement parts for [p:${part}]: same package and pinout, compatible ratings. Say what to double-check before using one.`)}>
-        Find an equivalent
+        {t('menu.assistant.equivalent', 'Find an equivalent')}
       </div>
       {net && (
-        <div className="context-menu-item" data-testid="ctx-ai-net-source" onClick={() => ask(`Where does [n:${net}] come from${pin ? ` (seen on [p:${part}:${pin}])` : ''}? Trace it back to its source and tell me what to measure on the way.`)}>
-          Where does {net} come from?
+        <div className="context-menu-item" data-testid="ctx-ai-net-source" translate="no" onClick={() => ask(`Where does [n:${net}] come from${pin ? ` (seen on [p:${part}:${pin}])` : ''}? Trace it back to its source and tell me what to measure on the way.`)}>
+          {t('menu.assistant.netSource', 'Where does {net} come from?', { net })}
         </div>
       )}
       <div className="context-menu-separator" />
@@ -125,6 +132,7 @@ function assistantItems(part: string, pin: string | null | undefined, net: strin
 }
 
 export function ContextMenu() {
+  const t = useT();
   const state = useSyncExternalStore(subscribe, getSnapshot);
   const menuRef = useRef<HTMLDivElement>(null);
   const [expandedSpoilers, setExpandedSpoilers] = useState<Set<string>>(new Set());
@@ -251,7 +259,7 @@ export function ContextMenu() {
   if (!state.visible) return null;
 
   // ── Board-mode derivations ───────────────────────────────────────────────
-  const activeTab = boardStore.tabs.find(t => t.id === boardStore.activeTabId);
+  const activeTab = boardStore.tabs.find(tab => tab.id === boardStore.activeTabId);
   const boundPdfNames = activeTab?.pdfFileNames ?? [];
   const allOpenPdfNames = pdfStore.loadedFileNames;
   const boundOpen = boundPdfNames.filter(n => allOpenPdfNames.includes(n));
@@ -267,16 +275,16 @@ export function ContextMenu() {
     return f ? !databankStore.isDonor(f.id) : true; // unknown = keep in non-donor group
   });
   const otherBoardTabs = boardStore.tabs.filter(
-    t => t.id !== boardStore.activeTabId && t.board !== null,
+    tab => tab.id !== boardStore.activeTabId && tab.board !== null,
   );
 
   // ── PDF-mode derivations ─────────────────────────────────────────────────
   const originPdf = state.originPdfFileName;
   const boundBoardTabs = boardStore.tabs.filter(
-    t => t.board !== null && t.pdfFileNames.includes(originPdf),
+    tab => tab.board !== null && tab.pdfFileNames.includes(originPdf),
   );
   const otherBoardsForPdf = boardStore.tabs.filter(
-    t => t.board !== null && !t.pdfFileNames.includes(originPdf),
+    tab => tab.board !== null && !tab.pdfFileNames.includes(originPdf),
   );
   const otherPdfsForPdf = allOpenPdfNames.filter(n => n !== originPdf);
 
@@ -341,9 +349,9 @@ export function ContextMenu() {
     contextMenuStore.hide();
     try {
       await copyText(value);
-      boardStore.addToast(`Copied '${value}'`, 'info');
+      boardStore.addToast(t('toast.copied', "Copied '{value}'", { value }), 'info');
     } catch (err) {
-      boardStore.addToast(`Copy failed: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      boardStore.addToast(t('toast.copyFailed', 'Copy failed: {error}', { error: err instanceof Error ? err.message : String(err) }), 'error');
     }
   };
 
@@ -363,10 +371,10 @@ export function ContextMenu() {
     // Shared with the PDF filter menu: also switches the filter on and pushes
     // the list to the backend indexer.
     if (!addWatermarkTerm(term)) {
-      boardStore.addToast(`"${term}" is already a watermark term`, 'info');
+      boardStore.addToast(t('toast.watermark.exists', '"{term}" is already a watermark term', { term }), 'info');
       return;
     }
-    boardStore.addToast(`Added "${term}" to watermark filter — reparsing`, 'info');
+    boardStore.addToast(t('toast.watermark.added', 'Added "{term}" to watermark filter — reparsing', { term }), 'info');
   };
 
   /** Toggle "hide this part" — the override stays per-tab and survives derive
@@ -380,8 +388,8 @@ export function ContextMenu() {
     // reach it again — without feedback the part is just "gone". Toast with
     // Undo + point at the Layers-tab restore row.
     if (!wasHidden) {
-      boardStore.addToast(`Hidden '${refdes}' — restore via Layers tab`, 'info', {
-        label: 'Undo',
+      boardStore.addToast(t('toast.part.hidden', "Hidden '{name}' — restore via Layers tab", { name: refdes }), 'info', {
+        label: t('toast.undo', 'Undo'),
         run: () => boardStore.setPartOverride(refdes, null),
       });
     }
@@ -395,6 +403,17 @@ export function ContextMenu() {
     boardStore.setPartOverride(refdes, 'sendToBack');
   };
 
+  /** The worklist toasts, shared by the part and the net toggles so each
+   *  message is written once. `list` is the worklist's name. */
+  const worklistToasts = {
+    removed: (name: string, list: string) => t('toast.worklist.removed', "Removed '{name}' from {list}", { name, list }),
+    noBoard: (name: string) => t('toast.worklist.noBoard', "Could not add '{name}' to worklist (no active board?)", { name }),
+    added: (name: string, list: string) => t('toast.worklist.added', "Added '{name}' to {list}", { name, list }),
+    already: (name: string, list: string) => t('toast.worklist.already', "'{name}' already in {list}", { name, list }),
+    /** Stands in for the name of a worklist that has none. */
+    unnamed: () => t('toast.worklist.unnamed', 'worklist'),
+  };
+
   /** Toggle a refdes in the active worklist. Mirrors shift-click on canvas:
    *  present → remove, absent → add (auto-creates a worklist on first use
    *  via pushRefdesToActive). Hides the menu in either case. */
@@ -403,20 +422,20 @@ export function ContextMenu() {
     const wl = worklistStore.activeWorklist;
     if (wl?.entries.some(e => e.refdes === refdes)) {
       worklistStore.removeEntry(wl.id, refdes);
-      boardStore.addToast(`Removed '${refdes}' from ${wl.name}`, 'info');
+      boardStore.addToast(worklistToasts.removed(refdes, wl.name), 'info');
       return;
     }
     const r = worklistStore.pushRefdesToActive(refdes);
     if (!r) {
-      boardStore.addToast(`Could not add '${refdes}' to worklist (no active board?)`, 'error');
+      boardStore.addToast(worklistToasts.noBoard(refdes), 'error');
       return;
     }
     openBoardSidebarTab('worklist');
-    const worklistName = worklistStore.activeWorklist?.name ?? 'worklist';
+    const worklistName = worklistStore.activeWorklist?.name ?? worklistToasts.unnamed();
     if (r.added > 0) {
-      boardStore.addToast(`Added '${refdes}' to ${worklistName}`, 'info');
+      boardStore.addToast(worklistToasts.added(refdes, worklistName), 'info');
     } else {
-      boardStore.addToast(`'${refdes}' already in ${worklistName}`, 'info');
+      boardStore.addToast(worklistToasts.already(refdes, worklistName), 'info');
     }
   };
 
@@ -427,20 +446,20 @@ export function ContextMenu() {
     const wl = worklistStore.activeWorklist;
     if (wl?.netEntries?.some(e => e.netName === netName)) {
       worklistStore.removeNetEntry(wl.id, netName);
-      boardStore.addToast(`Removed '${netName}' from ${wl.name}`, 'info');
+      boardStore.addToast(worklistToasts.removed(netName, wl.name), 'info');
       return;
     }
     const r = worklistStore.pushNetToActive(netName);
     if (!r) {
-      boardStore.addToast(`Could not add '${netName}' to worklist (no active board?)`, 'error');
+      boardStore.addToast(worklistToasts.noBoard(netName), 'error');
       return;
     }
     openBoardSidebarTab('worklist');
-    const worklistName = worklistStore.activeWorklist?.name ?? 'worklist';
+    const worklistName = worklistStore.activeWorklist?.name ?? worklistToasts.unnamed();
     if (r.added > 0) {
-      boardStore.addToast(`Added '${netName}' to ${worklistName}`, 'info');
+      boardStore.addToast(worklistToasts.added(netName, worklistName), 'info');
     } else {
-      boardStore.addToast(`'${netName}' already in ${worklistName}`, 'info');
+      boardStore.addToast(worklistToasts.already(netName, worklistName), 'info');
     }
   };
 
@@ -473,8 +492,8 @@ export function ContextMenu() {
           <button
             className={`ctxmenu-chip-action${actions.worklistLit ? ' is-lit' : ''}`}
             title={actions.worklistLit
-              ? `'${value}' is in the active worklist — click to remove`
-              : `Add '${value}' to the active worklist`}
+              ? t('menu.chip.worklistRemove', "'{value}' is in the active worklist — click to remove", { value })
+              : t('menu.chip.worklistAdd', "Add '{value}' to the active worklist", { value })}
             data-testid={kind === 'net' ? 'qa-worklist-net' : 'qa-worklist-part'}
             data-lit={actions.worklistLit ? '1' : '0'}
             onClick={(e) => { e.stopPropagation(); onWorklistClick(value); }}
@@ -486,8 +505,9 @@ export function ContextMenu() {
         )}
         <button
           className="ctxmenu-chip-value"
-          title={`Copy '${value}'`}
+          title={t('menu.chip.copy', "Copy '{value}'", { value })}
           data-testid={`qa-copy-${kind}`}
+          translate="no"
           onClick={(e) => { e.stopPropagation(); void copyValue(value); }}
         >
           {value}
@@ -496,7 +516,7 @@ export function ContextMenu() {
         {actions.search && (
           <button
             className="ctxmenu-chip-action"
-            title={`Search '${value}' on the web`}
+            title={t('menu.chip.searchWeb', "Search '{value}' on the web", { value })}
             data-testid={`qa-search-${kind}`}
             onClick={(e) => { e.stopPropagation(); searchValue(value); }}
           >
@@ -506,7 +526,7 @@ export function ContextMenu() {
         {actions.findInPdf && (
           <button
             className="ctxmenu-chip-action"
-            title={`Find '${value}' in this PDF`}
+            title={t('menu.chip.findInPdf', "Find '{value}' in this PDF", { value })}
             data-testid="qa-find-pdf"
             onClick={actions.findInPdf}
           >
@@ -607,9 +627,9 @@ export function ContextMenu() {
           >
             {hasVariants ? (expanded ? '▾' : '▸') : ''}
           </span>
-          <span className="context-menu-donor-row-label" title={`${donorLabel} | ${defaultQuery}`}>
+          <span className="context-menu-donor-row-label" title={t('menu.donor.rowTitle', '{donor} | {query}', { donor: donorLabel, query: defaultQuery })} translate="no">
             <SearchScopeBadge scope={scope} />
-            {' '}{donorLabel} | {defaultQuery} ({defaultCount == null ? '…' : defaultCount})
+            {' '}{t('menu.donor.row', '{donor} | {query} ({count})', { donor: donorLabel, query: defaultQuery, count: defaultCount == null ? '…' : defaultCount })}
           </span>
         </div>
         {hasVariants && expanded && (
@@ -631,10 +651,32 @@ export function ContextMenu() {
       key={key}
       className="context-menu-item context-menu-variant-row"
       onClick={onClick}
+      translate="no"
     >
-      {queryLabel} ({count == null ? '…' : count})
+      {t('menu.donor.variant', '{query} ({count})', { query: queryLabel, count: count == null ? '…' : count })}
     </div>
   );
+
+  /** Group headers both bodies use, so each key is written once. */
+  const groupLabels = {
+    otherPdfs: t('menu.group.otherPdfs', 'Other PDFs'),
+    otherBoards: t('menu.group.otherBoards', 'Other Boards'),
+  };
+
+  /** The "Search all donors" escape hatch — the same row in both bodies. */
+  const renderSearchAllDonors = (query: string) => (
+    <div
+      className="context-menu-item context-menu-search-donors"
+      onClick={doSearchAllDonors}
+      title={t('menu.donor.searchAllHint', "Search all donor PDFs for '{query}'", { query })}
+      translate="no"
+    >
+      {t('menu.donor.searchAll', "Search all donors for '{query}'", { query })}
+    </div>
+  );
+
+  /** The "net …" variant row label under a donor row. */
+  const netVariantLabel = (net: string) => t('menu.donor.netVariant', 'net {net}', { net });
 
   // ── Board right-click body ──────────────────────────────────────────────
   // Query variants available from a component right-click:
@@ -658,19 +700,21 @@ export function ContextMenu() {
           <div
             className={`context-menu-item${isBack ? ' context-menu-item-active' : ''}`}
             onClick={() => onTogglePartSendToBack(componentName)}
-            title="Skip drawing the body fill for this part so smaller components beneath stay visible. Border and pins still render."
+            title={t('menu.part.sendToBackHint', 'Skip drawing the body fill for this part so smaller components beneath stay visible. Border and pins still render.')}
+            translate="no"
           >
-            {isBack ? `✓ Send '${componentName}' to back` : `Send '${componentName}' to back`}
+            {t('menu.part.sendToBack', "{on, select, yes {✓ Send '{name}' to back} other {Send '{name}' to back}}", { on: isBack ? 'yes' : 'no', name: componentName })}
           </div>
           <div
             className={`context-menu-item${isHidden ? ' context-menu-item-active' : ''}`}
             onClick={() => onTogglePartHidden(componentName)}
-            title="Remove this part from the board view (filter only — does not delete from file)."
+            title={t('menu.part.hideHint', 'Remove this part from the board view (filter only — does not delete from file).')}
+            translate="no"
           >
-            {isHidden ? `✓ Hide '${componentName}'` : `Hide '${componentName}'`}
+            {t('menu.part.hide', "{on, select, yes {✓ Hide '{name}'} other {Hide '{name}'}}", { on: isHidden ? 'yes' : 'no', name: componentName })}
           </div>
           <div className="context-menu-separator" />
-          {assistantItems(componentName, state.pinId, netName)}
+          {assistantItems(t, componentName, state.pinId, netName)}
         </React.Fragment>
       );
     })() : null;
@@ -685,19 +729,13 @@ export function ContextMenu() {
       return (
         <>
           {partVisibilityItems}
-          <div className="context-menu-item disabled">
-            Search &apos;{componentName}&apos; in PDF (none open)
+          <div className="context-menu-item disabled" translate="no">
+            {t('menu.pdf.noneOpen', "Search '{part}' in PDF (none open)", { part: componentName })}
           </div>
           {componentName.trim() && (
             <>
               <div className="context-menu-separator" />
-              <div
-                className="context-menu-item context-menu-search-donors"
-                onClick={doSearchAllDonors}
-                title={`Search all donor PDFs for '${componentName}'`}
-              >
-                Search all donors for &apos;{componentName}&apos;
-              </div>
+              {renderSearchAllDonors(componentName)}
             </>
           )}
         </>
@@ -726,7 +764,7 @@ export function ContextMenu() {
       if (netName) {
         const ncount = lookupPdfCount(name, netName);
         extras.push(renderVariantRow(
-          `${key}:net`, `net ${netName}`, ncount,
+          `${key}:net`, netVariantLabel(netName), ncount,
           (e) => doPdfSearch(e, name, netName),
         ));
       }
@@ -749,7 +787,7 @@ export function ContextMenu() {
       if (netName) {
         const ncount = countInBoardTab(netName, tab.id);
         extras.push(renderVariantRow(
-          `${key}:net`, `net ${netName}`, ncount,
+          `${key}:net`, netVariantLabel(netName), ncount,
           (e) => doBoardSearch(e, tab.id, netName),
         ));
       }
@@ -762,10 +800,10 @@ export function ContextMenu() {
     };
 
     const groups: Array<[string, string, React.ReactElement[]]> = [
-      ['bound-pdfs', 'Bound PDFs', boundOpen.map(name => pdfRowFor(name, 'bound-pdf'))],
-      ['donor-pdfs', 'Search in PDF files', otherDonorPdfNames.map(name => pdfRowFor(name, 'donor-pdf'))],
-      ['other-pdfs', 'Other PDFs', otherNonDonorPdfNames.map(name => pdfRowFor(name, 'other-pdf'))],
-      ['other-boards', 'Other Boards', otherBoardTabs.map(tab => boardRowFor(tab, 'other-board'))],
+      ['bound-pdfs', t('menu.group.boundPdfs', 'Bound PDFs'), boundOpen.map(name => pdfRowFor(name, 'bound-pdf'))],
+      ['donor-pdfs', t('menu.group.donorPdfs', 'Search in PDF files'), otherDonorPdfNames.map(name => pdfRowFor(name, 'donor-pdf'))],
+      ['other-pdfs', groupLabels.otherPdfs, otherNonDonorPdfNames.map(name => pdfRowFor(name, 'other-pdf'))],
+      ['other-boards', groupLabels.otherBoards, otherBoardTabs.map(tab => boardRowFor(tab, 'other-board'))],
     ];
     for (const [key, label, rows] of groups) {
       if (rows.length === 0) continue;
@@ -793,9 +831,10 @@ export function ContextMenu() {
             <div
               key={`cmp:${tab.id}`}
               className="context-menu-item disabled"
-              title={`${tab.fileName} has no ${componentName}`}
+              title={t('menu.compare.missingHint', '{file} has no {part}', { file: tab.fileName, part: componentName })}
+              translate="no"
             >
-              {label} — no {componentName}
+              {t('menu.compare.missing', '{board} — no {part}', { board: label, part: componentName })}
             </div>
           );
         }
@@ -804,7 +843,8 @@ export function ContextMenu() {
             key={`cmp:${tab.id}`}
             className="context-menu-item"
             data-testid="compare-pins-entry"
-            title={`Compare ${componentName} pin by pin against ${tab.fileName}`}
+            title={t('menu.compare.rowHint', 'Compare {part} pin by pin against {file}', { part: componentName, file: tab.fileName })}
+            translate="no"
             onClick={(e) => {
               e.stopPropagation();
               openPartCompare(
@@ -814,26 +854,27 @@ export function ContextMenu() {
               contextMenuStore.hide();
             }}
           >
-            {label} — {componentName} · {here?.pins.length ?? '?'} ↔ {there.pins.length} pins
+            {t('menu.compare.row', '{board} — {part} · {here} ↔ {there, plural, one {{there} pin} other {{there} pins}}', { board: label, part: componentName, here: here?.pins.length ?? '?', there: there.pins.length })}
           </div>
         );
       });
       sections.push(
         <React.Fragment key="compare-pins">
           <div className="context-menu-separator" />
-          <div className="context-menu-group-header">Compare pins</div>
+          <div className="context-menu-group-header">{t('menu.compare.header', 'Compare pins')}</div>
           {rows}
           <div
             className="context-menu-item"
             data-testid="compare-pins-open"
-            title="Open Part comparison with this component on one side"
+            title={t('menu.compare.openHint', 'Open Part comparison with this component on one side')}
+            translate="no"
             onClick={(e) => {
               e.stopPropagation();
               openPartCompare({ tabId: activeTab.id, partName: componentName }, null);
               contextMenuStore.hide();
             }}
           >
-            Compare &apos;{componentName}&apos; with…
+            {t('menu.compare.open', "Compare '{part}' with…", { part: componentName })}
           </div>
         </React.Fragment>,
       );
@@ -844,13 +885,7 @@ export function ContextMenu() {
       sections.push(
         <React.Fragment key="search-all-donors">
           <div className="context-menu-separator" />
-          <div
-            className="context-menu-item context-menu-search-donors"
-            onClick={doSearchAllDonors}
-            title={`Search all donor PDFs for '${state.componentName}'`}
-          >
-            Search all donors for &apos;{state.componentName}&apos;
-          </div>
+          {renderSearchAllDonors(state.componentName)}
         </React.Fragment>,
       );
     }
@@ -862,27 +897,27 @@ export function ContextMenu() {
   // Only one query available: the text item under the cursor.
   const renderPdfBody = () => {
     if (!state.query) {
-      return <div className="context-menu-item disabled">No text at this point</div>;
+      return <div className="context-menu-item disabled">{t('menu.pdf.noText', 'No text at this point')}</div>;
     }
 
     // Watermark-filter shortcut. Always shown above the donor-search groups
     // — turns "right-click on the watermark, hide it" into one click.
     const wmFilter = renderSettingsStore.globalSettings.pdfWatermarkFilter ?? [];
-    const alreadyWatermark = wmFilter.some(t => t === state.query.trim());
+    const alreadyWatermark = wmFilter.some(term => term === state.query.trim());
     const wmItem = (
       <div
         key="add-watermark"
         className={`context-menu-item${alreadyWatermark ? ' disabled' : ''}`}
         onClick={alreadyWatermark ? undefined : onAddWatermarkTerm}
         title={alreadyWatermark
-          ? 'This text is already a watermark term'
-          : 'Hide every occurrence of this text in every open PDF (reparses)'}
+          ? t('menu.pdf.watermarkExistsHint', 'This text is already a watermark term')
+          : t('menu.pdf.watermarkHint', 'Hide every occurrence of this text in every open PDF (reparses)')}
       >
         <IconShieldPlus size={14} stroke={1.8} />
-        <span style={{ marginLeft: 6 }}>
+        <span style={{ marginLeft: 6 }} translate="no">
           {alreadyWatermark
-            ? `Watermark filter already includes "${state.query}"`
-            : `Hide as watermark — "${state.query}"`}
+            ? t('menu.pdf.watermarkExists', 'Watermark filter already includes "{text}"', { text: state.query })
+            : t('menu.pdf.watermark', 'Hide as watermark — "{text}"', { text: state.query })}
         </span>
       </div>
     );
@@ -895,21 +930,21 @@ export function ContextMenu() {
     // PDF mode has exactly one query per right-click, so donor rows are
     // flat (no spoiler, no variants). Each row = click = jump + search.
     const groups: Array<[string, string, React.ReactElement[]]> = [
-      ['bound-boards', 'Bound Boards', boundBoardTabs.map(tab => renderDonorRow(
+      ['bound-boards', t('menu.group.boundBoards', 'Bound Boards'), boundBoardTabs.map(tab => renderDonorRow(
         `pdf-bound:${tab.id}`, 'board',
         shortBoardName(tab.fileName),
         state.query,
         countInBoardTab(state.query, tab.id),
         (e) => doBoardSearch(e, tab.id, state.query),
       ))],
-      ['other-boards', 'Other Boards', otherBoardsForPdf.map(tab => renderDonorRow(
+      ['other-boards', groupLabels.otherBoards, otherBoardsForPdf.map(tab => renderDonorRow(
         `pdf-other-board:${tab.id}`, 'board',
         shortBoardName(tab.fileName),
         state.query,
         countInBoardTab(state.query, tab.id),
         (e) => doBoardSearch(e, tab.id, state.query),
       ))],
-      ['other-pdfs', 'Other PDFs', otherPdfsForPdf.map(name => renderDonorRow(
+      ['other-pdfs', groupLabels.otherPdfs, otherPdfsForPdf.map(name => renderDonorRow(
         `pdf-other-pdf:${name}`, 'pdf',
         shortPdfName(name),
         state.query,
@@ -933,13 +968,7 @@ export function ContextMenu() {
       sections.push(
         <React.Fragment key="search-all-donors">
           <div className="context-menu-separator" />
-          <div
-            className="context-menu-item context-menu-search-donors"
-            onClick={doSearchAllDonors}
-            title={`Search all donor PDFs for '${state.query}'`}
-          >
-            Search all donors for &apos;{state.query}&apos;
-          </div>
+          {renderSearchAllDonors(state.query)}
         </React.Fragment>,
       );
     }

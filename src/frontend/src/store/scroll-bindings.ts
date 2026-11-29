@@ -20,6 +20,7 @@
  * Dependency-free on purpose: `render-settings.ts` imports the PDF key and
  * legacy layout for that migration, so this module must not import it back.
  */
+import { msg, type MessageRef } from '../i18n';
 
 // ── PDF ──────────────────────────────────────────────────────────────────
 
@@ -136,13 +137,13 @@ export const isMacPlatform: boolean =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? '');
 
 /** Human label per slot, shared by every editor so they cannot drift. */
-export const SLOT_LABEL: Record<ScrollSlot, string> = {
-  bare: 'Scroll',
-  shift: 'Shift + Scroll',
-  meta: isMacPlatform ? '⌘ + Scroll' : 'Ctrl + Scroll',
+export const SLOT_LABEL: Record<ScrollSlot, MessageRef> = {
+  bare: msg('scroll.slot.bare', 'Scroll'),
+  shift: msg('scroll.slot.shift', 'Shift + Scroll'),
+  meta: isMacPlatform ? msg('scroll.slot.metaMac', '⌘ + Scroll') : msg('scroll.slot.metaCtrl', 'Ctrl + Scroll'),
 };
 
-export const ACTION_LABEL: Record<ScrollAction, string> = { zoom: 'Zoom', pan: 'Pan', switch: 'Page' };
+export const ACTION_LABEL: Record<ScrollAction, MessageRef> = { zoom: msg('scroll.action.zoom', 'Zoom'), pan: msg('scroll.action.pan', 'Pan'), switch: msg('scroll.action.page', 'Page') };
 export const ACTION_COLOR: Record<ScrollAction, string> = { zoom: '#00d4ff', pan: '#ffd93d', switch: '#ff6b9d' };
 
 /** Shown beside a Shift slot bound to anything but Pan (issue #40). */

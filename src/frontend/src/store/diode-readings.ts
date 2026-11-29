@@ -12,6 +12,7 @@
 // OBD or the BoardData.
 
 import type { BoardData, DiodeReading, Pin } from '../parsers/types';
+import { t } from '../i18n';
 import { obdNetIndex } from './obd-store';
 import type { RenderSettings } from './render-settings';
 
@@ -114,9 +115,9 @@ export function cycleDiodeMode(
 /** Tooltip naming the current state and what the next click does. */
 export function diodeModeTitle(mode: DiodeMode): string {
   switch (mode) {
-    case 'off':  return 'Diode values: OFF — click to show readings on pins';
-    case 'on':   return 'Diode values: ON — click for diode-only (hides pin numbers and net names)';
-    case 'only': return 'Diode values: ONLY — pin numbers and net names hidden. Click to turn off';
+    case 'off':  return t('diode.mode.off', 'Diode values: OFF — click to show readings on pins');
+    case 'on':   return t('diode.mode.on', 'Diode values: ON — click for diode-only (hides pin numbers and net names)');
+    case 'only': return t('diode.mode.only', 'Diode values: ONLY — pin numbers and net names hidden. Click to turn off');
   }
 }
 

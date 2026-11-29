@@ -1,9 +1,75 @@
 {
+  "about.author": {
+    "state": "machine",
+    "src": "39bce71c",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "about.button": {
+    "state": "machine",
+    "src": "a0ad431c",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "about.donate": {
+    "state": "machine",
+    "src": "fd1482ea",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "about.intro": {
+    "state": "machine",
+    "src": "051fcd2f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "about.source": {
+    "state": "machine",
+    "src": "6da13add",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "about.support": {
+    "state": "machine",
+    "src": "7ad36dae",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "about.title": {
+    "state": "machine",
+    "src": "306535e6",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "about.website": {
+    "state": "machine",
+    "src": "2e8a57cc",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "common.close": {
     "state": "machine",
     "src": "bbfa773e",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "diode.mode.off": {
+    "state": "machine",
+    "src": "4e7a980d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "diode.mode.on": {
+    "state": "machine",
+    "src": "c1479d14",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "diode.mode.only": {
+    "state": "machine",
+    "src": "33653665",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
   },
   "drop.addingToLibrary": {
     "state": "machine",
@@ -28,6 +94,234 @@
     "src": "8c9ce331",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.assistant.datasheet": {
+    "state": "machine",
+    "src": "f1626a0c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.assistant.describe": {
+    "state": "machine",
+    "src": "63728875",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.assistant.equivalent": {
+    "state": "machine",
+    "src": "3ac47585",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.assistant.header": {
+    "state": "machine",
+    "src": "10d7e23f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.assistant.netSource": {
+    "state": "machine",
+    "src": "1e0a58e3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.chip.copy": {
+    "state": "machine",
+    "src": "d2d0f49c",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.chip.findInPdf": {
+    "state": "machine",
+    "src": "ae5c3971",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.chip.searchWeb": {
+    "state": "machine",
+    "src": "6cc36a29",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "menu.chip.worklistAdd": {
+    "state": "machine",
+    "src": "c13df5d2",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.chip.worklistRemove": {
+    "state": "machine",
+    "src": "343bec39",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "menu.compare.header": {
+    "state": "machine",
+    "src": "720f3e51",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.compare.missing": {
+    "state": "machine",
+    "src": "4fc08d0c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.compare.missingHint": {
+    "state": "machine",
+    "src": "16480ed3",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.compare.open": {
+    "state": "machine",
+    "src": "f5168183",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.compare.openHint": {
+    "state": "machine",
+    "src": "d440fc1b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "menu.compare.row": {
+    "state": "machine",
+    "src": "ccc4d2ce",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.compare.rowHint": {
+    "state": "machine",
+    "src": "2d7c1c52",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "menu.donor.netVariant": {
+    "state": "machine",
+    "src": "a51d3380",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.donor.row": {
+    "state": "machine",
+    "src": "d5ce6f02",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.donor.rowTitle": {
+    "state": "machine",
+    "src": "1578da46",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.donor.searchAll": {
+    "state": "machine",
+    "src": "fe3e927e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.donor.searchAllHint": {
+    "state": "machine",
+    "src": "8b6957b7",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.donor.variant": {
+    "state": "machine",
+    "src": "95987dd4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.group.boundBoards": {
+    "state": "machine",
+    "src": "47b76551",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.group.boundPdfs": {
+    "state": "machine",
+    "src": "3a5467e8",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.group.donorPdfs": {
+    "state": "machine",
+    "src": "c59a5a05",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.group.otherBoards": {
+    "state": "machine",
+    "src": "b372559d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.group.otherPdfs": {
+    "state": "machine",
+    "src": "ddbd12f3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.part.hide": {
+    "state": "machine",
+    "src": "954267f4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.part.hideHint": {
+    "state": "machine",
+    "src": "08d62039",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "menu.part.sendToBack": {
+    "state": "machine",
+    "src": "a271cf60",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.part.sendToBackHint": {
+    "state": "machine",
+    "src": "96b8b4b1",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "menu.pdf.noText": {
+    "state": "machine",
+    "src": "98205189",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.pdf.noneOpen": {
+    "state": "machine",
+    "src": "671acb2f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "menu.pdf.watermark": {
+    "state": "machine",
+    "src": "d7219c60",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.pdf.watermarkExists": {
+    "state": "machine",
+    "src": "979e53ab",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.pdf.watermarkExistsHint": {
+    "state": "machine",
+    "src": "df757e88",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "menu.pdf.watermarkHint": {
+    "state": "machine",
+    "src": "abf444eb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "panel.databaseEditor.title": {
     "state": "machine",
@@ -124,6 +418,774 @@
     "src": "96543034",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.butterfly.title": {
+    "state": "machine",
+    "src": "aaf50576",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.dim.darklight": {
+    "state": "machine",
+    "src": "73195344",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.dim.off": {
+    "state": "machine",
+    "src": "7b23540c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.dim.on": {
+    "state": "machine",
+    "src": "db361b7e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.find.filterPlaceholder": {
+    "state": "machine",
+    "src": "44c5241a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.find.nets.placeholder": {
+    "state": "machine",
+    "src": "35191ef1",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.find.nets.title": {
+    "state": "machine",
+    "src": "9408e4b7",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.find.noBoard": {
+    "state": "machine",
+    "src": "d30fbbdd",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.find.noConnect": {
+    "state": "machine",
+    "src": "151ee571",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.find.noMatches": {
+    "state": "machine",
+    "src": "cd0af6cf",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.find.overflow": {
+    "state": "machine",
+    "src": "cf57d651",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.find.parts.placeholder": {
+    "state": "machine",
+    "src": "e3742809",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.find.parts.title": {
+    "state": "machine",
+    "src": "7365a28b",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.find.similar": {
+    "state": "machine",
+    "src": "49b9ee67",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.fit.title": {
+    "state": "machine",
+    "src": "c3a5d6e0",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.flipAxis.horizontal": {
+    "state": "machine",
+    "src": "e5585ee9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.flipAxis.vertical": {
+    "state": "machine",
+    "src": "21665000",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.ghosts.disco": {
+    "state": "machine",
+    "src": "04645a35",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.ghosts.off": {
+    "state": "machine",
+    "src": "26a51a8d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.ghosts.on": {
+    "state": "machine",
+    "src": "9eda06bb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.history.back": {
+    "state": "machine",
+    "src": "b52b36b7",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.history.backTip": {
+    "state": "machine",
+    "src": "004e18b5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.history.backTo": {
+    "state": "machine",
+    "src": "bbe6515e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.history.backToTip": {
+    "state": "machine",
+    "src": "e99735db",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.history.forward": {
+    "state": "machine",
+    "src": "ba4e7226",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.history.forwardTip": {
+    "state": "machine",
+    "src": "67ef94b2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.history.forwardTo": {
+    "state": "machine",
+    "src": "44c59f80",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.history.forwardToTip": {
+    "state": "machine",
+    "src": "4f5e0971",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.history.label": {
+    "state": "machine",
+    "src": "90ccd649",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.history.nothing": {
+    "state": "machine",
+    "src": "e5974902",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.hoverInfo.off": {
+    "state": "machine",
+    "src": "81ee39b1",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.hoverInfo.on": {
+    "state": "machine",
+    "src": "cea5502a",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.legend.hide": {
+    "state": "machine",
+    "src": "fcc947b2",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.legend.show": {
+    "state": "machine",
+    "src": "44fce62b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.minimap.always": {
+    "state": "machine",
+    "src": "75fb9d3a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.minimap.off": {
+    "state": "machine",
+    "src": "7dc39a55",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.minimap.onPan": {
+    "state": "machine",
+    "src": "796c8a04",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.netLines.chain": {
+    "state": "machine",
+    "src": "df33a8f5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.netLines.chainAdjacent": {
+    "state": "machine",
+    "src": "caec49e0",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.netLines.off": {
+    "state": "machine",
+    "src": "89d46e23",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.netLines.star": {
+    "state": "machine",
+    "src": "1d359bc3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.pdfFollow.needsPdf": {
+    "state": "machine",
+    "src": "603a4f32",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.pdfFollow.off": {
+    "state": "machine",
+    "src": "b0da4517",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.pdfFollow.on": {
+    "state": "machine",
+    "src": "bb42fdc9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.rotate.left": {
+    "state": "machine",
+    "src": "3424db42",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.rotate.right": {
+    "state": "machine",
+    "src": "72b25765",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.side.bottom": {
+    "state": "machine",
+    "src": "cce7f2f2",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.side.bottomTitle": {
+    "state": "machine",
+    "src": "363dbd93",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.side.label": {
+    "state": "machine",
+    "src": "43c7a609",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.side.top": {
+    "state": "machine",
+    "src": "cae0435c",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.side.topTitle": {
+    "state": "machine",
+    "src": "c05a389b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.slide.off": {
+    "state": "machine",
+    "src": "f7d3f390",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.slide.on": {
+    "state": "machine",
+    "src": "801e4177",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.traces.hidden": {
+    "state": "machine",
+    "src": "38506415",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.traces.hiddenByButterfly": {
+    "state": "machine",
+    "src": "3588b155",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.traces.shown": {
+    "state": "machine",
+    "src": "0a4cf67c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.transform.flipAxis": {
+    "state": "machine",
+    "src": "34c8b044",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.transform.header": {
+    "state": "machine",
+    "src": "dea51bb1",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.transform.horizontal": {
+    "state": "machine",
+    "src": "4f57a1ce",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.transform.label": {
+    "state": "machine",
+    "src": "e71620f3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.transform.mirrorH": {
+    "state": "machine",
+    "src": "3b5ec9be",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.transform.mirrorV": {
+    "state": "machine",
+    "src": "80c1e17a",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.transform.rotate180": {
+    "state": "machine",
+    "src": "8c8d54f7",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.transform.title": {
+    "state": "machine",
+    "src": "e9ec59a5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.transform.vertical": {
+    "state": "machine",
+    "src": "4b937cc8",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.view3d.angled": {
+    "state": "machine",
+    "src": "f9aca319",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.angledTitle": {
+    "state": "machine",
+    "src": "64a5e3b9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.boardLook": {
+    "state": "machine",
+    "src": "3c78ff17",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.camera": {
+    "state": "machine",
+    "src": "0e34cdc4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.colour.cyan": {
+    "state": "machine",
+    "src": "8e1fe2d5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.colour.lime": {
+    "state": "machine",
+    "src": "7e845d62",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.colour.magenta": {
+    "state": "machine",
+    "src": "ff6912e2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.colour.orange": {
+    "state": "machine",
+    "src": "09fb6aab",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.colour.violet": {
+    "state": "machine",
+    "src": "ddcd2f2e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.colour.white": {
+    "state": "machine",
+    "src": "37619fc1",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.copperLayers": {
+    "state": "machine",
+    "src": "e468dfd4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.copperLayersHint": {
+    "state": "machine",
+    "src": "232816e0",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.dragOrbit": {
+    "state": "machine",
+    "src": "7f16af5a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.dragPan": {
+    "state": "machine",
+    "src": "a85ae7d0",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.explode": {
+    "state": "machine",
+    "src": "26c4bc2b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.fit": {
+    "state": "machine",
+    "src": "ae054cae",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.litNet": {
+    "state": "machine",
+    "src": "f4c54752",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.lookBottom": {
+    "state": "machine",
+    "src": "ca854561",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.lookTop": {
+    "state": "machine",
+    "src": "451f7b0e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.markerSize": {
+    "state": "machine",
+    "src": "56315ede",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.netNames": {
+    "state": "machine",
+    "src": "36e003bc",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.off": {
+    "state": "machine",
+    "src": "0b8fc2d5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.on": {
+    "state": "machine",
+    "src": "6e96dc3d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.outlineWidth": {
+    "state": "machine",
+    "src": "928d9acc",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partNames": {
+    "state": "machine",
+    "src": "93bd9189",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.view3d.parts": {
+    "state": "machine",
+    "src": "e3742809",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.view3d.partsGhost": {
+    "state": "machine",
+    "src": "f7987d99",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partsHidden": {
+    "state": "machine",
+    "src": "9db076a6",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partsOption.ghost": {
+    "state": "machine",
+    "src": "bf44c985",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partsOption.ghostHint": {
+    "state": "machine",
+    "src": "14f31441",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partsOption.hidden": {
+    "state": "machine",
+    "src": "d4c2792a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partsOption.solid": {
+    "state": "machine",
+    "src": "d0063586",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.partsSolid": {
+    "state": "machine",
+    "src": "b43fc007",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.percent": {
+    "state": "machine",
+    "src": "0d52583e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.pickedPin": {
+    "state": "machine",
+    "src": "c9fa67ae",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.px": {
+    "state": "machine",
+    "src": "1a6af9ea",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.quality": {
+    "state": "machine",
+    "src": "a60f2c73",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.view3d.reset": {
+    "state": "machine",
+    "src": "ddefe47d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.seeThrough": {
+    "state": "machine",
+    "src": "2b7ad149",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.selectedPart": {
+    "state": "machine",
+    "src": "5d005b35",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.settingsLabel": {
+    "state": "machine",
+    "src": "4a16be46",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.settingsTitle": {
+    "state": "machine",
+    "src": "9e04ec77",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.shadows": {
+    "state": "machine",
+    "src": "446d99fc",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.show": {
+    "state": "machine",
+    "src": "d97d1ee3",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.view3d.viaOpacity": {
+    "state": "machine",
+    "src": "9f3389f5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.viaSize": {
+    "state": "machine",
+    "src": "5a0e4476",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.xray": {
+    "state": "machine",
+    "src": "d02bb2b2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.xrayHint": {
+    "state": "machine",
+    "src": "b926104e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.zoomIn": {
+    "state": "machine",
+    "src": "e8c76036",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.zoomOut": {
+    "state": "machine",
+    "src": "0415085c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.action.page": {
+    "state": "machine",
+    "src": "fb06270f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.action.pan": {
+    "state": "machine",
+    "src": "8c9ce331",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.action.zoom": {
+    "state": "machine",
+    "src": "9b3cbed5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.pill.title": {
+    "state": "machine",
+    "src": "3643619a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.slot.bare": {
+    "state": "machine",
+    "src": "090a3c80",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.slot.metaCtrl": {
+    "state": "machine",
+    "src": "f1f05815",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.slot.metaMac": {
+    "state": "machine",
+    "src": "4fbf8387",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.slot.shift": {
+    "state": "machine",
+    "src": "a08b5fbf",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "scroll.swapTip": {
+    "state": "machine",
+    "src": "e5563c49",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "search.libraryRow": {
+    "state": "machine",
+    "src": "b8100f5b",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "search.more": {
+    "state": "machine",
+    "src": "2bbcfb18",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "search.placeholder": {
+    "state": "machine",
+    "src": "c1f3ec38",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "search.showAll": {
+    "state": "machine",
+    "src": "27a6f734",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "settings.interface.language": {
     "state": "machine",
@@ -695,6 +1757,102 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "toast.copied": {
+    "state": "machine",
+    "src": "c0f467ee",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.copyFailed": {
+    "state": "machine",
+    "src": "a8f573a2",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.part.hidden": {
+    "state": "machine",
+    "src": "1ade64d9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toast.undo": {
+    "state": "machine",
+    "src": "39fc7212",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.watermark.added": {
+    "state": "machine",
+    "src": "9394de45",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toast.watermark.exists": {
+    "state": "machine",
+    "src": "1037a312",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.worklist.added": {
+    "state": "machine",
+    "src": "3fb8eb77",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.worklist.already": {
+    "state": "machine",
+    "src": "b787f70b",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.worklist.noBoard": {
+    "state": "machine",
+    "src": "528e0d60",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toast.worklist.removed": {
+    "state": "machine",
+    "src": "6a4b8739",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toast.worklist.unnamed": {
+    "state": "machine",
+    "src": "fafcc168",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toolbar.offlineCopy.label": {
+    "state": "machine",
+    "src": "8b39b72f",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toolbar.offlineCopy.title": {
+    "state": "machine",
+    "src": "84978584",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toolbar.open": {
+    "state": "machine",
+    "src": "cf9b7706",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toolbar.open.tooltip": {
+    "state": "machine",
+    "src": "37226719",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toolbar.open.tooltipDevice": {
+    "state": "machine",
+    "src": "664ae6a4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
   "toolbar.sidebarCycle.legacy": {
     "state": "machine",
     "src": "41a09d66",
@@ -716,6 +1874,222 @@
   "toolbar.sidebarCycle.toOpen": {
     "state": "machine",
     "src": "155dfe95",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toolbar.twoWindow": {
+    "state": "machine",
+    "src": "857c0c2e",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toolbar.twoWindow.off": {
+    "state": "machine",
+    "src": "1414887c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toolbar.twoWindow.on": {
+    "state": "machine",
+    "src": "e3116c9c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.applyRestart": {
+    "state": "machine",
+    "src": "d12ebbc8",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.badge.available": {
+    "state": "machine",
+    "src": "d0d22dc6",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.badge.current": {
+    "state": "machine",
+    "src": "c00f65f4",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.badge.important": {
+    "state": "machine",
+    "src": "afdb1b3e",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.badge.unverified": {
+    "state": "machine",
+    "src": "337edb37",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.badge.updating": {
+    "state": "machine",
+    "src": "712a9a69",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.badge.word": {
+    "state": "machine",
+    "src": "fb91e24f",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.download": {
+    "state": "machine",
+    "src": "8dcc6473",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.fullReleaseNotes": {
+    "state": "machine",
+    "src": "67c6bf1a",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.header.available": {
+    "state": "machine",
+    "src": "21f1865b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.header.important": {
+    "state": "machine",
+    "src": "a506418e",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.latest": {
+    "state": "machine",
+    "src": "78178fe4",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.releaseNotes": {
+    "state": "machine",
+    "src": "9386fcb3",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.unverified.body1": {
+    "state": "machine",
+    "src": "d25d7651",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.unverified.body2": {
+    "state": "machine",
+    "src": "1d3280d5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "update.unverified.keyAfter": {
+    "state": "machine",
+    "src": "abe1cbde",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "update.unverified.keyBefore": {
+    "state": "machine",
+    "src": "6565d6f4",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.unverified.pull": {
+    "state": "machine",
+    "src": "0c4d32ba",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.unverified.title": {
+    "state": "machine",
+    "src": "70f18613",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "update.updating": {
+    "state": "machine",
+    "src": "3ab0d731",
+    "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.whatsNew": {
+    "state": "machine",
+    "src": "bdf5c176",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "update.whatsNew.yours": {
+    "state": "machine",
+    "src": "a9e65ecf",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "view3d.look.edges": {
+    "state": "machine",
+    "src": "dffa33ca",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.look.glass": {
+    "state": "machine",
+    "src": "745b5a48",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.look.layer": {
+    "state": "machine",
+    "src": "205973fd",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.look.smoke": {
+    "state": "machine",
+    "src": "028f2cb6",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.look.tan": {
+    "state": "machine",
+    "src": "133552eb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.quality.balanced": {
+    "state": "machine",
+    "src": "03342dbb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.quality.balancedHint": {
+    "state": "machine",
+    "src": "123e7574",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.quality.fast": {
+    "state": "machine",
+    "src": "8db6a2f1",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.quality.fastHint": {
+    "state": "machine",
+    "src": "eb0d2208",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.quality.quality": {
+    "state": "machine",
+    "src": "a60f2c73",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.quality.qualityHint": {
+    "state": "machine",
+    "src": "a7b22f13",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   }

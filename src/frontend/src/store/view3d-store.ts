@@ -5,6 +5,7 @@
  * settings, which are global and persisted (`boardripper-view3d`). See
  * docs/specs/2026-11-14-3d-mode-design.md.
  */
+import { msg, type MessageRef } from '../i18n';
 type Listener = () => void;
 
 /** What the ribbon may ask of a tab's open 3D view. Implemented by
@@ -25,7 +26,7 @@ export type SelColour = keyof typeof SEL_COLOURS;
 
 export type View3DQuality = 'quality' | 'balanced' | 'fast';
 export type BoardLook = 'tan' | 'smoke' | 'glass' | 'layer' | 'edges';
-export const BOARD_LOOKS: Record<BoardLook, string> = { tan: 'Tan', smoke: 'Smoke', glass: 'Glass', layer: 'Layer tint', edges: 'Edges' };
+export const BOARD_LOOKS: Record<BoardLook, MessageRef> = { tan: msg('view3d.look.tan', 'Tan'), smoke: msg('view3d.look.smoke', 'Smoke'), glass: msg('view3d.look.glass', 'Glass'), layer: msg('view3d.look.layer', 'Layer tint'), edges: msg('view3d.look.edges', 'Edges') };
 
 export interface View3DSettings {
   /** Render quality: target sizes, multisampling and shadows — see QUALITY_PRESETS. */
@@ -67,11 +68,11 @@ export interface View3DSettings {
 /** What each quality preset sets. `settledPr` caps the full-resolution frame's pixel ratio;
  *  `movingScale` is the moving target's size as a fraction of 1×. Multisampling on the moving
  *  target is what keeps sub-pixel lands visible while the board turns (4× costs nothing at 1×). */
-export const QUALITY_PRESETS: Record<View3DQuality, { settledPr: number; settledSamples: number; movingFull: boolean; movingScale: number; movingSamples: number; shadows: boolean; label: string; hint: string }> = {
+export const QUALITY_PRESETS: Record<View3DQuality, { settledPr: number; settledSamples: number; movingFull: boolean; movingScale: number; movingSamples: number; shadows: boolean; label: MessageRef; hint: MessageRef }> = {
   // Quality moves at full resolution too: a sub-pixel land can miss every sample of a smaller target and flicker
-  quality:  { settledPr: 2,   settledSamples: 4, movingFull: true,  movingScale: 1,    movingSamples: 4, shadows: true,  label: 'Quality',  hint: 'full resolution always, 4× smoothing, shadows' },
-  balanced: { settledPr: 2,   settledSamples: 4, movingFull: false, movingScale: 1,    movingSamples: 4, shadows: true,  label: 'Balanced', hint: 'full resolution when still, 1× while moving' },
-  fast:     { settledPr: 1.5, settledSamples: 2, movingFull: false, movingScale: 0.5,  movingSamples: 2, shadows: false, label: 'Fast',     hint: '1.5× when still, ½ while moving, no shadows' },
+  quality:  { settledPr: 2,   settledSamples: 4, movingFull: true,  movingScale: 1,    movingSamples: 4, shadows: true,  label: msg('view3d.quality.quality', 'Quality'),  hint: msg('view3d.quality.qualityHint', 'full resolution always, 4× smoothing, shadows') },
+  balanced: { settledPr: 2,   settledSamples: 4, movingFull: false, movingScale: 1,    movingSamples: 4, shadows: true,  label: msg('view3d.quality.balanced', 'Balanced'), hint: msg('view3d.quality.balancedHint', 'full resolution when still, 1× while moving') },
+  fast:     { settledPr: 1.5, settledSamples: 2, movingFull: false, movingScale: 0.5,  movingSamples: 2, shadows: false, label: msg('view3d.quality.fast', 'Fast'),     hint: msg('view3d.quality.fastHint', '1.5× when still, ½ while moving, no shadows') },
 };
 
 export const DEFAULT_VIEW3D_SETTINGS: View3DSettings = {

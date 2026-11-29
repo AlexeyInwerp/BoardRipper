@@ -1031,6 +1031,7 @@ function SlotBindingsEditor<A extends ScrollAction>({ surface, slots, actions, v
   /** Present while the layout differs from the default. */
   onReset?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="scroll-bindings-editor" data-testid={`scroll-bindings-${surface}`}>
       <div className="scroll-bindings-grid">
@@ -1038,17 +1039,17 @@ function SlotBindingsEditor<A extends ScrollAction>({ surface, slots, actions, v
           const action = value[slot];
           return (
             <div key={slot} className="scroll-binding-slot">
-              <span className="scroll-binding-modifier">{SLOT_LABEL[slot]}</span>
+              <span className="scroll-binding-modifier">{t(SLOT_LABEL[slot])}</span>
               <button
                 type="button"
                 className="scroll-binding-pill"
                 style={{ '--pill-color': ACTION_COLOR[action] } as React.CSSProperties}
                 data-testid={`scroll-slot-${surface}-${slot}`}
                 data-action={action}
-                title={`${SLOT_LABEL[slot]}: ${ACTION_LABEL[action]} — click to change`}
+                title={t('scroll.pill.title', '{slot}: {action} — click to change', { slot: t(SLOT_LABEL[slot]), action: t(ACTION_LABEL[action]) })}
                 onClick={() => onChange(slot, nextAction(actions, action))}
               >
-                {ACTION_LABEL[action]}
+                {t(ACTION_LABEL[action])}
               </button>
             </div>
           );
@@ -1364,6 +1365,7 @@ const BOARD_DRAG_MODIFIER_LABELS: Record<BoardDragModifier, React.ReactNode> = {
 };
 
 function BoardDragBindingsEditor({ dragToZoom, onUpdate }: { dragToZoom: boolean; onUpdate: DraftUpdater }) {
+  const t = useT();
   // Derive bindings: bare=zoom when dragToZoom, else bare=pan
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const bindings: Record<BoardDragModifier, BoardDragAction> = {
@@ -1416,7 +1418,7 @@ function BoardDragBindingsEditor({ dragToZoom, onUpdate }: { dragToZoom: boolean
                 className={`scroll-binding-pill${dragging === action ? ' dragging' : ''}`}
                 style={{ '--pill-color': ACTION_COLOR[action] } as React.CSSProperties}
                 draggable onDragStart={e => handleDragStart(e, action)} onDragEnd={handleDragEnd}>
-                {ACTION_LABEL[action]}
+                {t(ACTION_LABEL[action])}
               </span>
             </div>
           );

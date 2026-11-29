@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { t } from '../i18n';
 import { renderSettingsStore } from './render-settings';
 import {
   ACTION_LABEL,
@@ -41,10 +42,13 @@ export function scrollSwapTooltip(surface: 'board' | 'pdf' = 'pdf'): string {
   const b = surface === 'board'
     ? boardScrollBindings(renderSettingsStore.globalSettings)
     : loadScrollBindings();
-  const name = (a: ScrollAction) => ACTION_LABEL[a];
-  const bareNext = b.bare === 'pan' ? 'Zoom' : 'Pan';
-  return `${SLOT_LABEL.bare}: ${name(b.bare)} · ${SLOT_LABEL.shift}: ${name(b.shift)} · ${SLOT_LABEL.meta}: ${name(b.meta)}`
-    + ` — click to switch Scroll to ${bareNext}`;
+  const name = (a: ScrollAction) => t(ACTION_LABEL[a]);
+  return t('scroll.swapTip', '{bare}: {bareAction} · {shift}: {shiftAction} · {meta}: {metaAction} — click to switch Scroll to {next}', {
+    bare: t(SLOT_LABEL.bare), bareAction: name(b.bare),
+    shift: t(SLOT_LABEL.shift), shiftAction: name(b.shift),
+    meta: t(SLOT_LABEL.meta), metaAction: name(b.meta),
+    next: b.bare === 'pan' ? t(ACTION_LABEL.zoom) : t(ACTION_LABEL.pan),
+  });
 }
 
 /**

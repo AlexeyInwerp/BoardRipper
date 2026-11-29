@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback, useState, useMemo, useSyncExternalStore, useId } from 'react';
+import { useT } from '../i18n/react';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { usePdfDoc } from '../hooks/usePdfStore';
 import { pdfStore, pdfFontSize, PDF_LOAD_PHASE_TEXT } from '../store/pdf-store';
@@ -551,6 +552,7 @@ function PageScrubber({ currentPage, pageCount, onGoToPage, scrubberRef }: {
 const subscribePdfStore = (cb: () => void) => pdfStore.subscribe(cb);
 
 export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string }>) {
+  useT(); // subscribes: the title text below is built by a store helper that calls t()
   const pdfFileName = props.params.pdfFileName ?? '';
   // This file's load phase (pdfStore.loads), from the open until the first
   // page is on screen.

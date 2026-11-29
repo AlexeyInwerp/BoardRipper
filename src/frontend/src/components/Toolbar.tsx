@@ -16,6 +16,7 @@ import { pdfStore } from '../store/pdf-store';
 import { databankStore, isElectron, type DatabankFile } from '../store/databank-store';
 import { log } from '../store/log-store';
 import { isLiteBuild, isOfflineBuild } from '../store/build-mode';
+import { useT } from '../i18n/react';
 
 /** Touch-first device (tablet). Evaluated once — the primary pointer of a
  *  device does not change while the page is open. */
@@ -40,17 +41,18 @@ declare const __APP_VERSION__: string;
  *  /boardripper/web/ sub-path. Hidden in the offline file itself (you can't
  *  re-download it while running from file://). */
 function DownloadOfflineButton() {
+  const t = useT();
   return (
     <a
       className="toolbar-btn"
       href="./boardripper-lite.html"
       download="boardripper-lite.html"
       data-testid="download-offline"
-      title="Download BoardRipper as a single offline HTML file — save it to your computer and open it in any browser, no internet needed."
+      title={t('toolbar.offlineCopy.title', 'Download BoardRipper as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <IconDownload size={15} stroke={2} />
-      Offline copy
+      {t('toolbar.offlineCopy.label', 'Offline copy')}
     </a>
   );
 }
@@ -62,6 +64,7 @@ function DownloadOfflineButton() {
  *  in Settings ▸ About; keep the two in step, and both in step with the
  *  "Support the project" section on landing/index.html. */
 function InfoBadge() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -81,8 +84,8 @@ function InfoBadge() {
         data-testid="info-badge"
         className={`toolbar-btn toolbar-info-badge${open ? ' active' : ''}`}
         onClick={() => setOpen(v => !v)}
-        title="About BoardRipper"
-        aria-label="About BoardRipper"
+        title={t('about.button', 'About BoardRipper')}
+        aria-label={t('about.button', 'About BoardRipper')}
       >
         <IconInfoCircle size={15} stroke={2} />
       </button>
@@ -91,26 +94,23 @@ function InfoBadge() {
         <div className="update-dropdown info-dropdown">
           <div className="update-dropdown-header">
             <div className="update-dropdown-header-main">
-              <span>BoardRipper {fmtVersion(__APP_VERSION__)}</span>
+              <span>{t('about.title', 'BoardRipper {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
             </div>
             <button className="update-dropdown-close" onClick={() => setOpen(false)}>x</button>
           </div>
           <div className="update-dropdown-body info-dropdown-body">
             <p>
-              Built as a tool for my own repair shop, then shared once it turned out
-              useful. Free software under AGPL-3.0 — no accounts, no paywall, no
-              telemetry; your boards stay on your machine.
+              {t('about.intro', 'Built as a tool for my own repair shop, then shared once it turned out useful. Free software under AGPL-3.0 — no accounts, no paywall, no telemetry; your boards stay on your machine.')}
             </p>
-            <p className="info-dropdown-author">by Alexey Lavrov — RipperDoc, Munich</p>
+            <p className="info-dropdown-author">{t('about.author', 'by Alexey Lavrov — RipperDoc, Munich')}</p>
             <p>
-              Development runs about €100 a month in AI tokens out of my own pocket.
-              If BoardRipper is useful to you, support is genuinely appreciated.
+              {t('about.support', 'Development runs about €100 a month in AI tokens out of my own pocket. If BoardRipper is useful to you, support is genuinely appreciated.')}
             </p>
             <div className="info-dropdown-links">
               <a href="https://buymeacoffee.com/inwerp" target="_blank" rel="noopener noreferrer"
-                className="info-dropdown-donate">Buy me a coffee</a>
-              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">Website</a>
-              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">Source</a>
+                className="info-dropdown-donate">{t('about.donate', 'Buy me a coffee')}</a>
+              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{t('about.website', 'Website')}</a>
+              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{t('about.source', 'Source')}</a>
             </div>
           </div>
         </div>
@@ -121,6 +121,7 @@ function InfoBadge() {
 
 /** Dropdown showing release notes + update/download action */
 function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { state, updating, progress } = update;
@@ -163,10 +164,18 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
           if (!open) updateStore.check();
           setOpen(v => !v);
         }}
-        title={updating ? 'Updating — see Debug tab' : unverified ? 'Update available — manual install required (signature not verifiable by this build)' : state.has_update ? (isImportant ? `Important update: ${fmtVersion(state.latest_version)}` : `Update available: ${fmtVersion(state.latest_version)}`) : `${fmtVersion(state.current_version)} — click to check`}
+        title={updating
+          ? t('update.badge.updating', 'Updating — see Debug tab')
+          : unverified
+            ? t('update.badge.unverified', 'Update available — manual install required (signature not verifiable by this build)')
+            : state.has_update
+              ? (isImportant
+                ? t('update.badge.important', 'Important update: {version}', { version: fmtVersion(state.latest_version) })
+                : t('update.badge.available', 'Update available: {version}', { version: fmtVersion(state.latest_version) }))
+              : t('update.badge.current', '{version} — click to check', { version: fmtVersion(state.current_version) })}
       >
         {updating
-          ? 'Updating…'
+          ? t('update.updating', 'Updating…')
           : state.has_update
             // Alternates between the version on offer and the word for what to
             // do about it. Both sit in one grid cell so the badge keeps a
@@ -177,7 +186,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
               // string. The button's title already says it in a sentence.
               <span className="update-badge-swap" aria-hidden="true">
                 <span className="swap-version">{fmtVersion(state.latest_version)}</span>
-                <span className="swap-word">Update</span>
+                <span className="swap-word">{t('update.badge.word', 'Update')}</span>
               </span>
             )
             : fmtVersion(state.current_version)}
@@ -187,7 +196,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
         <div className={`update-dropdown${isImportant && state.has_update ? ' update-dropdown-important' : ''}`}>
           <div className="update-dropdown-header">
             <div className="update-dropdown-header-main">
-              <span>{state.has_update ? (isImportant ? 'Important update' : 'Update available') : fmtVersion(state.current_version)}</span>
+              <span>{state.has_update ? (isImportant ? t('update.header.important', 'Important update') : t('update.header.available', 'Update available')) : fmtVersion(state.current_version)}</span>
               {state.has_update && <span className="update-dropdown-version-tag">{fmtVersion(manifest?.version || state.latest_version)}</span>}
             </div>
             {isImportant && manifest?.important_reason && (
@@ -198,7 +207,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
 
           {pendingNotes && (
             <details className="update-dropdown-notes" data-testid="update-whats-new">
-              <summary>What&apos;s new in {fmtVersion(manifest?.version || state.latest_version)}</summary>
+              <summary>{t('update.whatsNew', 'What\'s new in {version}', { version: fmtVersion(manifest?.version || state.latest_version) })}</summary>
               <div className="update-dropdown-body">
                 <ReleaseNotes notes={pendingNotes} />
               </div>
@@ -207,7 +216,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
 
           {!state.has_update && !updating && (
             <div className="update-dropdown-body">
-              <p>You are on the latest version.</p>
+              <p>{t('update.latest', 'You are on the latest version.')}</p>
             </div>
           )}
 
@@ -223,27 +232,25 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
 
           {unverified && (
             <div className="update-dropdown-unverified" data-testid="update-unverified">
-              <p><b>Update available &mdash; manual install required</b></p>
+              <p><b>{t('update.unverified.title', 'Update available — manual install required')}</b></p>
               <p>
-                A newer release is published, but this build cannot verify its
-                signature, so it will not install it automatically.
+                {t('update.unverified.body1', 'A newer release is published, but this build cannot verify its signature, so it will not install it automatically.')}
               </p>
               <p>
-                This normally means the release signing key has been rotated.
-                Rotating the key is a security measure, and your install only
-                trusts the key it was built with &mdash; that refusal is exactly
-                what stops anyone else pushing an update to it.
+                {t('update.unverified.body2', 'This normally means the release signing key has been rotated. Rotating the key is a security measure, and your install only trusts the key it was built with — that refusal is exactly what stops anyone else pushing an update to it.')}
               </p>
-              <p>To update, pull the new image yourself:</p>
-              <code>docker compose pull{'\n'}docker compose up -d</code>
+              <p>{t('update.unverified.pull', 'To update, pull the new image yourself:')}</p>
+              <code translate="no">docker compose pull{'\n'}docker compose up -d</code>
               <p>
-                The current signing key is published at{' '}
+                {/* One sentence around a link: the two halves are one message
+                    split at the anchor, so a translation keeps the link. */}
+                {t('update.unverified.keyBefore', 'The current signing key is published at')}{' '}
                 <a
                   href="https://www.ripperdoc.de/boardripper/"
                   target="_blank"
                   rel="noopener noreferrer"
-                >ripperdoc.de/boardripper</a>, so you can confirm the release is
-                the maintainer&rsquo;s before installing it.
+                  translate="no"
+                >ripperdoc.de/boardripper</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
               </p>
             </div>
           )}
@@ -263,7 +270,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                     setOpen(false);
                   }}
                 >
-                  {updating ? 'Updating…' : 'Update & Restart'}
+                  {updating ? t('update.updating', 'Updating…') : t('update.applyRestart', 'Update & Restart')}
                 </button>
               ) : (
                 <a
@@ -272,7 +279,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                   target="_blank"
                   rel="noopener"
                 >
-                  Download from ripperdoc.de
+                  {t('update.download', 'Download from ripperdoc.de')}
                 </a>
               )}
               <div className="update-dropdown-actions-right">
@@ -283,7 +290,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Release notes ↗
+                    {t('update.releaseNotes', 'Release notes ↗')}
                   </a>
                 )}
                 <span className="update-dropdown-version">
@@ -299,8 +306,8 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
           {installed && !updating && (
             <details className="update-dropdown-notes" data-testid="update-installed-notes">
               <summary>
-                What&apos;s new in {fmtVersion(installed.version)}
-                {state.has_update && <span className="update-dropdown-yours"> · yours</span>}
+                {t('update.whatsNew', 'What\'s new in {version}', { version: fmtVersion(installed.version) })}
+                {state.has_update && <span className="update-dropdown-yours">{t('update.whatsNew.yours', ' · yours')}</span>}
               </summary>
               <div className="update-dropdown-body">
                 <ReleaseNotes notes={installed.notes} />
@@ -311,7 +318,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Full release notes ↗
+                    {t('update.fullReleaseNotes', 'Full release notes ↗')}
                   </a>
                 )}
               </div>
@@ -372,6 +379,7 @@ function openLibraryHit(f: DatabankFile): void {
 
 /** Global search — searches board tabs, open PDFs, and library. Shows per-tab dropdown. */
 function GlobalSearch() {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
@@ -433,7 +441,7 @@ function GlobalSearch() {
     // Library: by board_number, filename, manufacturer, model (same filter as LibraryPanel)
     const hits = libraryHitsFor(ql);
     items.push({
-      label: 'Library', count: hits.length, group: 'Library',
+      label: t('search.libraryRow', 'Library'), count: hits.length, group: 'Library',
       action: () => {
         databankStore.setViewMode('metadata');
         showSidebarTab('library');
@@ -444,7 +452,7 @@ function GlobalSearch() {
     setLibraryHits(hits);
     setLibraryExpanded(false);
     setOpen(true);
-  }, []);
+  }, [t]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
@@ -463,7 +471,7 @@ function GlobalSearch() {
       <input
         ref={inputRef}
         type="text"
-        placeholder="Search parts, nets, PDFs, library"
+        placeholder={t('search.placeholder', 'Search parts, nets, PDFs, library')}
         className="toolbar-search"
         value={query}
         onChange={handleChange}
@@ -516,7 +524,7 @@ function GlobalSearch() {
                   data-testid="search-library-more"
                   onClick={() => setLibraryExpanded(true)}
                 >
-                  {`${libraryHits.length - LIBRARY_HITS_SHOWN} more…`}
+                  {t('search.more', '{n} more…', { n: libraryHits.length - LIBRARY_HITS_SHOWN })}
                 </button>
               )}
               {libraryExpanded && libraryHits.length > LIBRARY_HITS_CAP && libraryRow && (
@@ -525,7 +533,7 @@ function GlobalSearch() {
                   data-testid="search-library-all"
                   onClick={() => { setOpen(false); libraryRow.action(); }}
                 >
-                  {`Show all ${libraryHits.length} in the Library`}
+                  {t('search.showAll', 'Show all {n} in the Library', { n: libraryHits.length })}
                 </button>
               )}
             </div>
@@ -537,6 +545,7 @@ function GlobalSearch() {
 }
 
 export function Toolbar() {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // pdfInputRef removed — single Open button + unified file picker now.
   const { activeTabId } = useBoardStore();
@@ -673,9 +682,9 @@ export function Toolbar() {
         onClick={handleFileOpen}
         className="toolbar-btn toolbar-quiet"
         data-testid="open-btn"
-        data-tooltip={isElectron() ? 'Open boards or PDFs' : 'Open boards or PDFs from your device'}
+        data-tooltip={isElectron() ? t('toolbar.open.tooltip', 'Open boards or PDFs') : t('toolbar.open.tooltipDevice', 'Open boards or PDFs from your device')}
       >
-        <IconUpload size={16} stroke={1.75} />Open
+        <IconUpload size={16} stroke={1.75} />{t('toolbar.open', 'Open')}
       </button>
 
       {/* ── Search, centred ── */}
@@ -693,13 +702,13 @@ export function Toolbar() {
           className={`toolbar-btn toolbar-quiet ${twoWindow ? 'active' : ''}`}
           data-testid="two-window-toggle"
           data-tooltip={twoWindow
-            ? '2-window mode ON — click to re-dock PDF into main window'
-            : '2-window mode — detach PDF viewer into its own window'}
+            ? t('toolbar.twoWindow.on', '2-window mode ON — click to re-dock PDF into main window')
+            : t('toolbar.twoWindow.off', '2-window mode — detach PDF viewer into its own window')}
         >
           {twoWindow
             ? <IconBoxMultiple size={16} stroke={1.75} />
             : <IconLayoutBoardSplit size={16} stroke={1.75} />}
-          <span>2-Window</span>
+          <span>{t('toolbar.twoWindow', '2-Window')}</span>
         </button>
       )}
 

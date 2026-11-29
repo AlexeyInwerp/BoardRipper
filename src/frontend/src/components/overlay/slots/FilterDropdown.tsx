@@ -23,12 +23,14 @@ import { getOverlayIndex, type OverlayIndexRow } from '../get-overlay-index';
 import { looseMatcher } from '../../../store/loose-match';
 import { registerRibbonFind } from '../ribbon-find';
 import type { SlotCtx } from '../slot-ctx';
+import { msg, type MessageRef } from '../../../i18n';
+import { useT } from '../../../i18n/react';
 
 type Kind = 'parts' | 'nets';
 
-const META: Record<Kind, { placeholder: string; title: string; buttonId: string; inputId: string; Inner: typeof IconCpu }> = {
-  parts: { placeholder: 'Parts', title: 'Find part by name', buttonId: 'parts-search-btn', inputId: 'parts-filter-input', Inner: IconCpu },
-  nets:  { placeholder: 'Nets',  title: 'Find net by name',  buttonId: 'nets-search-btn',  inputId: 'nets-filter-input',  Inner: IconHierarchy },
+const META: Record<Kind, { placeholder: MessageRef; title: MessageRef; buttonId: string; inputId: string; Inner: typeof IconCpu }> = {
+  parts: { placeholder: msg('ribbon.find.parts.placeholder', 'Parts'), title: msg('ribbon.find.parts.title', 'Find part by name'), buttonId: 'parts-search-btn', inputId: 'parts-filter-input', Inner: IconCpu },
+  nets:  { placeholder: msg('ribbon.find.nets.placeholder', 'Nets'),  title: msg('ribbon.find.nets.title', 'Find net by name'),  buttonId: 'nets-search-btn',  inputId: 'nets-filter-input',  Inner: IconHierarchy },
 };
 
 /** Magnifier with the searched thing inside the lens. */
@@ -42,6 +44,7 @@ function SearchGlyph({ Inner }: { Inner: typeof IconCpu }) {
 }
 
 export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
+  const t = useT();
   const m = META[kind];
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
@@ -51,7 +54,7 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { tabs } = useBoardStore();
   const settings = useRenderSettings();
-  const tab = tabs.find(t => t.id === ctx.tabId);
+  const tab = tabs.find(tb => tb.id === ctx.tabId);
   const board = tab?.board;
   // Only the vertical column collapses the field behind a button.
   const collapsible = settings.overlayOrientation === 'vertical';
@@ -91,8 +94,8 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
     return (
       <div className="overlay-dropdown-wrap">
         {collapsible
-          ? <button type="button" className="board-netlines-toggle" disabled title="No board loaded" data-testid={m.buttonId}><SearchGlyph Inner={m.Inner} /></button>
-          : <input className="overlay-filter-input board-netlines-toggle" type="text" placeholder={m.placeholder} disabled title="No board loaded" data-testid={m.inputId} />}
+          ? <button type="button" className="board-netlines-toggle" disabled title={t('ribbon.find.noBoard', 'No board loaded')} data-testid={m.buttonId}><SearchGlyph Inner={m.Inner} /></button>
+          : <input className="overlay-filter-input board-netlines-toggle" type="text" placeholder={t(m.placeholder)} disabled title={t('ribbon.find.noBoard', 'No board loaded')} data-testid={m.inputId} />}
       </div>
     );
   }
@@ -107,7 +110,7 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
       if (kind === 'parts') return [{ header: null, rows: idx.parts.map(row => ({ row })) }];
       const groups: DropdownPopoverGroup[] = [];
       if (idx.netsNormal.length > 0) groups.push({ header: null, rows: idx.netsNormal.map(row => ({ row })) });
-      if (idx.netsNc.length > 0)     groups.push({ header: 'No connect', rows: idx.netsNc.map(row => ({ row, dimmed: true })) });
+      if (idx.netsNc.length > 0)     groups.push({ header: t('ribbon.find.noConnect', 'No connect'), rows: idx.netsNc.map(row => ({ row, dimmed: true })) });
       return groups;
     }
     const m = looseMatcher(q);
@@ -124,15 +127,15 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
     if (kind === 'parts') {
       const { direct, loose } = split(idx.parts);
       if (direct.length > 0) groups.push({ header: null, rows: direct.map(row => ({ row })) });
-      if (loose.length > 0)  groups.push({ header: 'Similar names', rows: loose.map(row => ({ row })) });
+      if (loose.length > 0)  groups.push({ header: t('ribbon.find.similar', 'Similar names'), rows: loose.map(row => ({ row })) });
       return groups;
     }
     const normal = split(idx.netsNormal);
     const nc = split(idx.netsNc);
     if (normal.direct.length > 0) groups.push({ header: null, rows: normal.direct.map(row => ({ row })) });
-    if (nc.direct.length > 0)     groups.push({ header: 'No connect', rows: nc.direct.map(row => ({ row, dimmed: true })) });
+    if (nc.direct.length > 0)     groups.push({ header: t('ribbon.find.noConnect', 'No connect'), rows: nc.direct.map(row => ({ row, dimmed: true })) });
     const similar = [...normal.loose.map(row => ({ row })), ...nc.loose.map(row => ({ row, dimmed: true }))];
-    if (similar.length > 0) groups.push({ header: 'Similar names', rows: similar });
+    if (similar.length > 0) groups.push({ header: t('ribbon.find.similar', 'Similar names'), rows: similar });
     return groups;
   };
 
@@ -191,8 +194,8 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
           className={`board-netlines-toggle${expanded ? ' active' : ''}`}
           data-testid={m.buttonId}
           aria-expanded={expanded}
-          aria-label={m.title}
-          title={m.title}
+          aria-label={t(m.title)}
+          title={t(m.title)}
           onClick={() => { if (expanded) { close(); } else { setExpanded(true); setOpen(true); } }}
         >
           <SearchGlyph Inner={m.Inner} />
@@ -203,10 +206,10 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
           ref={inputRef}
           type="text"
           className="overlay-filter-input board-netlines-toggle"
-          placeholder={m.placeholder}
+          placeholder={t(m.placeholder)}
           value={query}
           data-testid={m.inputId}
-          title={m.title}
+          title={t(m.title)}
           // The sidebar's search follows this field: one query, two views.
           onChange={e => { setQuery(e.target.value); setHighlight(0); setOpen(true); boardStore.setSearch(e.target.value); }}
           onFocus={() => {

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useT } from '../i18n/react';
 import {
   IconPin, IconPinFilled, IconChevronRight, IconChevronDown,
   IconInfoCircle, IconStack2, IconEye, IconSearch, IconVersions, IconChecklist, IconBook2,
@@ -284,6 +285,7 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
 }
 
 function LayersTab({ tabId }: { tabId: number }) {
+  useT(); // subscribes: diodeModeTitle() calls t()
   const { tabs } = useBoardStore();
   const tab = tabs.find(t => t.id === tabId);
   const board = tab?.board ?? null;

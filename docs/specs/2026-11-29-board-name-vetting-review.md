@@ -391,21 +391,25 @@ the Mac (`board-identity-signals.ts` already produces every field above in ~20 m
 400-file sample; the 21k distinct files are an overnight run), posted through the same
 endpoint. Both run `parser_version`-keyed so a parser fix refreshes the facts.
 
-What the facts buy, in the order they pay back:
+**Scope, decided 2026-11-29: no board-to-board relations are built now.** Related boards,
+donor candidates and platform families are associations the future wiki makes
+(section 7 ▸ decision 2: the device database is the wiki's structure layer), and the
+facts above are the raw material it will read. What this spec takes from them today is
+limited to the name pipeline:
 
-1. **Related boards** in the Info tab and the Library: same `big_sig` or same platform
-   package = sibling boards of one generation (donor candidates, the schematic of a
-   sibling when this board has none); same `ec_pins`/`ec_value` = same EC family. This
-   is the "bind boards with each other" ask and needs no name at all.
-2. **A second vote for the vetting pipeline** (section 4): a candidate model whose known
+1. **A second vote for the vetting pipeline** (section 4): a candidate model whose known
    platform disagrees with the file's package match is wrong — `intel-bga1528` cannot be
    a Haswell board whatever the folder says; `dialect=apple` on a file in an ASUS folder
-   is a misfiled board.
-3. **Same board, other delivery**: `big_sig` + size + part count ± 5 % groups the `.pcb`,
-   `.tvw` and `.fz` of one board without a shared stem, which the stem key of section 7
-   cannot do on its own.
-4. **Names from the file itself** for FZ (BOM line 1), KiCad, Altium and TVW once the
+   is a misfiled board. The facts ride along in `board_identity.evidence`.
+2. **Names from the file itself** for FZ (BOM line 1), KiCad, Altium and TVW once the
    headers are kept — a small parser change each, surfaced as `BoardData.meta.header`.
+
+Left for the wiki layer, recorded here so the extraction is not designed twice:
+sibling boards by `big_sig` / platform package, EC families by `ec_pins` / `ec_value`,
+same-board-other-delivery grouping by signature + size + part count ± 5 %, and the
+schematic-side EC / platform term extraction of 10.2. `board_facts` should therefore be
+written in the wiki-ready shape from the start (one row per file, parser-versioned) even
+though only the two uses above read it now.
 
 Not pursued: the Chinese XZZ annotation tables and `===信号` glossary as identity (they
 name nets, not boards), and OCR of silk text on copper.

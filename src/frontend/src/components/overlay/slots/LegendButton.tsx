@@ -5,8 +5,10 @@
  */
 import { IconQuestionMark } from '@tabler/icons-react';
 import { boardLegendStore, useBoardLegend } from '../../../store/board-legend-store';
+import { useT } from '../../../i18n/react';
 
 export function LegendButton() {
+  const t = useT();
   const { open } = useBoardLegend();
   return (
     <button
@@ -14,7 +16,7 @@ export function LegendButton() {
       className={`board-netlines-toggle${open ? ' active' : ''}`}
       data-testid="legend-btn"
       aria-pressed={open}
-      title={open ? 'Hide the legend' : 'Legend: pin colours, readings, lines and keys'}
+      title={open ? t('ribbon.legend.hide', 'Hide the legend') : t('ribbon.legend.show', 'Legend: pin colours, readings, lines and keys')}
       onClick={() => boardLegendStore.toggle()}
     >
       <IconQuestionMark size={16} />

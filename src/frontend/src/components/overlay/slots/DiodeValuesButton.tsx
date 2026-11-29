@@ -1,4 +1,5 @@
 import { IconCircuitDiode, IconCircuitDiodeZener } from '@tabler/icons-react';
+import { useT } from '../../../i18n/react';
 import { renderSettingsStore } from '../../../store/render-settings';
 import { useRenderSettings } from '../../../hooks/useRenderSettings';
 import { boardStore } from '../../../store/board-store';
@@ -12,6 +13,7 @@ import type { SlotCtx } from '../slot-ctx';
  *  when the active board carries readings from either source (XZZ-baked or
  *  OBD). */
 export function DiodeValuesButton({ ctx }: { ctx: SlotCtx }) {
+  useT(); // subscribes: the title text below is built by a store helper that calls t()
   const settings = useRenderSettings();
   const bn = obdBoardNumberFor(boardStore.activeTab ?? { fileName: ctx.thisTab.fileName });
   // Subscribe to OBD so the button appears once OBD readings fetch in.

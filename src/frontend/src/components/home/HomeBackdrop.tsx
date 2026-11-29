@@ -485,6 +485,7 @@ const DRAG_HINT = 'Click to swap left-drag and Shift+left-drag actions.';
 /** Board drag: still a two-way swap (`dragToZoom`), so a click on either
  *  cell flips both. */
 function DragBindings() {
+  const t = useT();
   const dragToZoom = useDragToZoom();
   const bindings: Record<'bare' | 'shift', PzAction> = {
     bare: dragToZoom ? 'zoom' : 'pan',
@@ -498,7 +499,7 @@ function DragBindings() {
           <MatrixSlot
             key={key}
             modifier={DRAG_SLOT_LABELS[key]}
-            actionLabel={ACTION_LABEL[action]}
+            actionLabel={t(ACTION_LABEL[action])}
             color={ACTION_COLOR[action]}
             action={action}
             testId={`home-drag-${key}`}
@@ -513,6 +514,7 @@ function DragBindings() {
 const BOARD_SLOTS: readonly ScrollSlot[] = isMacPlatform ? ['bare', 'shift', 'meta'] : ['bare', 'shift'];
 
 function ScrollBindings() {
+  const t = useT();
   const settings = useBoardScrollSettings();
   const bindings = boardScrollBindings(settings);
   const setSlot = (slot: ScrollSlot, action: PzAction) => {
@@ -526,8 +528,8 @@ function ScrollBindings() {
         return (
           <MatrixSlot
             key={slot}
-            modifier={SLOT_LABEL[slot]}
-            actionLabel={ACTION_LABEL[action]}
+            modifier={t(SLOT_LABEL[slot])}
+            actionLabel={t(ACTION_LABEL[action])}
             color={ACTION_COLOR[action]}
             action={action}
             testId={`home-scroll-board-${slot}`}
@@ -544,6 +546,7 @@ function ScrollBindings() {
 // ─────────────────────────────────────────────────────────────
 
 function PdfScrollBindings() {
+  const t = useT();
   const [bindings, setBindings] = useState<ScrollBindings>(loadScrollBindings);
 
   // Stay in sync with the Settings panel — both listen on this event.
@@ -570,8 +573,8 @@ function PdfScrollBindings() {
         return (
           <MatrixSlot
             key={slot}
-            modifier={SLOT_LABEL[slot]}
-            actionLabel={ACTION_LABEL[action]}
+            modifier={t(SLOT_LABEL[slot])}
+            actionLabel={t(ACTION_LABEL[action])}
             color={ACTION_COLOR[action]}
             action={action}
             testId={`home-scroll-pdf-${slot}`}

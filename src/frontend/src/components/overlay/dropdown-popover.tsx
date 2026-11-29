@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom';
 import { uiZoom } from '../../store/ui-zoom';
 import type { OverlayIndexRow } from './get-overlay-index';
+import { useT } from '../../i18n/react';
 
 const MAX_RENDERED_ROWS = 500;
 
@@ -41,6 +42,7 @@ export interface SuggestionListProps {
  * The parent component owns the `<input>`, the query state, and keyboard events.
  */
 export function SuggestionList({ groups, highlight, onHighlight, onSelect, onClose, anchorRef, selectedName }: SuggestionListProps) {
+  const t = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
 
@@ -149,11 +151,11 @@ export function SuggestionList({ groups, highlight, onHighlight, onSelect, onClo
     >
       <div className="overlay-dropdown-list">
         {rendered.length === 0
-          ? <div className="overlay-dropdown-empty">No matches</div>
+          ? <div className="overlay-dropdown-empty">{t('ribbon.find.noMatches', 'No matches')}</div>
           : rendered}
         {overflow && (
           <div className="overlay-dropdown-overflow">
-            … and {flatRows.length - MAX_RENDERED_ROWS} more — refine your search
+            {t('ribbon.find.overflow', '… and {n} more — refine your search', { n: flatRows.length - MAX_RENDERED_ROWS })}
           </div>
         )}
       </div>
@@ -174,6 +176,7 @@ export interface DropdownPopoverProps {
 
 /** @deprecated Use the inline filter-input pattern in PartsDropdown / NetsDropdown. */
 export function DropdownPopover({ buildGroups, onSelect, onClose, placeholder }: DropdownPopoverProps) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -244,11 +247,11 @@ export function DropdownPopover({ buildGroups, onSelect, onClose, placeholder }:
         type="text"
         value={query}
         onChange={e => setQuery(e.target.value)}
-        placeholder={placeholder ?? 'Filter…'}
+        placeholder={placeholder ?? t('ribbon.find.filterPlaceholder', 'Filter…')}
       />
       <div className="overlay-dropdown-list">
-        {rendered.length === 0 ? <div className="overlay-dropdown-empty">No matches</div> : rendered}
-        {overflow && <div className="overlay-dropdown-overflow">… and {flatRows.length - MAX_RENDERED_ROWS} more — refine your search</div>}
+        {rendered.length === 0 ? <div className="overlay-dropdown-empty">{t('ribbon.find.noMatches', 'No matches')}</div> : rendered}
+        {overflow && <div className="overlay-dropdown-overflow">{t('ribbon.find.overflow', '… and {n} more — refine your search', { n: flatRows.length - MAX_RENDERED_ROWS })}</div>}
       </div>
     </div>
   );
