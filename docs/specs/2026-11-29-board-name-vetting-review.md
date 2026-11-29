@@ -334,3 +334,78 @@ an update channel of its own, separate from the software:
 - **Not reached.** Lite build and the folder library have no backend and name boards
   from `apple-boards.ts`. A browser-fetched JSON export of the same DB is a later cut;
   the export format is chosen now so both consumers read one source.
+
+## 10. Metadata inside the files that binds boards to each other
+
+Measured 2026-11-29 on the local corpus (422 boards parsed: 361 XZZ, 27 Allegro, 11 GenCAD,
+10 BRD, 4 EAGLE, 3 Altium, 2 KiCad, 1 each BVR/FZ/TVW/Mentor) with
+`scripts/board-identity-signals.ts`; the NAS PDF index was probed for EC and platform names.
+The question was: besides the filename, what in a board can say *which* board it is, *what
+platform* it is on, *which EC* it has, and *which other boards* it belongs with.
+
+### 10.1 What the files carry, by signal
+
+| signal | where it comes from | coverage on the corpus | what it binds |
+|---|---|---|---|
+| **Platform package** (CPU / GPU / PCH / SoC) | `estimatePart` → `matchPackage` on the ≥ 100-pin parts (`store/cpu-packages.ts`, pure, already headless) | 157 / 422 boards name a package: Intel 73, Apple 38, AMD 20, NVIDIA 19, console 7 | boards of one platform generation; the package name carries the family ("BGA1528 Ice Lake-U") |
+| **Big-part signature** = pin counts of the four largest parts | geometry only, every format | 174 distinct over 422 boards; 47 signatures shared by boards with *different* 820-numbers | the same platform in sibling boards: 820-2330/2390/2510/2523/2532 all read `(1437, 969, 479, 214)`; 820-01598 and 820-01987 share `(1528, 1122, 451, 337)`. A variant pair (GK104 vs GK107 in one folder) is told apart by the first entry alone |
+| **EC / SMC by nets** | the 48–256-pin part whose pins carry the most `EC_` / `KBC_` / `SMC_` nets | 119 / 422 (28 %); Apple SMC appears as U4900/U5000 with 145/157/168/176 pins — the pin count alone separates the SMC generations | boards sharing an EC family; a repair-relevant donor fact |
+| **EC part number as text** | `meta.value` | 10 / 422 — only formats with a BOM (Allegro `KB9862Q B LQFP 128P KEYBOARD CTRL`, TVW, FZ) | exact EC part; mostly **absent** from boardviews, present in schematics (below) |
+| **Net-name dialect** | prefixes of all net names | Apple: `SMC_`/`PP…`/`PCH_`/`CPU_`/`PLT_RST` on ~100 % of Mac boards, phones `PP` 70 % only; PC ODM laptops (Allegro set): `EC_` 58 %, `+3VALW` / `+3VS` / `+5VS` 33–37 %, `RSMRST` 25 % | the design house's naming convention — an ODM/brand classifier that needs no filename, and the net names a technician will search for |
+| **Part meta** (`value`, `package`, `serial`) | parser | Allegro 25–27 / 27 filled; Altium, KiCad, EAGLE, Mentor, TVW all filled; GenCAD 7 / 11 values; **XZZ** `package` on 196 / 361 but `value` on 87 / 361 and then on a median **1.8 %** of parts (the diode-tail JSON); BRD / BVR / BDV: nothing | part-level matching, BOM-based EC/PMIC identification — only on the CAD-derived formats |
+| **Board size, part count, refdes histogram** | geometry | every board; sizes repeat per family (`210×140` on all the 820-01521 deliveries) | the same board in another delivery (`.pcb` ↔ `.tvw` ↔ `.fz`): 23 of 64 multi-file XZZ folders agree on signature and part count ± 5 %; most of the other 41 are really different variants kept in one folder |
+| **Headers the parsers drop today** | file text | TVW header `type` / `customer` / `date`; GenCAD `$HEADER` `USER` (the translator: "MENTOR GRAPHICS … CAMCAD" for Apple exports, "RSI-TRANSLATOR … Teradyne" for MSI/NVIDIA), `DRAWING`, `REVISION` date; KiCad `title_block` (title, rev, company); Altium `BOARDDESCRIPTION` (read into `db.board.name`, never emitted); BDV line 1 creator id (used for mirroring only); **FZ BOM line 1 = the board description, skipped** (`fz-parser.ts:222`); Allegro and XZZ silk text with the board number drawn on the copper (never read) | delivery provenance and, for FZ / KiCad / Altium, the board's own name |
+| **Databank facts** | backend | `content_hash` (byte-identical copies), board↔PDF `bindings`, OBD components for Apple boards | copies; the schematic that names the EC and platform |
+
+### 10.2 Schematics know the EC; the index cannot be asked live
+
+The PDF index answers platform and EC part numbers when it answers at all: `IT8528E` 417
+files, `NPCE285` 314, `Renoir` 332, `Alder Lake` 216, `Cezanne` 188, `HM470` 109,
+`MEC1633` 72. But `IT8987E`, `KB9022`, `Tiger Lake`, `RT8205`, `PM_SLP_S3` and every net
+name tried hit the server's deadline (`context deadline exceeded`) on the NAS — the
+unranked scan is bounded at 10 s and these terms sit deep in the rowid order. So EC and
+platform from schematics is a **precomputed extraction** (a fixed vocabulary of EC, PCH,
+APU and PMIC part numbers matched once per indexed PDF at index time, stored per file),
+not a live search. Bound to a board through the existing bindings, it is the one source
+that gives a PC laptop its EC part number.
+
+### 10.3 Proposal: `board_facts`
+
+One row per board file, filled from the parse, never from the filename:
+
+```
+board_facts(file_id, parser_version, parts, pins, nets, size_mm_x, size_mm_y,
+            big_sig TEXT,            -- "1528,1122,451,337"
+            packages TEXT,           -- JSON [{ref, pins, pkg}]  e.g. intel-bga1528
+            ec_ref, ec_pins, ec_value,
+            dialect TEXT,            -- apple | pc-odm | phone | generic (from the net prefixes)
+            header TEXT,             -- JSON: whatever 10.1's dropped headers give
+            extracted_at)
+```
+
+Where it is computed: the parsers are TypeScript and the container has no Node, so two
+producers. (a) **The browser**, on every open that reaches `buildBoardScene` — the parse is
+already done; the facts are a few hundred bytes and go up with the same call that stores
+the preview. (b) **The survey script** for the bulk first pass over the NAS library from
+the Mac (`board-identity-signals.ts` already produces every field above in ~20 min for the
+400-file sample; the 21k distinct files are an overnight run), posted through the same
+endpoint. Both run `parser_version`-keyed so a parser fix refreshes the facts.
+
+What the facts buy, in the order they pay back:
+
+1. **Related boards** in the Info tab and the Library: same `big_sig` or same platform
+   package = sibling boards of one generation (donor candidates, the schematic of a
+   sibling when this board has none); same `ec_pins`/`ec_value` = same EC family. This
+   is the "bind boards with each other" ask and needs no name at all.
+2. **A second vote for the vetting pipeline** (section 4): a candidate model whose known
+   platform disagrees with the file's package match is wrong — `intel-bga1528` cannot be
+   a Haswell board whatever the folder says; `dialect=apple` on a file in an ASUS folder
+   is a misfiled board.
+3. **Same board, other delivery**: `big_sig` + size + part count ± 5 % groups the `.pcb`,
+   `.tvw` and `.fz` of one board without a shared stem, which the stem key of section 7
+   cannot do on its own.
+4. **Names from the file itself** for FZ (BOM line 1), KiCad, Altium and TVW once the
+   headers are kept — a small parser change each, surfaced as `BoardData.meta.header`.
+
+Not pursued: the Chinese XZZ annotation tables and `===信号` glossary as identity (they
+name nets, not boards), and OCR of silk text on copper.
