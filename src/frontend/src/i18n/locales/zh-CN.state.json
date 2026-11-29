@@ -21,7 +21,7 @@
     "state": "machine",
     "src": "9aaa0db7",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "legend.keys.pan": {
     "state": "machine",
@@ -63,7 +63,7 @@
     "state": "machine",
     "src": "47c38693",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "rail.item.clickToShow": {
     "state": "machine",
@@ -87,7 +87,7 @@
     "state": "machine",
     "src": "cf04faf2",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "rail.menu.captions": {
     "state": "machine",
@@ -159,7 +159,7 @@
     "state": "machine",
     "src": "e879b0be",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.category.wsad": {
     "state": "machine",
@@ -171,31 +171,31 @@
     "state": "machine",
     "src": "2b95b9ee",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.copySelection.label": {
     "state": "machine",
     "src": "132486d3",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.flipBoard.description": {
     "state": "machine",
     "src": "2a026081",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.flipBoard.label": {
     "state": "machine",
     "src": "bd5df7a2",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.focusSearch.description": {
     "state": "machine",
     "src": "e0b41f7b",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.focusSearch.label": {
     "state": "machine",
@@ -207,7 +207,7 @@
     "state": "machine",
     "src": "a43b0ebb",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.historyBack.label": {
     "state": "machine",
@@ -219,7 +219,7 @@
     "state": "machine",
     "src": "b963f6a2",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.historyForward.label": {
     "state": "machine",
@@ -231,31 +231,31 @@
     "state": "machine",
     "src": "87bb5490",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.mapStep.label": {
     "state": "machine",
     "src": "31bbf5fb",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.matchNav.description": {
     "state": "machine",
     "src": "27b24214",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.matchNav.label": {
     "state": "machine",
     "src": "fad9d233",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.mirrorBoard.description": {
     "state": "machine",
     "src": "6697535d",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.mirrorBoard.label": {
     "state": "machine",
@@ -267,7 +267,7 @@
     "state": "machine",
     "src": "d077a51b",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.openBoard.label": {
     "state": "machine",
@@ -291,7 +291,7 @@
     "state": "machine",
     "src": "1e1f3fd9",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pageDown.label": {
     "state": "machine",
@@ -309,7 +309,7 @@
     "state": "machine",
     "src": "32c76f41",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pageLast.description": {
     "state": "machine",
@@ -327,7 +327,7 @@
     "state": "machine",
     "src": "62ecbfaa",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pageUp.label": {
     "state": "machine",
@@ -339,19 +339,19 @@
     "state": "machine",
     "src": "87776604",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panBoardDown.label": {
     "state": "machine",
     "src": "14877690",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panBoardLeft.description": {
     "state": "machine",
     "src": "3f820e5f",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panBoardLeft.label": {
     "state": "machine",
@@ -363,7 +363,7 @@
     "state": "machine",
     "src": "887ece1f",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panBoardRight.label": {
     "state": "machine",
@@ -375,31 +375,31 @@
     "state": "machine",
     "src": "624eb364",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panBoardUp.label": {
     "state": "machine",
     "src": "ae825be6",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panDown.description": {
     "state": "machine",
     "src": "98ef0639",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panDown.label": {
     "state": "machine",
     "src": "14877690",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panLeft.description": {
     "state": "machine",
     "src": "95af3303",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panLeft.label": {
     "state": "machine",
@@ -411,7 +411,7 @@
     "state": "machine",
     "src": "97b0f725",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panRight.label": {
     "state": "machine",
@@ -423,31 +423,31 @@
     "state": "machine",
     "src": "536f8d7c",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.panUp.label": {
     "state": "machine",
     "src": "ae825be6",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pdfFitWidth.description": {
     "state": "machine",
     "src": "922cbfd0",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pdfFitWidth.label": {
     "state": "machine",
     "src": "8abdd99a",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pdfNextPage.description": {
     "state": "machine",
     "src": "3d2feea9",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pdfNextPage.label": {
     "state": "machine",
@@ -459,7 +459,7 @@
     "state": "machine",
     "src": "afca430b",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.pdfPrevPage.label": {
     "state": "machine",
@@ -471,7 +471,7 @@
     "state": "machine",
     "src": "b0a64ff3",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.rotateBoardCCW.label": {
     "state": "machine",
@@ -483,7 +483,7 @@
     "state": "machine",
     "src": "771e10fb",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.rotateBoardCW.label": {
     "state": "machine",
@@ -495,7 +495,7 @@
     "state": "machine",
     "src": "b0a64ff3",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.rotateCCW.label": {
     "state": "machine",
@@ -507,7 +507,7 @@
     "state": "machine",
     "src": "771e10fb",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.rotateCW.label": {
     "state": "machine",
@@ -519,43 +519,43 @@
     "state": "machine",
     "src": "83c09e22",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.searchStep.label": {
     "state": "machine",
     "src": "e85ae300",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.tabJump.description": {
     "state": "machine",
     "src": "5459fb1a",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.tabJump.label": {
     "state": "machine",
     "src": "01451a9c",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.toggleLibrary.description": {
     "state": "machine",
     "src": "4e4d036d",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.toggleLibrary.label": {
     "state": "machine",
     "src": "25a9d529",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.zoomBoardIn.description": {
     "state": "machine",
     "src": "36748b8c",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.zoomBoardIn.label": {
     "state": "machine",
@@ -567,7 +567,7 @@
     "state": "machine",
     "src": "88b35e5e",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "shortcut.zoomBoardOut.label": {
     "state": "machine",
@@ -645,7 +645,7 @@
     "state": "machine",
     "src": "e5be2d19",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "status.idle": {
     "state": "machine",
@@ -663,13 +663,13 @@
     "state": "machine",
     "src": "18cdcc45",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "status.nets": {
     "state": "machine",
     "src": "9cee21a8",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "status.pin": {
     "state": "machine",
@@ -693,7 +693,7 @@
     "state": "machine",
     "src": "a6c2a879",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "toolbar.sidebarCycle.legacy": {
     "state": "machine",
@@ -705,7 +705,7 @@
     "state": "machine",
     "src": "4c6b5f2f",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "toolbar.sidebarCycle.toIcons": {
     "state": "machine",

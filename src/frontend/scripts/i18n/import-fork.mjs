@@ -1,4 +1,5 @@
-// node scripts/i18n/import-fork.mjs <path to a clone of yueqihe/BoardRipper> [--overwrite-machine]
+// node scripts/i18n/import-fork.mjs [path to a clone of yueqihe/BoardRipper] [--overwrite-machine]
+// Without a path, reads the seed copy in scripts/i18n/seed/zh-CN.yueqihe.json.
 // Seeds zh-CN from the fork's dictionary (English text → Chinese). Our keys
 // are matched by their English default, normalised the way the fork did:
 // whitespace collapsed, {name} → {{0}}, {{1}}… in order of appearance. Every
@@ -9,14 +10,16 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { readJson, writeJson, EN_PATH, catalogPath, statePath, hashOf, today, placeholders } from './lib.mjs';
 
+import { fileURLToPath } from 'node:url';
 const [forkRoot] = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const overwriteMachine = process.argv.includes('--overwrite-machine');
-if (!forkRoot) { console.error('usage: node scripts/i18n/import-fork.mjs <fork clone> [--overwrite-machine]'); process.exit(2); }
-const dictPath = path.join(forkRoot, 'src/frontend/src/i18n/zh-CN.json');
+// Default: the seed copy checked into scripts/i18n/seed/ (see its README).
+const seedPath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed', 'zh-CN.yueqihe.json');
+const dictPath = forkRoot ? path.join(forkRoot, 'src/frontend/src/i18n/zh-CN.json') : seedPath;
 const dict = readJson(dictPath, null);
 if (!dict) { console.error(`no dictionary at ${dictPath}`); process.exit(2); }
-let sha = 'unknown';
-try { sha = execSync('git rev-parse --short HEAD', { cwd: forkRoot, encoding: 'utf8' }).trim(); } catch { /* not a clone */ }
+let sha = 'c192dd3';
+if (forkRoot) { try { sha = execSync('git rev-parse --short HEAD', { cwd: forkRoot, encoding: 'utf8' }).trim(); } catch { sha = 'unknown'; } }
 
 const en = readJson(EN_PATH);
 const cat = readJson(catalogPath('zh-CN'));
