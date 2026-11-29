@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { useT } from '../i18n/react';
 import { IconLayoutSidebar, IconLayoutSidebarRight } from '@tabler/icons-react';
 import { LibraryPanel } from '../panels/LibraryPanel';
 import { SettingsPanel } from '../panels/SettingsPanel';
@@ -23,6 +24,7 @@ import {
 import { useSidebarState } from '../hooks/useSidebarState';
 
 export function Sidebar() {
+  const t = useT();
   const { side, collapsed, activeTab, rail, autoHide } = useSidebarState();
   const [width, setWidth] = useState(loadWidth);
   const dragging = useRef(false);
@@ -73,8 +75,8 @@ export function Sidebar() {
   useEffect(() => {
     if (!autoHide || collapsed) return;
     const onDown = (e: PointerEvent) => {
-      const t = e.target as Element | null;
-      if (t && t.closest('.dockview-container')) hideSidebar();
+      const target = e.target as Element | null;
+      if (target && target.closest('.dockview-container')) hideSidebar();
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
@@ -148,12 +150,12 @@ export function Sidebar() {
             <button
               className="sidebar-tab sidebar-action-btn"
               onClick={toggleSidebar}
-              title="Hide sidebar"
+              title={t('sidebar.hide', 'Hide sidebar')}
             >▶</button>
             <button
               className="sidebar-tab sidebar-action-btn"
               onClick={flipSidebarSide}
-              title="Move sidebar to left"
+              title={t('sidebar.moveLeft', 'Move sidebar to left')}
             >
               <IconLayoutSidebar size={14} />
             </button>
@@ -166,7 +168,7 @@ export function Sidebar() {
             data-sidebar-tab={tab.id}
             onClick={() => { setActiveTabRaw(tab.id); emitSidebarChange(); }}
           >
-            {tab.label}
+            {t(tab.label)}
           </button>
         ))}
         {isLeft && (
@@ -174,7 +176,7 @@ export function Sidebar() {
             <button
               className="sidebar-tab sidebar-action-btn"
               onClick={flipSidebarSide}
-              title="Move sidebar to right"
+              title={t('sidebar.moveRight', 'Move sidebar to right')}
             >
               <IconLayoutSidebarRight size={14} />
             </button>

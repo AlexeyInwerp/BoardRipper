@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Interface languages, groundwork.** The app has a language runtime
+  (`t()`, ICU plurals, `Intl` numbers and dates), catalogs for German,
+  Simplified Chinese and Russian with a per-string *machine* / *vetted*
+  state, a Settings ▸ Interface ▸ Language picker that switches live, and the
+  tooling that makes a translation step part of every change (`i18n:extract`,
+  `i18n:fill`, `i18n:check`, `i18n:vet`, `i18n:report`). The activity rail,
+  the sidebar tabs, the status bar, the keyboard-shortcut cheat sheets and
+  the drop toasts are translated; the rest of the interface follows surface by
+  surface. Every translation so far is machine output, tagged as such; the
+  Chinese seed comes from the yueqihe fork (thank you) and is unvetted.
+  Design: `docs/specs/2026-11-25-i18n-review-and-design.md`.
 - **Part and net names in Assistant answers are links.** Any part or net
   of the open board that an answer mentions — written plainly, in bold or
   as code — can be clicked, and the board goes there as with Find part /

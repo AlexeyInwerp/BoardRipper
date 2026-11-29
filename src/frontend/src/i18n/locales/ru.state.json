@@ -1,0 +1,692 @@
+{
+  "common.close": {
+    "state": "machine",
+    "src": "bbfa773e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "drop.addingToLibrary": {
+    "state": "machine",
+    "src": "f815017f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "drop.ignoredUnsupported": {
+    "state": "machine",
+    "src": "9aaa0db7",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.keys.pan": {
+    "state": "machine",
+    "src": "8c9ce331",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "panel.databaseEditor.title": {
+    "state": "machine",
+    "src": "652cbd2d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "panel.worklist.title": {
+    "state": "machine",
+    "src": "f5baa810",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.autoHide.label": {
+    "state": "machine",
+    "src": "e4e3274e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.autoHide.off": {
+    "state": "machine",
+    "src": "de48651f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.autoHide.on": {
+    "state": "machine",
+    "src": "e6f27d23",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.item.clickToHide": {
+    "state": "machine",
+    "src": "47c38693",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.item.clickToShow": {
+    "state": "machine",
+    "src": "3d0bc1db",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.label": {
+    "state": "machine",
+    "src": "f5171c93",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.menu.autoHide": {
+    "state": "machine",
+    "src": "51a698f4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.menu.autoHideHint": {
+    "state": "machine",
+    "src": "cf04faf2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.menu.captions": {
+    "state": "machine",
+    "src": "7894616d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.menu.label": {
+    "state": "machine",
+    "src": "252e1acb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.menu.showTab": {
+    "state": "machine",
+    "src": "49dc0e50",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.statusBar.label": {
+    "state": "machine",
+    "src": "31b8336a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.statusBar.off": {
+    "state": "machine",
+    "src": "e6b9859c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "rail.statusBar.on": {
+    "state": "machine",
+    "src": "96543034",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "settings.interface.language": {
+    "state": "machine",
+    "src": "89b86ab0",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "settings.interface.scale": {
+    "state": "machine",
+    "src": "0e06dc45",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.category.file": {
+    "state": "machine",
+    "src": "2c3cafa4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.category.navigation": {
+    "state": "machine",
+    "src": "cf03cf2e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.category.pdf": {
+    "state": "machine",
+    "src": "39de64a1",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.category.view": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.category.wsad": {
+    "state": "machine",
+    "src": "151c691a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.copySelection.description": {
+    "state": "machine",
+    "src": "2b95b9ee",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.copySelection.label": {
+    "state": "machine",
+    "src": "132486d3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.flipBoard.description": {
+    "state": "machine",
+    "src": "2a026081",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.flipBoard.label": {
+    "state": "machine",
+    "src": "bd5df7a2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.focusSearch.description": {
+    "state": "machine",
+    "src": "e0b41f7b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.focusSearch.label": {
+    "state": "machine",
+    "src": "df251b06",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.historyBack.description": {
+    "state": "machine",
+    "src": "a43b0ebb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.historyBack.label": {
+    "state": "machine",
+    "src": "b52b36b7",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.historyForward.description": {
+    "state": "machine",
+    "src": "b963f6a2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.historyForward.label": {
+    "state": "machine",
+    "src": "ba4e7226",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.mapStep.description": {
+    "state": "machine",
+    "src": "87bb5490",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.mapStep.label": {
+    "state": "machine",
+    "src": "31bbf5fb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.matchNav.description": {
+    "state": "machine",
+    "src": "27b24214",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.matchNav.label": {
+    "state": "machine",
+    "src": "fad9d233",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.mirrorBoard.description": {
+    "state": "machine",
+    "src": "6697535d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.mirrorBoard.label": {
+    "state": "machine",
+    "src": "74adc578",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.openBoard.description": {
+    "state": "machine",
+    "src": "d077a51b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.openBoard.label": {
+    "state": "machine",
+    "src": "a1c25ea8",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.openPdf.description": {
+    "state": "machine",
+    "src": "cbdca4e4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.openPdf.label": {
+    "state": "machine",
+    "src": "40fdbd67",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageDown.description": {
+    "state": "machine",
+    "src": "1e1f3fd9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageDown.label": {
+    "state": "machine",
+    "src": "e32cd16f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageFirst.description": {
+    "state": "machine",
+    "src": "4e90a85d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageFirst.label": {
+    "state": "machine",
+    "src": "32c76f41",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageLast.description": {
+    "state": "machine",
+    "src": "60cda924",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageLast.label": {
+    "state": "machine",
+    "src": "ce814d96",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageUp.description": {
+    "state": "machine",
+    "src": "62ecbfaa",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pageUp.label": {
+    "state": "machine",
+    "src": "3e261357",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardDown.description": {
+    "state": "machine",
+    "src": "87776604",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardDown.label": {
+    "state": "machine",
+    "src": "14877690",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardLeft.description": {
+    "state": "machine",
+    "src": "3f820e5f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardLeft.label": {
+    "state": "machine",
+    "src": "2e90c86e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardRight.description": {
+    "state": "machine",
+    "src": "887ece1f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardRight.label": {
+    "state": "machine",
+    "src": "64edd7b9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardUp.description": {
+    "state": "machine",
+    "src": "624eb364",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panBoardUp.label": {
+    "state": "machine",
+    "src": "ae825be6",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panDown.description": {
+    "state": "machine",
+    "src": "98ef0639",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panDown.label": {
+    "state": "machine",
+    "src": "14877690",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panLeft.description": {
+    "state": "machine",
+    "src": "95af3303",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panLeft.label": {
+    "state": "machine",
+    "src": "2e90c86e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panRight.description": {
+    "state": "machine",
+    "src": "97b0f725",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panRight.label": {
+    "state": "machine",
+    "src": "64edd7b9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panUp.description": {
+    "state": "machine",
+    "src": "536f8d7c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.panUp.label": {
+    "state": "machine",
+    "src": "ae825be6",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pdfFitWidth.description": {
+    "state": "machine",
+    "src": "922cbfd0",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pdfFitWidth.label": {
+    "state": "machine",
+    "src": "8abdd99a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pdfNextPage.description": {
+    "state": "machine",
+    "src": "3d2feea9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pdfNextPage.label": {
+    "state": "machine",
+    "src": "5e92f5f1",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pdfPrevPage.description": {
+    "state": "machine",
+    "src": "afca430b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.pdfPrevPage.label": {
+    "state": "machine",
+    "src": "27e16676",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateBoardCCW.description": {
+    "state": "machine",
+    "src": "b0a64ff3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateBoardCCW.label": {
+    "state": "machine",
+    "src": "ee3a3df4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateBoardCW.description": {
+    "state": "machine",
+    "src": "771e10fb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateBoardCW.label": {
+    "state": "machine",
+    "src": "db0a23e2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateCCW.description": {
+    "state": "machine",
+    "src": "b0a64ff3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateCCW.label": {
+    "state": "machine",
+    "src": "ee3a3df4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateCW.description": {
+    "state": "machine",
+    "src": "771e10fb",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.rotateCW.label": {
+    "state": "machine",
+    "src": "db0a23e2",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.searchStep.description": {
+    "state": "machine",
+    "src": "83c09e22",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.searchStep.label": {
+    "state": "machine",
+    "src": "e85ae300",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.tabJump.description": {
+    "state": "machine",
+    "src": "5459fb1a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.tabJump.label": {
+    "state": "machine",
+    "src": "01451a9c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.toggleLibrary.description": {
+    "state": "machine",
+    "src": "4e4d036d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.toggleLibrary.label": {
+    "state": "machine",
+    "src": "25a9d529",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.zoomBoardIn.description": {
+    "state": "machine",
+    "src": "36748b8c",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.zoomBoardIn.label": {
+    "state": "machine",
+    "src": "e59ac86a",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.zoomBoardOut.description": {
+    "state": "machine",
+    "src": "88b35e5e",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcut.zoomBoardOut.label": {
+    "state": "machine",
+    "src": "87af1da3",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "shortcuts.title": {
+    "state": "machine",
+    "src": "26669547",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.hide": {
+    "state": "machine",
+    "src": "383e2484",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.moveLeft": {
+    "state": "machine",
+    "src": "3aae904d",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.moveRight": {
+    "state": "machine",
+    "src": "1f28fc5f",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.assistant": {
+    "state": "machine",
+    "src": "8010d1f4",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.debug": {
+    "state": "machine",
+    "src": "bd604d99",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.history": {
+    "state": "machine",
+    "src": "90ccd649",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.library": {
+    "state": "machine",
+    "src": "b8100f5b",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.settings": {
+    "state": "machine",
+    "src": "c7f73bb5",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.tools": {
+    "state": "machine",
+    "src": "4fa8cc86",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.components": {
+    "state": "machine",
+    "src": "15cb94ec",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.format.title": {
+    "state": "machine",
+    "src": "e5be2d19",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.idle": {
+    "state": "machine",
+    "src": "6c2f7bc9",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.nails": {
+    "state": "machine",
+    "src": "3100c430",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.net": {
+    "state": "machine",
+    "src": "18cdcc45",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.nets": {
+    "state": "machine",
+    "src": "9cee21a8",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.pin": {
+    "state": "machine",
+    "src": "ed320757",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.selected": {
+    "state": "machine",
+    "src": "8ff3e1dc",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.traces": {
+    "state": "machine",
+    "src": "ad181050",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "status.version.title": {
+    "state": "machine",
+    "src": "a6c2a879",
+    "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  }
+}

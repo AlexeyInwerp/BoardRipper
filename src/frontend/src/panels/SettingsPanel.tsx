@@ -22,6 +22,8 @@ import { QualityPresetCard } from '../components/QualityPresetCard';
 import { resetLocalSettings } from '../store/reset-local-settings';
 import { InterfaceScaleSlider } from '../components/InterfaceScaleSlider';
 import { SidebarNavSwitch } from '../components/SidebarNavSwitch';
+import { LanguageSelect } from '../components/LanguageSelect';
+import { useT } from '../i18n/react';
 import type { MockupSectionId } from './SettingsMockup';
 import { shortcuts, formatShortcut, CATEGORY_LABELS, CATEGORY_ORDER } from '../store/keyboard-shortcuts';
 import { boardStore } from '../store/board-store';
@@ -82,7 +84,7 @@ type SectionId = MockupSectionId | 'zoomLod' | 'netLines' | 'navigation' | 'perf
 export type SettingsTabId = 'theme' | 'board' | 'rendering' | 'input' | 'library' | 'system' | 'integrations';
 
 const TAB_ORDER: SettingsTabId[] = (['theme', 'board', 'rendering', 'input', 'library', 'system', 'integrations'] as SettingsTabId[])
-  .filter(t => !(isLiteBuild() && (t === 'library' || t === 'integrations')));
+  .filter(it => !(isLiteBuild() && (it === 'library' || it === 'integrations')));
 
 const TAB_ICONS: Record<SettingsTabId, typeof IconPalette> = {
   theme:        IconPalette,
@@ -399,8 +401,8 @@ function PartTypesSection({ types, actions, hideShapes }: { types: PartType[]; a
         <span>Hide</span>
         <span title="Bridge nets through this type in hierarchical net lines, even with >2 pins.">Bridge</span>
       </div>
-      {types.map(t => (
-        <PartTypeRow key={t.id} type={t} actions={actions} hideShapes={hideShapes} />
+      {types.map(it => (
+        <PartTypeRow key={it.id} type={it} actions={actions} hideShapes={hideShapes} />
       ))}
       <div className="color-rule-hint">Longest prefix wins across all types (e.g. FB beats F for FB1).</div>
       <div className="color-rule-hint">Bridge: carry hierarchical (chain + adjacent) net lines through &gt;2-pin parts of this type (e.g. current-sense resistors, transistors).</div>
@@ -1202,7 +1204,7 @@ function formatWatermarkFilter(terms: string[]): string {
 
 /** Parse a textarea value into normalised filter terms (split on newline OR comma). */
 function parseWatermarkFilter(raw: string): string[] {
-  return raw.split(/[\n,]/).map(t => t.trim()).filter(t => t.length > 0);
+  return raw.split(/[\n,]/).map(it => it.trim()).filter(it => it.length > 0);
 }
 
 function PdfWatermarkFilterEditor() {
@@ -1218,7 +1220,7 @@ function PdfWatermarkFilterEditor() {
   const pendingTerms = parseWatermarkFilter(value);
   const dirty =
     pendingTerms.length !== storedTerms.length ||
-    pendingTerms.some((t, i) => t !== storedTerms[i]);
+    pendingTerms.some((term, i) => term !== storedTerms[i]);
 
   const commit = useCallback(() => {
     const next = parseWatermarkFilter(value);
@@ -1229,7 +1231,7 @@ function PdfWatermarkFilterEditor() {
 
     // Detect whether the committed terms changed vs the last commit.
     const prev = committedRef.current;
-    const changed = next.length !== prev.length || next.some((t, i) => t !== prev[i]);
+    const changed = next.length !== prev.length || next.some((term, i) => term !== prev[i]);
     committedRef.current = next;
     if (changed) setShowReindex(true);
   }, [value]);
@@ -1502,8 +1504,8 @@ function LocalSettingsResetBar() {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 5000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setArmed(false), 5000);
+    return () => clearTimeout(timer);
   }, [armed]);
   return (
     <div className="settings-cache-bar" role="group" aria-label="Local settings">
@@ -1526,6 +1528,7 @@ function LocalSettingsResetBar() {
 }
 
 export function SettingsPanel() {
+  const t = useT();
   // The active file name only, not the whole board snapshot.
   const activeFileName = useSyncExternalStore(subscribeBoardName, getBoardFileName);
   const hasBoard = !!activeFileName;
@@ -2189,7 +2192,7 @@ export function SettingsPanel() {
         <div className="pdf-shortcuts-list">
           {shortcuts.filter(s => s.category === 'pdf').map(s => (
             <div key={s.id} className="shortcuts-row">
-              <span className="shortcuts-label" title={s.description}>{s.label}</span>
+              <span className="shortcuts-label" title={t(s.description)}>{t(s.label)}</span>
               <kbd className="shortcuts-key">{formatShortcut(s.id)}</kbd>
             </div>
           ))}
@@ -2236,10 +2239,10 @@ export function SettingsPanel() {
         onToggle={toggleSection} sectionRef={shortcutsRef} isFocused={focusedSection === 'shortcuts'}>
         {CATEGORY_ORDER.map(cat => (
           <div key={cat} className="shortcuts-category">
-            <div className="shortcuts-category-title">{CATEGORY_LABELS[cat]}</div>
+            <div className="shortcuts-category-title">{t(CATEGORY_LABELS[cat])}</div>
             {shortcuts.filter(s => s.category === cat && !s.hideInList).map(s => (
               <div key={s.id} className="shortcuts-row">
-                <span className="shortcuts-label" title={s.description}>{s.label}</span>
+                <span className="shortcuts-label" title={t(s.description)}>{t(s.label)}</span>
                 <kbd className="shortcuts-key">{formatShortcut(s.id)}</kbd>
               </div>
             ))}
@@ -2338,7 +2341,7 @@ function SearchEmptyState({ activeTab, goTab }: {
   const { active, matches } = useSettingsSearch();
   if (!active) return null;
   if ((matches.perTabCount.get(activeTab) ?? 0) > 0) return null;
-  const others = TAB_ORDER.filter(t => t !== activeTab && (matches.perTabCount.get(t) ?? 0) > 0);
+  const others = TAB_ORDER.filter(it => it !== activeTab && (matches.perTabCount.get(it) ?? 0) > 0);
   return (
     <div className="settings-search-empty">
       {others.length === 0 ? (
@@ -2346,11 +2349,11 @@ function SearchEmptyState({ activeTab, goTab }: {
       ) : (
         <>
           No matches on this tab —{' '}
-          {others.map((t, i) => (
-            <span key={t}>
+          {others.map((tab, i) => (
+            <span key={tab}>
               {i > 0 && ', '}
-              <button type="button" className="settings-search-empty-link" onClick={() => goTab(t)}>
-                {matches.perTabCount.get(t)} on {TAB_LABELS[t]}
+              <button type="button" className="settings-search-empty-link" onClick={() => goTab(tab)}>
+                {matches.perTabCount.get(tab)} on {TAB_LABELS[tab]}
               </button>
             </span>
           ))}
@@ -2594,7 +2597,7 @@ function ThemeComponentFillsEditor() {
   const actions: PartTypeActions = {
     update: (id, patch) => {
       if (!gateThemeEdit()) return;
-      themeStore.setCustomOverride('partTypes', renderSettingsStore.settings.partTypes.map(t => t.id === id ? { ...t, ...patch } : t));
+      themeStore.setCustomOverride('partTypes', renderSettingsStore.settings.partTypes.map(it => it.id === id ? { ...it, ...patch } : it));
     },
   };
   return (
@@ -2765,10 +2768,11 @@ function PinGroupRuleRow({ rule, onKeywords, onColor, onRemove }: {
 }
 
 function ThemeTab() {
+  const t = useT();
   const activeId = useThemeId();
   const themes: Theme[] = themeStore.list();
   const overrides = useThemeOverrides();
-  const activeTheme = themes.find((t) => t.id === activeId);
+  const activeTheme = themes.find((th) => th.id === activeId);
   const effectiveAccent = overrides.accent ?? activeTheme?.ui.accent ?? '#4a9eff';
   const effectiveBackground = overrides.background ?? activeTheme?.ui.bgPrimary ?? '#08080c';
   const effectiveChrome = overrides.chrome ?? activeTheme?.ui.bgTertiary ?? '#0c1424';
@@ -2786,9 +2790,9 @@ function ThemeTab() {
           The colour pickers below override the chosen theme's chrome.
         </div>
         <div role="radiogroup" aria-label="Board theme" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {themes.map(t => (
+          {themes.map(it => (
             <label
-              key={t.id}
+              key={it.id}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -2796,26 +2800,26 @@ function ThemeTab() {
                 padding: '6px 8px',
                 borderRadius: 4,
                 cursor: 'pointer',
-                background: activeId === t.id ? 'var(--bg-secondary)' : 'transparent',
+                background: activeId === it.id ? 'var(--bg-secondary)' : 'transparent',
               }}
             >
               <input
                 type="radio"
                 name="theme-picker"
-                value={t.id}
-                checked={activeId === t.id}
-                onChange={() => themeStore.setTheme(t.id)}
+                value={it.id}
+                checked={activeId === it.id}
+                onChange={() => themeStore.setTheme(it.id)}
               />
-              <span>{t.label}</span>
+              <span>{it.label}</span>
               <span
                 style={{
                   marginLeft: 'auto',
                   width: 14,
                   height: 14,
                   borderRadius: 3,
-                  background: t.board.canvasBackground,
-                  border: `1px solid ${t.ui.border}`,
-                  boxShadow: `inset 0 0 0 1px ${t.board.boardFill}`,
+                  background: it.board.canvasBackground,
+                  border: `1px solid ${it.ui.border}`,
+                  boxShadow: `inset 0 0 0 1px ${it.board.boardFill}`,
                 }}
                 aria-hidden="true"
               />
@@ -2879,9 +2883,14 @@ function ThemeTab() {
       />
 
       <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-secondary)' }}>
-        Interface scale
+        {t('settings.interface.scale', 'Interface scale')}
       </div>
       <InterfaceScaleSlider />
+
+      <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-secondary)', paddingTop: 4 }}>
+        {t('settings.interface.language', 'Language')}
+      </div>
+      <LanguageSelect />
 
       <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-secondary)', paddingTop: 4 }}>
         Sidebar navigation

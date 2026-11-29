@@ -17,6 +17,7 @@
  */
 
 import { IconBooks, IconHistory, IconCalculator, IconBug, IconSettings, IconMessageChatbot } from '@tabler/icons-react';
+import { msg, type MessageRef } from '../i18n';
 import type { Icon } from '@tabler/icons-react';
 import { isLiteBuild } from '../store/build-mode';
 
@@ -39,7 +40,7 @@ export type SidebarStage = 'open' | 'icons' | 'hidden';
 
 export interface SidebarTabDef {
   id: SidebarTab;
-  label: string;
+  label: MessageRef;
   icon: Icon;
   /** Rail grouping: top = where you work, bottom = where you check and configure. */
   group: 'top' | 'bottom';
@@ -50,18 +51,18 @@ export interface SidebarTabDef {
  *  server-backed library, but it does have the local-folder one
  *  (`store/folder-library.ts`), which fills the same panel. */
 export const TABS: readonly SidebarTabDef[] = [
-  { id: 'library',  label: 'Library',  icon: IconBooks,      group: 'top' },
-  { id: 'history',  label: 'History',  icon: IconHistory,    group: 'top' },
-  { id: 'tools',    label: 'Tools',    icon: IconCalculator, group: 'top' },
+  { id: 'library',  label: msg('sidebar.tab.library', 'Library'),  icon: IconBooks,      group: 'top' },
+  { id: 'history',  label: msg('sidebar.tab.history', 'History'),  icon: IconHistory,    group: 'top' },
+  { id: 'tools',    label: msg('sidebar.tab.tools', 'Tools'),    icon: IconCalculator, group: 'top' },
   // The assistant runs on the backend (keys, tool loop); the lite build has none.
-  ...(isLiteBuild() ? [] : [{ id: 'assistant', label: 'Assistant', icon: IconMessageChatbot, group: 'top' }]),
-  { id: 'debug',    label: 'Debug',    icon: IconBug,        group: 'bottom' },
-  { id: 'settings', label: 'Settings', icon: IconSettings,   group: 'bottom' },
+  ...(isLiteBuild() ? [] : [{ id: 'assistant', label: msg('sidebar.tab.assistant', 'Assistant'), icon: IconMessageChatbot, group: 'top' }]),
+  { id: 'debug',    label: msg('sidebar.tab.debug', 'Debug'),    icon: IconBug,        group: 'bottom' },
+  { id: 'settings', label: msg('sidebar.tab.settings', 'Settings'), icon: IconSettings,   group: 'bottom' },
 ] as SidebarTabDef[];
 
-export const TAB_LABELS: Readonly<Record<SidebarTab, string>> = Object.fromEntries(
+export const TAB_LABELS: Readonly<Record<SidebarTab, MessageRef>> = Object.fromEntries(
   TABS.map(t => [t.id, t.label]),
-) as Record<SidebarTab, string>;
+) as Record<SidebarTab, MessageRef>;
 
 export const SIDEBAR_GROUPS: { top: readonly SidebarTabDef[]; bottom: readonly SidebarTabDef[] } = {
   top: TABS.filter(t => t.group === 'top'),

@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import i18n from './scripts/i18n/eslint-plugin.mjs'
 
 export default defineConfig([
   globalIgnores(['dist']),
@@ -15,11 +16,16 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
+    plugins: { i18n },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
     },
     rules: {
+      // Interface text not going through t()/msg(). Warn while the migration
+      // runs (docs/specs/2026-11-25-i18n-review-and-design.md §5); error once
+      // the catalog covers the app. Progress: npm run i18n:report -- --progress
+      'i18n/no-literal-text': 'warn',
       // React Compiler strict rules — downgrade to warn for PixiJS imperative code
       // that intentionally accesses refs during render and manages its own memoization
       'react-hooks/refs': 'warn',

@@ -2,8 +2,27 @@ import type { DockviewApi, IDockviewPanel, DockviewGroupPanel } from 'dockview-r
 import { log } from './log-store';
 import { isTwoWindowMode, setTwoWindowMode, onTwoWindowModeChange } from './two-window-mode';
 import { boardStore } from './board-store';
+import { msg, t, subscribeLanguage, type MessageRef } from '../i18n';
 
 let _api: DockviewApi | null = null;
+
+/**
+ * Panels whose tab title is a fixed word (board and PDF tabs carry file names).
+ * Dockview stores the title string at addPanel and in a saved layout, so a
+ * language switch — and a layout restored in another language — re-titles
+ * them here; `retitleStaticPanels` runs on every added panel and on a switch.
+ */
+const STATIC_PANEL_TITLES: Record<string, MessageRef> = {
+  worklist: msg('panel.worklist.title', 'Worklist'),
+  databaseEditor: msg('panel.databaseEditor.title', 'Database Editor'),
+};
+
+function retitleStaticPanels(api: DockviewApi, only?: IDockviewPanel): void {
+  for (const p of only ? [only] : api.panels) {
+    const ref = STATIC_PANEL_TITLES[(p as IDockviewPanel & { view?: { contentComponent?: string } }).view?.contentComponent ?? ''];
+    if (ref) p.api.setTitle(t(ref));
+  }
+}
 /** Re-entrancy guard: suppresses the mode-change side effect during the
  *  popout-window-closed-by-user flow, which flips the flag itself and handles
  *  re-add directly. Without this, the listener would also call
@@ -49,6 +68,9 @@ export function onAutoSwitchChange(fn: () => void): () => void {
 }
 
 export function setDockviewApi(api: DockviewApi) {
+  api.onDidAddPanel(p => retitleStaticPanels(api, p));
+  subscribeLanguage(() => retitleStaticPanels(api));
+  retitleStaticPanels(api);
   _api = api;
   if (_modeUnsubscribe) { _modeUnsubscribe(); _modeUnsubscribe = null; }
   _modeUnsubscribe = onTwoWindowModeChange(() => {
@@ -297,7 +319,7 @@ export function ensureWorklistPanel(): void {
     api.addPanel({
       id,
       component: 'worklist',
-      title: 'Worklist',
+      title: t(STATIC_PANEL_TITLES.worklist),
       ...(anchorPanel
         ? { position: { referencePanel: anchorPanel.id } }
         : (() => {
@@ -427,7 +449,7 @@ export function ensureDatabaseEditorPanel(): void {
     const id = 'database-editor';
     const existing = api.getPanel(id);
     if (existing) { existing.api.setActive(); return; }
-    api.addPanel({ id, component: 'databaseEditor', title: 'Database Editor' });
+    api.addPanel({ id, component: 'databaseEditor', title: t(STATIC_PANEL_TITLES.databaseEditor) });
   } catch (err) {
     log.ui.error('Failed to open Database Editor panel:', err);
   }

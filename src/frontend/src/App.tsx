@@ -1,4 +1,5 @@
 import { useCallback, useState, useRef, useEffect, useSyncExternalStore } from 'react';
+import { useT } from './i18n/react';
 import {
   DockviewReact,
 } from 'dockview-react';
@@ -134,6 +135,8 @@ function isDockerImageTarball(name: string): boolean {
 }
 
 function App() {
+  // Subscribes the whole tree to the interface language: a switch re-renders from here.
+  const t = useT();
   themeStore.init();
   useKeyboardShortcuts();
   // Toasts only. The whole board snapshot here re-rendered the entire app —
@@ -296,8 +299,7 @@ function App() {
       const shown = skipped.slice(0, 3).join(', ');
       const more = skipped.length > 3 ? ` (+${skipped.length - 3} more)` : '';
       boardStore.addToast(
-        `Ignored ${skipped.length === 1 ? 'unsupported file' : `${skipped.length} unsupported files`}: ` +
-        `${shown}${more}. BoardRipper opens boardview files and PDFs.`,
+        t('drop.ignoredUnsupported', '{n, plural, one {Ignored unsupported file: {list}} other {Ignored # unsupported files: {list}}}. BoardRipper opens boardview files and PDFs.', { n: skipped.length, list: shown + more }),
         'error',
       );
     }
@@ -309,7 +311,7 @@ function App() {
     if (libraryOnly) {
       const all = [...boardFiles, ...pdfFiles];
       if (all.length === 0) return;
-      boardStore.addToast(`Adding ${all.length} file${all.length === 1 ? '' : 's'} to the library…`, 'info');
+      boardStore.addToast(t('drop.addingToLibrary', 'Adding {n, plural, one {# file} other {# files}} to the library…', { n: all.length }), 'info');
       await saveDroppedToIncoming(all);
       return;
     }
@@ -336,7 +338,7 @@ function App() {
     // they survive reload and appear in the Library panel. Rendering above has
     // already happened; this is best-effort and runs in the background.
     void saveDroppedToIncoming([...boardFiles, ...pdfFiles]);
-  }, []);
+  }, [t]);
 
   const onReady = useCallback((event: DockviewReadyEvent) => {
     const api = event.api;
@@ -444,15 +446,15 @@ function App() {
       {isLiteBuild() && !isOfflineBuild() && <UpdatePrompt />}
       {toasts.length > 0 && (
         <div className="toast-container">
-          {toasts.map(t => (
-            <div key={t.id} className={`toast toast-${t.type}`} onClick={() => boardStore.dismissToast(t.id)}>
-              <span>{t.message}</span>
-              {t.action && (
+          {toasts.map(toast => (
+            <div key={toast.id} className={`toast toast-${toast.type}`} onClick={() => boardStore.dismissToast(toast.id)}>
+              <span>{toast.message}</span>
+              {toast.action && (
                 <button
                   className="toast-action"
-                  onClick={(e) => { e.stopPropagation(); t.action?.run(); boardStore.dismissToast(t.id); }}
+                  onClick={(e) => { e.stopPropagation(); toast.action?.run(); boardStore.dismissToast(toast.id); }}
                 >
-                  {t.action.label}
+                  {toast.action.label}
                 </button>
               )}
             </div>

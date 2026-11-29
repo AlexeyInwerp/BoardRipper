@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useT } from '../../i18n/react';
 import { useDatabank } from '../../hooks/useDatabank';
 import { databankStore } from '../../store/databank-store';
 import { isLiteBuild } from '../../store/build-mode';
@@ -66,8 +67,8 @@ function useDockviewPanelCount(): number {
     const wire = () => {
       const api = getDockviewApi();
       if (!api) {
-        const t = window.setTimeout(wire, 100);
-        pollDispose = () => window.clearTimeout(t);
+        const timer = window.setTimeout(wire, 100);
+        pollDispose = () => window.clearTimeout(timer);
         return;
       }
       refresh();
@@ -805,9 +806,9 @@ function ThemeSelect() {
         value={activeId}
         onChange={(e) => themeStore.setTheme(e.target.value)}
       >
-        {list.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.label}
+        {list.map((th) => (
+          <option key={th.id} value={th.id}>
+            {th.label}
           </option>
         ))}
       </select>
@@ -910,7 +911,7 @@ function useThemeOverrides() {
 function InterfaceColorPickers() {
   const activeId = useThemeId();
   const overrides = useThemeOverrides();
-  const theme = themeStore.list().find((t) => t.id === activeId);
+  const theme = themeStore.list().find((th) => th.id === activeId);
   const themeAccent = theme?.ui.accent ?? '#4a9eff';
   const themeBg = theme?.ui.bgPrimary ?? '#08080c';
   const themeChrome = theme?.ui.bgTertiary ?? '#0c1424';
@@ -1088,6 +1089,7 @@ function QuickSettings() {
 // ─────────────────────────────────────────────────────────────
 
 function ShortcutList() {
+  const t = useT();
   return (
     <CollapsibleCard id="shortcuts" title="Keyboard shortcuts">
       <p className="home-shortcut-hint">Press <kbd>?</kbd> anytime to bring this list up over your work.</p>
@@ -1097,11 +1099,11 @@ function ShortcutList() {
           if (items.length === 0) return null;
           return (
             <div key={cat} className="home-shortcut-col">
-              <h3 className="home-shortcut-category">{CATEGORY_LABELS[cat]}</h3>
+              <h3 className="home-shortcut-category">{t(CATEGORY_LABELS[cat])}</h3>
               <ul className="home-shortcut-list">
                 {items.map((s) => (
                   <li key={s.id} className="home-shortcut-row">
-                    <span className="home-shortcut-label">{s.label}</span>
+                    <span className="home-shortcut-label">{t(s.label)}</span>
                     <kbd className="home-shortcut-key">{formatShortcut(s.id)}</kbd>
                   </li>
                 ))}

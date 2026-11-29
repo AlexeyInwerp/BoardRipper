@@ -165,6 +165,16 @@ promptly.
 - **Used in:** `src/frontend/public/samples/tomu-fpga.kicad_pcb` — the "Try a sample board" button on the lite build's start page
 - **Nature of use:** Redistributed unmodified as a data file so a first-time visitor can see a real, routed board without bringing their own. It is not incorporated into BoardRipper's code; the share-alike term attaches to derivatives of the board design, not to the viewer.
 
+## Chinese interface seed — yueqihe/BoardRipper
+
+The first Simplified Chinese catalog (`src/frontend/src/i18n/locales/zh-CN.json`)
+was seeded from the dictionary of the AGPL-3.0 fork
+[yueqihe/BoardRipper](https://github.com/yueqihe/BoardRipper) ("BoardRipper
+简体中文版", based on v0.52.1), imported by `scripts/i18n/import-fork.mjs` and
+tagged `machine` in `zh-CN.state.json` (`by: fork:yueqihe@…`) until vetted.
+Its term choices are the basis of the Chinese column of `GLOSSARY.md`.
+Same licence, attribution kept.
+
 ## Format Specifications
 
 The documents under [`docs/formats/`](docs/formats/) are original technical

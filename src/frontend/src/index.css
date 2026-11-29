@@ -10648,3 +10648,9 @@ button.wl-tag:hover { color: var(--text-primary); }
 .asst-ref:hover { text-decoration-thickness: 2px; }
 .asst-ref:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
 .asst-ref-code { padding: 0 3px; border-radius: 3px; background: var(--bg-secondary, rgba(127, 127, 127, 0.15)); }
+
+/* ── Interface language ─────────────────────────────────────────────────────
+   The CJK stack follows <html lang>, set by i18n/applyDocumentLanguage.
+   Board text (net and part names) is drawn on canvases and is unaffected. */
+html[lang^="zh"] body { font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", sans-serif; line-height: 1.5; }
+.language-select { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: inherit; max-width: 220px; }

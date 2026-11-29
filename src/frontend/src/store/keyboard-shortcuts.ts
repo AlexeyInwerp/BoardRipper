@@ -1,3 +1,5 @@
+import { msg, type MessageRef } from '../i18n';
+
 /**
  * Keyboard shortcuts registry — defines all shortcuts, platform detection, and label formatting.
  */
@@ -12,8 +14,8 @@ const SHIFT_LABEL = isMac ? '\u21E7' : 'Shift';
 
 export interface Shortcut {
   id: string;
-  /** Human label shown in settings */
-  label: string;
+  /** Human label shown in settings — a message ref, resolved with t(label) where shown */
+  label: MessageRef;
   /** Category for grouping */
   category: 'file' | 'view' | 'navigation' | 'pdf' | 'wsad';
   /** Key code (e.event.key) — case-insensitive match */
@@ -27,7 +29,7 @@ export interface Shortcut {
   /** For alt binding: use mod instead of nothing */
   altMod?: boolean;
   /** Short description for tooltip */
-  description: string;
+  description: MessageRef;
   /** When set, match KeyboardEvent.code instead of e.key. Accepts a single
    *  code (e.g. 'Backquote') or an array of codes (e.g.
    *  ['Backquote', 'IntlBackslash']) — the latter is useful for keys whose
@@ -62,167 +64,167 @@ export const shortcuts: Shortcut[] = [
   // --- File ---
   {
     id: 'openBoard',
-    label: 'Open File',
+    label: msg('shortcut.openBoard.label', 'Open File'),
     category: 'file',
     key: 'o',
     mod: true,
-    description: 'Open a board or PDF (⌘O and ⌘P both open the same picker)',
+    description: msg('shortcut.openBoard.description', 'Open a board or PDF (⌘O and ⌘P both open the same picker)'),
   },
   {
     id: 'openPdf',
-    label: 'Open PDF',
+    label: msg('shortcut.openPdf.label', 'Open PDF'),
     category: 'file',
     key: 'p',
     mod: true,
     hideInList: true, // same picker as Open File — one row in the cheat sheet
-    description: 'Open a PDF schematic',
+    description: msg('shortcut.openPdf.description', 'Open a PDF schematic'),
   },
   {
     id: 'focusSearch',
-    label: 'Find',
+    label: msg('shortcut.focusSearch.label', 'Find'),
     category: 'file',
     key: 'f',
     mod: true,
-    description: 'Board: open the board search with the selected part or net. PDF: focus the find field (a clicked word becomes the query). Repeat Cmd/Ctrl+F = next, Shift+Cmd/Ctrl+F = previous. Enter = next, Shift+Enter = previous. Up/Down = next/previous.',
+    description: msg('shortcut.focusSearch.description', 'Board: open the board search with the selected part or net. PDF: focus the find field (a clicked word becomes the query). Repeat Cmd/Ctrl+F = next, Shift+Cmd/Ctrl+F = previous. Enter = next, Shift+Enter = previous. Up/Down = next/previous.'),
   },
   {
     id: 'copySelection',
-    label: 'Copy Selection',
+    label: msg('shortcut.copySelection.label', 'Copy Selection'),
     category: 'file',
     key: 'c',
     mod: true,
-    description: 'Copy the selected component, pin, or net name to the clipboard (board panel). Highlighted text still copies normally.',
+    description: msg('shortcut.copySelection.description', 'Copy the selected component, pin, or net name to the clipboard (board panel). Highlighted text still copies normally.'),
   },
 
   // --- View ---
   {
     id: 'flipBoard',
-    label: 'Flip Board',
+    label: msg('shortcut.flipBoard.label', 'Flip Board'),
     category: 'view',
     key: ' ',         // Space
-    description: 'Tap: flip between top and bottom. Hold: peek at the other side (returns on release).',
+    description: msg('shortcut.flipBoard.description', 'Tap: flip between top and bottom. Hold: peek at the other side (returns on release).'),
   },
   {
     id: 'rotateCW',
-    label: 'Rotate CW',
+    label: msg('shortcut.rotateCW.label', 'Rotate CW'),
     category: 'view',
     key: 'ArrowRight',
     mod: true,
-    description: 'Rotate 90° clockwise (board or PDF page)',
+    description: msg('shortcut.rotateCW.description', 'Rotate 90° clockwise (board or PDF page)'),
   },
   {
     id: 'rotateCCW',
-    label: 'Rotate CCW',
+    label: msg('shortcut.rotateCCW.label', 'Rotate CCW'),
     category: 'view',
     key: 'ArrowLeft',
     mod: true,
-    description: 'Rotate 90° counter-clockwise (board or PDF page)',
+    description: msg('shortcut.rotateCCW.description', 'Rotate 90° counter-clockwise (board or PDF page)'),
   },
   {
     id: 'mirrorBoard',
-    label: 'Mirror',
+    label: msg('shortcut.mirrorBoard.label', 'Mirror'),
     category: 'view',
     key: 'ArrowUp',
     mod: true,
-    description: 'Mirror horizontally (board or PDF page)',
+    description: msg('shortcut.mirrorBoard.description', 'Mirror horizontally (board or PDF page)'),
   },
   {
     id: 'panLeft',
-    label: 'Pan Left',
+    label: msg('shortcut.panLeft.label', 'Pan Left'),
     category: 'view',
     key: 'ArrowLeft',
     alt: true,
-    description: 'Move the view left',
+    description: msg('shortcut.panLeft.description', 'Move the view left'),
   },
   {
     id: 'panRight',
-    label: 'Pan Right',
+    label: msg('shortcut.panRight.label', 'Pan Right'),
     category: 'view',
     key: 'ArrowRight',
     alt: true,
-    description: 'Move the view right',
+    description: msg('shortcut.panRight.description', 'Move the view right'),
   },
   {
     id: 'panUp',
-    label: 'Pan Up',
+    label: msg('shortcut.panUp.label', 'Pan Up'),
     category: 'view',
     key: 'ArrowUp',
     alt: true,
-    description: 'Move the view up',
+    description: msg('shortcut.panUp.description', 'Move the view up'),
   },
   {
     id: 'panDown',
-    label: 'Pan Down',
+    label: msg('shortcut.panDown.label', 'Pan Down'),
     category: 'view',
     key: 'ArrowDown',
     alt: true,
-    description: 'Move the view down',
+    description: msg('shortcut.panDown.description', 'Move the view down'),
   },
 
   // --- Navigation ---
   {
     id: 'historyBack',
-    label: 'Back',
+    label: msg('shortcut.historyBack.label', 'Back'),
     category: 'navigation',
     key: '[',
     mod: true,
     ignoreAlt: true,
-    description: 'Go back through the places you visited — parts, PDF lookups, searches (Preview’s Go ▸ Back)',
+    description: msg('shortcut.historyBack.description', 'Go back through the places you visited — parts, PDF lookups, searches (Preview’s Go ▸ Back)'),
   },
   {
     id: 'historyForward',
-    label: 'Forward',
+    label: msg('shortcut.historyForward.label', 'Forward'),
     category: 'navigation',
     key: ']',
     mod: true,
     ignoreAlt: true,
-    description: 'Go forward again through the navigation history',
+    description: msg('shortcut.historyForward.description', 'Go forward again through the navigation history'),
   },
   {
     id: 'mapStep',
-    label: 'Map back / forward',
+    label: msg('shortcut.mapStep.label', 'Map back / forward'),
     category: 'navigation',
     key: 'ArrowLeft',
     displayLabel: '← →',
     displayOnly: true,
-    description: 'On a board with the minimap on: step back / forward through the history, or through the loaded worklist when the map is set to Worklist.',
+    description: msg('shortcut.mapStep.description', 'On a board with the minimap on: step back / forward through the history, or through the loaded worklist when the map is set to Worklist.'),
   },
   {
     id: 'searchStep',
-    label: 'Next / previous result',
+    label: msg('shortcut.searchStep.label', 'Next / previous result'),
     category: 'navigation',
     key: 'n',
     ignoreShift: true,
     displayLabel: `N / ${SHIFT_LABEL}${isMac ? '' : '+'}N`,
-    description: 'Board: on a lit net, visit each part on it (small parts first); otherwise step through the parts the search found. PDF: next / previous match.',
+    description: msg('shortcut.searchStep.description', 'Board: on a lit net, visit each part on it (small parts first); otherwise step through the parts the search found. PDF: next / previous match.'),
   },
   {
     id: 'pageDown',
-    label: 'PDF Next Page',
+    label: msg('shortcut.pageDown.label', 'PDF Next Page'),
     category: 'navigation',
     key: 'PageDown',
-    description: 'Go to the next PDF page',
+    description: msg('shortcut.pageDown.description', 'Go to the next PDF page'),
   },
   {
     id: 'pageUp',
-    label: 'PDF Previous Page',
+    label: msg('shortcut.pageUp.label', 'PDF Previous Page'),
     category: 'navigation',
     key: 'PageUp',
-    description: 'Go to the previous PDF page',
+    description: msg('shortcut.pageUp.description', 'Go to the previous PDF page'),
   },
   {
     id: 'pageFirst',
-    label: 'PDF First Page',
+    label: msg('shortcut.pageFirst.label', 'PDF First Page'),
     category: 'navigation',
     key: 'Home',
-    description: 'Jump to the first PDF page',
+    description: msg('shortcut.pageFirst.description', 'Jump to the first PDF page'),
   },
   {
     id: 'pageLast',
-    label: 'PDF Last Page',
+    label: msg('shortcut.pageLast.label', 'PDF Last Page'),
     category: 'navigation',
     key: 'End',
-    description: 'Jump to the last PDF page',
+    description: msg('shortcut.pageLast.description', 'Jump to the last PDF page'),
   },
   // Display-only — these behaviours are handled by ad-hoc code paths in
   // useKeyboardShortcuts (Tab jump, arrow match-nav) and previously appeared
@@ -230,43 +232,43 @@ export const shortcuts: Shortcut[] = [
   // surface them; the matcher skips displayOnly entries.
   {
     id: 'tabJump',
-    label: 'Jump board ↔ PDF',
+    label: msg('shortcut.tabJump.label', 'Jump board ↔ PDF'),
     category: 'navigation',
     key: 'Tab',
     displayOnly: true,
-    description: 'Switch focus between the active board panel and its linked PDF (and back).',
+    description: msg('shortcut.tabJump.description', 'Switch focus between the active board panel and its linked PDF (and back).'),
   },
   {
     id: 'matchNav',
-    label: 'Next / previous match',
+    label: msg('shortcut.matchNav.label', 'Next / previous match'),
     category: 'navigation',
     key: 'ArrowDown',
     displayLabel: '↑ ↓',
     displayOnly: true,
-    description: 'With PDF search results, Up/Down step through matches; with none, they page the PDF.',
+    description: msg('shortcut.matchNav.description', 'With PDF search results, Up/Down step through matches; with none, they page the PDF.'),
   },
 
   // --- PDF Viewer ---
   {
     id: 'pdfFitWidth',
-    label: 'Fit to Width',
+    label: msg('shortcut.pdfFitWidth.label', 'Fit to Width'),
     category: 'pdf',
     key: ' ',         // Space
-    description: 'Reset zoom to fit page width (when PDF panel is active)',
+    description: msg('shortcut.pdfFitWidth.description', 'Reset zoom to fit page width (when PDF panel is active)'),
   },
   {
     id: 'pdfNextPage',
-    label: 'Next Page',
+    label: msg('shortcut.pdfNextPage.label', 'Next Page'),
     category: 'pdf',
     key: 'ArrowDown',
-    description: 'Go to next PDF page (when PDF panel is active)',
+    description: msg('shortcut.pdfNextPage.description', 'Go to next PDF page (when PDF panel is active)'),
   },
   {
     id: 'pdfPrevPage',
-    label: 'Previous Page',
+    label: msg('shortcut.pdfPrevPage.label', 'Previous Page'),
     category: 'pdf',
     key: 'ArrowUp',
-    description: 'Go to previous PDF page (when PDF panel is active)',
+    description: msg('shortcut.pdfPrevPage.description', 'Go to previous PDF page (when PDF panel is active)'),
   },
 
   // --- WSAD Navigation ---
@@ -277,92 +279,92 @@ export const shortcuts: Shortcut[] = [
   // prefers `code` whenever it is set.
   {
     id: 'panBoardLeft',
-    label: 'Pan Left',
+    label: msg('shortcut.panBoardLeft.label', 'Pan Left'),
     category: 'wsad',
     key: 'a',
     code: 'KeyA',
-    description: 'Move the view left (board or PDF)',
+    description: msg('shortcut.panBoardLeft.description', 'Move the view left (board or PDF)'),
   },
   {
     id: 'panBoardRight',
-    label: 'Pan Right',
+    label: msg('shortcut.panBoardRight.label', 'Pan Right'),
     category: 'wsad',
     key: 'd',
     code: 'KeyD',
-    description: 'Move the view right (board or PDF)',
+    description: msg('shortcut.panBoardRight.description', 'Move the view right (board or PDF)'),
   },
   {
     id: 'panBoardUp',
-    label: 'Pan Up',
+    label: msg('shortcut.panBoardUp.label', 'Pan Up'),
     category: 'wsad',
     key: 'w',
     code: 'KeyW',
-    description: 'Move the view up (board or PDF)',
+    description: msg('shortcut.panBoardUp.description', 'Move the view up (board or PDF)'),
   },
   {
     id: 'panBoardDown',
-    label: 'Pan Down',
+    label: msg('shortcut.panBoardDown.label', 'Pan Down'),
     category: 'wsad',
     key: 's',
     code: 'KeyS',
-    description: 'Move the view down (board or PDF)',
+    description: msg('shortcut.panBoardDown.description', 'Move the view down (board or PDF)'),
   },
   {
     id: 'rotateBoardCCW',
-    label: 'Rotate CCW',
+    label: msg('shortcut.rotateBoardCCW.label', 'Rotate CCW'),
     category: 'wsad',
     key: 'q',
     code: 'KeyQ',
-    description: 'Rotate 90° counter-clockwise (board or PDF page)',
+    description: msg('shortcut.rotateBoardCCW.description', 'Rotate 90° counter-clockwise (board or PDF page)'),
   },
   {
     id: 'rotateBoardCW',
-    label: 'Rotate CW',
+    label: msg('shortcut.rotateBoardCW.label', 'Rotate CW'),
     category: 'wsad',
     key: 'e',
     code: 'KeyE',
-    description: 'Rotate 90° clockwise (board or PDF page)',
+    description: msg('shortcut.rotateBoardCW.description', 'Rotate 90° clockwise (board or PDF page)'),
   },
   {
     id: 'zoomBoardIn',
-    label: 'Zoom In',
+    label: msg('shortcut.zoomBoardIn.label', 'Zoom In'),
     category: 'wsad',
     key: 'w',
     code: 'KeyW',
     shift: true,
-    description: 'Zoom in at the canvas center (board or PDF)',
+    description: msg('shortcut.zoomBoardIn.description', 'Zoom in at the canvas center (board or PDF)'),
   },
   {
     id: 'zoomBoardOut',
-    label: 'Zoom Out',
+    label: msg('shortcut.zoomBoardOut.label', 'Zoom Out'),
     category: 'wsad',
     key: 's',
     code: 'KeyS',
     shift: true,
-    description: 'Zoom out at the canvas center (board or PDF)',
+    description: msg('shortcut.zoomBoardOut.description', 'Zoom out at the canvas center (board or PDF)'),
   },
 
   // --- File (extended) ---
   {
     id: 'toggleLibrary',
-    label: 'Toggle Library',
+    label: msg('shortcut.toggleLibrary.label', 'Toggle Library'),
     category: 'file',
     key: '',
     code: ['Backquote', 'IntlBackslash'],
     displayLabel: '~',
-    description: 'Open or close the Library sidebar (key left of `1`, layout-independent — works as `~` on US, `°` on DE, etc.)',
+    description: msg('shortcut.toggleLibrary.description', 'Open or close the Library sidebar (key left of `1`, layout-independent — works as `~` on US, `°` on DE, etc.)'),
     ignoreShift: true,
   },
 ];
 
 /** Display labels for each shortcut category — the single source of truth for
  *  every cheat sheet (home backdrop, `?` overlay, Settings ▸ Keyboard). */
-export const CATEGORY_LABELS: Record<Shortcut['category'], string> = {
-  file: 'File',
-  view: 'Board',
-  wsad: 'WSAD Navigation',
-  navigation: 'Navigation',
-  pdf: 'PDF (when panel is active)',
+export const CATEGORY_LABELS: Record<Shortcut['category'], MessageRef> = {
+  file: msg('shortcut.category.file', 'File'),
+  view: msg('shortcut.category.view', 'Board'),
+  wsad: msg('shortcut.category.wsad', 'WSAD Navigation'),
+  navigation: msg('shortcut.category.navigation', 'Navigation'),
+  pdf: msg('shortcut.category.pdf', 'PDF (when panel is active)'),
 };
 
 /** Order categories are rendered in across all cheat sheets. */

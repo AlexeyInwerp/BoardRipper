@@ -24,7 +24,12 @@
     "postinstall": "patch-package",
     "build:desktop-webapp": "vite build --base ./",
     "test:electron": "npx playwright test --config playwright.electron.config.ts",
-    "test:webkit": "WEBKIT=1 playwright test"
+    "test:webkit": "WEBKIT=1 playwright test",
+    "i18n:extract": "node scripts/i18n/extract.mjs",
+    "i18n:check": "node scripts/i18n/check.mjs && vitest run src/i18n",
+    "i18n:fill": "node scripts/i18n/fill.mjs",
+    "i18n:vet": "node scripts/i18n/vet.mjs",
+    "i18n:report": "node scripts/i18n/report.mjs"
   },
   "dependencies": {
     "@pixi/react": "^8.0.5",

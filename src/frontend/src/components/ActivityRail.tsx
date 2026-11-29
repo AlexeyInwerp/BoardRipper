@@ -28,6 +28,7 @@ import {
   type SidebarTab,
   type SidebarTabDef,
 } from './Sidebar.utils';
+import { useT } from '../i18n/react';
 import { useSidebarState } from '../hooks/useSidebarState';
 import { useRailBadges, type RailBadge } from '../hooks/useRailBadges';
 import { QuickMenu } from './QuickMenu';
@@ -35,6 +36,7 @@ import { QuickMenu } from './QuickMenu';
 interface MenuPos { x: number; y: number }
 
 export function ActivityRail() {
+  const t = useT();
   const { collapsed, activeTab, side, captions, statusHidden, autoHide } = useSidebarState();
   const badges = useRailBadges();
   const [menu, setMenu] = useState<MenuPos | null>(null);
@@ -70,11 +72,12 @@ export function ActivityRail() {
     setMenu({ x: e.clientX, y: e.clientY });
   }, []);
 
-  const renderItem = ({ id, label, icon: Ico }: SidebarTabDef) => {
+  const renderItem = ({ id, label: labelRef, icon: Ico }: SidebarTabDef) => {
     const active = id === activeTab;
     const badge: RailBadge | undefined = badges[id];
+    const label = t(labelRef);
     const title = active
-      ? (collapsed ? `${label} · click to show` : `${label} · click to hide`)
+      ? (collapsed ? t('rail.item.clickToShow', '{name} · click to show', { name: label }) : t('rail.item.clickToHide', '{name} · click to hide', { name: label }))
       : label;
     return (
       <button
@@ -113,7 +116,7 @@ export function ActivityRail() {
         className={`activity-rail activity-rail-${side}${captions ? '' : ' activity-rail-nocap'}`}
         role="tablist"
         aria-orientation="vertical"
-        aria-label="Sidebar"
+        aria-label={t('rail.label', 'Sidebar')}
         data-testid="activity-rail"
         data-collapsed={collapsed ? 'true' : 'false'}
         style={{ order: side === 'left' ? -1 : 3 }}
@@ -133,9 +136,9 @@ export function ActivityRail() {
         <button
           type="button"
           className="activity-rail-item activity-rail-foot" 
-          aria-label="Auto-hide panel"
+          aria-label={t('rail.autoHide.label', 'Auto-hide panel')}
           aria-pressed={autoHide}
-          data-title={`Auto-hide · ${autoHide ? 'on' : 'off'}`}
+          data-title={autoHide ? t('rail.autoHide.on', 'Auto-hide · on') : t('rail.autoHide.off', 'Auto-hide · off')}
           data-testid="rail-autohide-toggle"
           onClick={() => { setSidebarAutoHide(!autoHide); closeMenu(); }}
         >
@@ -148,9 +151,9 @@ export function ActivityRail() {
         <button
           type="button"
           className={`activity-rail-item activity-rail-status${statusHidden ? '' : ' on'}`}
-          aria-label="Status bar"
+          aria-label={t('rail.statusBar.label', 'Status bar')}
           aria-pressed={!statusHidden}
-          data-title={`Status bar · ${statusHidden ? 'off' : 'on'}`}
+          data-title={statusHidden ? t('rail.statusBar.off', 'Status bar · off') : t('rail.statusBar.on', 'Status bar · on')}
           data-testid="rail-status-toggle"
           onClick={() => { toggleStatusBar(); closeMenu(); }}
         >
@@ -162,15 +165,15 @@ export function ActivityRail() {
           x={menu.x}
           y={menu.y}
           onClose={closeMenu}
-          ariaLabel="Sidebar options"
+          ariaLabel={t('rail.menu.label', 'Sidebar options')}
           testId="activity-rail-menu"
           items={[
-            { label: side === 'left' ? 'Move sidebar to right' : 'Move sidebar to left', onSelect: flipSidebarSide },
-            { kind: 'check', label: 'Show captions', checked: captions, onSelect: () => setSidebarCaptions(!captions) },
-            { kind: 'check', label: 'Auto-hide sidebar', checked: autoHide, testId: 'rail-menu-autohide',
-              hint: 'The panel opens over the board instead of pushing it, and hides again when you click into the board',
+            { label: side === 'left' ? t('sidebar.moveRight', 'Move sidebar to right') : t('sidebar.moveLeft', 'Move sidebar to left'), onSelect: flipSidebarSide },
+            { kind: 'check', label: t('rail.menu.captions', 'Show captions'), checked: captions, onSelect: () => setSidebarCaptions(!captions) },
+            { kind: 'check', label: t('rail.menu.autoHide', 'Auto-hide sidebar'), checked: autoHide, testId: 'rail-menu-autohide',
+              hint: t('rail.menu.autoHideHint', 'The panel opens over the board instead of pushing it, and hides again when you click into the board'),
               onSelect: () => setSidebarAutoHide(!autoHide) },
-            { label: collapsed ? `Show ${TAB_LABELS[activeTab]}` : 'Hide sidebar', onSelect: toggleSidebar },
+            { label: collapsed ? t('rail.menu.showTab', 'Show {name}', { name: t(TAB_LABELS[activeTab]) }) : t('sidebar.hide', 'Hide sidebar'), onSelect: toggleSidebar },
           ]}
         />
       )}

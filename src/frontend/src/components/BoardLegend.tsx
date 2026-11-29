@@ -14,6 +14,7 @@
  * double-clicking the header puts it back in its corner.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { useT } from '../i18n/react';
 import { uiZoom } from '../store/ui-zoom';
 import { IconGripVertical, IconX } from '@tabler/icons-react';
 import { useBoardStore } from '../hooks/useBoardStore';
@@ -56,6 +57,7 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
   sidebarOpen: boolean;
   rootRef: RefObject<HTMLDivElement | null>;
 }) {
+  const t = useT();
   const { open, mode, pos } = useBoardLegend();
   const cardRef = useRef<HTMLDivElement>(null);
   /** Live position while a drag is in progress; committed on release. */
@@ -63,7 +65,7 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
   const { tabs } = useBoardStore();
   const settings = useRenderSettings();
   useSyncExternalStore(cb => themeStore.subscribe(cb), () => themeStore.activeId);
-  const board = tabs.find(t => t.id === tabId)?.board ?? null;
+  const board = tabs.find(ty => ty.id === tabId)?.board ?? null;
 
   // Stay clear of the board sidebar: it overlays the panel's right edge.
   const [sidebarW, setSidebarW] = useState(0);
@@ -109,19 +111,19 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
       </>
     );
   } else if (mode === 'parts' && parts) {
-    const types = settings.partTypes.filter(t => t.color && (parts.get(t.id) ?? 0) > 0);
+    const types = settings.partTypes.filter(ty => ty.color && (parts.get(ty.id) ?? 0) > 0);
     body = !settings.showComponentColors ? (
       <p className="lg-note">Component colours are off, so every body is drawn in the board's own colour.</p>
     ) : types.length === 0 ? (
       <p className="lg-note">No part on this board matches a coloured component type.</p>
     ) : (
       <div className="lg-group">
-        {types.map(t => (
-          <Row key={t.id} testId={`legend-part-${t.id}`}
-            swatch={<Swatch color={t.color} shape="box" />}
-            name={t.label}
-            sub={<span className="lg-mono" translate="no">{t.prefixes.join(' ')}{t.hidden ? ' · hidden' : ''}</span>}
-            count={parts.get(t.id) ?? 0} />
+        {types.map(ty => (
+          <Row key={ty.id} testId={`legend-part-${ty.id}`}
+            swatch={<Swatch color={ty.color} shape="box" />}
+            name={ty.label}
+            sub={<span className="lg-mono" translate="no">{ty.prefixes.join(' ')}{ty.hidden ? ' · hidden' : ''}</span>}
+            count={parts.get(ty.id) ?? 0} />
         ))}
       </div>
     );
@@ -164,7 +166,7 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
           const isPan = id === 'panBoardUp';
           return (
             <div key={id} className="lg-row lg-key" data-testid={`legend-key-${id}`}>
-              <span className="lg-name">{isPan ? 'Pan' : s.label}</span>
+              <span className="lg-name">{isPan ? t('legend.keys.pan', 'Pan') : t(s.label)}</span>
               <kbd>{isPan ? pan : formatShortcut(id)}</kbd>
             </div>
           );

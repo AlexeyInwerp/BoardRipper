@@ -245,6 +245,11 @@ echo ">>> Pre-flight: tsc --noEmit (frontend)"
 echo ">>> Pre-flight: go build ./... (backend)"
 (cd "$REPO_ROOT/src/backend" && go build ./...)
 
+echo ">>> Pre-flight: interface languages (npm run i18n:check)"
+# Every key in the code must have a text in every catalog; machine translations
+# are allowed and counted, holes are not. See CLAUDE.md ▸ Interface text.
+(cd "$REPO_ROOT/src/frontend" && npm run -s i18n:check)
+
 # --- Desktop build decision (resolve `ask` to on/off) ---
 if [ "$DESKTOP_MODE" = "ask" ]; then
   if [ -t 0 ] && [ "$DRY_RUN" != "true" ]; then
