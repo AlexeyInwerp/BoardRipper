@@ -1,0 +1,32 @@
+ 19.4s | xzz/Computers/1 Laptop/OEM factory/20 other/Unclassified PCB/11308-1.0918WZS2210
+       -> {"kind": "laptop", "brand": null, "odm": null, "board_number": "11308-1.0918WZS2210RTE", "model": null, "revision": "1.0918", "confidence": 0.8, "evidence": "1 Laptop"}
+ 11.2s | xzz/Computers/1 Laptop/OEM factory/20 other/Unclassified PCB/ROCKET_BSW_MB_0SP_A
+       -> {"kind": "laptop|desktop_motherboard", "brand": null, "odm": null, "board_number": "ROCKET_BSW_MB_0SP_A00RTE", "model": null, "revision": "A00RTE", "confidence": 0.7, "evidence": "ROCKET_BSW_MB_0SP_A00RTE"}
+ 10.7s | xzz/Computers/1 Laptop/OEM factory/20 other/Unclassified PCB/LAD781PR10-0913RTE.
+       -> {"kind": "laptop|desktop_motherboard|gpu|phone|tablet|console|server|other", "brand": null, "odm": null, "board_number": "LAD781PR10-0913RTE", "model": null, "revision": "RTE", "confidence": 0.7, "evidence": "Unclassified PCB folder"}
+  9.9s | xzz/Computers/2 PC Motherboard/ASUS/boardview/P series/Asus P10S-E 4L_1.03A.fz
+       -> {"kind": "desktop_motherboard", "brand": "ASUS", "odm": null, "board_number": "P10S-E 4L", "model": "null", "revision": "1.03A", "confidence": 0.9, "evidence": "ASUS, P series, 1.03A"}
+  7.7s | xzz/Computers/2 PC Motherboard/MSI/PCB/7765-0B.cad
+       -> {"kind": "desktop_motherboard", "brand": "MSI", "odm": null, "board_number": "7765-0B", "model": null, "revision": null, "confidence": 0.9, "evidence": "MSI, PCB boardview file"}
+ 12.3s | xzz/Phones/Redmi/Redmi Pad/Redmi Pad SE/Redmi Pad SE-LLDM084 VER.D1-3 PCB layer.
+       -> {"kind": "phone", "brand": "Redmi", "odm": null, "board_number": "Redmi Pad SE-LLDM084 VER.D1-3", "model": "Redmi Pad SE", "revision": "D1-3", "confidence": 0.9, "evidence": "Phones/Redmi/Redmi Pad/Redmi Pad SE/Redmi Pad SE-LLDM084 VER.D1-3"}
+  9.4s | xzz/Computers/1 Laptop/OEM factory/10 Wistron new 1/Bitmap/11005-sa.0321WZS1814.
+       -> {"kind": "laptop", "brand": "null", "odm": "Wistron", "board_number": "11005-sa.0321WZS1814", "model": "null", "revision": "null", "confidence": 0.8, "evidence": "OEM factory, Wistron, board_number"}
+  8.0s | xzz/Computers/2 PC Motherboard/ASRock/Unorganized - boardview/Z series/Z87 EXTRE
+       -> {"kind": "desktop_motherboard", "brand": "ASRock", "odm": null, "board_number": "70-MXGMK0-A11", "model": "null", "revision": "R1.06", "confidence": 0.8, "evidence": "Z series, ASRock"}
+  9.0s | xzz/Phones/HUAWEI/P Series/P30 Pro/Schematic and boardview/Public small board/P3
+       -> {"kind": "phone", "brand": "HUAWEI", "odm": null, "board_number": "P30Pro-SIM PCB layer", "model": "P30 Pro", "revision": null, "confidence": 0.9, "evidence": "Phones, HUAWEI, P Series, P30 Pro"}
+  6.8s | xzz/Computers/2 PC Motherboard/server/ASUS server FZ/USB-R9/60-C1SC00-A01.FZ
+       -> {"kind": "server", "brand": "ASUS", "odm": null, "board_number": "FZ", "model": "null", "revision": "A01", "confidence": 0.8, "evidence": "ASUS server FZ from the folder path"}
+  8.3s | xzz/Phones/OPPO/Reno Series/Reno16/Reno16-2AA632-0 PCB layer.pcb
+       -> {"kind": "phone", "brand": "OPPO", "odm": null, "board_number": "Reno16-2AA632-0", "model": "null", "revision": null, "confidence": 0.7, "evidence": "Phones/OPPO/Reno Series/Reno16"}
+  8.1s | xzz/Computers/1 Laptop/OEM factory/20 other/APPLE M42C M42B MLB MACBOOK PG1PG3 0
+       -> {"kind": "laptop", "brand": "APPLE", "odm": null, "board_number": "MLB MACBOOK PG1PG3 051-7173", "model": "null", "revision": "DVT", "confidence": 0.8, "evidence": "APPLE, MLB, MACBOOK"}
+ 10.0s | xzz/Phones/SAMSUNG/S series/S25 Ultra SM-S938/S25 Ultra-S9380 S_AP SUB PCB layer
+       -> {"kind": "phone", "brand": "SAMSUNG", "odm": null, "board_number": "S25 Ultra-S9380", "model": "S25 Ultra SM-S938", "revision": "S_AP SUB PCB layer", "confidence": 0.9, "evidence": "SAMSUNG, S series, S25 Ultra SM-S938"}
+ 11.6s | xzz/Computers/2 PC Motherboard/GIGABYTE/LGA 1200 series/B560M AORUS PRO AX_1.0.t
+       -> {"kind": "desktop_motherboard", "brand": "GIGABYTE", "odm": null, "board_number": "B560M AORUS PRO AX_1.0", "model": null, "revision": "1.0", "confidence": 0.9, "evidence": "GIGABYTE, LGA 1200 series, B560M AORUS PRO AX_1.0"}
+  8.8s | xzz/Phones/Xiaomi/Xiaomi Series/MI 12X/Schematic/MI 12X-3520L3AMOA mini mainboar
+       -> {"kind": "phone", "brand": "Xiaomi", "odm": "null", "board_number": "MI 12X-3520L3AMOA", "model": "MI 12X", "revision": "null", "confidence": 0.9, "evidence": "Xiaomi, MI 12X"}
+TOTAL 151s for 15 rows, model qwen2.5:7b-instruct
+done
