@@ -460,3 +460,23 @@ test that never switches — `check` fails it.
   German.
 - Migration meter at the start: 1,826 literal sites in the `.tsx` files
   (`npm run i18n:report -- --progress`).
+
+### 10.1 Phase 1, first tranche (2026-11-29)
+
+Toolbar (app bar, About, update badge and popover, global search), every ribbon slot
+(side switch, transforms, history, find fields, ghosts, dim, net lines, hover info, legend,
+PDF follow, fit, minimap, slides, the whole 3D menu), the board and PDF context menus with
+their toasts, and the store-made texts behind them (scroll-binding labels, diode-mode
+titles, 3D quality presets and board looks). 349 keys, all three catalogs complete and
+tagged `machine`. The two surfaces were migrated by two agents in parallel on disjoint
+files with the parent running extract/fill/check afterwards — a workable grain: each agent
+reported its uncertain spots (a sentence split around a link in the update popover, a
+`'worklist'` fallback word fed into another message, a `1 pins` → `1 pin` correction) for
+the parent to decide. Chinese: the seed dictionary covered 123 of the 206 new keys and
+got the trade vocabulary applied on top (点位图, 信号, 二极体值, 翻面, 适应窗口 — see
+GLOSSARY.md); German and Russian were written in-session.
+
+Pre-existing, not touched: `board-bar-menu.spec.ts` expects 19 default ribbon slots and
+there are 25 in `main` (verified on the committed HEAD); its floating-drag distance
+assertion fails too — it measures pixels of a drag, nothing text-related, and was not
+re-run against HEAD.

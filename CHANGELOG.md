@@ -11,8 +11,9 @@
   tooling that makes a translation step part of every change (`i18n:extract`,
   `i18n:fill`, `i18n:check`, `i18n:vet`, `i18n:report`). The activity rail,
   the sidebar tabs, the status bar, the keyboard-shortcut cheat sheets and
-  the drop toasts are translated; the rest of the interface follows surface by
-  surface. Every translation so far is machine output, tagged as such; the
+  the drop toasts, the app bar with its About and update texts, the global
+  search, the whole board ribbon (3D menu included) and both context menus
+  are translated; the rest of the interface follows surface by surface. Every translation so far is machine output, tagged as such; the
   Chinese seed comes from the yueqihe fork (thank you) and is unvetted.
   Design: `docs/specs/2026-11-25-i18n-review-and-design.md`.
 - **Part and net names in Assistant answers are links.** Any part or net
