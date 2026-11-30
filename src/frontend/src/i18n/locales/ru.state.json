@@ -56,20 +56,20 @@
   "diode.mode.off": {
     "state": "machine",
     "src": "4e7a980d",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "at": "2026-11-30",
+    "by": "manual:claude-fable-5.1-session (trade vocabulary)"
   },
   "diode.mode.on": {
     "state": "machine",
     "src": "c1479d14",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "at": "2026-11-30",
+    "by": "manual:claude-fable-5.1-session (trade vocabulary)"
   },
   "diode.mode.only": {
     "state": "machine",
     "src": "33653665",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "at": "2026-11-30",
+    "by": "manual:claude-fable-5.1-session (trade vocabulary)"
   },
   "drop.addingToLibrary": {
     "state": "machine",
@@ -1191,6 +1191,12 @@
     "state": "machine",
     "src": "89b86ab0",
     "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "settings.interface.languageNote": {
+    "state": "machine",
+    "src": "37ba5f6f",
+    "at": "2026-11-30",
     "by": "manual:claude-fable-5.1-session"
   },
   "settings.interface.scale": {

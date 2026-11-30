@@ -198,6 +198,7 @@
   "search.placeholder": "搜索元件、信号、PDF、资料库",
   "search.showAll": "在资料库中显示全部 {n} 项",
   "settings.interface.language": "语言",
+  "settings.interface.languageNote": "翻译进行中：界面的一部分仍是英文，大多数文本为机器翻译，尚未经人工校对。欢迎在 GitHub 上提交修正。",
   "settings.interface.scale": "界面缩放",
   "shortcut.category.file": "文件",
   "shortcut.category.navigation": "导航",

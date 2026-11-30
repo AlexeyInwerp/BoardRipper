@@ -3,6 +3,21 @@
 One row per term. The fill script pastes this table into every translation
 request; a vetter changes a term here first, then re-fills. Keep rows short.
 
+**German column (2026-11-30):** the words German repair technicians and the German
+EDA translations share — "Boardview" stays an English word in German (08byte, rewa,
+every forum), a test point is a *Messpunkt*, resistance is measured *gegen Masse*, a via
+is a *Durchkontaktierung* (KiCad) with "Via" understood, a refdes is the
+*Bauteilbezeichnung*. Sources: 08byte.com/de, mikrocontroller.net repair threads,
+electronicwerkstatt forum, KiCad de.
+
+**Russian column (2026-11-30):** the repair forums (vlab.su, remnout, mastervintik) and
+KiCad ru. A boardview is *бордвью* (often written BoardView), a pin is *вывод* (slang
+*ножка*), a via *переходное отверстие* (slang *переход*), a pad *контактная площадка*
+(slang *пятак*), a refdes *позиционное обозначение* (slang *позиционник*), diode readings
+are *диодная прозвонка* and a reading is *значение прозвонки*, resistance is *на землю*.
+Net: *цепь* in the interface (KiCad, Altium ru, precise), while technicians also say
+*сигнал* for a named line — both are understood.
+
 **Chinese column (2026-11-29):** taken from what Chinese repair technicians
 actually use — the XZZ / 鑫智造 client manual (`PC 客户端说明书`, the most used
 boardview tool in phone and laptop repair), 迅维 (chinafix) tutorials and the
@@ -18,17 +33,17 @@ Traditional variants.
 | board (file) | Board | 点位图文件 | файл платы | "open a board" = 打开点位图 |
 | schematic (PDF) | Schaltplan | 原理图 | схема | also 电路图 in speech; 图纸 = any drawing |
 | component / part | Bauteil | 元件 | компонент | 元器件 is the formal variant |
-| reference designator (refdes) | Referenz | 位号 | позиционное обозначение | U1, C203 — never translated themselves |
-| pin | Pin | 引脚 | вывод | 脚位 = the pad position; never 针 |
-| pad | Pad | 焊盘 | контактная площадка | |
-| net | Netz | 信号 | цепь | technicians say 信号 (signal); 网络 is the EDA word, 网表 = netlist |
+| reference designator (refdes) | Bauteilbezeichnung | 位号 | позиционное обозначение | U1, C203 — never translated themselves |
+| pin | Pin | 引脚 | вывод | zh: 脚位 = the pad position, never 针; ru slang ножка |
+| pad | Lötpad | 焊盘 | контактная площадка | ru slang пятак |
+| net | Netz | 信号 | цепь | zh: technicians say 信号, 网络 is the EDA word; ru: сигнал also said for a named line |
 | highlight (a net) | hervorheben | 高亮 | подсветить | 高亮显示 |
 | trace | Leiterbahn | 走线 | дорожка | copper traces = 铜皮走线 |
 | layer / inner layer | Lage | 板层 / 第 N 层 | слой | XZZ counts layers from the top face |
-| via | Via | 过孔 | переходное отверстие | |
+| via | Durchkontaktierung | 过孔 | переходное отверстие | de: "Via" understood; ru slang переход |
 | copper pour / surface | Kupferfläche | 覆铜 | полигон | 铜皮 in speech |
 | silkscreen | Bestückungsdruck | 丝印 | шелкография | |
-| outline | Umriss | 外形 | контур | 电路板外形; 轮廓 for a part's outline |
+| outline | Platinenumriss | 外形 | контур платы | 电路板外形; 轮廓 for a part's outline |
 | top / bottom (side) | Oberseite / Unterseite | 顶层 / 底层 | верх / низ | also 正面 / 反面 in speech |
 | flip (to the other side) | wenden | 翻面 | перевернуть | 翻转 = flip in general |
 | mirror | spiegeln | 镜像 | отразить | 水平镜像 (XZZ, for BGA measuring) |
@@ -36,8 +51,8 @@ Traditional variants.
 | zoom in / out | vergrößern / verkleinern | 放大 / 缩小 | приблизить / отдалить | |
 | zoom to fit | einpassen | 适应窗口 | по размеру окна | XZZ: 填充窗口; PDF: 合适页面 |
 | pan | verschieben | 平移 | сдвиг | 拖动 = drag |
-| test point | Testpunkt | 测试点 | тестовая точка | TP 点 |
-| diode reading / value | Diodenwert | 二极体值 | диодный замер | the trade word everywhere (XZZ, chinafix); 二极管值 is understood |
+| test point | Messpunkt | 测试点 | тестовая точка | TP 点 |
+| diode reading / value | Diodenwert | 二极体值 | значение прозвонки | zh: the trade word everywhere (XZZ, chinafix); ru: the mode is «диодная прозвонка» |
 | resistance to ground | Widerstand gegen Masse | 对地阻值 | сопротивление на землю | 阻值 = resistance value |
 | voltage (reading) | Spannung | 电压 | напряжение | |
 | connected components | verbundene Bauteile | 相连元件 | связанные компоненты | XZZ menu: 查看所有连接点 |

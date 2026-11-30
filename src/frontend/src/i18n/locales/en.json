@@ -198,6 +198,7 @@
   "search.placeholder": "Search parts, nets, PDFs, library",
   "search.showAll": "Show all {n} in the Library",
   "settings.interface.language": "Language",
+  "settings.interface.languageNote": "Translation in progress: parts of the interface are still in English, and most texts are machine-translated and not yet checked by a person. Corrections are welcome on GitHub.",
   "settings.interface.scale": "Interface scale",
   "shortcut.category.file": "File",
   "shortcut.category.navigation": "Navigation",

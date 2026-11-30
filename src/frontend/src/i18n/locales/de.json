@@ -198,6 +198,7 @@
   "search.placeholder": "Bauteile, Netze, PDFs, Bibliothek suchen",
   "search.showAll": "Alle {n} in der Bibliothek zeigen",
   "settings.interface.language": "Sprache",
+  "settings.interface.languageNote": "Übersetzung in Arbeit: Teile der Oberfläche sind noch Englisch, und die meisten Texte sind maschinell übersetzt und noch nicht von einem Menschen geprüft. Korrekturen sind auf GitHub willkommen.",
   "settings.interface.scale": "Oberflächengröße",
   "shortcut.category.file": "Datei",
   "shortcut.category.navigation": "Navigation",

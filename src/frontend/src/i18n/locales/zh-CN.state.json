@@ -1193,6 +1193,12 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "settings.interface.languageNote": {
+    "state": "machine",
+    "src": "37ba5f6f",
+    "at": "2026-11-30",
+    "by": "manual:claude-fable-5.1-session"
+  },
   "settings.interface.scale": {
     "state": "machine",
     "src": "0e06dc45",

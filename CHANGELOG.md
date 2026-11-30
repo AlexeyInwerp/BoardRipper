@@ -13,8 +13,11 @@
   the sidebar tabs, the status bar, the keyboard-shortcut cheat sheets and
   the drop toasts, the app bar with its About and update texts, the global
   search, the whole board ribbon (3D menu included) and both context menus
-  are translated; the rest of the interface follows surface by surface. Every translation so far is machine output, tagged as such; the
-  Chinese seed comes from the yueqihe fork (thank you) and is unvetted.
+  are translated; the rest of the interface follows surface by surface. Every
+  translation so far is machine output, tagged as such, and the picker says so;
+  the vocabulary follows what repair technicians use in each language (the
+  XZZ manual for Chinese, repair forums and KiCad for German and Russian —
+  `GLOSSARY.md`). The Chinese seed comes from the yueqihe fork (thank you).
   Design: `docs/specs/2026-11-25-i18n-review-and-design.md`.
 - **Part and net names in Assistant answers are links.** Any part or net
   of the open board that an answer mentions — written plainly, in bold or
