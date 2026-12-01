@@ -330,17 +330,34 @@ This is the requirement; the tooling exists to make it a two-command habit.
   `de 14 new (machine), 3 vetted · zh-CN 14 new (machine) · ru —`. The line is produced by
   `i18n:report --changelog`, not written by hand.
 
-**Vetting:**
+**Vetting** (built 2026-12-01, decided for a claude.ai artifact over a page in the Go
+backend: zero hosting, link sharing, the maintainer pulls the results):
 
-1. A person reads the `machine`/`stale` list (Debug ▸ Translations or `i18n:report de`),
-   edits `de.json` where needed.
-2. `npm run i18n:vet de settings.outline.*` (glob) or `--all-listed` sets `state: vetted`,
-   records the current source hash and `by`. A later English change turns it `stale` again,
-   and `fill` offers a fresh machine draft *beside* the vetted text (`stale` keeps the old
-   translation; the draft lands in the report, not in the file) — a vetted translation is
-   never overwritten by a machine.
-3. Who: German and Russian — Alexey. Chinese — invite yueqihe (the fork's author) as the
-   vetter; the import credits the fork in THIRD_PARTY.md and the changelog, as 2R Tools was.
+1. The review table is the artifact **BoardRipper Translations**
+   (`https://claude.ai/artifact/7ztY4bRShzoBq4CdKZeW1a`, `#de` / `#zh-CN` / `#ru`). It
+   ships the catalogs, state files, English source hashes and a `meta.json` as files, and
+   stores what reviewers do in its shared database (`db` + `user` capabilities,
+   collection `suggestions`, one document per language and key: `{lang, key, action:
+   approve|edit, text, comment, by, byId, at, src, base}`). Native speakers are invited
+   by email as Contributor from the Share menu; a public link is read-only and the page
+   says so. Each row shows English, translation, state (machine / approved / English
+   changed since) and any pending suggestion; Approve and Edit write a document, the
+   placeholder check runs in the browser, a name is typed once. Progress bar on top.
+2. Pull: `ArtifactData list` on `suggestions` → JSON file →
+   `npm run i18n:apply-vetting -- <file>` (`scripts/i18n/apply-vetting.mjs`): approve →
+   `vetted` with the reviewer's name and date; edit → new text + `vetted`; skipped and
+   listed: a key no longer in the code, a placeholder mismatch, an English whose hash
+   changed since the reviewer saw it, an approval whose `base` is no longer the catalog's
+   text. Then `i18n:check`, commit, release.
+3. After a release, republish the artifact's data files from the new catalogs (same URL,
+   `scratchpad/vet/`), so new keys appear and approved rows read as approved.
+4. Who: German and Russian — Alexey and whoever he invites; Chinese — invite yueqihe
+   (the fork's author) and a native technician. The source `scripts/i18n/seed/` stays
+   the record of where the first Chinese came from.
+
+The Go-backend variant (a `/i18n/<lang>` page served from the binary, keys in Settings ▸
+Integrations, `<dataDir>/i18n/`) remains the path if vetting should ever move in-app;
+`apply-vetting.mjs` already accepts any JSON array of the document shape above.
 
 ## 6. Seeding Chinese from the fork
 
