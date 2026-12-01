@@ -30,7 +30,8 @@
     "i18n:fill": "node scripts/i18n/fill.mjs",
     "i18n:vet": "node scripts/i18n/vet.mjs",
     "i18n:report": "node scripts/i18n/report.mjs",
-    "i18n:apply-vetting": "node scripts/i18n/apply-vetting.mjs"
+    "i18n:apply-vetting": "node scripts/i18n/apply-vetting.mjs",
+    "i18n:pull-vetting": "node scripts/i18n/pull-vetting.mjs"
   },
   "dependencies": {
     "@pixi/react": "^8.0.5",

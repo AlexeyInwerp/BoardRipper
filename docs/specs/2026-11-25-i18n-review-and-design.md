@@ -338,34 +338,35 @@ This is the requirement; the tooling exists to make it a two-command habit.
   `de 14 new (machine), 3 vetted · zh-CN 14 new (machine) · ru —`. The line is produced by
   `i18n:report --changelog`, not written by hand.
 
-**Vetting** (built 2026-12-01, decided for a claude.ai artifact over a page in the Go
-backend: zero hosting, link sharing, the maintainer pulls the results):
+**Vetting** (built 2026-12-01; a claude.ai artifact was tried first and dropped the same
+day: its store takes no writes from anyone who merely has the link — signed-out people
+have no store, signed-in outsiders are read-only — and the whole point was "link =
+permission to edit", with garbage filtered by the maintainer):
 
-1. The review table is the artifact **BoardRipper Translations**
-   (`https://claude.ai/artifact/7ztY4bRShzoBq4CdKZeW1a`, `#de` / `#zh-CN` / `#ru`). It
-   ships the catalogs, state files, English source hashes and a `meta.json` as files, and
-   stores what reviewers do in its shared database (`db` + `user` capabilities,
-   collection `suggestions`, one document per language and key: `{lang, key, action:
-   approve|edit, text, comment, by, byId, at, src, base}`). Native speakers are invited
-   by email as Contributor from the Share menu; a public link is read-only and the page
-   says so. Each row shows English, translation, state (machine / approved / English
-   changed since) and any pending suggestion; Approve and Edit write a document, the
-   placeholder check runs in the browser, a name is typed once. Progress bar on top.
-2. Pull: `ArtifactData list` on `suggestions` → JSON file →
-   `npm run i18n:apply-vetting -- <file>` (`scripts/i18n/apply-vetting.mjs`): approve →
-   `vetted` with the reviewer's name and date; edit → new text + `vetted`; skipped and
-   listed: a key no longer in the code, a placeholder mismatch, an English whose hash
-   changed since the reviewer saw it, an approval whose `base` is no longer the catalog's
-   text. Then `i18n:check`, commit, release.
-3. After a release, republish the artifact's data files from the new catalogs (same URL,
-   `scratchpad/vet/`), so new keys appear and approved rows read as approved.
-4. Who: German and Russian — Alexey and whoever he invites; Chinese — invite yueqihe
-   (the fork's author) and a native technician. The source `scripts/i18n/seed/` stays
-   the record of where the first Chinese came from.
-
-The Go-backend variant (a `/i18n/<lang>` page served from the binary, keys in Settings ▸
-Integrations, `<dataDir>/i18n/`) remains the path if vetting should ever move in-app;
-`apply-vetting.mjs` already accepts any JSON array of the document shape above.
+1. The review page is `https://www.ripperdoc.de/boardripper/vet/?lang=<lang>&key=<key>`,
+   served by the landing site's shared host (PHP 8.2 on LiteSpeed, confirmed with a probe).
+   `tools/i18n-vet/index.html` is the table, `api.php` the entire server side: the
+   catalogs, state files, source hashes, notes and `meta.json` are static files under
+   `catalog/`; suggestions go to `private/<lang>.jsonl` (append log) and
+   `private/<lang>.latest.json` (one document per key), a folder `.htaccess` denies to the
+   web; the per-language key in the link is the only credential (`hash_equals`), stored in
+   `private/keys.json`. Caps: 16 KB body, 4,000-character text, 20,000 documents. Each
+   row: English, translator note, translation, state (machine / approved / English changed
+   since), any pending suggestion; Approve / Edit / Withdraw (own suggestions, by a
+   per-browser id); placeholder check in the browser; name typed once; the page polls
+   every 20 s. A "How to review" box opens on the first visit.
+2. Publish / refresh: `scripts/i18n-vet-deploy.sh` stages page + api + catalogs from the
+   working tree and uploads over the same FTP path as the lite build (port-21 probe, one
+   login); `--links` prints the links, `--rotate <lang>` replaces a leaked key. Keys live in
+   `~/.config/boardripper/vet-keys.json`, never in the repo. Run it after every release so
+   the table shows the new keys.
+3. Pull: `npm run i18n:pull-vetting` fetches `api.php?op=export` per language and runs
+   `apply-vetting.mjs` (approve → vetted with name and date; edit → new text + vetted;
+   skipped and listed: a key no longer in the code, a placeholder mismatch, an English whose
+   hash changed since the reviewer saw it, an approval of a text the catalog no longer
+   holds). `--dry-run`, `--save file.json`. Then `i18n:check`, commit, release, redeploy.
+4. Who: anyone Alexey sends a link to. Chinese: yueqihe (the fork's author) and a native
+   technician are the obvious first asks.
 
 ## 6. Seeding Chinese from the fork
 

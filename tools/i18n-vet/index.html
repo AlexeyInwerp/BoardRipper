@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BoardRipper Translations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one review table per language, a sticky header carrying progress, filters and the reviewer's name.
+     Rows are the unit of work: English on the left, translation on the right, state and actions at the edge. */
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --fg: #1d1f24; --muted: #6b6f7a; --line: #dcdad2;
+    --accent: #0a6e5c; --accent-fg: #ffffff; --soft: #e8f1ee;
+    --ok: #1f7a4a; --ok-bg: #e4f3ea; --warn: #9a6400; --warn-bg: #fbefd4; --stale: #a33a3a; --stale-bg: #f9e3e3; --sug: #2b5db5; --sug-bg: #e3ebf9;
+    --sans: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #15171b; --panel: #1e2126; --fg: #e8e6df; --muted: #9a9ea8; --line: #33373f;
+    --accent: #4fc3a8; --accent-fg: #0d1b17; --soft: #1d2b27;
+    --ok: #6ccf93; --ok-bg: #1c3326; --warn: #e2b04a; --warn-bg: #3a2e12; --stale: #ef8a8a; --stale-bg: #3d2020; --sug: #86a9ec; --sug-bg: #1f2a44;
+    color-scheme: dark;
+  } }
+  :root[data-theme="dark"] {
+    --bg: #15171b; --panel: #1e2126; --fg: #e8e6df; --muted: #9a9ea8; --line: #33373f;
+    --accent: #4fc3a8; --accent-fg: #0d1b17; --soft: #1d2b27;
+    --ok: #6ccf93; --ok-bg: #1c3326; --warn: #e2b04a; --warn-bg: #3a2e12; --stale: #ef8a8a; --stale-bg: #3d2020; --sug: #86a9ec; --sug-bg: #1f2a44;
+    color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-block: 0 48px; padding-inline: 16px; }
+  header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; border-bottom: 1px solid var(--line); }
+  .top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .langs { display: flex; gap: 6px; }
+  .langs button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .who { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--muted); }
+  .who input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); width: 160px; }
+  .progress { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .bar .v { background: var(--ok); } .bar .s { background: var(--sug); }
+  .legend { color: var(--muted); font-size: 12.5px; }
+  .filters { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .filters input[type=search] { font: inherit; flex: 1 1 220px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+  .filters select, .filters label { font: inherit; }
+  .filters select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+  .notice { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--soft); color: var(--fg); font-size: 13px; }
+  .notice.warn { background: var(--warn-bg); }
+  .howto { margin-top: 10px; font-size: 13px; }
+  .howto summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+  .howto ol { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 3px; }
+  .howto code { font-family: var(--mono); font-size: 12px; background: var(--soft); border-radius: 3px; padding: 0 3px; }
+  .note { color: var(--muted); font-size: 12.5px; margin-top: 4px; font-style: italic; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; table-layout: fixed; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 8px 6px; border-bottom: 1px solid var(--line); }
+  td { vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  td.en { width: 34%; } td.tr { width: 40%; } td.st { width: 26%; }
+  .key { font: 11.5px var(--mono); color: var(--muted); display: block; margin-bottom: 3px; }
+  .text { white-space: pre-wrap; }
+  .ph { font-family: var(--mono); font-size: 12.5px; background: var(--soft); border-radius: 3px; padding: 0 3px; }
+  .chip { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; margin: 0 6px 4px 0; }
+  .chip.vetted { background: var(--ok-bg); color: var(--ok); } .chip.machine { background: var(--warn-bg); color: var(--warn); }
+  .chip.stale { background: var(--stale-bg); color: var(--stale); } .chip.sug { background: var(--sug-bg); color: var(--sug); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .actions button, .editor button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+  .actions button.primary, .editor button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .actions button:disabled, .editor button:disabled { opacity: 0.5; cursor: default; }
+  .editor { margin-top: 6px; display: grid; gap: 6px; }
+  .editor textarea { font: inherit; width: 100%; min-height: 64px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); resize: vertical; box-sizing: border-box; }
+  .editor input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); width: 100%; box-sizing: border-box; }
+  .editor .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .err { color: var(--stale); font-size: 12.5px; }
+  .by { color: var(--muted); font-size: 12px; }
+  .sugtext { margin-top: 4px; padding: 6px 8px; border-left: 3px solid var(--sug); background: var(--sug-bg); white-space: pre-wrap; }
+  .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (max-width: 720px) {
+    table, thead, tbody, tr, td { display: block; }
+    thead { display: none; }
+    td.en, td.tr, td.st { width: auto; }
+    tr { border-bottom: 2px solid var(--line); padding-block: 6px; }
+    td { border-bottom: 0; padding: 6px 0; }
+    .who { margin-left: 0; width: 100%; }
+    .who input { flex: 1; }
+  }
+  body { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1>BoardRipper Translations</h1>
+      <div class="langs" id="langs" role="tablist"></div>
+      <div class="who"><label for="who">Your name</label><input id="who" placeholder="shown next to your approvals"></div>
+    </div>
+    <div class="progress">
+      <div class="bar" id="bar"><i class="v" style="width:0%"></i><i class="s" style="width:0%"></i></div>
+      <div class="legend" id="counts">loading…</div>
+    </div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search key, English or translation">
+      <select id="show">
+        <option value="todo">Needs a check</option>
+        <option value="suggested">Has a suggestion</option>
+        <option value="vetted">Approved</option>
+        <option value="all">Everything</option>
+      </select>
+      <select id="surface"><option value="">All surfaces</option></select>
+    </div>
+    <div class="notice" id="notice" hidden></div>
+    <details class="howto" id="howto">
+      <summary>How to review</summary>
+      <ol>
+        <li>Type your name at the top right once. It is saved with every approval so the maintainer knows who checked what.</li>
+        <li>Read a row: the English on the left is the source, the right column is the current translation. A grey <i>note</i> under the English tells you where the text appears.</li>
+        <li>If the translation is right, press <b>Approve</b>. If not, press <b>Edit</b>, write what a native user would expect to read, add a comment if the English itself is unclear, and <b>Save suggestion</b>.</li>
+        <li>Keep every <code>{placeholder}</code> exactly as in the English; the page refuses a save that drops one. Product names, file formats and designators such as U1 stay as they are.</li>
+        <li>Nothing you do changes the app directly: the maintainer merges suggestions into the next release and the row turns green.</li>
+      </ol>
+      <p class="by">No account and no sign-in: the key in the link is the access. Keep the link to yourself; if it leaks, Alexey replaces it.</p>
+    </details>
+  </header>
+  <table>
+    <thead><tr><th>English (source)</th><th id="trHead">Translation</th><th>State</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>Nothing matches these filters.</div>
+</div>
+<script>
+(() => {
+  const LANGS = [['de', 'Deutsch'], ['zh-CN', '简体中文'], ['ru', 'Русский']];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const state = { lang: null, en: {}, src: {}, notes: {}, cat: {}, st: {}, sug: new Map(), canWrite: null, editing: new Set(), meta: null };
+  let unsub = null;
+
+  // ── placeholders: the same scan BoardRipper's scripts run (format.ts port) ──
+  function placeholders(text) {
+    const names = new Set(); const IDENT = /^[A-Za-z_][A-Za-z0-9_]*/;
+    const scan = src => { let i = 0; while (i < src.length) {
+      if (src[i] !== '{') { i++; continue; }
+      const m = IDENT.exec(src.slice(i + 1)); if (!m) { i++; continue; }
+      const name = m[0]; let j = i + 1 + name.length; while (src[j] === ' ') j++;
+      if (src[j] === '}') { names.add(name); i = j + 1; continue; }
+      if (src[j] !== ',') { i++; continue; } j++; while (src[j] === ' ') j++;
+      const tm = IDENT.exec(src.slice(j)); if (!tm) { i++; continue; }
+      const type = tm[0]; j += type.length; while (src[j] === ' ') j++;
+      if (src[j] === '}') { names.add(name); i = j + 1; continue; }
+      if (src[j] !== ',' || (type !== 'plural' && type !== 'select')) { i++; continue; } j++;
+      let ok = true; const bodies = [];
+      for (;;) { while (j < src.length && /\s/.test(src[j])) j++; if (src[j] === '}') { j++; break; }
+        const km = /^(=\d+|[A-Za-z_][A-Za-z0-9_]*)/.exec(src.slice(j)); if (!km) { ok = false; break; }
+        j += km[0].length; while (src[j] === ' ') j++; if (src[j] !== '{') { ok = false; break; }
+        let depth = 0, k = j; for (; k < src.length; k++) { if (src[k] === '{') depth++; else if (src[k] === '}') { depth--; if (depth === 0) break; } }
+        if (k >= src.length) { ok = false; break; } bodies.push(src.slice(j + 1, k)); j = k + 1; }
+      if (!ok) { i++; continue; } names.add(name); bodies.forEach(scan); i = j; } };
+    scan(text); return [...names].sort();
+  }
+  const hasOther = text => !/\{[A-Za-z_]+,\s*(plural|select)\s*,/.test(text) || /\bother\s*\{/.test(text);
+
+  // ── data ──
+  async function loadJson(p) { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }
+  async function loadLang(lang) {
+    const [cat, st] = await Promise.all([loadJson(`catalog/${lang}.json`), loadJson(`catalog/${lang}.state.json`)]);
+    state.cat = cat; state.st = st;
+  }
+  const params = new URLSearchParams(location.search);
+  const KEY = params.get('key') || '';
+  function pickLang() {
+    const q = params.get('lang');
+    if (LANGS.some(l => l[0] === q)) return q;
+    const h = location.hash.replace('#', '');
+    if (LANGS.some(l => l[0] === h)) return h;
+    return 'de';
+  }
+  function clientId() {
+    try { let c = localStorage.getItem('br-vet-client'); if (!c) { c = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('br-vet-client', c); } return c; } catch { return 'anon'; }
+  }
+  const api = (op) => `api.php?op=${op}&lang=${encodeURIComponent(state.lang)}&key=${encodeURIComponent(KEY)}`;
+  function surfaceOf(key) { return key.split('.')[0]; }
+
+  // ── storage: api.php, polled while the page is open ──
+  let pollTimer = null;
+  async function refresh(quiet) {
+    try {
+      const r = await fetch(api('list'), { cache: 'no-store' });
+      if (r.status === 403) { state.canWrite = false; notice('This link is not valid (wrong or missing key). Ask Alexey for the current link.', true, 'store'); render(); return; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      state.sug = new Map(Object.entries(d.suggestions || {}));
+      state.canWrite = true; hideNotice('store'); render();
+    } catch (e) { if (!quiet) notice('Suggestions cannot be loaded right now (' + e.message + '). Reading is still possible.', true, 'store'); }
+  }
+  function subscribe() {
+    if (pollTimer) clearInterval(pollTimer);
+    state.sug = new Map();
+    refresh(false);
+    pollTimer = setInterval(() => { if (!document.hidden) refresh(true); }, 20000);
+  }
+  async function post(op, body) {
+    const r = await fetch(api(op), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+  async function write(key, action, text, comment) {
+    const name = $('who').value.trim();
+    if (!name) { $('who').focus(); notice('Please enter your name first — it is stored with every approval.', true); return false; }
+    try { localStorage.setItem('br-vet-name', name); } catch {}
+    try {
+      const d = await post('suggest', { key, action, text: action === 'edit' ? text : state.cat[key], comment: comment || '', by: name, client: clientId(), src: state.src[key], base: state.cat[key] });
+      state.sug.set(key, d.doc); hideNotice('write'); render(); return true;
+    } catch (e) { notice('Could not save: ' + e.message, true); return false; }
+  }
+  async function withdraw(key) {
+    try { await post('withdraw', { key, client: clientId() }); state.sug.delete(key); render(); }
+    catch (e) { notice('Could not withdraw: ' + e.message, true); }
+  }
+
+  // ── ui ──
+  let noticeKind = '';
+  function notice(text, warn, kind) { const n = $('notice'); n.textContent = text; n.hidden = false; n.className = 'notice' + (warn ? ' warn' : ''); noticeKind = kind || ''; }
+  function hideNotice(kind) { if (noticeKind === kind || !kind) { $('notice').hidden = true; noticeKind = ''; } }
+
+  function rowState(key) {
+    const s = state.st[key];
+    if (!s) return 'missing';
+    if (s.src !== state.src[key]) return 'stale';
+    return s.state === 'vetted' ? 'vetted' : 'machine';
+  }
+  function fmt(text) { return esc(text).replace(/(\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})/g, '<span class="ph">$1</span>'); }
+
+  function render() {
+    const q = $('q').value.trim().toLowerCase(); const show = $('show').value; const surf = $('surface').value;
+    const keys = Object.keys(state.en).sort();
+    let vetted = 0, suggested = 0;
+    const rows = [];
+    for (const key of keys) {
+      const rs = rowState(key); const sug = state.sug.get(key);
+      if (rs === 'vetted') vetted++; else if (sug) suggested++;
+      if (surf && surfaceOf(key) !== surf) continue;
+      const done = rs === 'vetted';
+      if (show === 'todo' && (done || sug)) continue;
+      if (show === 'suggested' && !sug) continue;
+      if (show === 'vetted' && !done) continue;
+      if (q && !(key.toLowerCase().includes(q) || state.en[key].toLowerCase().includes(q) || (state.cat[key] || '').toLowerCase().includes(q))) continue;
+      rows.push(key);
+    }
+    const total = keys.length;
+    $('bar').children[0].style.width = (100 * vetted / total) + '%';
+    $('bar').children[1].style.width = (100 * suggested / total) + '%';
+    $('counts').textContent = `${vetted} of ${total} approved · ${suggested} suggested, waiting for the maintainer · ${total - vetted - suggested} to check`;
+    const canWrite = !!KEY && state.canWrite !== false;
+    const tbody = $('rows'); const frag = document.createDocumentFragment();
+    for (const key of rows) {
+      const rs = rowState(key); const sug = state.sug.get(key); const cur = state.cat[key] ?? '';
+      const tr = document.createElement('tr'); tr.dataset.key = key;
+      const chips = [];
+      if (rs === 'vetted') chips.push(`<span class="chip vetted">approved · ${esc(state.st[key].by || '')}</span>`);
+      else if (rs === 'stale') chips.push('<span class="chip stale">English changed since</span>');
+      else chips.push('<span class="chip machine">machine translation</span>');
+      if (sug) chips.push(`<span class="chip sug">${sug.action === 'edit' ? 'edit' : 'approved'} by ${esc(sug.by || 'someone')}</span>`);
+      const editing = state.editing.has(key);
+      let actions = '';
+      if (!editing) {
+        const mine = sug && sug.client && sug.client === clientId();
+        const ro = canWrite ? '' : ' title="This link has no valid key — ask Alexey for the current link"';
+        actions = `<div class="actions">
+          ${rs !== 'vetted' && !(sug && sug.action === 'approve') ? `<button class="primary" data-act="approve"${ro}>Approve</button>` : ''}
+          <button data-act="edit"${ro}>Edit</button>
+          ${sug && mine && canWrite ? `<button data-act="withdraw">Withdraw</button>` : ''}
+        </div>`;
+      }
+      const editor = editing ? `<div class="editor">
+          <textarea id="ta-${esc(key)}" aria-label="New translation">${esc(sug && sug.action === 'edit' ? sug.text : cur)}</textarea>
+          <input id="cm-${esc(key)}" placeholder="Comment for the maintainer (optional)" value="${esc(sug ? sug.comment || '' : '')}">
+          <div class="row"><button class="primary" data-act="save">Save suggestion</button><button data-act="cancel">Cancel</button><span class="err" id="er-${esc(key)}"></span></div>
+        </div>` : '';
+      tr.innerHTML = `<td class="en"><span class="key" translate="no">${esc(key)}</span><div class="text">${fmt(state.en[key])}</div>${state.notes[key] ? `<div class="note">${esc(state.notes[key])}</div>` : ''}</td>
+        <td class="tr"><div class="text" lang="${esc(state.lang)}">${fmt(cur)}</div>${sug && sug.action === 'edit' && !editing ? `<div class="sugtext" lang="${esc(state.lang)}">${fmt(sug.text)}</div>` : ''}${sug && sug.comment && !editing ? `<div class="by">“${esc(sug.comment)}”</div>` : ''}${editor}</td>
+        <td class="st">${chips.join('')}${actions}</td>`;
+      frag.appendChild(tr);
+    }
+    tbody.replaceChildren(frag);
+    $('empty').hidden = rows.length > 0;
+  }
+
+  $('rows').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-act]'); if (!btn) return;
+    const key = btn.closest('tr').dataset.key; const act = btn.dataset.act;
+    if (!KEY || state.canWrite === false) {
+      notice('This page needs the link with its key — ask Alexey for the current link for your language.', true, 'store');
+      $('howto').open = true; window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (act === 'edit') { state.editing.add(key); render(); document.getElementById('ta-' + key)?.focus(); return; }
+    if (act === 'cancel') { state.editing.delete(key); render(); return; }
+    if (act === 'approve') { btn.disabled = true; await write(key, 'approve'); return; }
+    if (act === 'withdraw') { btn.disabled = true; await withdraw(key); return; }
+    if (act === 'save') {
+      const text = document.getElementById('ta-' + key).value; const comment = document.getElementById('cm-' + key).value;
+      const er = document.getElementById('er-' + key);
+      const a = placeholders(state.en[key]).join(','), b = placeholders(text).join(',');
+      if (!text.trim()) { er.textContent = 'The translation cannot be empty.'; return; }
+      if (a !== b) { er.textContent = `Keep every placeholder of the English exactly: {${a}} — yours has {${b}}.`; return; }
+      if (!hasOther(text)) { er.textContent = 'A {…, plural, …} or {…, select, …} needs an "other {…}" case.'; return; }
+      btn.disabled = true;
+      if (await write(key, 'edit', text, comment)) { state.editing.delete(key); render(); } else btn.disabled = false;
+    }
+  });
+  ['q', 'show', 'surface'].forEach(id => $(id).addEventListener('input', render));
+
+  async function setLang(lang) {
+    state.lang = lang; state.editing.clear();
+    try { localStorage.setItem('br-vet-lang', lang); } catch {}
+    for (const b of $('langs').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    $('trHead').textContent = LANGS.find(l => l[0] === lang)[1];
+    await loadLang(lang);
+    subscribe(); render();
+  }
+
+  async function boot() {
+    for (const [id, name] of LANGS) { if (KEY && id !== pickLang()) continue; const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.lang = id; b.textContent = name; b.translate = false; b.onclick = () => setLang(id); $('langs').appendChild(b); }
+    try { $('who').value = localStorage.getItem('br-vet-name') || ''; if (!localStorage.getItem('br-vet-seen')) { $('howto').open = true; localStorage.setItem('br-vet-seen', '1'); } } catch { $('howto').open = true; }
+    const [en, src, meta, notes] = await Promise.all([loadJson('catalog/en.json'), loadJson('catalog/en.src.json'), loadJson('catalog/meta.json'), loadJson('catalog/en.notes.json').catch(() => ({}))]);
+    state.en = en; state.src = src; state.meta = meta; state.notes = notes;
+    const surfaces = [...new Set(Object.keys(en).map(surfaceOf))].sort();
+    for (const s of surfaces) { const o = document.createElement('option'); o.value = s; o.textContent = s; $('surface').appendChild(o); }
+    await setLang(pickLang());
+    if (!KEY) notice('This page needs the link with its key — ask Alexey for the current link for your language. Reading works without it.', true, 'store');
+    else notice(`${state.meta.keys} texts from BoardRipper ${state.meta.version || state.meta.commit} (${state.meta.generated}). Approve what reads right, edit what does not; the maintainer merges suggestions into the next release.`, false, 'store');
+  }
+  boot().catch(e => notice('Could not load the catalogs: ' + e.message, true));
+})();
+</script>
+</body>
+</html>
