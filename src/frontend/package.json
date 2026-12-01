@@ -1,7 +1,7 @@
 {
   "name": "boardripper-frontend",
   "private": true,
-  "version": "0.53.1",
+  "version": "0.53.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -29,7 +29,8 @@
     "i18n:check": "node scripts/i18n/check.mjs && vitest run src/i18n",
     "i18n:fill": "node scripts/i18n/fill.mjs",
     "i18n:vet": "node scripts/i18n/vet.mjs",
-    "i18n:report": "node scripts/i18n/report.mjs"
+    "i18n:report": "node scripts/i18n/report.mjs",
+    "i18n:apply-vetting": "node scripts/i18n/apply-vetting.mjs"
   },
   "dependencies": {
     "@pixi/react": "^8.0.5",
