@@ -113,15 +113,15 @@ export function TransformMenuButton({ ctx }: { ctx: SlotCtx }) {
           ariaLabel={t('ribbon.transform.label', 'More transforms')}
           testId="transform-menu-popup"
           items={[
-            { kind: 'header', label: t('ribbon.transform.header', 'Transform') },
+            { kind: 'header', label: /* i18n: menu header: rotate / mirror / flip options */ t('ribbon.transform.header', 'Transform') },
             { label: t('ribbon.transform.rotate180', 'Rotate 180°'), testId: 'transform-rotate-180', onSelect: () => boardStore.rotate180() },
             { label: t('ribbon.transform.mirrorH', 'Mirror horizontally'), testId: 'transform-mirror-h', hint: formatShortcut('mirrorBoard'), onSelect: () => boardStore.flipHorizontal() },
             { label: t('ribbon.transform.mirrorV', 'Mirror vertically'), testId: 'transform-mirror-v', onSelect: () => boardStore.flipVertical() },
             { kind: 'sep' },
-            { kind: 'header', label: t('ribbon.transform.flipAxis', 'Flip axis') },
-            { kind: 'check', label: t('ribbon.transform.vertical', 'Vertical'), checked: screenVertical, testId: 'transform-flip-vertical',
+            { kind: 'header', label: /* i18n: around which axis the board turns when flipped to its other side */ t('ribbon.transform.flipAxis', 'Flip axis') },
+            { kind: 'check', label: /* i18n: the flip axis: the board turns over around a vertical line */ t('ribbon.transform.vertical', 'Vertical'), checked: screenVertical, testId: 'transform-flip-vertical',
               onSelect: () => { if (!screenVertical) boardStore.toggleFlipAxis(); } },
-            { kind: 'check', label: t('ribbon.transform.horizontal', 'Horizontal'), checked: !screenVertical, testId: 'transform-flip-horizontal',
+            { kind: 'check', label: /* i18n: the flip axis: the board turns over around a horizontal line */ t('ribbon.transform.horizontal', 'Horizontal'), checked: !screenVertical, testId: 'transform-flip-horizontal',
               onSelect: () => { if (screenVertical) boardStore.toggleFlipAxis(); } },
           ]}
         />

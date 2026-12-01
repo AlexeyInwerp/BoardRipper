@@ -411,6 +411,7 @@ export function ContextMenu() {
     added: (name: string, list: string) => t('toast.worklist.added', "Added '{name}' to {list}", { name, list }),
     already: (name: string, list: string) => t('toast.worklist.already', "'{name}' already in {list}", { name, list }),
     /** Stands in for the name of a worklist that has none. */
+    // i18n: fallback name of a worklist that has no name, inserted into the other worklist toasts
     unnamed: () => t('toast.worklist.unnamed', 'worklist'),
   };
 
@@ -659,8 +660,8 @@ export function ContextMenu() {
 
   /** Group headers both bodies use, so each key is written once. */
   const groupLabels = {
-    otherPdfs: t('menu.group.otherPdfs', 'Other PDFs'),
-    otherBoards: t('menu.group.otherBoards', 'Other Boards'),
+    otherPdfs: /* i18n: context-menu header: other open PDFs, not linked */ t('menu.group.otherPdfs', 'Other PDFs'),
+    otherBoards: /* i18n: context-menu header: other open boards, not linked */ t('menu.group.otherBoards', 'Other Boards'),
   };
 
   /** The "Search all donors" escape hatch — the same row in both bodies. */
@@ -676,6 +677,7 @@ export function ContextMenu() {
   );
 
   /** The "net …" variant row label under a donor row. */
+  // i18n: prefix before a net name in a search row ('net PP3V3')
   const netVariantLabel = (net: string) => t('menu.donor.netVariant', 'net {net}', { net });
 
   // ── Board right-click body ──────────────────────────────────────────────
@@ -800,6 +802,7 @@ export function ContextMenu() {
     };
 
     const groups: Array<[string, string, React.ReactElement[]]> = [
+      // i18n: context-menu header: PDFs linked to this board
       ['bound-pdfs', t('menu.group.boundPdfs', 'Bound PDFs'), boundOpen.map(name => pdfRowFor(name, 'bound-pdf'))],
       ['donor-pdfs', t('menu.group.donorPdfs', 'Search in PDF files'), otherDonorPdfNames.map(name => pdfRowFor(name, 'donor-pdf'))],
       ['other-pdfs', groupLabels.otherPdfs, otherNonDonorPdfNames.map(name => pdfRowFor(name, 'other-pdf'))],
@@ -930,6 +933,7 @@ export function ContextMenu() {
     // PDF mode has exactly one query per right-click, so donor rows are
     // flat (no spoiler, no variants). Each row = click = jump + search.
     const groups: Array<[string, string, React.ReactElement[]]> = [
+      // i18n: context-menu header: boards linked to this PDF
       ['bound-boards', t('menu.group.boundBoards', 'Bound Boards'), boundBoardTabs.map(tab => renderDonorRow(
         `pdf-bound:${tab.id}`, 'board',
         shortBoardName(tab.fileName),

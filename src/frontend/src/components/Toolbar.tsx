@@ -109,8 +109,8 @@ function InfoBadge() {
             <div className="info-dropdown-links">
               <a href="https://buymeacoffee.com/inwerp" target="_blank" rel="noopener noreferrer"
                 className="info-dropdown-donate">{t('about.donate', 'Buy me a coffee')}</a>
-              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{t('about.website', 'Website')}</a>
-              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{t('about.source', 'Source')}</a>
+              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{/* i18n: link to the project website */ t('about.website', 'Website')}</a>
+              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
             </div>
           </div>
         </div>
@@ -186,7 +186,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
               // string. The button's title already says it in a sentence.
               <span className="update-badge-swap" aria-hidden="true">
                 <span className="swap-version">{fmtVersion(state.latest_version)}</span>
-                <span className="swap-word">{t('update.badge.word', 'Update')}</span>
+                <span className="swap-word">{/* i18n: alternates with the version number in a narrow toolbar badge; one short word */ t('update.badge.word', 'Update')}</span>
               </span>
             )
             : fmtVersion(state.current_version)}
@@ -307,7 +307,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
             <details className="update-dropdown-notes" data-testid="update-installed-notes">
               <summary>
                 {t('update.whatsNew', 'What\'s new in {version}', { version: fmtVersion(installed.version) })}
-                {state.has_update && <span className="update-dropdown-yours">{t('update.whatsNew.yours', ' · yours')}</span>}
+                {state.has_update && <span className="update-dropdown-yours">{/* i18n: marks the installed version in a list of releases; keep the leading space and the dot */ t('update.whatsNew.yours', ' · yours')}</span>}
               </summary>
               <div className="update-dropdown-body">
                 <ReleaseNotes notes={installed.notes} />
@@ -441,7 +441,7 @@ function GlobalSearch() {
     // Library: by board_number, filename, manufacturer, model (same filter as LibraryPanel)
     const hits = libraryHitsFor(ql);
     items.push({
-      label: t('search.libraryRow', 'Library'), count: hits.length, group: 'Library',
+      label: /* i18n: group header in the global search results: hits from the file library */ t('search.libraryRow', 'Library'), count: hits.length, group: 'Library',
       action: () => {
         databankStore.setViewMode('metadata');
         showSidebarTab('library');

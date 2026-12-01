@@ -9,7 +9,7 @@
 // the environment or ~/.config/boardripper/release.env — or manual, which
 // takes translations from --from <file.json> ({ key: text }) for one language.
 import fs from 'node:fs';
-import { readJson, writeJson, EN_PATH, catalogPath, statePath, hashOf, today, languages, placeholders, secret, GLOSSARY_PATH } from './lib.mjs';
+import { readJson, writeJson, EN_PATH, NOTES_PATH, catalogPath, statePath, hashOf, today, languages, placeholders, secret, GLOSSARY_PATH } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : dflt; };
@@ -26,6 +26,7 @@ if (engine === 'manual' && (!from || langs.length !== 1)) { console.error('i18n:
 const LANG_NAMES = { de: 'German', 'zh-CN': 'Simplified Chinese', ru: 'Russian' };
 const PLURALS = { de: 'one, other', 'zh-CN': 'other only', ru: 'one, few, many, other' };
 const en = readJson(EN_PATH);
+const notes = readJson(NOTES_PATH);
 const glossary = fs.existsSync(GLOSSARY_PATH) ? fs.readFileSync(GLOSSARY_PATH, 'utf8') : '';
 
 function systemPrompt(lang) {
@@ -35,7 +36,7 @@ Rules:
 - Terse interface wording, as in a native application for that language. Buttons and labels stay short. Sentences stay sentences.
 - Keep every {placeholder} exactly as written. ICU syntax: {n, plural, …} keeps the SAME argument name; use the categories this language needs (${PLURALS[lang] ?? 'per CLDR'}); "#" is the number. {x, select, …} keeps its option keys in English, only the texts inside change.
 - Never translate: file names, part references (U1, C203), net names (PP3V3_S0), format names (BVR, XZZ, KiCad, Allegro), product names (BoardRipper, Docker, PDF), keyboard key names written as symbols (⌘ ⌥ ⇧), units (mil, mV, Ω, px, %).
-- The key path tells you where the text appears (settings, ribbon, toast, library…). "label" is a short caption, "hint"/"title" a tooltip sentence.
+- The key path tells you where the text appears (settings, ribbon, toast, library…). "label" is a short caption, "hint"/"title" a tooltip sentence. A "note" is the developer's context for that one text; follow it.
 - Follow the glossary below exactly.
 - Answer with a JSON array only: [{"key": "...", "text": "..."}], one entry per input key, no commentary.
 
@@ -125,7 +126,7 @@ for (const lang of langs) {
   } else {
     for (let i = 0; i < todo.length; i += batchSize) {
       const keys = todo.slice(i, i + batchSize);
-      const user = JSON.stringify(keys.map(k => ({ key: k, en: en[k] })), null, 1);
+      const user = JSON.stringify(keys.map(k => notes[k] ? { key: k, en: en[k], note: notes[k] } : { key: k, en: en[k] }), null, 1);
       if (dryRun) { console.log(`--- ${lang} batch ${i / batchSize + 1} (${keys.length}) ---\n${user}`); continue; }
       let got = {};
       try {

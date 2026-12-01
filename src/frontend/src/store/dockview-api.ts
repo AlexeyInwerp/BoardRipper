@@ -13,8 +13,8 @@ let _api: DockviewApi | null = null;
  * them here; `retitleStaticPanels` runs on every added panel and on a switch.
  */
 const STATIC_PANEL_TITLES: Record<string, MessageRef> = {
-  worklist: msg('panel.worklist.title', 'Worklist'),
-  databaseEditor: msg('panel.databaseEditor.title', 'Database Editor'),
+  worklist: /* i18n: tab title of the worklist panel */ msg('panel.worklist.title', 'Worklist'),
+  databaseEditor: /* i18n: tab title of the board-database editor panel */ msg('panel.databaseEditor.title', 'Database Editor'),
 };
 
 function retitleStaticPanels(api: DockviewApi, only?: IDockviewPanel): void {

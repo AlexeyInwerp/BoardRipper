@@ -4,12 +4,13 @@
 //   --progress   untranslated literal sites per file (the ESLint rule), top 20
 import { execSync } from 'node:child_process';
 import path from 'node:path';
-import { readJson, EN_PATH, languages, catalogPath, statePath, hashOf, FRONTEND } from './lib.mjs';
+import { readJson, EN_PATH, NOTES_PATH, languages, catalogPath, statePath, hashOf, FRONTEND } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const want = args.find(a => !a.startsWith('--')) ?? 'all';
 const langs = want === 'all' ? languages() : [want];
 const en = readJson(EN_PATH);
+const notes = readJson(NOTES_PATH);
 
 if (args.includes('--progress')) {
   const { ESLint } = await import('eslint');
@@ -68,6 +69,7 @@ for (const lang of langs) {
     for (const [k, why] of rows) {
       console.log(`  [${why}] ${k}`);
       console.log(`      en: ${en[k]}`);
+      if (notes[k]) console.log(`      note: ${notes[k]}`);
       if (k in cat) console.log(`      ${lang}: ${cat[k]}`);
     }
   }

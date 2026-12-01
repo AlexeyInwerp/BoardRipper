@@ -182,6 +182,14 @@ t('ribbon.side.title', '{side, select, top {Top side} bottom {Bottom side} other
 `#` is the count formatted for the language (`1 234` vs `1,234`). Every placeholder in the
 English must appear in the translation; `check` enforces it (the fork's one good test).
 
+**Translator notes** (2026-12-01, from a reviewer: "add translator comments before short
+labels like Up — libintl shows them in the translation file"): a `// i18n: …` comment on
+the line above a `t()`/`msg()` call, or `/* i18n: … */` inline before the call in JSX,
+is the note for that key. The extractor writes `locales/en.notes.json`; `fill` sends the
+note with the English; `report --list` and the review page show it. Only a comment-only
+line above counts, so an inline note on the previous call does not leak onto the next.
+62 notes at the start, on every one- or two-word label whose context is not obvious.
+
 **Registries** store refs, not strings:
 
 ```ts

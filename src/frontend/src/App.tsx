@@ -299,6 +299,7 @@ function App() {
     // Never discard a drop silently — name what was ignored and why.
     if (skipped.length > 0) {
       const shown = skipped.slice(0, 3).join(', ');
+      // i18n: appended to a list of up to three file names when more were dropped
       const more = skipped.length > 3 ? ' ' + t('drop.andMore', '(+{n} more)', { n: skipped.length - 3 }) : '';
       boardStore.addToast(
         t('drop.ignoredUnsupported', '{n, plural, one {Ignored unsupported file: {list}} other {Ignored # unsupported files: {list}}}. BoardRipper opens boardview files and PDFs.', { n: skipped.length, list: shown + more }),

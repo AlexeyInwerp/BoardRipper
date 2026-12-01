@@ -29,8 +29,8 @@ import { useT } from '../../../i18n/react';
 type Kind = 'parts' | 'nets';
 
 const META: Record<Kind, { placeholder: MessageRef; title: MessageRef; buttonId: string; inputId: string; Inner: typeof IconCpu }> = {
-  parts: { placeholder: msg('ribbon.find.parts.placeholder', 'Parts'), title: msg('ribbon.find.parts.title', 'Find part by name'), buttonId: 'parts-search-btn', inputId: 'parts-filter-input', Inner: IconCpu },
-  nets:  { placeholder: msg('ribbon.find.nets.placeholder', 'Nets'),  title: msg('ribbon.find.nets.title', 'Find net by name'),  buttonId: 'nets-search-btn',  inputId: 'nets-filter-input',  Inner: IconHierarchy },
+  parts: { placeholder: /* i18n: placeholder of the 'find a part' field */ msg('ribbon.find.parts.placeholder', 'Parts'), title: msg('ribbon.find.parts.title', 'Find part by name'), buttonId: 'parts-search-btn', inputId: 'parts-filter-input', Inner: IconCpu },
+  nets:  { placeholder: /* i18n: placeholder of the 'find a net' field */ msg('ribbon.find.nets.placeholder', 'Nets'),  title: msg('ribbon.find.nets.title', 'Find net by name'),  buttonId: 'nets-search-btn',  inputId: 'nets-filter-input',  Inner: IconHierarchy },
 };
 
 /** Magnifier with the searched thing inside the lens. */
@@ -110,7 +110,7 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
       if (kind === 'parts') return [{ header: null, rows: idx.parts.map(row => ({ row })) }];
       const groups: DropdownPopoverGroup[] = [];
       if (idx.netsNormal.length > 0) groups.push({ header: null, rows: idx.netsNormal.map(row => ({ row })) });
-      if (idx.netsNc.length > 0)     groups.push({ header: t('ribbon.find.noConnect', 'No connect'), rows: idx.netsNc.map(row => ({ row, dimmed: true })) });
+      if (idx.netsNc.length > 0)     groups.push({ header: /* i18n: a pin wired to nothing; EDA term 'no connect' (NC) */ t('ribbon.find.noConnect', 'No connect'), rows: idx.netsNc.map(row => ({ row, dimmed: true })) });
       return groups;
     }
     const m = looseMatcher(q);
@@ -127,7 +127,7 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
     if (kind === 'parts') {
       const { direct, loose } = split(idx.parts);
       if (direct.length > 0) groups.push({ header: null, rows: direct.map(row => ({ row })) });
-      if (loose.length > 0)  groups.push({ header: t('ribbon.find.similar', 'Similar names'), rows: loose.map(row => ({ row })) });
+      if (loose.length > 0)  groups.push({ header: /* i18n: header of a second group of search results: loose matches */ t('ribbon.find.similar', 'Similar names'), rows: loose.map(row => ({ row })) });
       return groups;
     }
     const normal = split(idx.netsNormal);

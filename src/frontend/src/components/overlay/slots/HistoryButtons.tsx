@@ -37,7 +37,7 @@ function useHoldMenu(dir: -1 | 1) {
   const onClick = useCallback((step: () => void) => { if (fired.current) { fired.current = false; return; } step(); }, []);
   const onContextMenu = useCallback((e: React.MouseEvent) => { e.preventDefault(); cancel(); open(e.clientX, e.clientY); }, [cancel, open]);
   const items = (): QuickMenuItem[] => {
-    const out: QuickMenuItem[] = [{ kind: 'header', label: dir < 0 ? t('ribbon.history.backTo', 'Back to') : t('ribbon.history.forwardTo', 'Forward to') }];
+    const out: QuickMenuItem[] = [{ kind: 'header', label: dir < 0 ? /* i18n: menu header above a list of earlier places: 'Back to' + place names */ t('ribbon.history.backTo', 'Back to') : /* i18n: menu header above a list of later places: 'Forward to' + place names */ t('ribbon.history.forwardTo', 'Forward to') }];
     const { entries, cursor, layers } = navHistoryStore;
     for (let i = cursor + dir, n = 0; i >= 0 && i < entries.length && n < MENU_DEPTH; i += dir) {
       const e = entries[i];
@@ -45,7 +45,7 @@ function useHoldMenu(dir: -1 | 1) {
       n++;
       out.push({ label: e.label || e.place?.fileName || '…', disabled: !entryReachable(e), testId: `history-menu-${e.id}`, onSelect: () => historyJumpTo(e.id) });
     }
-    if (out.length === 1) out.push({ label: t('ribbon.history.nothing', 'Nothing this way'), disabled: true, onSelect: () => {} });
+    if (out.length === 1) out.push({ label: /* i18n: shown when the history has no entry in that direction */ t('ribbon.history.nothing', 'Nothing this way'), disabled: true, onSelect: () => {} });
     return out;
   };
   return { menu, close: () => setMenu(null), onPointerDown, onPointerUp: cancel, onPointerLeave: cancel, onClick, onContextMenu, items };
@@ -74,7 +74,7 @@ export function HistoryButtons() {
         title={prev
           ? t('ribbon.history.backToTip', 'Back to {label} · {key} · hold for the list', { label: prev.label, key: formatShortcut('historyBack') })
           : t('ribbon.history.backTip', 'Back · {key} · hold for the list', { key: formatShortcut('historyBack') })}
-        aria-label={t('ribbon.history.back', 'Back')}
+        aria-label={/* i18n: navigation history, like a browser's Back button */ t('ribbon.history.back', 'Back')}
         onPointerDown={back.onPointerDown}
         onPointerUp={back.onPointerUp}
         onPointerLeave={back.onPointerLeave}
@@ -91,7 +91,7 @@ export function HistoryButtons() {
         title={next
           ? t('ribbon.history.forwardToTip', 'Forward to {label} · {key} · hold for the list', { label: next.label, key: formatShortcut('historyForward') })
           : t('ribbon.history.forwardTip', 'Forward · {key} · hold for the list', { key: formatShortcut('historyForward') })}
-        aria-label={t('ribbon.history.forward', 'Forward')}
+        aria-label={/* i18n: navigation history, like a browser's Forward button */ t('ribbon.history.forward', 'Forward')}
         onPointerDown={fwd.onPointerDown}
         onPointerUp={fwd.onPointerUp}
         onPointerLeave={fwd.onPointerLeave}

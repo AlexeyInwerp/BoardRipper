@@ -147,6 +147,22 @@ export function scanMessages() {
       componentFilesWithoutUseT.push(rel);
     }
     const lineOf = node => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+    const srcLines = text.split('\n');
+    // Translator note: a `// i18n: …` (or `{/* i18n: … */}` in JSX) comment on the
+    // same line as the call or on the line above it — gettext's "TRANSLATORS:"
+    // comment. It lands in locales/en.notes.json, the fill prompt and the review
+    // page, where a bare "Up" or "Page" otherwise has no context.
+    const NOTE_RE = /(?:\/\/|\/\*)\s*i18n:\s*(?!t-outside-render)(.+?)\s*(?:\*\/|$)/;
+    const noteFor = node => {
+      const ln = lineOf(node) - 1;
+      const same = NOTE_RE.exec(srcLines[ln] ?? '');
+      if (same) return same[1].trim();
+      // The line above counts only when it is nothing but a comment — an inline
+      // note on the previous call must not leak onto this one.
+      const above = srcLines[ln - 1] ?? '';
+      if (/^\s*(?:\/\/|\/\*|\{\s*\/\*)/.test(above)) { const m = NOTE_RE.exec(above); if (m) return m[1].trim(); }
+      return '';
+    };
     const record = (key, en, node) => {
       if (!KEY_RE.test(key)) { errors.push(`${rel}:${lineOf(node)} key "${key}" is not <surface>.<thing>[.part] (lowerCamel segments)`); return; }
       const cur = messages.get(key);
@@ -154,8 +170,9 @@ export function scanMessages() {
         errors.push(`${rel}:${lineOf(node)} key "${key}" has two English texts:\n    "${cur.en}" (${cur.sites[0].file}:${cur.sites[0].line})\n    "${en}"`);
         return;
       }
-      if (cur) cur.sites.push({ file: rel, line: lineOf(node) });
-      else messages.set(key, { en, sites: [{ file: rel, line: lineOf(node) }] });
+      const note = noteFor(node);
+      if (cur) { cur.sites.push({ file: rel, line: lineOf(node) }); if (note && !cur.note) cur.note = note; }
+      else messages.set(key, { en, note, sites: [{ file: rel, line: lineOf(node) }] });
     };
     const insideFunction = node => {
       for (let p = node.parent; p; p = p.parent) if (ts.isFunctionLike(p)) return true;
@@ -219,6 +236,12 @@ export function scanMessages() {
 export function englishFromScan(messages) {
   return Object.fromEntries([...messages].map(([k, v]) => [k, v.en]));
 }
+
+/** The translator notes, key → text, only for keys that have one. */
+export function notesFromScan(messages) {
+  return Object.fromEntries([...messages].filter(([, v]) => v.note).map(([k, v]) => [k, v.note]));
+}
+export const NOTES_PATH = path.join(LOCALES, 'en.notes.json');
 
 /** `ANTHROPIC_API_KEY` etc. from the environment, else from the maintainer's release.env. */
 export function secret(name) {

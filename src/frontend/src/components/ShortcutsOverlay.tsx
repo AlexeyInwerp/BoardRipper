@@ -32,7 +32,7 @@ export function ShortcutsOverlay() {
       <div className="shortcuts-overlay" role="dialog" aria-label={t('shortcuts.title', 'Keyboard shortcuts')} onClick={e => e.stopPropagation()}>
         <div className="shortcuts-overlay-header">
           <span>{t('shortcuts.title', 'Keyboard shortcuts')}</span>
-          <button className="shortcuts-overlay-close" onClick={() => setOpen(false)} aria-label={t('common.close', 'Close')}>✕</button>
+          <button className="shortcuts-overlay-close" onClick={() => setOpen(false)} aria-label={/* i18n: close button of a dialog */ t('common.close', 'Close')}>✕</button>
         </div>
         <div className="home-shortcut-grid">
           {CATEGORY_ORDER.map(cat => {

@@ -166,7 +166,7 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
           const isPan = id === 'panBoardUp';
           return (
             <div key={id} className="lg-row lg-key" data-testid={`legend-key-${id}`}>
-              <span className="lg-name">{isPan ? t('legend.keys.pan', 'Pan') : t(s.label)}</span>
+              <span className="lg-name">{isPan ? /* i18n: moving the view around, as in 'pan and zoom' */ t('legend.keys.pan', 'Pan') : t(s.label)}</span>
               <kbd>{isPan ? pan : formatShortcut(id)}</kbd>
             </div>
           );

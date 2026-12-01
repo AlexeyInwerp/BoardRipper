@@ -53,10 +53,10 @@ export interface SidebarTabDef {
 export const TABS: readonly SidebarTabDef[] = [
   { id: 'library',  label: msg('sidebar.tab.library', 'Library'),  icon: IconBooks,      group: 'top' },
   { id: 'history',  label: msg('sidebar.tab.history', 'History'),  icon: IconHistory,    group: 'top' },
-  { id: 'tools',    label: msg('sidebar.tab.tools', 'Tools'),    icon: IconCalculator, group: 'top' },
+  { id: 'tools',    label: /* i18n: sidebar destination: calculators and utilities */ msg('sidebar.tab.tools', 'Tools'),    icon: IconCalculator, group: 'top' },
   // The assistant runs on the backend (keys, tool loop); the lite build has none.
   ...(isLiteBuild() ? [] : [{ id: 'assistant', label: msg('sidebar.tab.assistant', 'Assistant'), icon: IconMessageChatbot, group: 'top' }]),
-  { id: 'debug',    label: msg('sidebar.tab.debug', 'Debug'),    icon: IconBug,        group: 'bottom' },
+  { id: 'debug',    label: /* i18n: sidebar destination: the debug log and diagnostics */ msg('sidebar.tab.debug', 'Debug'),    icon: IconBug,        group: 'bottom' },
   { id: 'settings', label: msg('sidebar.tab.settings', 'Settings'), icon: IconSettings,   group: 'bottom' },
 ] as SidebarTabDef[];
 

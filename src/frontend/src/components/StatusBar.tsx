@@ -29,7 +29,7 @@ export function StatusBar() {
           {board.nails.length > 0 && (
             <>
               <span className="statusbar-sep">|</span>
-              <span>{t('status.nails', 'Nails: {n}', { n: board.nails.length })}</span>
+              <span>{/* i18n: test nails of a bed-of-nails tester, as listed in the boardview file; keep 'Nails' if there is no trade word */ t('status.nails', 'Nails: {n}', { n: board.nails.length })}</span>
             </>
           )}
           {board.traces && board.traces.length > 0 && (

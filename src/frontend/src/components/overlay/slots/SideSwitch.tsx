@@ -23,7 +23,7 @@ export function SideSwitch({ ctx }: { ctx: SlotCtx }) {
   // The flip-axis toggle sits between the halves while its slot is on.
   const showAxis = useRenderSettings().overlayLayout.some(s => s.id === 'sideFlipAxis' && s.visible);
   return (
-    <div className="overlay-seg" role="group" aria-label={t('ribbon.side.label', 'Board side')} data-testid="side-switch">
+    <div className="overlay-seg" role="group" aria-label={/* i18n: accessible name of the Top/Bottom switch */ t('ribbon.side.label', 'Board side')} data-testid="side-switch">
       <button
         type="button"
         className={`overlay-seg-btn${uiTop ? ' active' : ''}`}
@@ -32,7 +32,7 @@ export function SideSwitch({ ctx }: { ctx: SlotCtx }) {
         title={t('ribbon.side.topTitle', 'Top side · {key} flips · hold it to peek · Shift-click for both sides', { key })}
         onClick={(e) => boardStore.selectTop(e.shiftKey)}
       >
-        <IconStackFront size={15} stroke={1.9} /><span className="overlay-seg-lbl">{t('ribbon.side.top', 'Top')}</span>
+        <IconStackFront size={15} stroke={1.9} /><span className="overlay-seg-lbl">{/* i18n: the side of the board — components side; one word on a segmented Top/Bottom switch */ t('ribbon.side.top', 'Top')}</span>
       </button>
       {showAxis && <FlipAxisButton ctx={ctx} />}
       <button
@@ -43,7 +43,7 @@ export function SideSwitch({ ctx }: { ctx: SlotCtx }) {
         title={t('ribbon.side.bottomTitle', 'Bottom side · {key} flips · hold it to peek · Shift-click for both sides', { key })}
         onClick={(e) => boardStore.selectBottom(e.shiftKey)}
       >
-        <IconStackBack size={15} stroke={1.9} /><span className="overlay-seg-lbl">{t('ribbon.side.bottom', 'Bottom')}</span>
+        <IconStackBack size={15} stroke={1.9} /><span className="overlay-seg-lbl">{/* i18n: the other side of the board — solder side; one word on a segmented Top/Bottom switch */ t('ribbon.side.bottom', 'Bottom')}</span>
       </button>
     </div>
   );

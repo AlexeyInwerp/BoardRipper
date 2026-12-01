@@ -138,12 +138,12 @@ export const isMacPlatform: boolean =
 
 /** Human label per slot, shared by every editor so they cannot drift. */
 export const SLOT_LABEL: Record<ScrollSlot, MessageRef> = {
-  bare: msg('scroll.slot.bare', 'Scroll'),
+  bare: /* i18n: the plain mouse wheel with no modifier key held */ msg('scroll.slot.bare', 'Scroll'),
   shift: msg('scroll.slot.shift', 'Shift + Scroll'),
   meta: isMacPlatform ? msg('scroll.slot.metaMac', '⌘ + Scroll') : msg('scroll.slot.metaCtrl', 'Ctrl + Scroll'),
 };
 
-export const ACTION_LABEL: Record<ScrollAction, MessageRef> = { zoom: msg('scroll.action.zoom', 'Zoom'), pan: msg('scroll.action.pan', 'Pan'), switch: msg('scroll.action.page', 'Page') };
+export const ACTION_LABEL: Record<ScrollAction, MessageRef> = { zoom: /* i18n: what a mouse-wheel notch does: zooms */ msg('scroll.action.zoom', 'Zoom'), pan: /* i18n: what a mouse-wheel notch does: moves the view */ msg('scroll.action.pan', 'Pan'), switch: /* i18n: what a mouse-wheel notch does: flips one PDF page */ msg('scroll.action.page', 'Page') };
 export const ACTION_COLOR: Record<ScrollAction, string> = { zoom: '#00d4ff', pan: '#ffd93d', switch: '#ff6b9d' };
 
 /** Shown beside a Shift slot bound to anything but Pan (issue #40). */

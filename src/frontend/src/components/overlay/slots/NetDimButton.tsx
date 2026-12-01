@@ -5,7 +5,7 @@ import { msg } from '../../../i18n';
 import { useT } from '../../../i18n/react';
 
 const MODE_INFO = {
-  off:       { icon: IconBulbOff,    title: msg('ribbon.dim.off', 'Selection dimming: OFF (click for dim)') },
+  off:       { icon: IconBulbOff,    title: /* i18n: 'dim' = darken everything except the selection */ msg('ribbon.dim.off', 'Selection dimming: OFF (click for dim)') },
   dim:       { icon: IconBulb,       title: msg('ribbon.dim.on', 'Selection dimming: ON (click for darklight)') },
   darklight: { icon: IconBulbFilled, title: msg('ribbon.dim.darklight', 'Darklight: spotlight around selected (click to turn off)') },
 } as const;

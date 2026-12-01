@@ -362,7 +362,7 @@ export const shortcuts: Shortcut[] = [
 export const CATEGORY_LABELS: Record<Shortcut['category'], MessageRef> = {
   file: msg('shortcut.category.file', 'File'),
   view: msg('shortcut.category.view', 'Board'),
-  wsad: msg('shortcut.category.wsad', 'WSAD Navigation'),
+  wsad: /* i18n: the W A S D keys used like arrow keys */ msg('shortcut.category.wsad', 'WSAD Navigation'),
   navigation: msg('shortcut.category.navigation', 'Navigation'),
   pdf: msg('shortcut.category.pdf', 'PDF (when panel is active)'),
 };

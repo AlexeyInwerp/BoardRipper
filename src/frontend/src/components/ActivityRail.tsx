@@ -169,7 +169,7 @@ export function ActivityRail() {
           testId="activity-rail-menu"
           items={[
             { label: side === 'left' ? t('sidebar.moveRight', 'Move sidebar to right') : t('sidebar.moveLeft', 'Move sidebar to left'), onSelect: flipSidebarSide },
-            { kind: 'check', label: t('rail.menu.captions', 'Show captions'), checked: captions, onSelect: () => setSidebarCaptions(!captions) },
+            { kind: 'check', label: /* i18n: show text labels under the sidebar icons */ t('rail.menu.captions', 'Show captions'), checked: captions, onSelect: () => setSidebarCaptions(!captions) },
             { kind: 'check', label: t('rail.menu.autoHide', 'Auto-hide sidebar'), checked: autoHide, testId: 'rail-menu-autohide',
               hint: t('rail.menu.autoHideHint', 'The panel opens over the board instead of pushing it, and hides again when you click into the board'),
               onSelect: () => setSidebarAutoHide(!autoHide) },
