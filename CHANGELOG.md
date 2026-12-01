@@ -1,6 +1,6 @@
 # BoardRipper changelog
 
-## v0.53.2 — unreleased
+## v0.53.2 — 2026-12-01
 
 ### Added
 
