@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fork decisions</title>
+<style>
+  :root {
+    --bg-primary: #08080c; --bg-secondary: #0f0f18; --bg-tertiary: #0c1424;
+    --text-primary: #e0e0e0; --text-secondary: #a0a0b0;
+    --accent: #4a9eff; --accent-text: #7fbfff;
+    --green: #44cc44; --red: #cc4444; --orange: #ffaa00; --sel: #ffffff;
+    --border: #1a1a28; --surface-hover: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111116; color: var(--text-primary); font: 13px/1.45 -apple-system, "Segoe UI", Inter, system-ui, sans-serif; padding: 24px 20px 60px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); margin: 0 0 24px; max-width: 920px; }
+  section { margin: 0 0 44px; max-width: 1180px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; }
+  h2 .src { font-size: 11.5px; font-weight: 400; color: var(--text-secondary); }
+  .q { color: var(--text-secondary); margin: 0 0 14px; max-width: 900px; }
+  .q b { color: var(--text-primary); }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .card { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px 12px; }
+  .card h3 { font-size: 12.5px; font-weight: 600; margin: 0 0 8px; color: var(--text-primary); display: flex; gap: 8px; align-items: center; }
+  .tag { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-secondary); }
+  .tag.rec { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); }
+  .tag.today { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+  .tag.fork { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); }
+  .cap { font-size: 11.5px; color: var(--text-secondary); margin-top: 6px; max-width: 360px; }
+  .notes { margin: 12px 0 0; padding: 0 0 0 16px; color: var(--text-secondary); font-size: 12px; max-width: 900px; }
+  .notes li { margin: 3px 0; } .notes b { color: var(--text-primary); font-weight: 600; }
+  code { font: 11.5px ui-monospace, Menlo, monospace; background: var(--bg-tertiary); padding: 0 4px; border-radius: 3px; }
+  svg.board { display: block; background: #0a0a10; border-radius: 4px; }
+  .lbl { font: 600 10px/1 -apple-system, system-ui, sans-serif; fill: var(--text-secondary); letter-spacing: .06em; }
+  .ref { font: 500 8px/1 ui-monospace, Menlo, monospace; fill: #c8c8d8; }
+  /* sidebar bits */
+  .side { width: 300px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12.5px; }
+  .shead { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--bg-secondary); font-size: .9em; font-weight: 600; }
+  .shead .n { margin-left: auto; font-weight: 400; color: var(--text-secondary); background: var(--bg-tertiary); padding: 0 6px; border-radius: 8px; font-size: .85em; }
+  .lrow { display: flex; align-items: center; gap: 8px; padding: 4px 8px; min-height: 24px; }
+  .lrow:hover { background: var(--surface-hover); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,.25); }
+  .eye { width: 14px; height: 14px; color: var(--text-secondary); flex-shrink: 0; }
+  .eye svg, .ic svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .name { color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: .92em; color: var(--accent-text); font-weight: 500; }
+  .muted { color: var(--text-secondary); font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .right { margin-left: auto; color: var(--text-secondary); font-size: .85em; white-space: nowrap; }
+  .slider { width: 70px; height: 3px; background: var(--border); border-radius: 2px; position: relative; margin-left: auto; }
+  .slider::after { content: ""; position: absolute; left: 0; top: 0; height: 100%; width: var(--v); background: var(--accent); border-radius: 2px; }
+  .slider::before { content: ""; position: absolute; left: var(--v); top: -4px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--text-primary); z-index: 1; }
+  .mark { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .menu { width: 220px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45); padding: 4px; font-size: 12.5px; }
+  .menu .mi { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 4px; }
+  .menu .mi.sel { background: var(--surface-hover); }
+  .menu .mi .k { margin-left: auto; color: var(--text-secondary); font-size: .85em; }
+  .menu .mh { padding: 5px 8px 2px; color: var(--text-secondary); font-size: .8em; text-transform: uppercase; letter-spacing: .05em; }
+  .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+  .tip { position: absolute; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; font-size: 11.5px; box-shadow: 0 4px 12px rgba(0,0,0,.4); white-space: nowrap; }
+  .tip .t { color: var(--text-primary); font-weight: 600; } .tip .s { color: var(--text-secondary); }
+  .rel { position: relative; }
+  .url { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; color: var(--text-primary); overflow-x: auto; white-space: nowrap; }
+  .url .p { color: var(--accent-text); } .url .v { color: var(--orange); }
+  .dialog { width: 560px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .dhead { padding: 8px 12px; background: var(--bg-secondary); font-weight: 600; display: flex; align-items: center; }
+  .dhead .x { margin-left: auto; color: var(--text-secondary); }
+  .dbody { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px; }
+  .pane { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; position: relative; }
+  .pane .pl { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 600; color: var(--text-secondary); letter-spacing: .06em; text-transform: uppercase; }
+  .dfoot { display: flex; align-items: center; gap: 10px; padding: 8px 12px 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+  .btn { border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); border-radius: 4px; padding: 3px 10px; font-size: 12px; }
+  .btn.pri { background: var(--accent); color: #fff; border-color: transparent; margin-left: auto; }
+  .num { fill: #fff; font: 700 9px/1 system-ui, sans-serif; }
+  table.cmp { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 10px; max-width: 900px; }
+  .cmp th, .cmp td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .cmp th { color: var(--text-secondary); font-weight: 500; } .cmp td:first-child { font-weight: 600; white-space: nowrap; }
+  a { color: var(--accent-text); }
+</style>
+</head>
+<body>
+<h1>Fork work: the decisions left</h1>
+<p class="sub">Five things from the fork survey that need a call from you, each with what it looks like today, what the fork does, and what I would do. The Search-tab sort/group has its own page (<a href="2026-12-02-search-tab-sort-group-mockup.html">2026-12-02-search-tab-sort-group-mockup.html</a>). Source branches: <a href="https://github.com/IvanLev/BoardRipper/tree/claude/altium-component-comment-wvcq27">IvanLev</a>, <a href="https://github.com/ampereFX/BoardRipper">ampereFX</a> (<a href="https://github.com/ampereFX/BoardRipper/tree/feature/board-markers">feature/board-markers</a>, <a href="https://github.com/ampereFX/BoardRipper/tree/feature/image-pcb-overlay">feature/image-pcb-overlay</a>), <a href="https://github.com/rilya888/BoardRipper/tree/assistant/deeplink">rilya888</a>.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.9 5.2A10 10 0 0122 12a17 17 0 01-3 3.6M6.6 6.6A17 17 0 002 12s4 7 10 7a9.7 9.7 0 002.3-.3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-11a6 6 0 0112 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+  <symbol id="chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <!-- the board used throughout: notch top-right, big chip off-centre, connector bottom-left, a label "A" -->
+  <symbol id="board-top" viewBox="0 0 200 130">
+    <path d="M6 6h150l0 22h38v96H6z" fill="#13261a" stroke="#3a8a4a" stroke-width="1.2"/>
+    <rect x="70" y="40" width="48" height="48" fill="none" stroke="#44cc44" stroke-width="1"/>
+    <rect x="14" y="98" width="46" height="18" fill="none" stroke="#44cc44" stroke-width="1"/>
+    <rect x="140" y="50" width="12" height="6" fill="none" stroke="#44cc44" stroke-width=".8"/>
+    <rect x="140" y="62" width="12" height="6" fill="none" stroke="#44cc44" stroke-width=".8"/>
+    <rect x="140" y="74" width="12" height="6" fill="none" stroke="#44cc44" stroke-width=".8"/>
+    <circle cx="18" cy="18" r="4" fill="none" stroke="#9ab" stroke-width="1"/>
+    <text x="80" y="68" class="ref" font-size="9">U1</text>
+    <text x="22" y="110" class="ref">J1</text>
+    <text x="142" y="55" class="ref" font-size="5">R1</text><text x="142" y="67" class="ref" font-size="5">R2</text><text x="142" y="79" class="ref" font-size="5">R3</text>
+  </symbol>
+  <symbol id="board-bot" viewBox="0 0 200 130">
+    <path d="M6 6h150l0 22h38v96H6z" fill="#261316" stroke="#9a3a3a" stroke-width="1.2"/>
+    <rect x="30" y="30" width="30" height="30" fill="none" stroke="#cc4444" stroke-width="1"/>
+    <rect x="100" y="95" width="60" height="14" fill="none" stroke="#cc4444" stroke-width="1"/>
+    <rect x="80" y="20" width="6" height="12" fill="none" stroke="#cc4444" stroke-width=".8"/>
+    <rect x="92" y="20" width="6" height="12" fill="none" stroke="#cc4444" stroke-width=".8"/>
+    <circle cx="18" cy="18" r="4" fill="none" stroke="#9ab" stroke-width="1"/>
+    <text x="36" y="48" class="ref">U7</text><text x="104" y="105" class="ref">J4</text>
+  </symbol>
+  <!-- copper -->
+  <symbol id="cu-top" viewBox="0 0 200 130">
+    <g stroke="#3fae55" stroke-width="1.6" fill="none" stroke-linecap="round">
+      <path d="M94 88v14h-30v-4"/><path d="M118 60h22"/><path d="M118 72h22"/><path d="M110 88v20h20"/><path d="M70 50H40v40"/>
+    </g>
+  </symbol>
+  <symbol id="cu-bot" viewBox="0 0 200 130">
+    <g stroke="#d04a4a" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".95">
+      <path d="M60 45h40v30"/><path d="M45 60v30h50"/><path d="M130 100h-30v-10"/><path d="M83 32v10h20"/><path d="M160 90v-30"/>
+    </g>
+  </symbol>
+</svg>
+
+<!-- ================= 1. BOTTOM FLIP ================= -->
+<section>
+  <h2>1. Which way does the board turn over? <span class="src">IvanLev · <code>bottomFlip</code>, default horizontal</span></h2>
+  <p class="q">Today a board turns over top-to-bottom (the hinge is horizontal) unless the parser hints otherwise or the user changes the flip axis in the ⋯ menu. The fork makes <b>left-right</b> the default, like turning a page, for every board. Same information either way; the question is only which default, and whether to change it under existing users.</p>
+  <div class="row">
+    <div class="card">
+      <h3>Top view <span class="tag">reference</span></h3>
+      <svg class="board" width="240" height="156" viewBox="0 0 200 130"><use href="#board-top"/><text x="8" y="126" class="lbl">TOP</text></svg>
+      <div class="cap">Notch top-right, fiducial top-left, J1 bottom-left.</div>
+    </div>
+    <div class="card">
+      <h3>Bottom, mirrored top-bottom <span class="tag today">today</span></h3>
+      <svg class="board" width="240" height="156" viewBox="0 0 200 130"><g transform="translate(0,130) scale(1,-1)"><use href="#board-bot"/></g><text x="8" y="12" class="lbl">BOTTOM</text></svg>
+      <div class="cap">Notch moves to bottom-right. The hinge is the screen's horizontal axis: a part at the left edge stays at the left edge.</div>
+    </div>
+    <div class="card">
+      <h3>Bottom, mirrored left-right <span class="tag fork">fork default</span></h3>
+      <svg class="board" width="240" height="156" viewBox="0 0 200 130"><g transform="translate(200,0) scale(-1,1)"><use href="#board-bot"/></g><text x="8" y="126" class="lbl">BOTTOM</text></svg>
+      <div class="cap">Notch moves to top-left, as if the board were turned like a page. A part at the top edge stays at the top edge.</div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>Both are already available: the ⋯ transform menu's flip-axis item and <code>flipAxisForRotation</code> hold the per-board choice, and <code>file-view-prefs</code> remembers it per file.</li>
+    <li><b>My recommendation:</b> make it a setting (Settings ▸ Input ▸ Navigation ▸ Board side, as the fork does) but <b>keep today's default for existing installs</b> and let a fresh install choose at first run, the way scroll bindings were handled. A changed default under a repair tech who has muscle memory for where a part lands after the flip is the kind of change that gets reported as "the board is mirrored wrong".</li>
+    <li>Not in the mockup: the fork's test measures the flip on screen with the auto-rotation applied, which is the right oracle for whichever default is chosen.</li>
+  </ul>
+</section>
+
+<!-- ================= 2. ROUTING FOLLOWS SIDE ================= -->
+<section>
+  <h2>2. Does Top show only the top copper? <span class="src">IvanLev · <code>routingFollowsSide</code>, default on</span></h2>
+  <p class="q">On formats with copper layers but no per-layer navigation (Altium, KiCad, EAGLE, Allegro; TVW keeps its one-layer model) every layer draws regardless of which side is shown. The fork ties the outer layers to the side: Top shows the top layer, Bottom the bottom one, both sides both; inner layers start hidden. The Layers tab can already do this by hand; the decision is the <b>default</b>.</p>
+  <div class="row">
+    <div class="card">
+      <h3>Top side, all copper <span class="tag today">today</span></h3>
+      <svg class="board" width="300" height="195" viewBox="0 0 200 130"><use href="#board-top"/><use href="#cu-bot"/><use href="#cu-top"/><text x="8" y="126" class="lbl">TOP · 4 layers drawn</text></svg>
+      <div class="cap">Bottom copper (red) shows through under the top parts. On a 6-layer board the inner layers are there too; a Top view of a dense board is a wall of copper.</div>
+    </div>
+    <div class="card">
+      <h3>Top side, top copper only <span class="tag fork">fork default</span></h3>
+      <svg class="board" width="300" height="195" viewBox="0 0 200 130"><use href="#board-top"/><use href="#cu-top"/><text x="8" y="126" class="lbl">TOP · L1 drawn</text></svg>
+      <div class="cap">What a repair tech sees looking at the board. Bottom and inner layers come back in the Layers tab or with both sides shown; a lit net still draws its whole route across every layer.</div>
+    </div>
+    <div class="side" style="width:260px">
+      <div class="shead">Layers <span class="n">4</span></div>
+      <div class="lrow"><span class="eye"><svg><use href="#eye"/></svg></span><span class="dot" style="background:#3fae55"></span><span class="name">Top</span><span class="right">follows Top</span></div>
+      <div class="lrow" style="opacity:.55"><span class="eye"><svg><use href="#eye-off"/></svg></span><span class="dot" style="background:#c9a34a"></span><span class="name">In1.Cu</span></div>
+      <div class="lrow" style="opacity:.55"><span class="eye"><svg><use href="#eye-off"/></svg></span><span class="dot" style="background:#4a8fc9"></span><span class="name">In2.Cu</span></div>
+      <div class="lrow" style="opacity:.55"><span class="eye"><svg><use href="#eye-off"/></svg></span><span class="dot" style="background:#d04a4a"></span><span class="name">Bottom</span><span class="right">follows Bottom</span></div>
+      <div class="lrow" style="border-top:1px solid var(--border);margin-top:4px"><span class="muted" style="font-style:italic">Outer layers follow the shown side. <a href="#">Change</a></span></div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>The fork finds the outer layers by name (Top/Front/F.Cu, Bottom/Bot/Back/B.Cu), falling back to first and last. It also fixes a real ordering bug in <code>activateScene</code> (layer visibility ran before <code>this.board</code> was set).</li>
+    <li>Butterfly hides copper anyway; 3D has its own layer toggle; both unaffected.</li>
+    <li><b>My recommendation:</b> adopt, default <b>on</b> for boards that open fresh, since nobody has a saved layer state to lose: layer visibility is per tab and per session today, not persisted. The Layers tab gets the one-line hint shown above so the rule is discoverable, and a manual toggle in the tab wins over the rule until the tab closes.</li>
+  </ul>
+</section>
+
+<!-- ================= 3. POSITION MARKERS ================= -->
+<section>
+  <h2>3. Marking a spot on the board <span class="src">ampereFX · <code>feature/board-markers</code></span></h2>
+  <p class="q">Today the worklist marks <b>parts</b> and <b>nets</b>, slide annotations live for the session. Nothing marks a bare place on the board, "the corroded via left of U7", and keeps it. The fork adds markers: a point in board-relative coordinates with side, name, net, note and colour, persisted in IndexedDB per browser, with a Markers sidebar tab, "Mark this spot" in the right-click menu, and dot-plus-ring rendering with clustering. The decision is <b>whether</b>, and <b>where they live</b>.</p>
+  <div class="row">
+    <div class="card rel" style="width:360px">
+      <h3>On the board <span class="tag">either way</span></h3>
+      <svg class="board" width="330" height="214" viewBox="0 0 200 130">
+        <use href="#board-top"/>
+        <g><circle cx="62" cy="44" r="7" fill="none" stroke="#ff5fd0" stroke-width="1.4" opacity=".9"/><circle cx="62" cy="44" r="2.4" fill="#ff5fd0"/></g>
+        <g><circle cx="150" cy="104" r="7" fill="none" stroke="#ffaa00" stroke-width="1.4" opacity=".9"/><circle cx="150" cy="104" r="2.4" fill="#ffaa00"/></g>
+        <g><circle cx="30" cy="70" r="7" fill="none" stroke="#4a9eff" stroke-width="1.4" opacity=".9"/><circle cx="30" cy="70" r="2.4" fill="#4a9eff"/><circle cx="36" cy="64" r="4" fill="#4a9eff"/><text x="36" y="66.5" class="num" text-anchor="middle" font-size="6">2</text></g>
+      </svg>
+      <div class="tip" style="left:120px;top:56px"><div class="t">Corroded via</div><div class="s">PP3V3_S5 · left of U1 · top</div></div>
+      <div class="cap">Dot on the exact point, ring for the colour, a count badge where two cluster at this zoom. Clustering and hit-radius in screen px are the fork's <code>marker-rendering.ts</code>, and would be kept.</div>
+    </div>
+    <div>
+      <div class="menu">
+        <div class="mi">Select U1</div>
+        <div class="mi">Highlight net PP3V3_S5</div>
+        <hr>
+        <div class="mi sel"><span class="ic"><svg><use href="#pin"/></svg></span>Mark this spot<span class="k">top ▸</span></div>
+        <div class="mi">Add U1 to worklist</div>
+        <hr>
+        <div class="mi">Hide part</div>
+      </div>
+      <div class="cap">Right-click on empty board or on a part. The fork's submenu asks top / bottom / both; ours would take the shown side and offer "both" only when both sides are visible.</div>
+    </div>
+    <div class="side">
+      <div class="shead">Worklist · A2179 water damage <span class="n">6</span></div>
+      <div class="lrow"><span class="mark" style="background:#ffaa00"></span><span class="mono">U7</span><span class="muted">PMU, no 3V3 out</span></div>
+      <div class="lrow"><span class="mark" style="background:#cc4444"></span><span class="mono">PP3V3_S5</span><span class="muted">0.41 V, shorted</span></div>
+      <div class="lrow" style="background:var(--surface-hover)"><span class="mark" style="background:#ff5fd0;border-radius:50%"></span><span class="mono" style="color:#ff5fd0">◎ Corroded via</span><span class="muted">left of U1 · PP3V3_S5</span><span class="right">top</span></div>
+      <div class="lrow"><span class="mark" style="background:#4a9eff;border-radius:50%"></span><span class="mono" style="color:#4a9eff">◎ Lifted pad</span><span class="muted">J1 pin 3 side</span><span class="right">top</span></div>
+      <div class="lrow"><span class="mark" style="background:#ffaa00;border-radius:50%"></span><span class="mono" style="color:#ffaa00">◎ Reflow here</span><span class="muted"></span><span class="right">bottom</span></div>
+      <div class="lrow"><span class="mark" style="background:#44cc44"></span><span class="mono">C112</span><span class="muted">replaced</span></div>
+      <div class="cap" style="padding:6px 8px 8px;max-width:none">Option B: a spot is a third kind of worklist row (<code>kind: 'spot'</code>) next to parts and nets. Round mark, ◎ glyph, side on the right.</div>
+    </div>
+  </div>
+  <table class="cmp">
+    <tr><th>Aspect</th><th>A · Markers tab + IndexedDB (fork)</th><th>B · spot rows in worklists (proposed)</th></tr>
+    <tr><td>Where it is kept</td><td>Per browser, never leaves the machine</td><td>Worklist document on the backend / Electron userData; already synced between tabs and devices, already exported and shared</td></tr>
+    <tr><td>Where you see the list</td><td>A seventh board-sidebar tab</td><td>The Worklist tab, the minimap's worklist mode and ‹ › stepping, Tools ▸ Worklists: all for free</td></tr>
+    <tr><td>Identity across files</td><td>fileKey + subboardKey (board packs), coords 0..1 of the subboard</td><td>Same two keys stored on the row; the fork's <code>board-identity.ts</code> and <code>subboard-key.ts</code> are the part worth taking</td></tr>
+    <tr><td>Marks on the board</td><td>Own marker layer in BoardRenderer</td><td>Drawn by the renderer's existing worklist pass, with the fork's clustering</td></tr>
+    <tr><td>Cost</td><td>~3,000 lines ported</td><td>Smaller: one row kind, one context-menu item, one renderer pass, the identity module</td></tr>
+  </table>
+  <ul class="notes">
+    <li><b>My recommendation:</b> yes to the feature, as <b>B</b>. The fork answered the hard question (how a point survives a board pack, a re-export and a different file of the same board) and the easy question (where to list it) with a second storage system; we already have the document for that.</li>
+  </ul>
+</section>
+
+<!-- ================= 4. PHOTO OVERLAY ================= -->
+<section>
+  <h2>4. A photo of the real board under the boardview <span class="src">ampereFX · <code>feature/image-pcb-overlay</code>, 13k lines</span></h2>
+  <p class="q">Import a photo of each side, click 4 to 12 matching points on the board and the photo, and a homography lays the photo under the parts at adjustable opacity. The fork has a complete implementation: Go package <code>boardphotos/</code> with staged install and backup, calibration dialog, DLT homography with normalisation and reprojection error, 60 test files, German UI. The decision is whether we want this at all, and if so where it lives in our UI.</p>
+  <div class="row">
+    <div class="card">
+      <h3>Board over its photo at 55 % <span class="tag">what it does</span></h3>
+      <svg class="board" width="330" height="214" viewBox="0 0 200 130">
+        <defs>
+          <linearGradient id="pcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e4d2b"/><stop offset=".5" stop-color="#245a33"/><stop offset="1" stop-color="#173f24"/></linearGradient>
+          <filter id="blur"><feGaussianBlur stdDeviation=".6"/></filter>
+        </defs>
+        <g opacity=".55" filter="url(#blur)">
+          <path d="M6 6h150l0 22h38v96H6z" fill="url(#pcb)"/>
+          <rect x="71" y="41" width="46" height="46" fill="#1a1a1a"/><rect x="76" y="46" width="36" height="36" fill="#2a2a2a"/>
+          <rect x="14" y="98" width="46" height="18" fill="#d8d8d0"/>
+          <rect x="140" y="50" width="12" height="6" fill="#222"/><rect x="140" y="62" width="12" height="6" fill="#222"/><rect x="140" y="74" width="12" height="6" fill="#222"/>
+          <g stroke="#b8a060" stroke-width="1.4" fill="none" opacity=".7"><path d="M94 88v14h-30v-4"/><path d="M118 60h22"/><path d="M118 72h22"/><path d="M110 88v20h20"/><path d="M70 50H40v40"/></g>
+          <circle cx="18" cy="18" r="3" fill="#c9c9c9"/>
+          <ellipse cx="60" cy="44" rx="6" ry="4" fill="#6a4a2a" opacity=".8"/>
+        </g>
+        <use href="#board-top"/>
+        <text x="8" y="126" class="lbl">TOP · PHOTO 55 %</text>
+      </svg>
+      <div class="cap">Boardview outlines sit on the photographed parts; the brown stain near U1 is the reason someone would do this. Stays off by default; the photo is one more thing in the Layers tab.</div>
+    </div>
+    <div class="side" style="width:270px">
+      <div class="shead">Layers <span class="n">4 + 2</span></div>
+      <div class="lrow"><span class="eye"><svg><use href="#eye"/></svg></span><span class="dot" style="background:#3fae55"></span><span class="name">Top</span></div>
+      <div class="lrow" style="opacity:.55"><span class="eye"><svg><use href="#eye-off"/></svg></span><span class="dot" style="background:#d04a4a"></span><span class="name">Bottom</span></div>
+      <div class="lrow" style="border-top:1px solid var(--border);margin-top:4px;padding-top:6px"><span class="eye"><svg><use href="#eye"/></svg></span><span class="ic" style="color:var(--text-secondary)"><svg><use href="#cam"/></svg></span><span class="name">Photo · Top</span><span class="slider" style="--v:55%"></span></div>
+      <div class="lrow" style="opacity:.55"><span class="eye"><svg><use href="#eye-off"/></svg></span><span class="ic" style="color:var(--text-secondary)"><svg><use href="#cam"/></svg></span><span class="name">Photo · Bottom</span><span class="muted" style="margin-left:auto">none · Add…</span></div>
+      <div class="lrow"><span class="muted" style="font-style:italic">Right-click a photo row: Recalibrate, Replace, Remove.</span></div>
+      <div class="cap" style="padding:6px 8px 8px;max-width:none">Our shape: no separate panel; two photo rows under the copper layers, opacity on the row, the file picker behind "Add…" and drag-drop of a JPEG onto the board while the Layers tab is open.</div>
+    </div>
+    <div class="dialog">
+      <div class="dhead">Calibrate photo · Top <span class="x">✕</span></div>
+      <div class="dbody">
+        <div class="pane"><span class="pl">Board</span>
+          <svg class="board" width="100%" viewBox="0 0 200 130" style="border-radius:0"><use href="#board-top"/>
+            <g><circle cx="18" cy="18" r="5" fill="#4a9eff"/><text x="18" y="21" class="num" text-anchor="middle">1</text></g>
+            <g><circle cx="194" cy="124" r="5" fill="#4a9eff"/><text x="194" y="127" class="num" text-anchor="middle">2</text></g>
+            <g><circle cx="156" cy="6" r="5" fill="#4a9eff"/><text x="156" y="9" class="num" text-anchor="middle">3</text></g>
+            <g><circle cx="14" cy="116" r="5" fill="#4a9eff"/><text x="14" y="119" class="num" text-anchor="middle">4</text></g>
+            <g><circle cx="70" cy="40" r="5" fill="#ffaa00"/><text x="70" y="43" class="num" text-anchor="middle">5</text></g>
+          </svg>
+        </div>
+        <div class="pane"><span class="pl">Photo</span>
+          <svg class="board" width="100%" viewBox="0 0 200 130" style="border-radius:0">
+            <g transform="translate(100,65) rotate(-4) scale(.96,1.02) translate(-100,-65)">
+              <path d="M6 6h150l0 22h38v96H6z" fill="url(#pcb)"/>
+              <rect x="71" y="41" width="46" height="46" fill="#1a1a1a"/><rect x="14" y="98" width="46" height="18" fill="#d8d8d0"/><circle cx="18" cy="18" r="3" fill="#c9c9c9"/>
+              <g><circle cx="18" cy="18" r="5" fill="#4a9eff"/><text x="18" y="21" class="num" text-anchor="middle">1</text></g>
+              <g><circle cx="194" cy="124" r="5" fill="#4a9eff"/><text x="194" y="127" class="num" text-anchor="middle">2</text></g>
+              <g><circle cx="156" cy="6" r="5" fill="#4a9eff"/><text x="156" y="9" class="num" text-anchor="middle">3</text></g>
+              <g><circle cx="14" cy="116" r="5" fill="#4a9eff"/><text x="14" y="119" class="num" text-anchor="middle">4</text></g>
+              <g><circle cx="71" cy="41" r="5" fill="none" stroke="#ffaa00" stroke-width="1.5" stroke-dasharray="2 2"/></g>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="dfoot">4 pairs · fit 0.6 mm RMS, worst 1.1 mm at pair 2 · pair 5: click the same point in the photo <button class="btn">Undo</button><button class="btn pri">Save</button></div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>What the fork gets right: fiducials and corners as pairs, live reprojection error so a bad click shows up as a number, the photo stored per board key and side on the server so every browser of that install sees it, and a lite/offline mode that keeps it in IndexedDB.</li>
+    <li>What would change: German text, its own sidebar panel and card component become Layers-tab rows, its own `boardphotos` DB tables join the library's database, and the fork's `board-lifecycle-controller` (which re-attaches the photo when a tab switches) folds into the existing per-tab render state.</li>
+    <li><b>My recommendation:</b> worth having, but as a <b>spec first</b> and a feature release (second digit), not a cherry-pick. The homography module and its tests can be taken as-is; everything around it is re-done. If you want it, I write the spec next and the fork's branch is the reference implementation.</li>
+  </ul>
+</section>
+
+<!-- ================= 5. DEEP LINK ================= -->
+<section>
+  <h2>5. A URL that opens a board on a net <span class="src">rilya888 · <code>assistant/deeplink</code></span></h2>
+  <p class="q">Opening the app with <code>?board=…&amp;net=…</code> resolves the board in the library, opens it through the same path a Library click uses, and lights the net. The fork also adds <code>?client=</code> (adopt an MCP pairing identity from the URL) and a <code>/nets</code> HTTP export for his own catalog; those two I would leave. The decision is the <b>parameter set</b>.</p>
+  <div class="url">http://rd-nas:1336/?<span class="p">board</span>=<span class="v">820-02016</span>&amp;<span class="p">net</span>=<span class="v">PP3V3_S5_AON</span></div>
+  <div class="cap" style="max-width:none;margin-top:8px">Fork as committed. Board key = library directory name first, then <code>board_number</code>, then path. One board per key; when several files match it takes the first and says so in the Debug log.</div>
+  <div class="url" style="margin-top:12px">http://rd-nas:1336/?<span class="p">board</span>=<span class="v">820-02016</span>&amp;<span class="p">part</span>=<span class="v">U7800</span>&amp;<span class="p">pin</span>=<span class="v">B12</span>&amp;<span class="p">side</span>=<span class="v">bottom</span></div>
+  <div class="url" style="margin-top:6px">http://rd-nas:1336/?<span class="p">file</span>=<span class="v">1482</span>&amp;<span class="p">net</span>=<span class="v">GND</span></div>
+  <div class="cap" style="max-width:none;margin-top:8px">Proposed extension: <code>part</code> / <code>pin</code> / <code>side</code> through the same <code>focusPart</code> / <code>selectPin</code> / <code>setSide</code> the MCP drive tools call, and <code>file</code> as the exact library id for the cases where a board key is ambiguous (the History panel and worklists already carry file ids). A link that names nothing to light just opens the board.</div>
+  <ul class="notes">
+    <li>Routing is right in the fork: everything goes through <code>loadLibraryBoard</code>, nothing duplicates open or highlight logic. It needs the <code>hasHttpBackend()</code> guard for the lite build and the parameters cleared from the address bar after use so a reload does not re-fire the highlight.</li>
+    <li>Who uses it: the repair-helper skill and any chat that wants to say "look here" with a link; a wiki page linking into the live board; a worklist exported as text.</li>
+    <li><b>My recommendation:</b> adopt with the extended set above. Small, one afternoon including the spec and an E2E on the public KiCad sample.</li>
+  </ul>
+</section>
+
+</body>
+</html>
