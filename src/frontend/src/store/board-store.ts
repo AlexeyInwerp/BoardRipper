@@ -628,11 +628,14 @@ export function boardHasCopper(board: BoardData | null | undefined): boolean {
 export const BUTTERFLY_COPPER_HIDDEN_MESSAGE =
   'Butterfly shows both sides flat, so traces, vias and copper layers are hidden while it is on.';
 
-/** The board search's part test: the part's name, or the net of any of its
- *  pins, matches the query (substring, or the loose rule in loose-match.ts).
- *  Each distinct net name is tested once and remembered — a board's pins
- *  repeat a few thousand net names tens of thousands of times, and the loose
- *  rule normalises every name it tests. */
+/** The board search's part test: the part's name, its value or part number
+ *  (meta.value / meta.serial — an Altium Comment, an XZZ body label, a KiCad
+ *  MPN; the same fields the Search tab and MCP find_parts match, after
+ *  IvanLev/BoardRipper 7eebe454), or the net of any of its pins, matches the
+ *  query (substring, or the loose rule in loose-match.ts). Each distinct net
+ *  name is tested once and remembered — a board's pins repeat a few thousand
+ *  net names tens of thousands of times, and the loose rule normalises every
+ *  name it tests. */
 function searchMatcher(query: string): (p: Part) => boolean {
   const m = looseMatcher(query);
   const nets = new Map<string, boolean>();
@@ -641,7 +644,10 @@ function searchMatcher(query: string): (p: Part) => boolean {
     if (hit === undefined) { hit = m.test(net); nets.set(net, hit); }
     return hit;
   };
-  return (p: Part) => m.test(p.name) || p.pins.some(pin => netHit(pin.net));
+  return (p: Part) => m.test(p.name)
+    || (!!p.meta?.value && m.test(p.meta.value))
+    || (!!p.meta?.serial && m.test(p.meta.serial))
+    || p.pins.some(pin => netHit(pin.net));
 }
 
 class BoardStore extends Emitter {
