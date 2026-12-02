@@ -25,7 +25,6 @@ import { log } from '../../store/log-store';
 import { assembleBoardData } from './altium-assembler';
 import type { AltiumPcbDb } from './altium-types';
 import { parseAltiumAscii } from './altium-ascii';
-import { log } from '../../store/log-store';
 
 /**
  * Decode an optional geometry stream, or return `fallback` with a warning if
