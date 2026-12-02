@@ -66,6 +66,7 @@ export function parseAltiumAscii(buffer: ArrayBuffer): BoardData {
           y: readPropInt(props, 'Y', 0),
           rotation: readPropFloat(props, 'ROTATION', 0),
           locked: readPropBool(props, 'LOCKED', false),
+          uniqueId: readPropString(props, 'UNIQUEID', ''),
         });
         break;
       case 'Pad': {
@@ -101,6 +102,7 @@ export function parseAltiumAscii(buffer: ArrayBuffer): BoardData {
     nets,
     classes: [],
     wideStrings: { byIndex: () => '' },
+    componentParams: [],
   };
   return assembleBoardData(db);
 }

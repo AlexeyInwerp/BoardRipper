@@ -171,7 +171,9 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     are no longer pins; Regions6 vertex encoding follows the stream, not
 //     the record (shape-based / cutout records in Regions6 misread as 37-byte
 //     vertices failed the file); ISBOARDCUTOUT regions are not copper.
-const PARSER_VERSION = 119;
+// 120: Altium PrimitiveParameters read — "Manufacturer" + "Part number"
+//     parameters become meta.serial (manufacturer in front).
+const PARSER_VERSION = 120;
 
 interface CachedBoard {
   key: string;

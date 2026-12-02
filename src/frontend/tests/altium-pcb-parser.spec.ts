@@ -535,6 +535,61 @@ test.describe('altium non-copper pads', () => {
   });
 });
 
+test.describe('altium PrimitiveParameters', () => {
+  test('the part number comes from the component parameters, manufacturer in front', async () => {
+    const { parseAltiumPcb } = await import('../src/parsers/altium/altium-pcb-parser');
+    const buf = fs.readFileSync(COMMENT_FIXTURE);
+    const board = parseAltiumPcb(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+    const meta = (ref: string) => board.parts.find(p => p.name === ref)!.meta!;
+    // "Manufacturer" + "Manufacturer Part Number" parameters.
+    expect(meta('U4').serial).toBe('PNI 13104');
+    expect(meta('CN1').serial).toBe('Hirose BM23FR0.6-12DP-0.35V');
+    // No part-number parameter: the library reference stays the part number.
+    expect(meta('U1').serial).toBe('CMP-00199.1');
+    expect(meta('R11').serial).toBe('CMP-08266-11');
+  });
+
+  test('parsePrimitiveParameters6 keeps only the base block of each component', async () => {
+    const { parsePrimitiveParameters6 } = await import('../src/parsers/altium/altium-records');
+    const recs = [
+      '|PRIMITIVEID=AAA|ID=Component#0|APPURTENANCE=Footprint|VARIANTGUID=Footprint|COUNT=0',
+      '|PRIMITIVEID=AAA|ID=Component#0|VARIANTGUID=|COUNT=2',
+      '|NAME=Manufacturer|VALUE=Samsung|ISIMPORTED=TRUE',
+      '|NAME=Part number|VALUE=CL21A226MOCLRNC|ISIMPORTED=TRUE',
+      '|PRIMITIVEID=AAA|ID=Component#0|VARIANTGUID={1234}|COUNT=1',
+      '|NAME=Part number|VALUE=VARIANT-ONLY|ISIMPORTED=TRUE',
+      '|PRIMITIVEID=BBB|ID=Component#1|VARIANTGUID=|COUNT=0',
+    ];
+    const parts: number[] = [];
+    for (const r of recs) {
+      const b = new TextEncoder().encode(r + '\0');
+      parts.push(b.length & 0xff, (b.length >> 8) & 0xff, 0, 0, ...b);
+    }
+    const blocks = parsePrimitiveParameters6(new Uint8Array(parts));
+    expect(blocks.map(b => [b.componentIndex, b.primitiveId, [...b.params]])).toEqual([
+      [0, 'AAA', [['Manufacturer', 'Samsung'], ['Part number', 'CL21A226MOCLRNC']]],
+      [1, 'BBB', []],
+    ]);
+  });
+
+  test('pickAltiumParam matches name spellings and ignores placeholders', async () => {
+    const { pickAltiumParam, altiumPartNumber } = await import('../src/parsers/altium/altium-assembler');
+    const PN = ['manufacturerpartnumber', 'manufacturerpartnumber1', 'partnumber', 'mpn'];
+    expect(pickAltiumParam(new Map([['Part Number', 'X1']]), PN)).toBe('X1');
+    expect(pickAltiumParam(new Map([['Manufacturer Part Number 1', 'X2']]), PN)).toBe('X2');
+    expect(pickAltiumParam(new Map([['MPN', '*'], ['Part number', '']]), PN)).toBeUndefined();
+    expect(pickAltiumParam(new Map([['Supplier Part Number 1', 'DK-123']]), PN)).toBeUndefined();
+    // Preference order: the manufacturer's number over a generic "Part number".
+    expect(pickAltiumParam(new Map([['Part number', 'A'], ['Manufacturer Part Number', 'B']]), PN)).toBe('B');
+    // The manufacturer is not repeated when the number already names it.
+    expect(altiumPartNumber(new Map([['Manufacturer', 'TDK'], ['Part Number', 'TDK C0510']]), 'LIB', 'c')).toBe('TDK C0510');
+    expect(altiumPartNumber(new Map([['Manufacturer', 'TDK'], ['Part Number', 'C0510']]), 'LIB', 'c')).toBe('TDK C0510');
+    // No parameter: the library reference, unless it only repeats the Comment.
+    expect(altiumPartNumber(undefined, 'LIB', 'c')).toBe('LIB');
+    expect(altiumPartNumber(undefined, 'c', 'c')).toBeUndefined();
+  });
+});
+
 test.describe('altium Regions6 vertex encoding', () => {
   /** One Regions6 record (type 11) with plain f64 vertices, as Altium writes
    *  every record of that stream. */

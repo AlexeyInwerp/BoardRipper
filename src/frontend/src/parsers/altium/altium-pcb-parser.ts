@@ -20,6 +20,7 @@ import {
   parseClasses6,
   parseWideStrings6,
   parseTexts6Comments,
+  parsePrimitiveParameters6,
 } from './altium-records';
 import { log } from '../../store/log-store';
 import { assembleBoardData } from './altium-assembler';
@@ -78,6 +79,7 @@ export function parseAltiumPcb(buffer: ArrayBuffer): BoardData {
     nets: parseNets6(must('Nets6/Data')),
     classes: parseClasses6(cfb.getStream('Classes6/Data') ?? empty),
     wideStrings: parseWideStrings6(cfb.getStream('WideStrings6/Data') ?? empty),
+    componentParams: optional('PrimitiveParameters', [], () => parsePrimitiveParameters6(cfb.getStream('PrimitiveParameters/Data') ?? empty)),
   };
   // The comment texts are each part's value. Optional: a malformed stream
   // costs the values, not the board.

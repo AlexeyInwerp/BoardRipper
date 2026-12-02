@@ -18,6 +18,7 @@ import type {
   AArc6,
   AFill6,
   ARegion6,
+  AComponentParams,
 } from './altium-types';
 import { altiumToMils, altiumYToMils, altiumAngleToDegrees } from './altium-units';
 import { altiumLayerSide, isAltiumPadCopperLayer, ALTIUM_LAYER } from './altium-layers';
@@ -38,7 +39,68 @@ function pinNet(p: APad6, netNames: string[]): string {
   return netNames[p.netIndex];
 }
 
+/** Parameter names that hold a manufacturer part number / a manufacturer,
+ *  compared with case, spaces and punctuation removed. Distributor fields
+ *  ("Supplier Part Number 1", "Digi-Key Part Number") are deliberately not
+ *  here: that number is the distributor's, not the part's. */
+const PART_NUMBER_PARAMS = ['manufacturerpartnumber', 'manufacturerpartnumber1', 'partnumber', 'mpn', 'mfrpartnumber', 'mfrpn', 'mfgpartnumber'];
+const MANUFACTURER_PARAMS = ['manufacturer', 'manufacturer1', 'manufacturername', 'mfr', 'mfg'];
+
+/** A parameter value that says something: not blank, not a `*` / `-`
+ *  placeholder, not an unresolved special string (`.Comment`) or a bare
+ *  `=Parameter` reference. */
+function usableParamValue(v: string | undefined): string | undefined {
+  const t = v?.trim();
+  if (!t || t === '*' || t === '-') return undefined;
+  if (t.startsWith('.') && !t.includes('=')) return undefined;
+  if (/^=[A-Za-z_]\w*$/.test(t)) return undefined;
+  return t;
+}
+
+/** First parameter whose normalised name is in `names` (in that order of
+ *  preference) and whose value says something. */
+export function pickAltiumParam(params: ReadonlyMap<string, string>, names: readonly string[]): string | undefined {
+  const byNorm = new Map<string, string>();
+  for (const [k, v] of params) {
+    const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!byNorm.has(norm)) byNorm.set(norm, v);
+  }
+  for (const n of names) {
+    const v = usableParamValue(byNorm.get(n));
+    if (v) return v;
+  }
+  return undefined;
+}
+
+/** Component index → its base parameters, matched by UNIQUEID (the record's
+ *  PRIMITIVEID), falling back to the `Component#<n>` index. */
+function buildParamTable(components: AComponent6[], blocks: AComponentParams[]): Map<number, ReadonlyMap<string, string>> {
+  const byUid = new Map<string, number>();
+  components.forEach((c, i) => { if (c.uniqueId) byUid.set(c.uniqueId, i); });
+  const out = new Map<number, ReadonlyMap<string, string>>();
+  for (const b of blocks) {
+    const byId = b.primitiveId ? byUid.get(b.primitiveId) : undefined;
+    const ci = byId ?? (b.componentIndex >= 0 && b.componentIndex < components.length ? b.componentIndex : undefined);
+    if (ci !== undefined && !out.has(ci)) out.set(ci, b.params);
+  }
+  return out;
+}
+
+/** The part number shown for a component: its "Part number" / MPN parameter
+ *  with the manufacturer in front (the project's one convention for
+ *  `meta.serial`, as KiCad and EAGLE parts carry it), else the library
+ *  reference when that is not just the Comment again. */
+export function altiumPartNumber(params: ReadonlyMap<string, string> | undefined, libReference: string | undefined, comment: string | undefined): string | undefined {
+  const pn = params ? pickAltiumParam(params, PART_NUMBER_PARAMS) : undefined;
+  if (pn) {
+    const mfr = pickAltiumParam(params!, MANUFACTURER_PARAMS);
+    return mfr && !pn.toLowerCase().includes(mfr.toLowerCase()) ? `${mfr} ${pn}` : pn;
+  }
+  return libReference && libReference !== comment ? libReference : undefined;
+}
+
 export function assembleBoardData(db: AltiumPcbDb): BoardData {
+  const paramsByComp = buildParamTable(db.components, db.componentParams ?? []);
   const netNames = db.nets.map(n => n.name);
   const usedCopper = collectUsedCopperLayers(db);
   const { idxByAltiumLayer: copperLayerByAltium, names: layerNames } = buildCopperLayerTable(db.board.layerNames, usedCopper);
@@ -98,7 +160,8 @@ export function assembleBoardData(db: AltiumPcbDb): BoardData {
     if (comp.componentName) meta.partType = comp.componentName;
     const comment = db.comments?.get(ci);
     if (comment) meta.value = comment;
-    if (comp.libReference && comp.libReference !== comment) meta.serial = comp.libReference;
+    const partNumber = altiumPartNumber(paramsByComp.get(ci), comp.libReference, comment);
+    if (partNumber) meta.serial = partNumber;
     const description = comp.sourceDescription || comp.description;
     if (description) meta.description = description;
     if (comp.sheet) meta.sheet = comp.sheet;
