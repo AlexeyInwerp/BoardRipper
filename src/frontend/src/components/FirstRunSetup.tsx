@@ -17,6 +17,17 @@ import { useDatabank } from '../hooks/useDatabank';
 import { obdStore } from '../store/obd-store';
 import { isLiteBuild } from '../store/build-mode';
 import { log } from '../store/log-store';
+import { useT } from '../i18n/react';
+
+/**
+ * A sentence with markup inside it (a bold lead, a `<code>` path, a link):
+ * the translated text carries a marker per slot and is split there, so a
+ * translation may put each piece anywhere in its sentence.
+ */
+const slot = (name: string) => `\uE000${name}\uE000`;   // U+E000: private use, never in interface text
+function rich(text: string, slots: Record<string, React.ReactNode>): React.ReactNode[] {
+  return text.split(/\uE000([^\uE000]+)\uE000/).map((piece, i) => (i % 2 === 1 ? <span key={i}>{slots[piece] ?? null}</span> : piece));
+}
 
 export function FirstRunSetup() {
   const fr = useSyncExternalStore((cb) => firstRunStore.subscribe(cb), firstRunStore.getSnapshot);
@@ -41,6 +52,7 @@ export function FirstRunSetup() {
 }
 
 function FirstRunBody({ neverIndexed }: { neverIndexed: boolean }) {
+  const t = useT();
   const { libraryPath } = useDatabank();
   const [folders, setFolders] = useState<string[] | null>(null);
   const [bind, setBind] = useState(true);
@@ -77,35 +89,43 @@ function FirstRunBody({ neverIndexed }: { neverIndexed: boolean }) {
   };
 
   const folderText = folders === null ? '…'
-    : folders.length === 0 ? 'nothing mounted yet'
-    : folders.slice(0, 6).join(', ') + (folders.length > 6 ? `, +${folders.length - 6}` : '');
+    : folders.length === 0 ? t('firstRun.folders.none', 'nothing mounted yet')
+    : folders.length > 6 ? t('firstRun.folders.more', '{list}, +{n}', { list: folders.slice(0, 6).join(', '), n: folders.length - 6 })
+    : folders.join(', ');
+  const codePath = <code translate="no">{libraryPath ?? '/library'}</code>;
 
   return (
     <div className="library-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="firstrun-title" data-testid="firstrun-modal">
       <div className="library-modal library-modal-wide firstrun-modal">
-        <div className="library-modal-title" id="firstrun-title">Set up your library</div>
+        <div className="library-modal-title" id="firstrun-title">{t('firstRun.title', 'Set up your library')}</div>
         <div className="library-modal-filename">
-          BoardRipper reads the folders mounted at <code>{libraryPath ?? '/library'}</code>. Nothing is imported or copied.
-          {' '}Mounted: <span data-testid="firstrun-folders">{folderText}</span>
+          {/* i18n: {path} is the mount path shown as code, e.g. /library */
+            rich(t('firstRun.intro', 'BoardRipper reads the folders mounted at {path}. Nothing is imported or copied.', { path: slot('path') }), { path: codePath })}
+          {' '}
+          {/* i18n: {folders} lists the top-level folders found at the mount */
+            rich(t('firstRun.mounted', 'Mounted: {folders}', { folders: slot('folders') }), { folders: <span data-testid="firstrun-folders">{folderText}</span> })}
           {folders !== null && folders.length === 0 && (
-            <span className="firstrun-warn"> — mount your board folders as subfolders of <code>/library</code> (see Getting started) and reload.</span>
+            <span className="firstrun-warn"> — {/* i18n: follows "Mounted: nothing mounted yet —"; {path} is /library shown as code */ rich(t('firstRun.mountWarn', 'mount your board folders as subfolders of {path} (see Getting started) and reload.', { path: slot('path') }), { path: <code translate="no">/library</code> })}</span>
           )}
         </div>
 
         <ol className="firstrun-steps">
           <li>
-            <b>Index files</b>
-            <span>Walks the folders and builds the board and PDF list. About 200 files a second; everything else depends on it. Starts when you press Start.</span>
+            <b>{/* i18n: step 1 of the library setup — build the file list */ t('firstRun.step.files', 'Index files')}</b>
+            <span>{t('firstRun.step.filesText', 'Walks the folders and builds the board and PDF list. About 200 files a second; everything else depends on it. Starts when you press Start.')}</span>
           </li>
           <li>
-            <b>Index PDF text</b>
-            <span>Extracts the text of every schematic for full-text search. Slow, runs in the background, starts by itself when step 1 finishes. Nothing to click.</span>
+            <b>{/* i18n: step 2 of the library setup — extract PDF text for search */ t('firstRun.step.pdfText', 'Index PDF text')}</b>
+            <span>{t('firstRun.step.pdfTextText', 'Extracts the text of every schematic for full-text search. Slow, runs in the background, starts by itself when step 1 finishes. Nothing to click.')}</span>
           </li>
           <li>
             <label className="welcome-check">
               <input type="checkbox" checked={bind} onChange={e => setBind(e.target.checked)} data-testid="firstrun-bind" />
               <span className="welcome-check-text">
-                <b>Link boards to their PDFs automatically</b> — by name, board number, similarity, or the only PDF in a folder. Rules and a preview live in Settings ▸ Library.
+                {/* i18n: {title} is the bold lead "Link boards to their PDFs automatically" */
+                  rich(t('firstRun.bind.text', '{title} — by name, board number, similarity, or the only PDF in a folder. Rules and a preview live in Settings ▸ Library.', { title: slot('title') }), {
+                    title: <b>{t('firstRun.bind.title', 'Link boards to their PDFs automatically')}</b>,
+                  })}
               </span>
             </label>
           </li>
@@ -113,8 +133,11 @@ function FirstRunBody({ neverIndexed }: { neverIndexed: boolean }) {
             <label className="welcome-check">
               <input type="checkbox" checked={obd} onChange={e => setObd(e.target.checked)} data-testid="firstrun-obd" />
               <span className="welcome-check-text">
-                <b>Download OpenBoardData</b> — community diode and voltage readings for about a hundred boards, a couple of minutes, from{' '}
-                <a href="https://openboarddata.org" target="_blank" rel="noopener noreferrer">openboarddata.org</a> under the ODbL licence. Readings appear on matching boards by themselves.
+                {/* i18n: {title} is the bold lead "Download OpenBoardData", {site} the link openboarddata.org */
+                  rich(t('firstRun.obd.text', '{title} — community diode and voltage readings for about a hundred boards, a couple of minutes, from {site} under the ODbL licence. Readings appear on matching boards by themselves.', { title: slot('title'), site: slot('site') }), {
+                    title: <b>{t('firstRun.obd.title', 'Download OpenBoardData')}</b>,
+                    site: <a href="https://openboarddata.org" target="_blank" rel="noopener noreferrer" translate="no">openboarddata.org</a>,
+                  })}
               </span>
             </label>
           </li>
@@ -122,18 +145,25 @@ function FirstRunBody({ neverIndexed }: { neverIndexed: boolean }) {
 
         <label className="welcome-check firstrun-rescan">
           <input type="checkbox" checked={rescan} onChange={e => setRescan(e.target.checked)} data-testid="firstrun-rescan" />
-          <span className="welcome-check-text"><b>Re-index on every start</b> — picks up files added since the last run.</span>
+          <span className="welcome-check-text">
+            {/* i18n: {title} is the bold lead "Re-index on every start" */
+              rich(t('firstRun.rescan.text', '{title} — picks up files added since the last run.', { title: slot('title') }), {
+                title: <b>{t('firstRun.rescan.title', 'Re-index on every start')}</b>,
+              })}
+          </span>
         </label>
 
         <div className="library-modal-actions">
           {neverIndexed && (
             <button type="button" className="welcome-never-btn" onClick={() => firstRunStore.neverAgain()} disabled={busy}>
-              Don&apos;t show again
+              {t('firstRun.neverAgain', "Don't show again")}
             </button>
           )}
-          <button type="button" onClick={() => firstRunStore.skip()} disabled={busy}>Skip for now</button>
+          <button type="button" onClick={() => firstRunStore.skip()} disabled={busy}>{t('firstRun.skip', 'Skip for now')}</button>
           <button type="button" className="library-modal-save" onClick={start} disabled={busy} data-testid="firstrun-start">
-            {busy ? 'Starting…' : 'Start'}
+            {busy
+              ? t('firstRun.starting', 'Starting…')
+              : /* i18n: button that starts the library indexing; one word */ t('firstRun.start', 'Start')}
           </button>
         </div>
       </div>

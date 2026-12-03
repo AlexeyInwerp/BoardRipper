@@ -14,6 +14,7 @@ import { fetchWithCloudRetry, readCloudError, formatCloudErrorToast } from './fe
 import { loadProgressStore } from './load-progress-store';
 import { pdfIndexClient } from '../pdf/pdf-index-client';
 import type { PdfIndexProgress, PdfIndexStats } from '../pdf/pdf-index-client';
+import { t } from '../i18n';
 
 export type { PdfIndexProgress, PdfIndexStats };
 
@@ -1624,7 +1625,8 @@ class DatabankStore extends Emitter {
         if (s.ok) this._pdfIndexStats = s.data;
         if (p.data.engine_error) {
           this._pdfIndexState = 'unavailable';
-          this._pdfIndexReason = `the server's PDF text extractor did not start (${p.data.engine_error})`;
+          // i18n: lower-case clause completing "PDF text search is not available: …"
+          this._pdfIndexReason = t('library.pdfIndex.extractorDown', "the server's PDF text extractor did not start ({error})", { error: p.data.engine_error });
         } else {
           this._pdfIndexState = 'ok';
           this._pdfIndexReason = '';
@@ -1639,9 +1641,10 @@ class DatabankStore extends Emitter {
         if (noIndexHere || this._pdfIndexMisses >= 3) {
           const was = this._pdfIndexState;
           this._pdfIndexState = 'unavailable';
+          // i18n: lower-case clauses completing "PDF text search is not available: …"
           this._pdfIndexReason = noIndexHere
-            ? 'this server has no PDF text index'
-            : `the server stopped answering (${p.reason})`;
+            ? t('library.pdfIndex.none', 'this server has no PDF text index')
+            : t('library.pdfIndex.stoppedAnswering', 'the server stopped answering ({reason})', { reason: p.reason });
           if (was !== 'unavailable') log.scan.warn(`PDF index: ${this._pdfIndexReason}`);
           this._stopPdfIndexPolling();
         }
@@ -1996,7 +1999,8 @@ class DatabankStore extends Emitter {
     signal?: AbortSignal,
   ): Promise<PdfSearchOutcome> {
     if (!query.trim()) return { kind: 'done', total: 0, partial: false, reason: '', ignored: [] };
-    if (!hasBackend()) return { kind: 'failed', reason: 'PDF text search needs the BoardRipper server', code: 'no_server' };
+    // i18n: the clauses below complete "Search failed: …"; lower case
+    if (!hasBackend()) return { kind: 'failed', reason: t('library.pdfSearch.reason.noServer', 'PDF text search needs the BoardRipper server'), code: 'no_server' };
     const params = new URLSearchParams({ q: query, scope });
     const ctl = new AbortController();
     const onAbort = () => ctl.abort();
@@ -2011,9 +2015,9 @@ class DatabankStore extends Emitter {
       armIdle();
       const res = await fetch(`/api/databank/search/stream?${params}`, { signal: ctl.signal });
       const ct = res.headers.get('content-type') || '';
-      if (!res.ok) return { kind: 'failed', reason: `the server answered HTTP ${res.status}`, code: 'http' };
+      if (!res.ok) return { kind: 'failed', reason: t('library.pdfSearch.reason.http', 'the server answered HTTP {status}', { status: res.status }), code: 'http' };
       if (!ct.includes('ndjson') || !res.body) {
-        return { kind: 'failed', reason: 'this server has no PDF text index', code: 'no_index' };
+        return { kind: 'failed', reason: t('library.pdfIndex.none', 'this server has no PDF text index'), code: 'no_index' };
       }
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -2042,17 +2046,17 @@ class DatabankStore extends Emitter {
             };
           } else if (msg.type === 'error') {
             log.scan.warn(`PDF search stream error: ${msg.error}`);
-            return { kind: 'failed', reason: msg.error ?? 'search failed', code: msg.code ?? 'search' };
+            return { kind: 'failed', reason: msg.error ?? t('library.pdfSearch.reason.generic', 'search failed'), code: msg.code ?? 'search' };
           }
         }
       }
-      return { kind: 'failed', reason: 'the answer was cut off before it finished', code: 'cut' };
+      return { kind: 'failed', reason: t('library.pdfSearch.reason.cut', 'the answer was cut off before it finished'), code: 'cut' };
     } catch (err) {
-      if (idle) return { kind: 'failed', reason: `no answer for ${STREAM_IDLE_MS / 1000} s`, code: 'idle' };
+      if (idle) return { kind: 'failed', reason: t('library.pdfSearch.reason.idle', 'no answer for {seconds} s', { seconds: STREAM_IDLE_MS / 1000 }), code: 'idle' };
       // A cancelled fetch (superseded search) throws AbortError — expected, stay quiet.
       if (signal?.aborted) return { kind: 'aborted' };
       log.scan.warn('PDF search stream failed:', err);
-      return { kind: 'failed', reason: 'could not reach the server', code: 'network' };
+      return { kind: 'failed', reason: t('library.pdfSearch.reason.network', 'could not reach the server'), code: 'network' };
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
       signal?.removeEventListener('abort', onAbort);
@@ -2489,7 +2493,7 @@ class DatabankStore extends Emitter {
           // self-dismisses after a few seconds so the user doesn't get
           // a stack of them on long retries.
           if (attempt === 2) {
-            boardStore.addToast(`Downloading "${file.filename}" from cloud storage…`, 'info');
+            boardStore.addToast(t('toast.library.cloudDownloading', 'Downloading "{file}" from cloud storage…', { file: file.filename }), 'info');
           }
         },
       },

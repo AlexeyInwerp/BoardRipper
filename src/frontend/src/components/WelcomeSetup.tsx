@@ -34,6 +34,11 @@ import {
   type BoardSettingPatch,
 } from '../store/input-recognizer';
 import { log } from '../store/log-store';
+import { msg, type MessageRef } from '../i18n';
+import { useT } from '../i18n/react';
+
+/** The translator a component gets from `useT()`; helpers outside a component take it as a parameter. */
+type TFn = ReturnType<typeof useT>;
 
 type ActionKey = 'board-pan' | 'board-zoom' | 'pdf-pan' | 'pdf-zoom';
 const QUIET_GAP_MS = 250;
@@ -43,24 +48,47 @@ function parse(key: ActionKey): { surface: Surface; action: Action } {
   return { surface, action };
 }
 
-const SLOT_GESTURE: Record<'bare' | 'shift' | 'meta', string> = { bare: 'scroll', shift: 'Shift+scroll', meta: 'Cmd+scroll' };
+/** The gesture each wheel slot stands for, as listed under a Pan / Zoom chip. */
+const SLOT_GESTURE: Record<'bare' | 'shift' | 'meta', MessageRef> = {
+  // i18n: the plain mouse wheel / two-finger scroll, with no modifier key; one word
+  bare: msg('welcome.gesture.scroll', 'scroll'),
+  // i18n: scrolling while holding Shift; keep the key name
+  shift: msg('welcome.gesture.shiftScroll', 'Shift+scroll'),
+  // i18n: scrolling while holding Cmd (macOS) / the Windows key; keep the key name
+  meta: msg('welcome.gesture.metaScroll', 'Cmd+scroll'),
+};
+// i18n: pressing and moving the mouse / a finger; one word, lower case, listed under a Pan / Zoom chip
+const GESTURE_DRAG = msg('welcome.gesture.drag', 'drag');
+// i18n: the two-finger pinch on a trackpad or touch screen; one word, lower case
+const GESTURE_PINCH = msg('welcome.gesture.pinch', 'pinch');
+// i18n: the PDF surface, as a short label on the setup chips and in "Show how you want to PAN the PDF"
+const SURFACE_PDF = msg('welcome.surface.pdf', 'PDF');
 
-function boardGesture(action: Action, b: BoardScrollBindings, dragToZoom: boolean): string {
-  const parts: string[] = (['bare', 'shift', 'meta'] as const).filter(s => b[s] === action).map(s => SLOT_GESTURE[s]);
+function boardGesture(t: TFn, action: Action, b: BoardScrollBindings, dragToZoom: boolean): string {
+  const parts: string[] = (['bare', 'shift', 'meta'] as const).filter(s => b[s] === action).map(s => t(SLOT_GESTURE[s]));
   if (action === 'pan') {
-    if (!dragToZoom) parts.push('drag');
+    if (!dragToZoom) parts.push(t(GESTURE_DRAG));
   } else {
-    parts.push('pinch');
-    if (dragToZoom) parts.push('drag');
+    parts.push(t(GESTURE_PINCH));
+    if (dragToZoom) parts.push(t(GESTURE_DRAG));
   }
   return parts.length ? parts.join(' · ') : '—';
 }
 
-function pdfGesture(action: Action, b: ScrollBindings): string {
-  const parts: string[] = (['bare', 'shift', 'meta'] as const).filter(s => b[s] === action).map(s => SLOT_GESTURE[s]);
+function pdfGesture(t: TFn, action: Action, b: ScrollBindings): string {
+  const parts: string[] = (['bare', 'shift', 'meta'] as const).filter(s => b[s] === action).map(s => t(SLOT_GESTURE[s]));
   // The PDF always pans by dragging and zooms by pinch (built in).
-  parts.push(action === 'zoom' ? 'pinch' : 'drag');
+  parts.push(action === 'zoom' ? t(GESTURE_PINCH) : t(GESTURE_DRAG));
   return parts.join(' · ');
+}
+
+/**
+ * A sentence with bold words inside it: the translated text carries a marker
+ * per slot and is split there, so a translation may put each word anywhere.
+ */
+const slot = (name: string) => `\uE000${name}\uE000`;   // U+E000: private use, never in interface text
+function rich(text: string, slots: Record<string, React.ReactNode>): React.ReactNode[] {
+  return text.split(/\uE000([^\uE000]+)\uE000/).map((piece, i) => (i % 2 === 1 ? <span key={i}>{slots[piece] ?? null}</span> : piece));
 }
 
 export function WelcomeSetup() {
@@ -70,6 +98,7 @@ export function WelcomeSetup() {
 }
 
 function WelcomeSetupBody() {
+  const t = useT();
   const [boardPatch, setBoardPatch] = useState<BoardSettingPatch>({});
   const [pdf, setPdf] = useState<ScrollBindings>(() => loadScrollBindings());
   const [momentum, setMomentum] = useState(() => !renderSettingsStore.globalSettings.disableInertia);
@@ -89,7 +118,7 @@ function WelcomeSetupBody() {
 
   const gestureFor = (key: ActionKey): string => {
     const { surface, action } = parse(key);
-    return surface === 'board' ? boardGesture(action, boardBindings, dtz) : pdfGesture(action, pdf);
+    return surface === 'board' ? boardGesture(t, action, boardBindings, dtz) : pdfGesture(t, action, pdf);
   };
 
   const capture = useCallback((verdict: GestureVerdict) => {
@@ -106,12 +135,13 @@ function WelcomeSetupBody() {
     const nextPdfTouched = pdfTouched || surface === 'pdf';
     setBoardTouched(nextBoardTouched);
     setPdfTouched(nextPdfTouched);
-    setFeedback({ ok: true, text: `detected: ${verdict.label}` });
+    // i18n: shown in the gesture test box; {gesture} names what was recognised, e.g. "two-finger scroll"
+    setFeedback({ ok: true, text: t('welcome.detected', 'detected: {gesture}', { gesture: verdict.label }) });
 
     // Auto-advance to the first surface that hasn't been set yet.
     if (!nextBoardTouched) setTarget('board-pan');
     else if (!nextPdfTouched) setTarget('pdf-pan');
-  }, [target, pdf, boardTouched, pdfTouched]);
+  }, [target, pdf, boardTouched, pdfTouched, t]);
 
   // Live capture: native wheel (passive:false) so we can preventDefault and
   // Ctrl+wheel pinch doesn't zoom the page. Inertia is fed every event (the
@@ -192,7 +222,7 @@ function WelcomeSetupBody() {
         className={`welcome-chip${target === key ? ' is-active' : ''}${touchedFor(key) ? ' is-set' : ''}`}
         onClick={() => { setTarget(key); setFeedback(null); }}
       >
-        <span className="welcome-chip-name">{action === 'pan' ? 'Pan' : 'Zoom'}{touchedFor(key) ? ' ✓' : ''}</span>
+        <span className="welcome-chip-name">{action === 'pan' ? t('scroll.action.pan', 'Pan') : t('scroll.action.zoom', 'Zoom')}{touchedFor(key) ? ' ✓' : ''}</span>
         <span className="welcome-chip-gesture">{gestureFor(key)}</span>
       </button>
     );
@@ -201,27 +231,34 @@ function WelcomeSetupBody() {
   return (
     <div className="library-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="library-modal library-modal-wide welcome-modal">
-        <div className="library-modal-title" id="welcome-title">Welcome to BoardRipper</div>
+        <div className="library-modal-title" id="welcome-title">{t('welcome.title', 'Welcome to BoardRipper')}</div>
         <div className="library-modal-filename">
-          The most important step is navigation setup. Pick an action, then do the gesture
-          you want for it in the box. You can change everything later in Settings.
+          {t('welcome.intro', 'The most important step is navigation setup. Pick an action, then do the gesture you want for it in the box. You can change everything later in Settings.')}
         </div>
 
         <div className="welcome-chiprow">
-          <span className="welcome-chiprow-label">Board</span>
+          <span className="welcome-chiprow-label">{t('resize.group.board', 'Board')}</span>
           {renderChip('board-pan')}
           {renderChip('board-zoom')}
         </div>
         <div className="welcome-chiprow">
-          <span className="welcome-chiprow-label">PDF</span>
+          <span className="welcome-chiprow-label">{t(SURFACE_PDF)}</span>
           {renderChip('pdf-pan')}
           {renderChip('pdf-zoom')}
         </div>
 
         <div className="welcome-test" ref={boxRef} onPointerDown={onPointerDown}>
           <div className="welcome-test-prompt">
-            Show how you want to <b>{tAction === 'pan' ? 'PAN' : 'ZOOM'}</b> the <b>{tSurface === 'board' ? 'board' : 'PDF'}</b>
-            <br />scroll · swipe · pinch · drag here
+            {/* i18n: {action} is PAN or ZOOM in capitals, {surface} is "board" or "PDF"; both shown bold */
+              rich(t('welcome.prompt', 'Show how you want to {action} the {surface}', { action: slot('action'), surface: slot('surface') }), {
+                action: <b>{tAction === 'pan'
+                  ? /* i18n: capitals on purpose — the action being set up, inside "Show how you want to PAN the board" */ t('welcome.prompt.pan', 'PAN')
+                  : /* i18n: capitals on purpose — the action being set up, inside "Show how you want to ZOOM the board" */ t('welcome.prompt.zoom', 'ZOOM')}</b>,
+                surface: <b>{tSurface === 'board'
+                  ? /* i18n: lower case, inside "Show how you want to PAN the board" */ t('welcome.prompt.board', 'board')
+                  : t(SURFACE_PDF)}</b>,
+              })}
+            <br />{/* i18n: the gestures the test box understands; "here" = in this box */ t('welcome.prompt.hint', 'scroll · swipe · pinch · drag here')}
           </div>
           {feedback && (
             <div className={`welcome-test-detected is-set${feedback.ok ? '' : ' is-err'}`}>
@@ -233,17 +270,20 @@ function WelcomeSetupBody() {
         <label className="welcome-check">
           <input type="checkbox" checked={momentum} onChange={e => { setMomentum(e.target.checked); }} />
           <span className="welcome-check-text">
-            <b>BoardRipper momentum</b> — adds glide after a flick. Leave off if your device already scrolls with momentum.
-            {osMomentum && <span className="welcome-check-note"> Your device already does — left off.</span>}
+            {/* i18n: {title} is the bold lead "BoardRipper momentum" */
+              rich(t('welcome.momentum.text', '{title} — adds glide after a flick. Leave off if your device already scrolls with momentum.', { title: slot('title') }), {
+                title: <b>{t('welcome.momentum.title', 'BoardRipper momentum')}</b>,
+              })}
+            {osMomentum && <span className="welcome-check-note"> {/* i18n: follows "Leave off if your device already scrolls with momentum." — the OS momentum was detected and the option was switched off */ t('welcome.momentum.detected', 'Your device already does — left off.')}</span>}
           </span>
         </label>
 
         <div className="library-modal-actions">
           <button type="button" className="welcome-never-btn" onClick={() => welcomeStore.finish()}>
-            Don&apos;t show again
+            {t('welcome.neverAgain', "Don't show again")}
           </button>
-          <button type="button" onClick={() => welcomeStore.dismiss()}>Skip for now</button>
-          <button type="button" className="library-modal-save" onClick={onSave}>Save</button>
+          <button type="button" onClick={() => welcomeStore.dismiss()}>{t('welcome.skip', 'Skip for now')}</button>
+          <button type="button" className="library-modal-save" onClick={onSave}>{t('welcome.save', 'Save')}</button>
         </div>
       </div>
     </div>

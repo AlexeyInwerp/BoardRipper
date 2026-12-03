@@ -4,6 +4,7 @@ import { pdfStore } from './pdf-store';
 import { log } from './log-store';
 import { databankStore } from './databank-store';
 import { ensurePdfPanel } from './dockview-api';
+import { t } from '../i18n';
 
 const SESSION_KEY = 'boardripper-session';
 const DEBOUNCE_MS = 500;
@@ -182,10 +183,14 @@ export async function restoreSession(session: SavedSession): Promise<void> {
   }
 
   if (opened > 0 && unavailable.length === 0) {
-    boardStore.addToast(`Reopened ${opened} item${opened > 1 ? 's' : ''} from your last session`, 'info');
+    boardStore.addToast(t('toast.session.reopened', 'Reopened {n, plural, one {# item} other {# items}} from your last session', { n: opened }), 'info');
   } else if (unavailable.length > 0) {
     boardStore.addToast(
-      `Reopened ${opened} · ${unavailable.length} unavailable (re-drop): ${unavailable.slice(0, 3).join(', ')}${unavailable.length > 3 ? '…' : ''}`,
+      t('toast.session.reopenedPartial', 'Reopened {n} · {missing, plural, one {# unavailable} other {# unavailable}} (re-drop): {list}', {
+        n: opened,
+        missing: unavailable.length,
+        list: unavailable.slice(0, 3).join(', ') + (unavailable.length > 3 ? '…' : ''),
+      }),
       'error',
     );
   }

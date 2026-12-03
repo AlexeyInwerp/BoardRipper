@@ -7,10 +7,10 @@
 - **Interface languages: German, Simplified Chinese, Russian.** Settings ▸
   Theme ▸ Interface ▸ Language switches the interface live; the board
   ribbon, the app bar, the board sidebar (Info, Layers, Search, Revisions,
-  Notes), the PDF viewer with its menus, the worklist, the legend, the
-  minimap, slide mode, the context menus and the toasts are translated.
-  Settings, Library, the start page, Tools and Debug still show English and
-  follow in the next releases. Every translation is machine-made and tagged
+  Notes), the PDF viewer with its menus, the worklist, the Library and
+  History panels, the first-run setup, the legend, the minimap, slide mode,
+  the context menus and the toasts are translated. Settings, the start page,
+  Tools and Debug still show English and follow in the next releases. Every translation is machine-made and tagged
   so; the vocabulary follows what repair technicians use (点位图, 信号,
   二极体值; Messpunkt, Durchkontaktierung; бордвью, диодная прозвонка).
   Native speakers review on ripperdoc.de/boardripper/vet — ask for a link.

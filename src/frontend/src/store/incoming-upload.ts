@@ -4,6 +4,7 @@ import { databankStore, isElectron } from './databank-store';
 import { isLiteBuild } from './build-mode';
 import { log } from './log-store';
 import { recentDropsStore } from './recent-drops';
+import { t } from '../i18n';
 
 /** Wire shape of a `POST /api/upload` success (see handlers/files.go
  *  writeUploadResponse). `status` is:
@@ -102,21 +103,21 @@ export async function saveDroppedToIncoming(files: File[]): Promise<void> {
     // The backend hands every ingested PDF to the text indexer itself;
     // just surface the progress in the UI.
     if (pdfSaved) databankStore.startPdfIndexPolling();
-    const parts = [`Saved ${written} file${written > 1 ? 's' : ''} to library (incoming)`];
+    // i18n: "incoming" is the library folder dropped files land in
+    const parts = [t('toast.library.saved', 'Saved {n, plural, one {# file} other {# files}} to library (incoming)', { n: written })];
     if (renamed.length > 0) {
-      parts.push(`${renamed.length} renamed — a different file had that name`);
+      parts.push(t('toast.library.renamed', '{n} renamed — a different file had that name', { n: renamed.length }));
     }
     boardStore.addToast(parts.join('; '), 'info');
   }
   if (existing.length > 0) {
     log.ui.log('Dropped file(s) already in library — not copied', existing);
-    const first = existing[0];
-    const more = existing.length > 1 ? ` (+${existing.length - 1} more)` : '';
-    boardStore.addToast(`Already in library: ${first}${more}`, 'info');
+    // i18n: {first} is a file name; {more} the number of further files beyond it
+    boardStore.addToast(t('toast.library.alreadyInLibrary', 'Already in library: {first}{more, plural, =0 {} other { (+# more)}}', { first: existing[0], more: existing.length - 1 }), 'info');
   }
   if (failures.length > 0) {
     log.ui.warn('Failed to save dropped file(s) to incoming/', failures);
-    boardStore.addToast(`Couldn't save to library: ${failures[0]}`, 'error');
+    boardStore.addToast(t('toast.library.saveFailed', "Couldn't save to library: {error}", { error: failures[0] }), 'error');
   }
 }
 
@@ -149,8 +150,10 @@ export async function unpackDroppedArchives(files: File[]): Promise<void> {
   if (files.length === 0) return;
   if (isElectron() || isLiteBuild()) {
     boardStore.addToast(
-      `${files.length === 1 ? files[0].name : `${files.length} archives`}: unpacking needs the server library. ` +
-      'Extract it here and drop the files instead.',
+      // i18n: {what} is one archive's file name or "N archives"
+      t('toast.library.unpackNeedsServer', '{what}: unpacking needs the server library. Extract it here and drop the files instead.', {
+        what: files.length === 1 ? files[0].name : t('toast.library.archivesCount', '{n} archives', { n: files.length }),
+      }),
       'error',
     );
     return;
@@ -158,13 +161,14 @@ export async function unpackDroppedArchives(files: File[]): Promise<void> {
   const newIds: number[] = [];
   let pdf = false;
   for (const file of files) {
-    boardStore.addToast(`Unpacking ${file.name}…`, 'info');
+    boardStore.addToast(t('toast.library.unpacking', 'Unpacking {file}…', { file: file.name }), 'info');
     try {
       const form = new FormData();
       form.append('file', file, file.name);
       const res = await fetch('/api/upload', { method: 'POST', body: form });
       if (!res.ok) {
-        boardStore.addToast(`Couldn't unpack ${(await res.text()).trim() || `${file.name} (${res.status})`}`, 'error');
+        // i18n: {what} is the server's reason (e.g. "locked.rar: the archive is password-protected") or "name (HTTP status)"
+        boardStore.addToast(t('toast.library.unpackFailed', "Couldn't unpack {what}", { what: (await res.text()).trim() || `${file.name} (${res.status})` }), 'error');
         continue;
       }
       const body = await res.json() as ArchiveResponse;
@@ -180,22 +184,25 @@ export async function unpackDroppedArchives(files: File[]): Promise<void> {
       log.ui.log(`Unpacked ${file.name} into ${body.folder}`, body);
       if (body.files.length === 0) {
         const sample = (body.left_out ?? []).map(n => n.split('/').pop()).slice(0, 3);
-        const more = body.skipped > sample.length ? ` and ${body.skipped - sample.length} more` : '';
         boardStore.addToast(
-          `${file.name} holds no boardview or PDF files — nothing was added.` +
-          (sample.length > 0 ? ` It contains ${sample.join(', ')}${more}.` : ''),
+          // i18n: {sample} lists up to three entry names of the archive, or is empty; {more} counts the rest
+          t('toast.library.archiveEmpty', '{file} holds no boardview or PDF files — nothing was added.{sample, select, none {} other { It contains {sample}{more, plural, =0 {} other { and # more}}.}}', {
+            file: file.name, sample: sample.length > 0 ? sample.join(', ') : 'none', more: Math.max(0, body.skipped - sample.length),
+          }),
           'info',
         );
         continue;
       }
       const parts: string[] = [];
-      if (added.length > 0) parts.push(`${added.length} file${added.length === 1 ? '' : 's'} added to ${body.folder}`);
-      if (existing > 0) parts.push(`${existing} already in the library`);
-      if (body.skipped > 0) parts.push(`${body.skipped} other file${body.skipped === 1 ? '' : 's'} left out`);
+      // i18n: {folder} is the library folder the archive was unpacked into
+      if (added.length > 0) parts.push(t('toast.library.archiveAdded', '{n, plural, one {# file} other {# files}} added to {folder}', { n: added.length, folder: body.folder }));
+      if (existing > 0) parts.push(t('toast.library.archiveExisting', '{n} already in the library', { n: existing }));
+      // i18n: archive entries that are neither boardviews nor PDFs and stayed in the archive
+      if (body.skipped > 0) parts.push(t('toast.library.archiveSkipped', '{n, plural, one {# other file} other {# other files}} left out', { n: body.skipped }));
       boardStore.addToast(`${file.name}: ${parts.join('; ')}`, 'info');
-      if (body.warning) boardStore.addToast(`${file.name}: stopped early — ${body.warning}`, 'error');
+      if (body.warning) boardStore.addToast(t('toast.library.archiveStoppedEarly', '{file}: stopped early — {warning}', { file: file.name, warning: body.warning }), 'error');
     } catch (err) {
-      boardStore.addToast(`Couldn't unpack ${file.name}: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      boardStore.addToast(t('toast.library.unpackError', "Couldn't unpack {file}: {error}", { file: file.name, error: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }
   if (newIds.length > 0) {

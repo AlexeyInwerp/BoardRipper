@@ -18,6 +18,7 @@ import { activateLinkedPanel, boardPanelId, ensureBoardPanel, ensurePdfPanel, pd
 import { log } from './log-store';
 import { openBoardSearch } from '../panels/board-viewer-bridge';
 import { openLibraryFileById } from './file-actions';
+import { t } from '../i18n';
 import type { NavEntry, BoardPlace, PdfPlace } from './nav-history';
 
 /** `name:size` — a library re-fetch may carry another mtime than the first open. */
@@ -60,7 +61,7 @@ function restoreBoard(entry: NavEntry, place: BoardPlace): boolean {
     const upper = place.part.toUpperCase();
     const part = tab.board.parts.find(p => p.name.toUpperCase() === upper);
     if (!part) {
-      boardStore.addToast(`${place.part} is not on this board any more`, 'info');
+      boardStore.addToast(t('toast.history.partGone', '{part} is not on this board any more', { part: place.part }), 'info');
       log.ui.warn(`history: ${place.part} not found on ${tab.fileName}`);
     } else {
       let pinIndex: number | null = null;
@@ -156,14 +157,17 @@ export function historyJumpTo(id: number): boolean {
   const e = navHistoryStore.entries[idx];
   if (!entryReachable(e)) {
     const fileId = e.place?.fileId;
+    const fileName = e.place?.fileName ?? '';
     if (fileId == null) {
-      boardStore.addToast(`${e.place?.fileName ?? 'That file'} is closed — open it to return here`, 'info');
+      boardStore.addToast(fileName
+        ? t('toast.history.fileClosed', '{file} is closed — open it to return here', { file: fileName })
+        : t('toast.history.thatFileClosed', 'That file is closed — open it to return here'), 'info');
       return false;
     }
-    boardStore.addToast(`Opening ${e.place?.fileName}…`, 'info', undefined, 3000);
+    boardStore.addToast(t('toast.history.opening', 'Opening {file}…', { file: fileName }), 'info', undefined, 3000);
     openLibraryFileById(fileId, e.place?.kind === 'pdf' ? e.place.page : undefined)
       .then(() => { setTimeout(() => historyJumpTo(id), 400); })
-      .catch(err => { log.ui.warn('history: reopen failed', err); boardStore.addToast(`Could not open ${e.place?.fileName}`, 'error'); });
+      .catch(err => { log.ui.warn('history: reopen failed', err); boardStore.addToast(t('pdf.load.failed', 'Could not open {file}', { file: fileName }), 'error'); });
     return false;
   }
   navHistoryStore.touchCurrentCamera();

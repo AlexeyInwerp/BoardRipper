@@ -517,6 +517,20 @@ rewritten to the trade vocabulary (信号, 点位图, 幻灯片模式), the rest
 German and all Russian were written in-session. Meter: 1,692 → about 1,000 literal sites,
 almost all in Settings, Library, Home, Tools and Debug.
 
+### 10.3 Phase 1, third tranche (2026-12-03)
+
+The Library destination (Board# / Folders / PDF trees, source menu, status strip and
+notices, file details, bindings, donors, PDF text search, failed-index list, metadata
+editor), the History panel, the folder-library chip and empty state, the first-run and
+welcome setup, the session-restore prompt, and the toasts behind them. 1,366 keys, 460
+translator notes, all three catalogs complete. History's time column keeps its compact
+"3 min" / "2 h" / "yesterday" form through keys rather than `Intl.RelativeTimeFormat`,
+which is too wide for a 10 px column. Sentences with a `<code>` or `<em>` in the middle
+use one message with a private-use marker split around the emphasised word
+(`PdfViewerPanel`'s pattern), so translators move the word freely. Chinese: 239 seed hits,
+17 rewritten to the trade words (点位图; donor boards are 参考板, not 捐赠板). Remaining
+English: Settings (457 sites), Tools, Debug, Assistant, Integrations, the start page.
+
 Pre-existing, not touched: `board-bar-menu.spec.ts` expects 19 default ribbon slots and
 there are 25 in `main` (verified on the committed HEAD); its floating-drag distance
 assertion fails too — it measures pixels of a drag, nothing text-related, and was not
