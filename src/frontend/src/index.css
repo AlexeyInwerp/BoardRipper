@@ -2094,6 +2094,53 @@ body {
   opacity: 0.8;
 }
 
+/* Sort / group pills in the Components section header (Search tab). The
+   header is a div so the pills can be real buttons inside it; the text is the
+   current choice, the group pill lights while a grouping is on. */
+.search-order-pills { display: inline-flex; gap: 4px; margin-left: 6px; min-width: 0; }
+.search-order-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  height: 18px; padding: 0 7px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--bg-tertiary);
+  color: var(--text-secondary); font: inherit; font-size: 0.9em; font-weight: 400;
+  white-space: nowrap; cursor: pointer; max-width: 120px;
+}
+.search-order-pill > span { overflow: hidden; text-overflow: ellipsis; }
+.search-order-pill:hover { color: var(--text-primary); border-color: color-mix(in srgb, var(--text-secondary) 40%, transparent); }
+.search-order-pill.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* A group inside the component list (grouped by value, package, …): a
+   Layers-tab style head — the value as title, the shared package beside it,
+   count chip right — with its member rows indented beneath. */
+.search-group-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 8px 3px; margin-top: 4px;
+  color: var(--text-secondary); font-size: 0.78em; font-weight: 600; letter-spacing: 0.04em;
+  cursor: pointer; user-select: none;
+}
+.search-group-head:hover { background: var(--surface-hover); }
+.search-group-name {
+  color: var(--text-primary); font-size: 1.05em; letter-spacing: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.search-group-name.none { color: var(--text-secondary); font-style: italic; font-weight: 500; }
+.search-group-pkg { font-weight: 500; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+.search-group-rows .part-item { padding-left: 26px; }
+.search-group-rows .part-item > .net-item-arrow { display: none; }
+
+/* Value / part number in a component row: takes the space between the name
+   and the side badge, truncates rather than wrapping the row. */
+.result-value {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.82em; color: var(--text-secondary);
+}
+.result-value.mono { font-family: ui-monospace, Menlo, monospace; font-size: 0.78em; }
+.part-item .result-value + .badge { margin-left: 0; }
+
 .search-result-item {
   display: flex;
   align-items: center;
@@ -4011,6 +4058,10 @@ body {
   color: var(--text-secondary);
   padding: 2px 12px 6px;
   opacity: 0.7;
+}
+.layer-list-hint-link {
+  all: unset; cursor: pointer; margin-left: 6px;
+  color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px;
 }
 
 .layer-item.layer-hidden {
@@ -9538,6 +9589,13 @@ body {
 .wl-flag.on { opacity: 1; }
 .wl-ref { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wl-ref .missing { margin-left: 6px; opacity: 0.7; font-size: 11px; font-family: var(--font-ui, inherit); }
+/* A spot row: round mark button, pin glyph where the flag sits, the side as
+   a small tag; the name is a label, not a refdes, so it keeps the UI font. */
+.wl-row-spot .wl-mark { border-radius: 50%; }
+.wl-spot-glyph { color: var(--text-secondary); opacity: 0.8; cursor: default; }
+.wl-ref-spot { font-family: var(--font-ui, inherit); font-weight: 500; }
+.wl-spot-side { margin-left: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); font-weight: 600; }
+.context-menu-item-spot { display: flex; align-items: center; gap: 7px; }
 .wl-note-btn {
   display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 120px;
   background: none; border: none; padding: 0; color: var(--text-secondary); cursor: pointer;

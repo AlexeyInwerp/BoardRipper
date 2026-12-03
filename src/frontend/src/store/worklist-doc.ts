@@ -32,6 +32,28 @@ export interface StoredNet {
   removed?: number;
 }
 
+/** A spot: a point on the physical board, neither part nor net ("corroded
+ *  via left of U7"). `x`/`y` are fractions of the board's bounds — of the
+ *  sub-board's, in a pack — and `boardKey` / `subboardKey` say which board
+ *  (store/worklist-spot-identity.ts). Marks are the part vocabulary. */
+export interface StoredSpot {
+  id: string;
+  name: string;
+  mark: WorklistMark;
+  note: string;
+  side: 'top' | 'bottom' | 'both';
+  x: number;
+  y: number;
+  /** File key (`name:size:lastModified`) of the file the spot was set on. */
+  boardKey?: string;
+  /** Geometry hash of the physical board, `<sha256>#<occurrence>`. */
+  subboardKey?: string;
+  /** The net under the spot when it was set, for the row's second line. */
+  net?: string;
+  at: number;
+  removed?: number;
+}
+
 export interface WorklistOrigin {
   fileName: string;
   boardNumber?: string;
@@ -53,6 +75,8 @@ export interface WorklistDoc {
   note?: string;
   entries: StoredPart[];
   netEntries: StoredNet[];
+  /** Absent in documents from before 2026-12 — read as []. */
+  spotEntries?: StoredSpot[];
   messages?: WorklistMessage[];
   aiOrigin?: Record<string, true>;
   /** Where it was started. Shown; never matched on by itself. */
@@ -70,7 +94,7 @@ export function newWorklistId(): string {
 export function newDoc(name: string, board: string, origin?: WorklistOrigin, now = Date.now()): WorklistDoc {
   return {
     id: newWorklistId(), rev: 0, createdAt: now, updatedAt: now,
-    name, board, tags: [], entries: [], netEntries: [], metaAt: now,
+    name, board, tags: [], entries: [], netEntries: [], spotEntries: [], metaAt: now,
     ...(origin ? { origin } : {}),
   };
 }
@@ -78,6 +102,7 @@ export function newDoc(name: string, board: string, origin?: WorklistOrigin, now
 /** Case-insensitive row keys — refdes and net names compare without case. */
 export const partKey = (p: { refdes: string }) => p.refdes.toUpperCase();
 export const netKey = (n: { netName: string }) => n.netName.toUpperCase();
+export const spotKey = (s: { id: string }) => s.id;
 
 const rowAt = (r: { at: number; removed?: number }) => Math.max(r.at || 0, r.removed || 0);
 
@@ -134,6 +159,7 @@ export function mergeDocs(local: WorklistDoc, server: WorklistDoc): WorklistDoc 
     name: meta.name, board: meta.board, tags: [...meta.tags], metaAt: meta.metaAt,
     entries: mergeRows(server.entries, local.entries, partKey),
     netEntries: mergeRows(server.netEntries, local.netEntries, netKey, combineNets),
+    spotEntries: mergeRows(server.spotEntries ?? [], local.spotEntries ?? [], spotKey),
     rev: server.rev,
     updatedAt: Math.max(local.updatedAt, server.updatedAt),
   };
@@ -164,6 +190,7 @@ export function normalizeDoc(raw: unknown): WorklistDoc | null {
     tags: Array.isArray(d.tags) ? d.tags.filter((t): t is string => typeof t === 'string') : [],
     entries: Array.isArray(d.entries) ? d.entries.map(e => ({ ...e, at: e.at ?? 0 })) : [],
     netEntries: Array.isArray(d.netEntries) ? d.netEntries.map(e => ({ ...e, at: e.at ?? 0 })) : [],
+    spotEntries: Array.isArray(d.spotEntries) ? d.spotEntries.filter(s => s && typeof s.id === 'string').map(e => ({ ...e, at: e.at ?? 0 })) : [],
     metaAt: d.metaAt ?? 0,
   } as WorklistDoc;
 }

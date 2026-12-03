@@ -1,8 +1,9 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { useT } from '../i18n/react';
 import {
   IconPin, IconPinFilled, IconChevronRight, IconChevronDown,
   IconInfoCircle, IconStack2, IconEye, IconSearch, IconVersions, IconChecklist, IconBook2,
+  IconArrowsSort, IconLayoutGrid,
 } from '@tabler/icons-react';
 import { IconHistory } from '@tabler/icons-react';
 import { useBoardStore } from '../hooks/useBoardStore';
@@ -23,7 +24,15 @@ import { boardKnowledge } from '../store/board-knowledge';
 import { bomReasonLabel, type BoardData, type Part } from '../parsers';
 import { pinDisplayId } from '../parsers/types';
 import { setActiveSearchInput, getActiveSearchInput } from './BoardSidebar.utils';
+import { showSidebarTab } from './Sidebar.utils';
+import { getFormat } from '../parsers/registry';
 import { looseMatcher } from '../store/loose-match';
+import { QuickMenu } from './QuickMenu';
+import {
+  sortParts, groupParts, partField, loadPartListOrder, savePartListOrder,
+  PART_SORT_KEYS, PART_GROUP_KEYS, PART_SORT_LABELS, PART_GROUP_LABELS, NO_VALUE_GROUP,
+  type PartGroupKey,
+} from '../store/part-list-order';
 
 type TFn = ReturnType<typeof useT>;
 
@@ -305,7 +314,7 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
 }
 
 function LayersTab({ tabId }: { tabId: number }) {
-  const t = useT();
+  const t = useT(); // also subscribes: diodeModeTitle() calls t()
   const { tabs } = useBoardStore();
   const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
@@ -327,6 +336,7 @@ function LayersTab({ tabId }: { tabId: number }) {
   const diodeValuesOnly = rsettings.diodeValuesOnly;
   const showPinNumbers = rsettings.showPinNumbers;
   const showNetNames = rsettings.showNetNames;
+  const routingFollowsSide = rsettings.routingFollowsSide;
   // Diode-only mode blanks both, board-wide, without touching either setting —
   // show them as forced-off rather than pretending the user's choice changed.
   const labelsForcedOff = showDiodeValues && diodeValuesOnly;
@@ -664,6 +674,14 @@ function LayersTab({ tabId }: { tabId: number }) {
       {layerStates.length > 1 && (
         <div className="layer-list-hint">
           {t('sidebar.layers.hint', 'Click a layer to bump it on top · pin one to keep it there')}
+        </div>
+      )}
+      {routingFollowsSide && layerStates.length > 1 && board && !getFormat(board.format)?.hasLayers && (
+        <div className="layer-list-hint" data-testid="layers-side-hint">
+          <span>{t('sidebar.layers.sideHint', 'Outer layers follow the shown side')}</span>
+          <button type="button" className="layer-list-hint-link" onClick={() => showSidebarTab('settings')}>
+            {t('sidebar.layers.sideHintChange', 'Change')}
+          </button>
         </div>
       )}
       <div className="layer-list-container">
@@ -1087,6 +1105,23 @@ function SearchTab({ tabId }: { tabId: number }) {
     if (storeQuery !== query) setQuery(storeQuery);
   }
   const [componentsOpen, setComponentsOpen] = useState(true);
+  // Component list order: sort key + optional grouping, remembered per viewer
+  // (store/part-list-order.ts). Both pills in the section header open one menu.
+  const [partOrder, setPartOrder] = useState(loadPartListOrder);
+  const updatePartOrder = (patch: Partial<typeof partOrder>) => {
+    const next = { ...partOrder, ...patch };
+    setPartOrder(next);
+    savePartListOrder(next);
+  };
+  const [orderMenu, setOrderMenu] = useState<{ x: number; y: number } | null>(null);
+  // Folded group headers, keyed `${groupBy}:${groupKey}` so switching the
+  // grouping starts with everything open.
+  const [foldedGroups, setFoldedGroups] = useState<Set<string>>(() => new Set());
+  const toggleGroup = (id: string) => setFoldedGroups(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const [netsOpen, setNetsOpen] = useState(true);
   // Which part name (if any) has its net sublist expanded. Decoupled from
   // boardStore.selection so clicking a net *inside* the sublist (which clears
@@ -1149,9 +1184,30 @@ function SearchTab({ tabId }: { tabId: number }) {
   const ql = query.toLowerCase();
   // Substring hits keep their place; names only the loose rule finds
   // (store/loose-match.ts) follow them, so the ribbon finds and this tab agree.
-  const matchedParts = useMemo(
-    () => ql ? looseOrdered(sortedParts, p => p.name, ql) : sortedParts,
-    [sortedParts, ql],
+  // A part matches on its reference, its value or its part number (the
+  // Altium Comment, an XZZ body label, a TVW value, a KiCad MPN), so typing a
+  // part number lists its parts. Substring hits stay ahead of loose ones;
+  // the chosen sort orders each run.
+  const matchedParts = useMemo(() => {
+    if (!ql) return sortParts(sortedParts, partOrder.sort);
+    const m = looseMatcher(ql);
+    const direct: Part[] = [];
+    const loose: Part[] = [];
+    for (const p of sortedParts) {
+      let best: 'direct' | 'loose' | 'none' = 'none';
+      for (const text of [p.name, p.meta?.value, p.meta?.serial]) {
+        if (!text) continue;
+        const k = m.classify(text);
+        if (k === 'direct') { best = 'direct'; break; }
+        if (k === 'loose') best = 'loose';
+      }
+      if (best === 'direct') direct.push(p); else if (best === 'loose') loose.push(p);
+    }
+    return sortParts(direct, partOrder.sort).concat(sortParts(loose, partOrder.sort));
+  }, [sortedParts, ql, partOrder.sort]);
+  const partGroups = useMemo(
+    () => partOrder.group === 'none' ? null : groupParts(matchedParts, partOrder.group, partOrder.sort),
+    [matchedParts, partOrder.group, partOrder.sort],
   );
   const matchedNets = useMemo(
     () => ql ? looseOrdered(sortedNets, ([name]) => name, ql) : sortedNets,
@@ -1162,7 +1218,6 @@ function SearchTab({ tabId }: { tabId: number }) {
   // unvirtualized janks every keystroke; cap the DOM and show an overflow
   // hint instead. Refine the query to narrow.
   const RESULT_CAP = 400;
-  const shownParts = matchedParts.length > RESULT_CAP ? matchedParts.slice(0, RESULT_CAP) : matchedParts;
   const shownNets = matchedNets.length > RESULT_CAP ? matchedNets.slice(0, RESULT_CAP) : matchedNets;
 
   // Autocomplete suggestions (max 8). With the field empty, the last eight
@@ -1265,50 +1320,164 @@ function SearchTab({ tabId }: { tabId: number }) {
 
           {/* Components section */}
           <div className="search-section">
-            <button className="search-section-header" onClick={() => setComponentsOpen(!componentsOpen)}>
+            <div
+              className="search-section-header"
+              role="button"
+              tabIndex={0}
+              aria-expanded={componentsOpen}
+              onClick={() => setComponentsOpen(!componentsOpen)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setComponentsOpen(!componentsOpen); } }}
+            >
               <span className="search-section-arrow">{componentsOpen ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}</span>
               <span className="search-section-title">{/* i18n: search result section: the components found */ t('sidebar.search.components', 'Components')}</span>
+              {/* Sort / group pills: the text is the current choice; either opens the one menu. */}
+              <span className="search-order-pills" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={`search-order-pill ${partOrder.sort !== 'ref' ? 'on' : ''}`}
+                  data-testid="search-order-sort"
+                  title={t('sidebar.search.sortTitle', 'Sort the component list')}
+                  onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setOrderMenu({ x: r.left, y: r.bottom + 2 }); }}
+                >
+                  <IconArrowsSort size={11} stroke={2.2} />
+                  <span>{t(PART_SORT_LABELS[partOrder.sort])}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`search-order-pill ${partOrder.group !== 'none' ? 'on' : ''}`}
+                  data-testid="search-order-group"
+                  title={t('sidebar.search.groupTitle', 'Group the component list')}
+                  onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setOrderMenu({ x: r.left, y: r.bottom + 2 }); }}
+                >
+                  <IconLayoutGrid size={11} stroke={2.2} />
+                  <span>{partOrder.group === 'none' ? t('sidebar.search.groupPill', 'Group') : t(PART_GROUP_LABELS[partOrder.group])}</span>
+                </button>
+              </span>
               <span className="search-section-count">{matchedParts.length}</span>
-            </button>
+            </div>
+            {orderMenu && (
+              <QuickMenu
+                x={orderMenu.x}
+                y={orderMenu.y}
+                onClose={() => setOrderMenu(null)}
+                ariaLabel={t('sidebar.search.orderMenu', 'Component list order')}
+                testId="search-order-menu"
+                items={[
+                  { kind: 'header', label: t('sidebar.search.sortBy', 'Sort by') },
+                  ...PART_SORT_KEYS.map(k => ({
+                    kind: 'check' as const, label: t(PART_SORT_LABELS[k]), checked: partOrder.sort === k,
+                    testId: `search-sort-${k}`, onSelect: () => updatePartOrder({ sort: k }),
+                  })),
+                  { kind: 'sep' },
+                  { kind: 'header', label: t('sidebar.search.groupBy', 'Group by') },
+                  ...PART_GROUP_KEYS.map(k => ({
+                    kind: 'check' as const, label: t(PART_GROUP_LABELS[k]), checked: partOrder.group === k,
+                    testId: `search-group-${k}`, onSelect: () => updatePartOrder({ group: k }),
+                  })),
+                ]}
+              />
+            )}
             {componentsOpen && (
               <div className="search-section-body">
                 {matchedParts.length === 0 && <div className="search-section-empty">{t('sidebar.search.noComponents', 'No matching components')}</div>}
-                {shownParts.map((part) => {
-                  const isExpanded = expandedPart === part.name;
-                  const isPinned = pinnedRefdes.has(part.name);
-                  return (
-                    <div key={part.name} className={isExpanded ? 'search-spoiler-open' : ''}>
-                      <div
-                        className={`part-item ${isExpanded ? 'net-highlighted' : ''}`}
-                        onClick={() => {
-                          setExpandedPart(isExpanded ? null : part.name);
-                          boardStore.focusPart(part.name);
-                        }}
-                      >
-                        <span className="net-item-arrow">{isExpanded ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}</span>
-                        <span className="result-name" translate="no">{part.name}</span>
-                        <span className={`badge badge-${part.side}`}>{/* i18n: lower-case side badge after a part name: which side of the board it sits on */ t('sidebar.info.sideBadge', '{side, select, top {top} bottom {bottom} other {{side}}}', { side: part.side })}</span>
-                        <span className="result-pins">{t('sidebar.pins.count', '{n, plural, one {{n} pin} other {{n} pins}}', { n: part.pins.length })}</span>
-                        <button
-                          className={`search-pin-btn ${isPinned ? 'pinned' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            worklistStore.pushRefdesToActive(part.name);
+                {(() => {
+                  // One row renderer for the flat list and the groups. The middle
+                  // column shows the value or the part number — not the field the
+                  // list is grouped by, which the group header already says.
+                  const renderPartRow = (part: Part) => {
+                    const isExpanded = expandedPart === part.name;
+                    const isPinned = pinnedRefdes.has(part.name);
+                    const value = partField(part, 'value');
+                    const serial = partField(part, 'partNumber');
+                    const mid = partOrder.group === 'value' ? serial
+                      : partOrder.group === 'partNumber' ? value
+                      : (value || serial);
+                    const midIsSerial = mid !== '' && mid === serial && mid !== value;
+                    return (
+                      <div key={part.name} className={isExpanded ? 'search-spoiler-open' : ''}>
+                        <div
+                          className={`part-item ${isExpanded ? 'net-highlighted' : ''}`}
+                          onClick={() => {
+                            setExpandedPart(isExpanded ? null : part.name);
+                            boardStore.focusPart(part.name);
                           }}
-                          title={isPinned ? t('sidebar.search.inWorklist', 'Already in the active worklist') : t('sidebar.search.addToWorklist', 'Add to current worklist')}
                         >
-                          {isPinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}
-                        </button>
+                          <span className="net-item-arrow">{isExpanded ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}</span>
+                          <span className="result-name" translate="no">{part.name}</span>
+                          {mid && (
+                            <span className={`result-value ${midIsSerial ? 'mono' : ''}`} translate="no" title={mid} data-testid="search-part-value">{mid}</span>
+                          )}
+                          <span className={`badge badge-${part.side}`}>{part.side}</span>
+                          <span className="result-pins">{t('sidebar.search.pins', '{n, plural, one {# pin} other {# pins}}', { n: part.pins.length })}</span>
+                          <button
+                            className={`search-pin-btn ${isPinned ? 'pinned' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              worklistStore.pushRefdesToActive(part.name);
+                            }}
+                            title={isPinned ? t('sidebar.search.inWorklist', 'Already in the active worklist') : t('sidebar.search.addWorklist', 'Add to current worklist')}
+                          >
+                            {isPinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}
+                          </button>
+                        </div>
+                        {isExpanded && <PartNetsSublist part={part} />}
                       </div>
-                      {isExpanded && <PartNetsSublist part={part} />}
-                    </div>
+                    );
+                  };
+                  // Render cap: dense boards have 5–8k parts. Rendering them all
+                  // unvirtualized janks every keystroke; cap the DOM (counted in
+                  // rows across groups) and say so. Refine the query to narrow.
+                  const RESULT_CAP = 400;
+                  let shown = 0;
+                  let nodes: ReactNode;
+                  if (partGroups) {
+                    const groupBy = partOrder.group as Exclude<PartGroupKey, 'none'>;
+                    nodes = partGroups.map(g => {
+                      const id = `${partOrder.group}:${g.key}`;
+                      const folded = foldedGroups.has(id);
+                      const rows = folded ? [] : g.parts.slice(0, Math.max(0, RESULT_CAP - shown));
+                      shown += rows.length;
+                      if (!folded && rows.length === 0) return null;
+                      return (
+                        <div key={id} className="search-group" data-testid="part-group">
+                          <div
+                            className="search-group-head"
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={!folded}
+                            onClick={() => toggleGroup(id)}
+                            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGroup(id); } }}
+                          >
+                            <span className="search-section-arrow">{folded ? <IconChevronRight size={14} /> : <IconChevronDown size={14} />}</span>
+                            <span className={`search-group-name ${g.key ? '' : 'none'}`} translate="no" title={g.label || undefined}>
+                              {g.label || t(NO_VALUE_GROUP[groupBy])}
+                            </span>
+                            {g.sharedPackage && <span className="search-group-pkg" translate="no" title={g.sharedPackage}>{g.sharedPackage}</span>}
+                            <span className="search-section-count" data-testid="part-group-count">{g.parts.length}</span>
+                          </div>
+                          {!folded && <div className="search-group-rows">{rows.map(renderPartRow)}</div>}
+                        </div>
+                      );
+                    });
+                  } else {
+                    const rows = matchedParts.length > RESULT_CAP ? matchedParts.slice(0, RESULT_CAP) : matchedParts;
+                    shown = rows.length;
+                    nodes = rows.map(renderPartRow);
+                  }
+                  const hidden = partGroups
+                    ? matchedParts.length - partGroups.reduce((n, g) => n + (foldedGroups.has(`${partOrder.group}:${g.key}`) ? g.parts.length : 0), 0) - shown
+                    : matchedParts.length - shown;
+                  return (
+                    <>
+                      {nodes}
+                      {hidden > 0 && (
+                        <div className="search-section-overflow">
+                          {t('sidebar.search.overflow', 'Showing {shown} of {total} — refine the search to narrow.', { shown, total: matchedParts.length })}
+                        </div>
+                      )}
+                    </>
                   );
-                })}
-                {matchedParts.length > shownParts.length && (
-                  <div className="search-section-overflow">
-                    {t('sidebar.search.overflow', 'Showing {shown} of {total} — refine the search to narrow.', { shown: shownParts.length, total: matchedParts.length })}
-                  </div>
-                )}
+                })()}
               </div>
             )}
           </div>

@@ -9,13 +9,15 @@
  */
 import type { Worklist } from './worklist-store';
 
-export type WlKey = `p:${string}` | `n:${string}`;
+export type WlKey = `p:${string}` | `n:${string}` | `s:${string}`;
 
+/** Parts, then nets, then spots (by id), as the panel lists them. */
 export function worklistStepKeys(wl: Worklist | null): WlKey[] {
   if (!wl) return [];
   return [
     ...wl.entries.filter(e => !e.unresolved).map(e => `p:${e.refdes}` as WlKey),
     ...(wl.netEntries ?? []).filter(e => !e.unresolved).map(e => `n:${e.netName}` as WlKey),
+    ...(wl.spotEntries ?? []).filter(e => !e.unresolved).map(e => `s:${e.id}` as WlKey),
   ];
 }
 

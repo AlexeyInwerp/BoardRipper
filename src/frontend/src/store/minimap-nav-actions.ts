@@ -16,7 +16,11 @@ export function focusWorklistKey(tabId: number | null, key: WlKey | null): boole
   if (!key) return false;
   if (tabId !== null && boardStore.activeTabId !== tabId) boardStore.switchTab(tabId);
   const name = key.slice(2);
-  if (key.startsWith('n:')) boardStore.focusNet(name); else boardStore.focusPart(name);
+  if (key.startsWith('s:')) {
+    const sp = worklistStore.worklistForTab(tabId)?.spotEntries.find(s => s.id === name);
+    if (!sp?.point) return false;
+    boardStore.focusPoint(sp.point, sp.side);
+  } else if (key.startsWith('n:')) boardStore.focusNet(name); else boardStore.focusPart(name);
   return true;
 }
 

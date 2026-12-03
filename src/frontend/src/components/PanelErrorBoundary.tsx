@@ -1,10 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import type { MessageRef } from '../i18n';
 import { log } from '../store/log-store';
 import { useT } from '../i18n/react';
 
 interface PanelErrorBoundaryProps {
   /** Human label used in the fallback + the log line (e.g. the panel name). */
-  label?: string;
+  label?: string | MessageRef;
   children: ReactNode;
 }
 
@@ -32,7 +33,7 @@ export class PanelErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    const where = this.props.label ? ` in panel '${this.props.label}'` : '';
+    const l = this.props.label; const where = l ? ` in panel '${typeof l === 'string' ? l : l.en}'` : '';
     log.ui.error(
       `Panel crashed${where}: ${error.message}`,
       error,
@@ -55,8 +56,9 @@ export class PanelErrorBoundary extends Component<
 /** The fallback is a function component so it can take `useT()`; a class
  *  boundary cannot call hooks. */
 // eslint-disable-next-line react-refresh/only-export-components -- the boundary class is this file's export; the fallback is private
-function PanelErrorFallback({ label, error, onReset }: { label?: string; error: Error; onReset: () => void }) {
+function PanelErrorFallback({ label: labelProp, error, onReset }: { label?: string | MessageRef; error: Error; onReset: () => void }) {
   const t = useT();
+  const label = typeof labelProp === 'string' || !labelProp ? labelProp : t(labelProp);
   const message = error.message || t('error.panel.generic', 'An unexpected error occurred while rendering this panel.');
   return (
     <div className="panel-error-boundary" data-testid="panel-error-boundary">

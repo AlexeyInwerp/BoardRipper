@@ -27,12 +27,12 @@ import type { ComponentType } from 'react';
 import {
   IconReplace, IconSparkles, IconDroplet, IconBolt, IconAlertTriangle, IconCheck,
   IconUnlink, IconCircuitDiode, IconSearch, IconChevronLeft, IconChevronRight, IconChevronDown,
-  IconX, IconPlus, IconClipboardText, IconList, IconDots,
+  IconX, IconPlus, IconClipboardText, IconList, IconDots, IconMapPin,
 } from '@tabler/icons-react';
 import { IconSolderingIron } from '../icons/IconSolderingIron';
 import { worklistStore, MARK_COLOR_CSS, NET_MARK_COLOR_CSS, MEAS_KINDS } from '../store/worklist-store';
 import type {
-  WorklistEntry, WorklistMark, NetWorklistEntry, NetWorklistMark,
+  WorklistEntry, WorklistMark, NetWorklistEntry, NetWorklistMark, SpotWorklistEntry,
   NetMeasurement, WorklistSummary, Worklist,
 } from '../store/worklist-store';
 import { boardKeysForTab, ensureBoardFacts } from '../store/worklist-board-keys';
@@ -535,8 +535,9 @@ function ActiveWorklistView({ renameOnMount, onRenameHandled }: {
   if (!activeWorklist) return null;
   const entryCount = activeWorklist.entries.length;
   const netCount = activeWorklist.netEntries?.length ?? 0;
+  const spotCount = activeWorklist.spotEntries?.length ?? 0;
 
-  // ‹ › — walk the list in order: parts, then nets, as shown. A step does
+  // ‹ › — walk the list in order: parts, then nets, then spots, as shown. A step does
   // what a click on the row does (select it, take the board there) and
   // scrolls it into view; a net row's reading slots open with it, so a run
   // of measurements is one press and a typed value per row. Rows whose part
@@ -545,6 +546,7 @@ function ActiveWorklistView({ renameOnMount, onRenameHandled }: {
   const stepKeys = [
     ...activeWorklist.entries.filter(e => !e.unresolved).map(e => 'p:' + e.refdes),
     ...(activeWorklist.netEntries ?? []).filter(e => !e.unresolved).map(e => 'n:' + e.netName),
+    ...(activeWorklist.spotEntries ?? []).filter(e => !e.unresolved).map(e => 's:' + e.id),
   ];
   const stepAt = selected ? stepKeys.indexOf(selected) : -1;
   const step = (dir: 1 | -1) => {
@@ -553,7 +555,10 @@ function ActiveWorklistView({ renameOnMount, onRenameHandled }: {
     if (!key) return;
     setSelected(key);
     const name = key.slice(2);
-    if (key.startsWith('n:')) boardStore.focusNet(name); else boardStore.focusPart(name);
+    if (key.startsWith('s:')) {
+      const sp = activeWorklist.spotEntries?.find(s => s.id === name);
+      if (sp?.point) boardStore.focusPoint(sp.point, sp.side);
+    } else if (key.startsWith('n:')) boardStore.focusNet(name); else boardStore.focusPart(name);
     requestAnimationFrame(() => {
       listRef.current?.querySelector(`[data-wl-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' });
     });
@@ -737,8 +742,8 @@ function ActiveWorklistView({ renameOnMount, onRenameHandled }: {
         data-testid="worklist-scroll"
         onScroll={e => worklistScrollTop.set(activeWorklist.id, e.currentTarget.scrollTop)}
       >
-        {entryCount === 0 && netCount === 0 && (
-          <div className="wl-empty">{t('worklist.list.empty', 'Empty. Shift-click parts on the board, or hit the pin button in the Search tab.')}</div>
+        {entryCount === 0 && netCount === 0 && spotCount === 0 && (
+          <div className="wl-empty">{t('worklist.list.empty', 'Empty. Shift-click parts on the board, right-click a place to mark a spot, or hit the pin button in the Search tab.')}</div>
         )}
         {activeWorklist.entries.map(entry => (
           <WorklistRow
@@ -761,6 +766,17 @@ function ActiveWorklistView({ renameOnMount, onRenameHandled }: {
             onSelect={() => setSelected('n:' + entry.netName)}
           />
         ))}
+        {spotCount > 0 && entryCount + netCount > 0 && <div className="wl-sec">{/* i18n: section heading over the spot rows (marked places on the board) */ t('worklist.list.spots', 'Spots')}</div>}
+        {activeWorklist.spotEntries?.map(entry => (
+          <WorklistRow
+            key={'spot:' + entry.id}
+            kind="spot"
+            worklistId={activeWorklist.id}
+            spotEntry={entry}
+            selected={selected === 's:' + entry.id}
+            onSelect={() => setSelected('s:' + entry.id)}
+          />
+        ))}
       </div>
       {!isLiteBuild() && <AiWorklistSection worklist={activeWorklist} />}
     </>
@@ -777,10 +793,13 @@ function peek(s: string, max: number): string {
 // component.
 
 interface RowProps {
-  kind: 'part' | 'net';
+  kind: 'part' | 'net' | 'spot';
   worklistId: string;
   partEntry?: WorklistEntry;
   netEntry?: NetWorklistEntry;
+  /** A spot: a point on the board (worklist spot rows). Part marks, no flag,
+   *  a round mark button, the side on the right; a click flies to the point. */
+  spotEntry?: SpotWorklistEntry;
   selected: boolean;
   onSelect: () => void;
   /** Shown with no board (Tools ▸ Worklists): nothing to resolve against, so
@@ -788,14 +807,15 @@ interface RowProps {
   boardless?: boolean;
 }
 
-export function WorklistRow({ kind, worklistId, partEntry, netEntry, selected, onSelect, boardless }: RowProps) {
+export function WorklistRow({ kind, worklistId, partEntry, netEntry, spotEntry, selected, onSelect, boardless }: RowProps) {
   const t = useT();
   const isNet = kind === 'net';
-  const name = isNet ? netEntry!.netName : partEntry!.refdes;
-  const mark = isNet ? netEntry!.mark : partEntry!.mark;
-  const note = (isNet ? netEntry!.note : partEntry!.note) ?? '';
-  const unresolved = !boardless && (isNet ? netEntry!.unresolved : partEntry!.unresolved) === true;
-  const flagOn = (isNet ? netEntry!.surge : partEntry!.waterdamage) === true;
+  const isSpot = kind === 'spot';
+  const name = isSpot ? spotEntry!.name : isNet ? netEntry!.netName : partEntry!.refdes;
+  const mark = isSpot ? spotEntry!.mark : isNet ? netEntry!.mark : partEntry!.mark;
+  const note = (isSpot ? spotEntry!.note : isNet ? netEntry!.note : partEntry!.note) ?? '';
+  const unresolved = !boardless && (isSpot ? spotEntry!.unresolved : isNet ? netEntry!.unresolved : partEntry!.unresolved) === true;
+  const flagOn = !isSpot && (isNet ? netEntry!.surge : partEntry!.waterdamage) === true;
 
   const [expanded, setExpanded] = useState(false);
   // Keyed by name upstream, so a rename remounts and re-seeds the draft. We do
@@ -813,14 +833,18 @@ export function WorklistRow({ kind, worklistId, partEntry, netEntry, selected, o
   const onFocus = () => {
     onSelect();
     if (unresolved || boardless) return;
+    if (isSpot) { if (spotEntry!.point) boardStore.focusPoint(spotEntry!.point, spotEntry!.side); return; }
     if (isNet) boardStore.focusNet(name); else boardStore.focusPart(name);
   };
 
   const onCycleMark = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isNet) worklistStore.cycleNetMark(worklistId, name, e.shiftKey);
+    if (isSpot) worklistStore.cycleSpotMark(worklistId, spotEntry!.id, e.shiftKey);
+    else if (isNet) worklistStore.cycleNetMark(worklistId, name, e.shiftKey);
     else worklistStore.cycleMark(worklistId, name, e.shiftKey);
-    const updated = isNet
+    const updated = isSpot
+      ? worklistStore.activeWorklist?.spotEntries?.find(x => x.id === spotEntry!.id)?.mark
+      : isNet
       ? worklistStore.activeWorklist?.netEntries?.find(x => x.netName === name)?.mark
       : worklistStore.activeWorklist?.entries.find(x => x.refdes === name)?.mark;
     if (updated === undefined) return;
@@ -844,13 +868,15 @@ export function WorklistRow({ kind, worklistId, partEntry, netEntry, selected, o
 
   const onRemove = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isNet) worklistStore.removeNetEntry(worklistId, name);
+    if (isSpot) worklistStore.removeSpot(worklistId, spotEntry!.id);
+    else if (isNet) worklistStore.removeNetEntry(worklistId, name);
     else worklistStore.removeEntry(worklistId, name);
   };
 
   const onCommitNote = () => {
     if (noteDraft === note) return;
-    if (isNet) worklistStore.setNetNote(worklistId, name, noteDraft);
+    if (isSpot) worklistStore.setSpotNote(worklistId, spotEntry!.id, noteDraft);
+    else if (isNet) worklistStore.setNetNote(worklistId, name, noteDraft);
     else worklistStore.setNote(worklistId, name, noteDraft);
   };
 
@@ -866,9 +892,9 @@ export function WorklistRow({ kind, worklistId, partEntry, netEntry, selected, o
 
   return (
     <div
-      className={`wl-row${unresolved ? ' unresolved' : ''}${selected ? ' sel' : ''}`}
-      data-wl-key={(isNet ? 'n:' : 'p:') + name}
-      {...(isNet ? { 'data-testid': 'worklist-net-row' } : { 'data-testid': 'worklist-part-row' })}
+      className={`wl-row${isSpot ? ' wl-row-spot' : ''}${unresolved ? ' unresolved' : ''}${selected ? ' sel' : ''}`}
+      data-wl-key={isSpot ? 's:' + spotEntry!.id : (isNet ? 'n:' : 'p:') + name}
+      data-testid={isSpot ? 'worklist-spot-row' : isNet ? 'worklist-net-row' : 'worklist-part-row'}
     >
       <div className="wl-row-main" onClick={onFocus}>
         <button
@@ -888,19 +914,26 @@ export function WorklistRow({ kind, worklistId, partEntry, netEntry, selected, o
           >{flash.label}</div>,
           document.body,
         )}
-        <button
-          type="button"
-          className={`wl-flag${flagOn ? ' on' : ''}`}
-          style={flagOn ? { color: isNet ? '#ffcf3a' : '#5fb6ff' } : undefined}
-          onClick={onToggleFlag}
-          aria-pressed={flagOn}
-          title={flagTitle}
-        >
-          <FlagIcon size={14} stroke={2} />
-        </button>
-        <span className="wl-ref">
+        {isSpot ? (
+          <span className="wl-flag wl-spot-glyph" title={spotEntry!.net ? t('worklist.spot.netTitle', 'Net {net}', { net: spotEntry!.net }) : t('worklist.spot.placeTitle', 'A place on the board')}>
+            <IconMapPin size={14} stroke={2} />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={`wl-flag${flagOn ? ' on' : ''}`}
+            style={flagOn ? { color: isNet ? '#ffcf3a' : '#5fb6ff' } : undefined}
+            onClick={onToggleFlag}
+            aria-pressed={flagOn}
+            title={flagTitle}
+          >
+            <FlagIcon size={14} stroke={2} />
+          </button>
+        )}
+        <span className={`wl-ref${isSpot ? ' wl-ref-spot' : ''}`}>
           <span translate="no">{name}</span>
-          {unresolved && <span className="missing">{/* i18n: beside a part or net name whose part/net the open board does not have */ t('worklist.row.missing', '(not on this board)')}</span>}
+          {isSpot && spotEntry!.side !== 'both' && <span className="wl-spot-side">{spotEntry!.side}</span>}
+          {unresolved && <span className="missing">{isSpot ? /* i18n: beside a spot row whose board is not the open one */ t('worklist.row.missingSpot', '(another board)') : /* i18n: beside a part or net name whose part/net the open board does not have */ t('worklist.row.missing', '(not on this board)')}</span>}
         </span>
         <button
           type="button"

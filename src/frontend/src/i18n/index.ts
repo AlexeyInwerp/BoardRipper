@@ -19,9 +19,9 @@
  *
  * This module imports nothing from the stores, so every store may import it.
  */
-import de from './locales/de.json';
-import zhCN from './locales/zh-CN.json';
-import ru from './locales/ru.json';
+import de from './locales/de.json' with { type: 'json' };
+import zhCN from './locales/zh-CN.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
 import { formatMessage, mapLiterals, type Params } from './format';
 
 export type { Params } from './format';

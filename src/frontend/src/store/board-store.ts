@@ -8,6 +8,7 @@ import { parseBoardFileInWorker, isWorkerTransportError } from '../parsers/parse
 import { FZKeyError } from '../parsers/fz-parser';
 import { fzKeyStore } from './fz-key-store';
 import { computeBBox, generateSyntheticOutline, detectGhostComponents, computeAdjacentNets, buildNets, flagMechanicalParts } from '../parsers/types';
+import type { Point } from '../parsers/types';
 import { renderSettingsStore, partBridgesHierarchy } from './render-settings';
 import { log } from './log-store';
 import { loadProgressStore } from './load-progress-store';
@@ -288,6 +289,15 @@ function flipAxisForRotation(rotationDeg: number): 'x' | 'y' {
   return axesSwapped ? 'y' : 'x';
 }
 
+/** The hinge a newly opened board starts with. `verticalAxis` is the board
+ *  axis that gives a top–bottom mirror (flipAxisForRotation, or a parser's
+ *  own hint, which states the same thing); the `bottomFlip` setting picks
+ *  that or the other axis, a left–right mirror. */
+function defaultFlipAxis(verticalAxis: 'x' | 'y'): 'x' | 'y' {
+  if (renderSettingsStore.settings.bottomFlip === 'vertical') return verticalAxis;
+  return verticalAxis === 'x' ? 'y' : 'x';
+}
+
 /** The next multiple of 90° clockwise (+1) or counter-clockwise (−1) of
  *  `deg`; from a multiple itself, the one beyond it. */
 function nextRightAngle(deg: number, dir: 1 | -1): number {
@@ -344,7 +354,7 @@ function syncMirrorsToDerivedFold(tab: BoardTab): void {
   const rotation = computeAutoRotation(derived);
   tab.rotation = rotation;
 
-  tab.flipAxis = flipAxisForRotation(rotation);
+  tab.flipAxis = defaultFlipAxis(flipAxisForRotation(rotation));
 
   tab.mirrorY = false;
   tab.mirrorX = false;
@@ -630,11 +640,14 @@ export function boardHasCopper(board: BoardData | null | undefined): boolean {
 export const BUTTERFLY_COPPER_HIDDEN_MESSAGE =
   msg('toast.butterflyCopperHidden', 'Butterfly shows both sides flat, so traces, vias and copper layers are hidden while it is on.');
 
-/** The board search's part test: the part's name, or the net of any of its
- *  pins, matches the query (substring, or the loose rule in loose-match.ts).
- *  Each distinct net name is tested once and remembered — a board's pins
- *  repeat a few thousand net names tens of thousands of times, and the loose
- *  rule normalises every name it tests. */
+/** The board search's part test: the part's name, its value or part number
+ *  (meta.value / meta.serial — an Altium Comment, an XZZ body label, a KiCad
+ *  MPN; the same fields the Search tab and MCP find_parts match, after
+ *  IvanLev/BoardRipper 7eebe454), or the net of any of its pins, matches the
+ *  query (substring, or the loose rule in loose-match.ts). Each distinct net
+ *  name is tested once and remembered — a board's pins repeat a few thousand
+ *  net names tens of thousands of times, and the loose rule normalises every
+ *  name it tests. */
 function searchMatcher(query: string): (p: Part) => boolean {
   const m = looseMatcher(query);
   const nets = new Map<string, boolean>();
@@ -643,7 +656,10 @@ function searchMatcher(query: string): (p: Part) => boolean {
     if (hit === undefined) { hit = m.test(net); nets.set(net, hit); }
     return hit;
   };
-  return (p: Part) => m.test(p.name) || p.pins.some(pin => netHit(pin.net));
+  return (p: Part) => m.test(p.name)
+    || (!!p.meta?.value && m.test(p.meta.value))
+    || (!!p.meta?.serial && m.test(p.meta.serial))
+    || p.pins.some(pin => netHit(pin.net));
 }
 
 class BoardStore extends Emitter {
@@ -1013,7 +1029,7 @@ class BoardStore extends Emitter {
       rotation: 0,
       mirrorX: false,
       mirrorY: false,
-      flipAxis: 'x',
+      flipAxis: defaultFlipAxis('x'),
       netLineMode: vp.netLineMode,
       connectionHighlight: false,
       dimMode: vp.dimMode,
@@ -1062,8 +1078,7 @@ class BoardStore extends Emitter {
     applyBoardFilters(tab);
     tab.cacheKey = boardCache.makeCacheKey(fileName, fileSize, lastModified);
     tab.rotation = this.autoRotation(cached);
-    tab.flipAxis = flipAxisForRotation(tab.rotation);
-    if (cached.flipAxis) tab.flipAxis = cached.flipAxis;
+    tab.flipAxis = defaultFlipAxis(cached.flipAxis ?? flipAxisForRotation(tab.rotation));
     const cachedFmt = getFormat(cached.format);
     // Initial side = user's perception of "top". For inverted files
     // (primarySide='bottom'), the user's "Top" button is mapped to the
@@ -1082,7 +1097,7 @@ class BoardStore extends Emitter {
     // visible so the side toggle alone gates trace visibility. Butterfly
     // formats (TVW) keep the primary-only default.
     if (cached.layerNames) {
-      tab.layerStates = createLayerStates(cached.layerNames, undefined, true); // every layer on, whatever the format (2026-11-16: TVW used to start on its top layer alone)
+      tab.layerStates = createLayerStates(cached.layerNames, undefined, true, renderSettingsStore.settings.routingFollowsSide && !cachedFmt?.hasLayers); // every layer on, whatever the format (2026-11-16: TVW used to start on its top layer alone); inner layers off while routing follows the side
     }
     const vp = loadViewPrefs();
     if (vp.defaultButterfly) {
@@ -1208,8 +1223,7 @@ class BoardStore extends Emitter {
         applyBoardFilters(tab);
         log.perf.log(`post-parse: ${(performance.now() - tPost).toFixed(0)}ms (flagMechanical + derive + filters)`);
         tab.rotation = this.autoRotation(board);
-        tab.flipAxis = flipAxisForRotation(tab.rotation);
-        if (board.flipAxis) tab.flipAxis = board.flipAxis;
+        tab.flipAxis = defaultFlipAxis(board.flipAxis ?? flipAxisForRotation(tab.rotation));
         // Per-file user overrides win over auto-detection — see
         // applySavedViewPrefs for the schema; async so the load path
         // doesn't block on IndexedDB.
@@ -1222,7 +1236,7 @@ class BoardStore extends Emitter {
         // See the cached-path comment above: hasLayers=false formats (Altium)
         // default every layer visible so the side toggle is the only gate.
         if (board.layerNames) {
-          tab.layerStates = createLayerStates(board.layerNames, undefined, true);
+          tab.layerStates = createLayerStates(board.layerNames, undefined, true, renderSettingsStore.settings.routingFollowsSide && !fmt?.hasLayers);
         }
         const vp = loadViewPrefs();
         if (vp.defaultButterfly) {
@@ -1377,7 +1391,7 @@ class BoardStore extends Emitter {
       rotation,
       mirrorX: false,
       mirrorY: false,
-      flipAxis: flipAxisForRotation(rotation),
+      flipAxis: defaultFlipAxis(flipAxisForRotation(rotation)),
       netLineMode: vp.netLineMode,
       connectionHighlight: false,
       dimMode: vp.dimMode,
@@ -2615,6 +2629,19 @@ class BoardStore extends Emitter {
     });
     this._focusRequest = { partIndex, bounds: part.bounds };
     this._recordNav(tab, nav?.cause ?? 'click', nav);
+    this.notify();
+  }
+
+  /** Fly to a point on the active board (a worklist spot): shows `side` when
+   *  it is not visible and asks the renderer to frame a box around the point.
+   *  The selection is left alone — a spot is a place, not a part. */
+  focusPoint(point: Point, side?: 'top' | 'bottom' | 'both') {
+    const tab = this.activeTab;
+    if (!tab?.board) return;
+    if (side === 'top' && !this.showTop) this.selectTop();
+    else if (side === 'bottom' && !this.showBottom) this.selectBottom();
+    const r = 500; // mils — framed at the net target (60 % of the view)
+    this._focusRequest = { partIndex: null, bounds: { minX: point.x - r, minY: point.y - r, maxX: point.x + r, maxY: point.y + r }, blink: false };
     this.notify();
   }
 

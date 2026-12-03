@@ -35,6 +35,21 @@ export interface AComponent6 {
   y: number;
   rotation: number;
   locked: boolean;
+  /** UNIQUEID — the PRIMITIVEID that PrimitiveParameters keys its records
+   *  by. '' when absent. */
+  uniqueId: string;
+}
+
+/** One component's schematic parameters (PrimitiveParameters stream): the
+ *  base set, i.e. the block with an empty VARIANTGUID and no APPURTENANCE.
+ *  After IvanLev/BoardRipper 61de44b7. */
+export interface AComponentParams {
+  /** From `ID=Component#<n>`; -1 when the ID is not in that form. */
+  componentIndex: number;
+  /** PRIMITIVEID — equals the component's UNIQUEID. */
+  primitiveId: string;
+  /** Parameter name → value, in file order. */
+  params: Map<string, string>;
 }
 
 export interface APad6 {
@@ -141,4 +156,6 @@ export interface AltiumPcbDb {
   wideStrings: AWideStringTable;
   /** Comment text (the part's value) by component index, from Texts6. */
   comments?: Map<number, string>;
+  /** Schematic parameters per component (PrimitiveParameters stream). */
+  componentParams: AComponentParams[];
 }
