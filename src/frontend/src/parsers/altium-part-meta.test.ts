@@ -23,7 +23,10 @@ describe('Altium part meta (local samples)', () => {
   it.skipIf(!has('Fastino_Ground_Isolator.PcbDoc'))('Fastino: parses, and keeps the ± of the Unicode description', () => {
     const board = load('Fastino_Ground_Isolator.PcbDoc');
     const c266 = board.parts.find(p => p.name === 'C266');
-    expect(c266?.meta).toMatchObject({ value: '47n', serial: 'TDK_C0510X7R1E473M030BA', sheet: 'Power' });
+    // The part number comes from the "Manufacturer" + "Part Number" parameters
+    // (PrimitiveParameters) since 2026-12-03; the library reference
+    // TDK_C0510X7R1E473M030BA was the fallback before.
+    expect(c266?.meta).toMatchObject({ value: '47n', serial: 'TDK C0510X7R1E473M030BA', sheet: 'Power' });
     expect(c266?.meta?.description).toContain('±20%');
   });
 });
