@@ -1,7 +1,9 @@
 /**
- * Bottom-side defaults (2026-11-09):
- *  - the board turns over left–right (renderSettings.bottomFlip = 'horizontal'),
- *    measured on screen, so it holds whatever auto-rotation the board got;
+ * Board side settings (after IvanLev/BoardRipper 36aef600, 2026-12-03):
+ *  - renderSettings.bottomFlip decides how a newly opened board turns over.
+ *    The default 'vertical' is a top–bottom mirror (what every install had);
+ *    'horizontal' turns it over like a page. Measured on screen, so it holds
+ *    whatever auto-rotation the board got;
  *  - on a layered board each side shows only its own copper layer's routing
  *    (renderSettings.routingFollowsSide), and turning the setting off shows
  *    every layer again.
@@ -13,7 +15,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BOARD = path.resolve(HERE, '../public/samples/tomu-fpga.kicad_pcb');
+const BOARD = path.resolve(HERE, '../../../samples/kicad/tomu-fpga.kicad_pcb');
 
 type Pt = { x: number; y: number };
 interface Probe {
@@ -23,10 +25,19 @@ interface Probe {
   screen: Pt[]; // projections of board points W, E, N, S
 }
 
-async function open(page: Page) {
+async function open(page: Page, settings: Record<string, unknown> = {}) {
   await page.goto('/');
+  const prompt = page.getByTestId('session-restore-prompt');
+  if (await prompt.count()) await page.getByTestId('session-discard').click();
+  if (Object.keys(settings).length) {
+    await page.evaluate((patch) => {
+      const rs = (window as unknown as { __renderSettings: { globalSnapshot(): object; applyGlobal(s: object): void } }).__renderSettings;
+      rs.applyGlobal({ ...rs.globalSnapshot(), ...patch });
+    }, settings);
+  }
   await page.getByTestId('file-input').setInputFiles(BOARD);
-  await expect(page.getByTestId('statusbar')).toContainText('Components:', { timeout: 60000 });
+  await page.waitForFunction(() => !!(window as unknown as { __boardRenderer?: { board?: unknown } }).__boardRenderer?.board, null, { timeout: 60_000 });
+  await page.waitForTimeout(300);
 }
 
 async function probe(page: Page): Promise<Probe> {
@@ -57,19 +68,32 @@ const setSide = (page: Page, tabId: number, top: boolean, bottom: boolean) =>
     __boardStore: { setSideVisibility(id: number, t: boolean, b: boolean): void };
   }).__boardStore.setSideVisibility(id as number, t as boolean, bt as boolean), [tabId, top, bottom]);
 
-test('the bottom side is a left–right mirror of the top', async ({ page }) => {
-  await open(page);
+/** Screen vectors W→E and N→S of the board on the top side and the bottom side. */
+async function flipVectors(page: Page) {
   const top = await probe(page);
   await setSide(page, top.tabId, false, true);
-  await expect.poll(async () => (await probe(page)).screen[0].x).not.toBeCloseTo(top.screen[0].x, 0);
+  await expect.poll(async () => JSON.stringify((await probe(page)).screen)).not.toBe(JSON.stringify(top.screen));
   const bottom = await probe(page);
-  // Screen vectors W→E and N→S of the board: a left–right mirror negates
-  // their horizontal component and keeps the vertical one.
-  for (const [a, b] of [[0, 1], [2, 3]]) {
-    const vt = { x: top.screen[b].x - top.screen[a].x, y: top.screen[b].y - top.screen[a].y };
-    const vb = { x: bottom.screen[b].x - bottom.screen[a].x, y: bottom.screen[b].y - bottom.screen[a].y };
-    expect(vb.x).toBeCloseTo(-vt.x, 0);
-    expect(vb.y).toBeCloseTo(vt.y, 0);
+  return [[0, 1], [2, 3]].map(([a, b]) => ({
+    top: { x: top.screen[b].x - top.screen[a].x, y: top.screen[b].y - top.screen[a].y },
+    bottom: { x: bottom.screen[b].x - bottom.screen[a].x, y: bottom.screen[b].y - bottom.screen[a].y },
+  }));
+}
+
+test('by default the bottom side is a top–bottom mirror of the top', async ({ page }) => {
+  await open(page);
+  for (const v of await flipVectors(page)) {
+    // A top–bottom mirror negates the vertical component and keeps the horizontal one.
+    expect(v.bottom.x).toBeCloseTo(v.top.x, 0);
+    expect(v.bottom.y).toBeCloseTo(-v.top.y, 0);
+  }
+});
+
+test('with bottomFlip = horizontal the bottom side is a left–right mirror', async ({ page }) => {
+  await open(page, { bottomFlip: 'horizontal' });
+  for (const v of await flipVectors(page)) {
+    expect(v.bottom.x).toBeCloseTo(-v.top.x, 0);
+    expect(v.bottom.y).toBeCloseTo(v.top.y, 0);
   }
 });
 
@@ -86,13 +110,22 @@ test('each side shows only its own layer’s routing', async ({ page }) => {
   await setSide(page, top.tabId, true, true);                 // both sides
   await expect.poll(async () => (await probe(page)).traceVisible).toEqual([true, false, false, true]);
 
+  // The Layers tab says so and offers the setting.
+  await page.locator('.board-sidebar-toggle').first().click();
+  await page.locator('[data-board-tab="layers"]').first().click();
+  await expect(page.getByTestId('layers-side-hint')).toBeVisible();
+
   // Setting off: the side no longer decides — both outer layers show on Top.
   await setSide(page, top.tabId, true, false);
   await page.evaluate(() => {
-    const rs = (window as unknown as {
-      __renderSettings: { globalSettings: object; applyGlobal(s: object): void };
-    }).__renderSettings;
-    rs.applyGlobal({ ...rs.globalSettings, routingFollowsSide: false });
+    const rs = (window as unknown as { __renderSettings: { globalSnapshot(): object; applyGlobal(s: object): void } }).__renderSettings;
+    rs.applyGlobal({ ...rs.globalSnapshot(), routingFollowsSide: false });
   });
   await expect.poll(async () => (await probe(page)).traceVisible).toEqual([true, false, false, true]);
+  await expect(page.getByTestId('layers-side-hint')).toHaveCount(0);
+});
+
+test('with the setting off a fresh board opens with every layer on', async ({ page }) => {
+  await open(page, { routingFollowsSide: false });
+  expect((await probe(page)).traceVisible).toEqual([true, true, true, true]);
 });

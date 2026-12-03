@@ -421,9 +421,10 @@ export interface RenderSettings {
    *  `ROTATE_SNAP_DEG`, otherwise kept as is ("unlocked"). A dead zone keeps
    *  an ordinary pinch-zoom from wobbling. Off = pinch only. */
   twoFingerRotate: boolean;
-  /** How the board turns over when the bottom side is shown: 'horizontal'
-   *  mirrors it left–right (the hinge is the screen's vertical axis, like
-   *  turning a page), 'vertical' top–bottom. Applied when a board is opened;
+  /** How the board turns over when the bottom side is shown: 'vertical'
+   *  mirrors it top–bottom (the default, what every install had), 'horizontal'
+   *  left–right (the hinge is the screen's vertical axis, like turning a
+   *  page). Applied when a board is opened;
    *  the transform menu's flip-axis item still swaps it per board, and a
    *  board's saved view prefs win. */
   bottomFlip: 'horizontal' | 'vertical';
@@ -816,7 +817,7 @@ export const DEFAULTS: RenderSettings = {
   smoothZoom: true,
   twoFingerPan: true,
   twoFingerRotate: true,
-  bottomFlip: 'horizontal',
+  bottomFlip: 'vertical',   // today's behaviour; 'horizontal' turns the board over like a page (IvanLev's fork default)
   routingFollowsSide: true,
   rotateUnlockDeg: 24,   // was 12 — zooming pinches unlocked too easily (iPad, 2026-10-07)
   rotateSnapDeg: 10,

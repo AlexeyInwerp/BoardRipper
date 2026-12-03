@@ -24,6 +24,8 @@ import { boardKnowledge } from '../store/board-knowledge';
 import { bomReasonLabel, type BoardData, type Part } from '../parsers';
 import { pinDisplayId } from '../parsers/types';
 import { setActiveSearchInput, getActiveSearchInput } from './BoardSidebar.utils';
+import { showSidebarTab } from './Sidebar.utils';
+import { getFormat } from '../parsers/registry';
 import { looseMatcher } from '../store/loose-match';
 import { QuickMenu } from './QuickMenu';
 import {
@@ -292,7 +294,7 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
 }
 
 function LayersTab({ tabId }: { tabId: number }) {
-  useT(); // subscribes: diodeModeTitle() calls t()
+  const t = useT(); // also subscribes: diodeModeTitle() calls t()
   const { tabs } = useBoardStore();
   const tab = tabs.find(t => t.id === tabId);
   const board = tab?.board ?? null;
@@ -314,6 +316,7 @@ function LayersTab({ tabId }: { tabId: number }) {
   const diodeValuesOnly = rsettings.diodeValuesOnly;
   const showPinNumbers = rsettings.showPinNumbers;
   const showNetNames = rsettings.showNetNames;
+  const routingFollowsSide = rsettings.routingFollowsSide;
   // Diode-only mode blanks both, board-wide, without touching either setting —
   // show them as forced-off rather than pretending the user's choice changed.
   const labelsForcedOff = showDiodeValues && diodeValuesOnly;
@@ -650,6 +653,14 @@ function LayersTab({ tabId }: { tabId: number }) {
       {layerStates.length > 1 && (
         <div className="layer-list-hint">
           Click a layer to bump it on top · pin one to keep it there
+        </div>
+      )}
+      {routingFollowsSide && layerStates.length > 1 && board && !getFormat(board.format)?.hasLayers && (
+        <div className="layer-list-hint" data-testid="layers-side-hint">
+          <span>{t('sidebar.layers.sideHint', 'Outer layers follow the shown side')}</span>
+          <button type="button" className="layer-list-hint-link" onClick={() => showSidebarTab('settings')}>
+            {t('sidebar.layers.sideHintChange', 'Change')}
+          </button>
         </div>
       )}
       <div className="layer-list-container">

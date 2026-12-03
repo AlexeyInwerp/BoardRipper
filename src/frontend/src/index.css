@@ -4059,6 +4059,10 @@ body {
   padding: 2px 12px 6px;
   opacity: 0.7;
 }
+.layer-list-hint-link {
+  all: unset; cursor: pointer; margin-left: 6px;
+  color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px;
+}
 
 .layer-item.layer-hidden {
   opacity: 0.4;
