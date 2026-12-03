@@ -10,17 +10,55 @@
   Notes), the PDF viewer with its menus, the worklist, the Library and
   History panels, the first-run setup, the legend, the minimap, slide mode,
   the context menus and the toasts are translated. Settings, the start page,
-  Tools and Debug still show English and follow in the next releases. Every translation is machine-made and tagged
+  Tools and Debug are wired for it; their German and Russian text is still
+  being filled and shows English until then. Every translation is machine-made and tagged
   so; the vocabulary follows what repair technicians use (点位图, 信号,
   二极体值; Messpunkt, Durchkontaktierung; бордвью, диодная прозвонка).
   Native speakers review on ripperdoc.de/boardripper/vet — ask for a link.
 - **Translator notes in the code.** A `// i18n:` comment above a short label
   travels into the catalogs and the review page, gettext-style.
+- **Mark a place on the board.** Right-click anywhere on the board — a bare
+  spot included — and *Mark this spot* adds a third kind of worklist row: a
+  point with a name, a note and a mark ("corroded via left of U7"). It is
+  drawn on the board, named on hover, flown to from the row, stepped with
+  ‹ ›, shown on the minimap and read over MCP, and it is kept with the
+  worklist document, so it comes back on a re-export of the same board and
+  on the right member of an XZZ pack (a geometry hash, not a file name).
+  From ampereFX's position markers.
+- **Search tab: sort and group.** Two pills in the Components header sort
+  the list by reference (natural order, R2 before R10), value, part number,
+  package or pin count, and group it by value, part number, package,
+  reference type or side, with fold-able group heads. A typed query now also
+  matches a part's value and part number, in the tab and on the board. From
+  IvanLev's fork, UI re-done.
+- **Deep links.** `/?board=820-02016&net=PP3V3_S5` opens a library board on a
+  net; `file`, `part`, `pin` and `side` too
+  (docs/specs/2026-12-03-deep-link.md). From rilya888's fork, extended.
+- **Routing follows the side.** On KiCad, Altium, EAGLE and Allegro boards
+  the Top view shows the top copper layer's traces and pours, the Bottom
+  view the bottom layer's; inner layers start hidden and come back in the
+  Layers tab (a hint row says so). Settings ▸ Input ▸ Navigation ▸ Board
+  side, where *Bottom side flip* also lets a board turn over left–right like
+  a page; the default stays top–bottom. From IvanLev's fork.
+- **Altium: part number and manufacturer** from the schematic parameters
+  (`PrimitiveParameters` stream) — "Manufacturer Part Number", "Part
+  Number", "MPN", with the manufacturer in front. From IvanLev's fork.
 
 ### Fixed
 
 - The desktop apps get the interface languages with this release (the
   v0.53.2 patch was Docker and web only).
+- **Altium boards with cutouts failed to open** ("Offset is outside the
+  bounds of the DataView"): the Regions6 vertex layout is decided per
+  stream, as KiCad does, not per record; board cutouts are no longer drawn
+  as copper, and a stream the parser cannot read costs that layer, not the
+  board. From IvanLev's fork.
+- **Altium pads on paste, mask and overlay layers counted as pins** (a
+  DRV0006A showed 10 pins). Only copper, plane and multi-layer pads are pins
+  now. From IvanLev's fork.
+- Pointing at pins no longer re-renders the scene per pin.
+- Playwright specs that import the parser registry failed on Node 22+ (bare
+  `.json` import of the catalogs).
 
 ## v0.53.2 — 2026-12-01
 
