@@ -1,5 +1,6 @@
 import { useCallback, useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { useT } from './i18n/react';
+import { msg } from './i18n';
 import {
   DockviewReact,
 } from 'dockview-react';
@@ -56,22 +57,22 @@ const getToasts = () => boardStore.toasts;
 // (an uncaught exception would otherwise unmount the entire React tree).
 const components: Record<string, React.FC<IDockviewPanelProps>> = {
   boardViewer: (props) => (
-    <PanelErrorBoundary label="Board Viewer">
+    <PanelErrorBoundary label={msg('panel.boardViewer.title', 'Board Viewer')}>
       <BoardViewerPanel {...props} />
     </PanelErrorBoundary>
   ),
   pdfViewer: (props) => (
-    <PanelErrorBoundary label="PDF Viewer">
+    <PanelErrorBoundary label={msg('panel.pdfViewer.title', 'PDF Viewer')}>
       <PdfViewerPanel {...props} />
     </PanelErrorBoundary>
   ),
   databaseEditor: (props) => (
-    <PanelErrorBoundary label="Database Editor">
+    <PanelErrorBoundary label={msg('panel.databaseEditor.title', 'Database Editor')}>
       <DatabaseEditorPanel {...props} />
     </PanelErrorBoundary>
   ),
   worklist: () => (
-    <PanelErrorBoundary label="Worklist">
+    <PanelErrorBoundary label={msg('panel.worklist.title', 'Worklist')}>
       <WorklistPanel />
     </PanelErrorBoundary>
   ),
@@ -407,7 +408,7 @@ function App() {
           orders itself to the outer edge (-1 left / 3 right). */}
       <div className="app-body">
         {sidebarRail && sidebarStage !== 'hidden' && (
-          <PanelErrorBoundary label="Activity rail">
+          <PanelErrorBoundary label={t('panel.activityRail.title', 'Activity rail')}>
             <ActivityRail />
           </PanelErrorBoundary>
         )}
@@ -418,12 +419,12 @@ function App() {
                 className={`sidebar-toggle collapsed sidebar-toggle-${sidebarSide}`}
                 style={{ order: sidebarSide === 'left' ? 0 : 2 }}
                 onClick={cycleSidebar}
-                title="Show sidebar"
+                title={t('sidebar.show', 'Show sidebar')}
               >
                 {sidebarSide === 'left' ? '▶' : '◀'}
               </button>
             )}
-            <PanelErrorBoundary label="Sidebar">
+            <PanelErrorBoundary label={t('rail.label', 'Sidebar')}>
               <Sidebar />
             </PanelErrorBoundary>
             <div className="dockview-container" style={{ order: sidebarSide === 'left' ? 1 : 0 }}>
@@ -478,25 +479,25 @@ function App() {
             className={`drop-overlay-content${dropZone === 'open' ? ' active' : ''}`}
             data-testid="drop-zone-open"
           >
-            Open
-            <div className="drop-overlay-hint">open and parse every file</div>
+            {/* i18n: drop target: open the dropped files in the viewer */ t('drop.zone.open', 'Open')}
+            <div className="drop-overlay-hint">{t('drop.zone.openHint', 'open and parse every file')}</div>
           </div>
           <div
             ref={libraryZoneEl}
             className={`drop-overlay-content${dropZone === 'library' ? ' active' : ''}`}
             data-testid="drop-zone-library"
           >
-            Add to library only
-            <div className="drop-overlay-hint">copy into incoming/, open nothing</div>
+            {t('drop.zone.library', 'Add to library only')}
+            <div className="drop-overlay-hint">{/* i18n: incoming/ is the library folder dropped files land in; keep it */ t('drop.zone.libraryHint', 'copy into incoming/, open nothing')}</div>
           </div>
         </div>
       )}
       {dragOver && !dropMany && (
         <div className="drop-overlay" data-testid="drop-overlay">
           <div className="drop-overlay-content">
-            Drop board files, PDFs, archives, or an update bundle
-            <div className="drop-overlay-hint">
-              boards · pdfs · zip / 7z / rar → incoming/ · boardripper-update-v*.tar · latest-update.tar · *.brupdate
+            {t('drop.overlay.title', 'Drop board files, PDFs, archives, or an update bundle')}
+            <div className="drop-overlay-hint" translate="no">
+              {/* i18n: file kinds and names; translate only the two words boards and pdfs, keep the names and arrows */ t('drop.overlay.hint', 'boards · pdfs · zip / 7z / rar → incoming/ · boardripper-update-v*.tar · latest-update.tar · *.brupdate')}
             </div>
           </div>
         </div>

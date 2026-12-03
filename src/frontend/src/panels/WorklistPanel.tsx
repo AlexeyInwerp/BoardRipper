@@ -766,7 +766,7 @@ function ActiveWorklistView({ renameOnMount, onRenameHandled }: {
             onSelect={() => setSelected('n:' + entry.netName)}
           />
         ))}
-        {spotCount > 0 && entryCount + netCount > 0 && <div className="wl-sec">Spots</div>}
+        {spotCount > 0 && entryCount + netCount > 0 && <div className="wl-sec">{/* i18n: section heading over the spot rows (marked places on the board) */ t('worklist.list.spots', 'Spots')}</div>}
         {activeWorklist.spotEntries?.map(entry => (
           <WorklistRow
             key={'spot:' + entry.id}
@@ -915,7 +915,7 @@ export function WorklistRow({ kind, worklistId, partEntry, netEntry, spotEntry, 
           document.body,
         )}
         {isSpot ? (
-          <span className="wl-flag wl-spot-glyph" title={spotEntry!.net ? `Net ${spotEntry!.net}` : 'A place on the board'}>
+          <span className="wl-flag wl-spot-glyph" title={spotEntry!.net ? t('worklist.spot.netTitle', 'Net {net}', { net: spotEntry!.net }) : t('worklist.spot.placeTitle', 'A place on the board')}>
             <IconMapPin size={14} stroke={2} />
           </span>
         ) : (
