@@ -175,6 +175,39 @@ tagged `machine` in `zh-CN.state.json` (`by: fork:yueqihe@…`) until vetted.
 Its term choices are the basis of the Chinese column of `GLOSSARY.md`.
 Same licence, attribution kept.
 
+## Fork contributions (AGPL-3.0 forks of BoardRipper)
+
+### IvanLev/BoardRipper — Altium parser, Search-tab ordering, board side
+
+[IvanLev/BoardRipper](https://github.com/IvanLev/BoardRipper), branch
+`claude/altium-component-comment-wvcq27` (2026-11-09). Cherry-picked with
+authorship kept (`-x`): `dcf71afd` (Regions6 vertex encoding per stream,
+`ISBOARDCUTOUT`, guarded optional streams), `ce2e2950` (non-copper pads are
+not pins), `36aef600` (board-side settings; our defaults differ — see
+CLAUDE.md). Adapted from it: the `PrimitiveParameters` reader
+(`parsers/altium/altium-records.ts`, `altium-assembler.ts`, fixture
+`tests/fixtures/altium-comments.PcbDoc` + `make-altium-fixture.cjs`),
+`store/part-list-order.ts` with its unit test, and the widening of the board
+search to a part's value and part number. Same licence, attribution kept.
+
+### rilya888/BoardRipper — deep link
+
+[rilya888/BoardRipper](https://github.com/rilya888/BoardRipper), branch
+`assistant/deeplink` (2026-08-28). Cherry-picked `deae5977` (`openDeepLink`,
+`databankStore.filesByBoardKey`) and extended (`file`, `part`, `pin`, `side`).
+Same licence, attribution kept.
+
+### ampereFX/BoardRipper — board identity for worklist spot rows
+
+[ampereFX/BoardRipper](https://github.com/ampereFX/BoardRipper), branch
+`feature/board-markers` (2026-10-18). `src/frontend/src/store/worklist-spot-identity.ts`
+folds its `markers/board-identity.ts`, `markers/subboard-key.ts` and
+`markers/subboard-geometry.ts` (file key, translation-normalised geometry
+hash, pack sub-board extraction) into one module with its test; the marker
+store and panel were not taken. Its `feature/image-pcb-overlay` branch is the
+reference implementation named in `docs/specs/2026-12-03-photo-overlay-design.md`.
+Same licence, attribution kept.
+
 ## Format Specifications
 
 The documents under [`docs/formats/`](docs/formats/) are original technical
