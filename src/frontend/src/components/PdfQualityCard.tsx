@@ -9,6 +9,7 @@ import {
   PDF_QUALITY_LABELS, PDF_RENDER_QUALITY_OPTIONS, getPdfQualityConfig, loadPdfQuality,
   pdfQualityDescription, setPdfQuality, type PdfRenderQuality,
 } from '../store/pdf-quality';
+import { useT } from '../i18n/react';
 
 /** The stored PDF quality, following changes made anywhere. */
 export function usePdfQuality(): PdfRenderQuality {
@@ -22,18 +23,19 @@ export function usePdfQuality(): PdfRenderQuality {
 }
 
 export function PdfQualityCard() {
+  const t = useT();
   const q = usePdfQuality();
   const cfg = getPdfQualityConfig(q);
   return (
     <div className="ui-scale-full home-quality-card" data-testid="pdf-quality-card">
       <div className="ui-scale-full-label">
-        <span>PDF quality</span>
+        <span>{t('pdf.quality.title', 'PDF quality')}</span>
         <span className="ui-scale-full-readout" translate="no"
-              title="Sharpest zoom and the cache this preset allows on this device">
+              title={t('pdf.quality.readoutHint', 'Sharpest zoom and the cache this preset allows on this device')}>
           {`${cfg.maxMainTier}× · ${Math.round(cfg.cacheMaxPixels / 1e6)} MP`}
         </span>
       </div>
-      <div className="home-quality-buttons" role="radiogroup" aria-label="PDF quality preset">
+      <div className="home-quality-buttons" role="radiogroup" aria-label={t('pdf.quality.presetLabel', 'PDF quality preset')}>
         {PDF_RENDER_QUALITY_OPTIONS.map((id) => (
           <button
             key={id}

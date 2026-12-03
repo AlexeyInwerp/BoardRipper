@@ -20,6 +20,7 @@ import { navHistoryStore } from './nav-history-store';
 import type { NavCause } from './nav-history';
 import type { FoldMode } from './derive-board-view';
 import { looseMatcher } from './loose-match';
+import { t, msg } from '../i18n';
 
 
 export interface SelectionState {
@@ -625,8 +626,9 @@ export function boardHasCopper(board: BoardData | null | undefined): boolean {
   return (board.traces?.length ?? 0) > 0 || (board.vias?.length ?? 0) > 0 || (board.surfaces?.length ?? 0) > 0;
 }
 
+/** The toast when Butterfly hides a board's copper; shown with `t(ref)`. */
 export const BUTTERFLY_COPPER_HIDDEN_MESSAGE =
-  'Butterfly shows both sides flat, so traces, vias and copper layers are hidden while it is on.';
+  msg('toast.butterflyCopperHidden', 'Butterfly shows both sides flat, so traces, vias and copper layers are hidden while it is on.');
 
 /** The board search's part test: the part's name, or the net of any of its
  *  pins, matches the query (substring, or the loose rule in loose-match.ts).
@@ -1246,7 +1248,7 @@ class BoardStore extends Emitter {
       } catch (err) {
         log.parser.error(`Failed to load ${file.name}:`, err);
         const errMsg = err instanceof Error ? err.message : String(err);
-        this.addToast(`Failed to load ${file.name}: ${errMsg}`, 'error');
+        this.addToast(t('toast.loadFailed', 'Failed to load {file}: {error}', { file: file.name, error: errMsg }), 'error');
         loadProgressStore.abort(errMsg);
         const idx = this._tabs.indexOf(tab);
         if (idx !== -1) this._tabs.splice(idx, 1);
@@ -1326,10 +1328,11 @@ class BoardStore extends Emitter {
     if (!section) return;
     const missing = ASC_SECTIONS.filter(s => s !== section);
     this.addToast(
-      `"${file.name}" is the ${section} section of a split ASC board — ${missing.join(', ')} are separate files.`,
+      // i18n: {section} and {missing} are ASC section keywords (format, nails, pins, parts, nets) — keep them as given
+      t('toast.asc.section', '"{file}" is the {section} section of a split ASC board — {missing} are separate files.', { file: file.name, section, missing: missing.join(', ') }),
       'info',
       {
-        label: 'Add sections…',
+        label: t('toast.asc.addSections', 'Add sections…'),
         run: () => this.pickAscSiblings(file),
       },
       12000,
@@ -1658,7 +1661,7 @@ class BoardStore extends Emitter {
       // only layered ones). Say so once, but only when there is copper to
       // hide; a BVR board with no traces would get a toast about nothing.
       if (boardHasCopper(tab.board)) {
-        this.addToast(BUTTERFLY_COPPER_HIDDEN_MESSAGE, 'info', undefined, 5000);
+        this.addToast(t(BUTTERFLY_COPPER_HIDDEN_MESSAGE), 'info', undefined, 5000);
       }
     } else {
       this.updateActiveTab({ butterfly: false, showTop: true, showBottom: false });
@@ -2026,7 +2029,7 @@ class BoardStore extends Emitter {
     const file = this._openFiles.get(tab.fileName);
     if (!file) {
       log.cache.error(`reparse: no File reference for ${tab.fileName}`);
-      this.addToast(`Cannot re-parse ${tab.fileName} — original file not in memory. Drag-and-drop it again.`, 'error');
+      this.addToast(t('toast.reparse.noFile', 'Cannot re-parse {file} — original file not in memory. Drag-and-drop it again.', { file: tab.fileName }), 'error');
       return false;
     }
     try {
@@ -2047,7 +2050,7 @@ class BoardStore extends Emitter {
       return true;
     } catch (err) {
       log.parser.error(`Re-parse failed for ${tab.fileName}:`, err);
-      this.addToast(`Re-parse failed: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      this.addToast(t('toast.reparse.failed', 'Re-parse failed: {error}', { error: err instanceof Error ? err.message : String(err) }), 'error');
       return false;
     }
   }
@@ -2081,8 +2084,8 @@ class BoardStore extends Emitter {
     log.cache.log(`Re-parsed ${reparsed} open tab(s)${skipped ? `, skipped ${skipped} (no File ref)` : ''}`);
     this.addToast(
       reparsed > 0
-        ? `Re-parsed ${reparsed} open board${reparsed === 1 ? '' : 's'}.`
-        : 'Board cache cleared.',
+        ? t('toast.reparse.done', 'Re-parsed {n, plural, one {# open board} other {# open boards}}.', { n: reparsed })
+        : t('toast.boardCacheCleared', 'Board cache cleared.'),
       'info',
     );
     this.notify();
@@ -2099,7 +2102,7 @@ class BoardStore extends Emitter {
     invalidateTileCache();
     clearFontCache();
     log.cache.log('PDF caches cleared');
-    this.addToast('PDF caches cleared.', 'info');
+    this.addToast(t('toast.pdfCachesCleared', 'PDF caches cleared.'), 'info');
     this.notify();
   }
 

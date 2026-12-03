@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { ObdSection, ObdNote } from '../store/obd-store';
 import { boardStore } from '../store/board-store';
 import type { BoardData } from '../parsers';
+import { useT } from '../i18n/react';
 
 /**
  * Renders the structured DIAGNOSIS_DATA from openboarddata.org as
@@ -25,11 +26,12 @@ export function DiagnosisNotes({
    *  net-only references work without it. */
   board: BoardData | null;
 }) {
+  const t = useT();
   if (!sections || sections.length === 0) return null;
   return (
     <div className="obd-diagnosis-notes" data-testid="obd-diagnosis-notes" style={{ marginTop: 8 }}>
       <div style={{ fontSize: 11, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-        Repair notes
+        {/* i18n: heading over the OpenBoardData repair notes in the Info tab */ t('sidebar.obd.repairNotes', 'Repair notes')}
       </div>
       {sections.map((sec, i) => (
         <DiagnosisSectionView key={`${i}-${sec.title}`} section={sec} board={board} />
@@ -39,6 +41,7 @@ export function DiagnosisNotes({
 }
 
 function DiagnosisSectionView({ section, board }: { section: ObdSection; board: BoardData | null }) {
+  const t = useT();
   return (
     <details
       data-testid="obd-section-spoiler"
@@ -59,9 +62,9 @@ function DiagnosisSectionView({ section, board }: { section: ObdSection; board: 
           borderRadius: 4,
         }}
       >
-        {section.title || '(untitled section)'}
+        {section.title || t('sidebar.obd.untitledSection', '(untitled section)')}
         <span style={{ marginLeft: 6, fontSize: 10, color: '#888', fontWeight: 400 }}>
-          {section.notes.length} note{section.notes.length === 1 ? '' : 's'}
+          {t('sidebar.obd.noteCount', '{n, plural, one {# note} other {# notes}}', { n: section.notes.length })}
         </span>
       </summary>
       <div style={{ padding: '4px 8px 6px' }}>
@@ -74,10 +77,11 @@ function DiagnosisSectionView({ section, board }: { section: ObdSection; board: 
 }
 
 function DiagnosisNoteView({ note, board }: { note: ObdNote; board: BoardData | null }) {
+  const t = useT();
   return (
     <details data-testid="obd-note-spoiler" style={{ marginTop: 4 }}>
       <summary style={{ fontSize: 11, color: '#cde', cursor: 'pointer', padding: '2px 0' }}>
-        {note.title || '(untitled)'}
+        {note.title || t('sidebar.obd.untitledNote', '(untitled)')}
       </summary>
       <div
         style={{
@@ -147,15 +151,17 @@ export function NoteBody({ body, board, renderText }: {
 }
 
 export function NetChip({ netName }: { netName: string }) {
+  const t = useT();
   return (
     <button
       data-testid="obd-ref-net"
       data-net={netName}
+      translate="no"
       onClick={() => {
         const cur = boardStore.selection.highlightedNet;
         boardStore.highlightNet(cur === netName ? null : netName);
       }}
-      title={`Highlight net ${netName}`}
+      title={t('sidebar.net.highlightNet', 'Highlight net {net}', { net: netName })}
       style={{
         display: 'inline-block',
         padding: '0 6px',
@@ -184,12 +190,14 @@ export function PartChip({
   pinId?: string;
   partIdx: number | undefined;
 }) {
+  const t = useT();
   const known = partIdx !== undefined;
   return (
     <button
       data-testid="obd-ref-part"
       data-part={partName}
       data-pin={pinId ?? ''}
+      translate="no"
       onClick={() => {
         if (partIdx === undefined) return;
         if (pinId) {
@@ -208,8 +216,10 @@ export function PartChip({
       disabled={!known}
       title={
         known
-          ? `Select ${partName}${pinId ? ` pin ${pinId}` : ''}`
-          : `${partName} not found in this board`
+          ? pinId
+            ? t('sidebar.info.selectPartPin', 'Select {name} pin {pin}', { name: partName, pin: pinId })
+            : t('sidebar.info.selectPart', 'Select {name}', { name: partName })
+          : t('sidebar.info.partNotOnBoard', '{name} not found in this board', { name: partName })
       }
       style={{
         display: 'inline-block',

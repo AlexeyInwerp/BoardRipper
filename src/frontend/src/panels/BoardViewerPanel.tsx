@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useSyncExternalStore, lazy, Suspense } from 'react';
 import type { IDockviewPanelProps } from 'dockview-react';
+import { useT } from '../i18n/react';
 import { BoardRenderer } from '../renderer/BoardRenderer';
 import { BoardLegend } from '../components/BoardLegend';
 import { boardStore } from '../store/board-store';
@@ -36,6 +37,7 @@ import {
 } from './board-viewer-bridge';
 
 export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: number }>) {
+  const t = useT();
   const tabId = props.params.boardTabId;
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<BoardRenderer | null>(null);
@@ -46,7 +48,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
   const slideOn = useSyncExternalStore(c => slideStore.subscribe(c), () => slideStore.snapshot()).enabled;
   const is3d = useSyncExternalStore(c => view3dStore.subscribe(c), () => view3dStore.snapshot()).has(tabId ?? -1);
   const { tabs } = useBoardStore();
-  const thisTab = tabId != null ? tabs.find(t => t.id === tabId) : undefined;
+  const thisTab = tabId != null ? tabs.find(tb => tb.id === tabId) : undefined;
   const netLineMode = thisTab?.netLineMode ?? 'off';
   const dimMode = thisTab?.dimMode ?? 'dim';
   const showHoverInfo = thisTab?.showHoverInfo ?? true;
@@ -260,7 +262,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
         // Activate linked PDF panel so it follows the board tab
         // Gated by auto-switch flag (toggled via BindLink header in PDF panel).
         const tab = isAutoSwitchLinked()
-          ? boardStore.tabs.find(t => t.id === tabId)
+          ? boardStore.tabs.find(tb => tb.id === tabId)
           : null;
         if (tab && tab.pdfFileNames.length > 0) {
           const pdfName = tab.pdfFileNames[0];
@@ -304,8 +306,8 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
       if (localStorage.getItem(KEY)) return;
       localStorage.setItem(KEY, '1');
     } catch { return; }
-    boardStore.addToast('Touch tip: press and hold a part to open its menu.', 'info', undefined, 10000);
-  }, [thisTab?.board]);
+    boardStore.addToast(t('toast.touchMenuHint', 'Touch tip: press and hold a part to open its menu.'), 'info', undefined, 10000);
+  }, [thisTab?.board, t]);
 
   const tabFmt = thisTab?.board ? getFormat(thisTab.board.format) : undefined;
   const slotCtx: SlotCtx = {
@@ -336,7 +338,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
   if (tabId == null) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888' }}>
-        No board loaded
+        {t('ribbon.find.noBoard', 'No board loaded')}
       </div>
     );
   }
@@ -351,12 +353,12 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
       {thisTab && !thisTab.board && (
         <div className="board-loading-overlay">
           <div className="board-loading-spinner" />
-          <span className="board-loading-text">Loading board...</span>
+          <span className="board-loading-text">{t('board.loading', 'Loading board...')}</span>
         </div>
       )}
       <ResizeModeBanner />
       {is3d && thisTab?.board && (
-        <Suspense fallback={<div className="board-3d board-3d-loading">Loading 3D view…</div>}>
+        <Suspense fallback={<div className="board-3d board-3d-loading">{t('board.loading3d', 'Loading 3D view…')}</div>}>
           <Board3DView tabId={tabId} />
         </Suspense>
       )}
@@ -368,7 +370,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
           className={`board-sidebar-toggle ${sidebarOpen ? 'active' : ''}`}
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-pressed={sidebarOpen}
-          title={sidebarOpen ? 'Hide board panel (Layers · Info · Search · Worklist)' : 'Show board panel (Layers · Info · Search · Worklist)'}
+          title={sidebarOpen ? t('board.sidebar.hide', 'Hide board panel (Layers · Info · Search · Worklist)') : t('board.sidebar.show', 'Show board panel (Layers · Info · Search · Worklist)')}
         >
           <IconLayoutSidebarRight size={18} stroke={1.75} />
         </button>
@@ -393,10 +395,10 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
           className="overlay-collapse"
           data-testid="overlay-collapse"
           aria-expanded={!overlayCollapsed}
-          aria-label={overlayCollapsed ? 'Show board controls' : 'Hide board controls'}
+          aria-label={overlayCollapsed ? t('board.controls.show', 'Show board controls') : t('board.controls.hide', 'Hide board controls')}
           title={renderSettings.overlayPosition === 'floating'
-            ? (overlayCollapsed ? 'Show board controls · drag to move' : 'Hide board controls · drag to move')
-            : (overlayCollapsed ? 'Show board controls' : 'Hide board controls')}
+            ? (overlayCollapsed ? t('board.controls.showDrag', 'Show board controls · drag to move') : t('board.controls.hideDrag', 'Hide board controls · drag to move'))
+            : (overlayCollapsed ? t('board.controls.show', 'Show board controls') : t('board.controls.hide', 'Hide board controls'))}
           onPointerDown={onHandlePointerDown}
           onClick={renderSettings.overlayPosition === 'floating' ? undefined : toggleOverlayCollapsed}
         >
@@ -413,34 +415,34 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
           x={barMenu.x}
           y={barMenu.y}
           onClose={closeBarMenu}
-          ariaLabel="Board controls"
+          ariaLabel={t('board.controls.menuLabel', 'Board controls')}
           testId="board-bar-menu"
           items={[
-            { kind: 'header', label: 'On the bar' },
+            { kind: 'header', label: /* i18n: header over the list of ribbon buttons that can be shown or hidden */ t('board.barMenu.onTheBar', 'On the bar') },
             ...renderSettings.overlayLayout
               .filter(sl => !isSeparatorId(sl.id))
               .map(sl => ({
                 kind: 'check' as const,
-                label: slotLabel(sl.id),
+                label: t(slotLabel(sl.id)),
                 checked: sl.visible,
                 testId: `bar-menu-slot-${sl.id}`,
                 onSelect: () => renderSettingsStore.setOverlaySlotVisible(sl.id, !sl.visible),
               })),
             { kind: 'sep' },
-            { kind: 'header', label: 'Position' },
-            { kind: 'check', label: 'Left', checked: renderSettings.overlayPosition === 'left', onSelect: () => renderSettingsStore.setOverlayPosition('left') },
-            { kind: 'check', label: 'Centred', checked: renderSettings.overlayPosition === 'center', onSelect: () => renderSettingsStore.setOverlayPosition('center') },
-            { kind: 'check', label: 'Floating · drag the handle', checked: renderSettings.overlayPosition === 'floating', testId: 'bar-menu-floating', onSelect: () => renderSettingsStore.setOverlayPosition('floating') },
-            { kind: 'header', label: 'Orientation' },
-            { kind: 'check', label: 'Horizontal', checked: renderSettings.overlayOrientation !== 'vertical', onSelect: () => renderSettingsStore.setOverlayOrientation('horizontal') },
-            { kind: 'check', label: 'Vertical', checked: renderSettings.overlayOrientation === 'vertical', testId: 'bar-menu-vertical', onSelect: () => renderSettingsStore.setOverlayOrientation('vertical') },
+            { kind: 'header', label: /* i18n: header — where the ribbon sits in the board panel */ t('board.barMenu.position', 'Position') },
+            { kind: 'check', label: /* i18n: ribbon position — at the panel's left edge */ t('board.barMenu.left', 'Left'), checked: renderSettings.overlayPosition === 'left', onSelect: () => renderSettingsStore.setOverlayPosition('left') },
+            { kind: 'check', label: /* i18n: ribbon position — centred in the panel */ t('board.barMenu.centred', 'Centred'), checked: renderSettings.overlayPosition === 'center', onSelect: () => renderSettingsStore.setOverlayPosition('center') },
+            { kind: 'check', label: t('board.barMenu.floating', 'Floating · drag the handle'), checked: renderSettings.overlayPosition === 'floating', testId: 'bar-menu-floating', onSelect: () => renderSettingsStore.setOverlayPosition('floating') },
+            { kind: 'header', label: /* i18n: header — the ribbon as a row or a column */ t('board.barMenu.orientation', 'Orientation') },
+            { kind: 'check', label: /* i18n: ribbon orientation — a row */ t('board.barMenu.horizontal', 'Horizontal'), checked: renderSettings.overlayOrientation !== 'vertical', onSelect: () => renderSettingsStore.setOverlayOrientation('horizontal') },
+            { kind: 'check', label: /* i18n: ribbon orientation — a column */ t('board.barMenu.vertical', 'Vertical'), checked: renderSettings.overlayOrientation === 'vertical', testId: 'bar-menu-vertical', onSelect: () => renderSettingsStore.setOverlayOrientation('vertical') },
             { kind: 'sep' },
-            { label: overlayCollapsed ? 'Unfold controls' : 'Fold controls', onSelect: toggleOverlayCollapsed },
-            { label: 'Customise order and separators…', testId: 'bar-menu-customise', onSelect: () => {
+            { label: overlayCollapsed ? t('board.barMenu.unfold', 'Unfold controls') : t('board.barMenu.fold', 'Fold controls'), onSelect: toggleOverlayCollapsed },
+            { label: t('board.barMenu.customise', 'Customise order and separators…'), testId: 'bar-menu-customise', onSelect: () => {
                 showSidebarTab('settings');
                 window.dispatchEvent(new CustomEvent('settings-focus-section', { detail: 'boardOverlay' }));
               } },
-            { label: 'Reset layout', testId: 'bar-menu-reset', onSelect: () => renderSettingsStore.resetOverlayLayout() },
+            { label: t('board.barMenu.resetLayout', 'Reset layout'), testId: 'bar-menu-reset', onSelect: () => renderSettingsStore.resetOverlayLayout() },
           ]}
         />
       )}

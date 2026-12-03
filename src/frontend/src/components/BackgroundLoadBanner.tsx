@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { useT } from '../i18n/react';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { pdfStore, PDF_LOAD_PHASE_TEXT } from '../store/pdf-store';
 
@@ -22,6 +23,7 @@ const getPdfLoads = () => pdfStore.loads;
  *  its board, used to load with nothing on screen at all — the panel only
  *  appeared once the file was parsed. Its phase comes from pdfStore.loads. */
 export function BackgroundLoadBanner() {
+  const t = useT();
   const { backgroundLoads } = useBoardStore();
   const pdfLoads = useSyncExternalStore(subscribePdf, getPdfLoads);
   const total = backgroundLoads.count + pdfLoads.count;
@@ -29,14 +31,15 @@ export function BackgroundLoadBanner() {
   const names = [...backgroundLoads.names, ...pdfLoads.names];
   let label: string;
   if (total > 1) {
-    label = backgroundLoads.count === 0 ? `Loading ${total} PDFs…`
-      : pdfLoads.count === 0 ? `Loading ${total} boards…`
-      : `Loading ${total} files…`;
+    label = backgroundLoads.count === 0 ? t('load.banner.pdfs', 'Loading {n, plural, one {# PDF} other {# PDFs}}…', { n: total })
+      : pdfLoads.count === 0 ? t('load.banner.boards', 'Loading {n, plural, one {# board} other {# boards}}…', { n: total })
+      : t('load.banner.files', 'Loading {n, plural, one {# file} other {# files}}…', { n: total });
   } else if (backgroundLoads.count === 1) {
-    label = `Loading ${backgroundLoads.names[0]}…`;
+    label = t('load.banner.one', 'Loading {name}…', { name: backgroundLoads.names[0] });
   } else {
     const l = pdfLoads.byName[pdfLoads.names[0]];
-    label = `${PDF_LOAD_PHASE_TEXT[l.phase]} ${l.name}…`;
+    // i18n: {phase} is the PDF load phase ("Downloading", "Opening"…), {name} the file
+    label = t('load.banner.pdfPhase', '{phase} {name}…', { phase: PDF_LOAD_PHASE_TEXT[l.phase], name: l.name });
   }
   return (
     <div className="background-load-banner" role="status" data-testid="background-load-banner"
@@ -44,7 +47,7 @@ export function BackgroundLoadBanner() {
       <span className="background-load-spinner" aria-hidden="true" />
       <span className="background-load-banner-text">
         <span translate="no">{label}</span>
-        {backgroundLoads.count > 0 && <> <span className="background-load-banner-hint">the view may pause until it is ready</span></>}
+        {backgroundLoads.count > 0 && <> <span className="background-load-banner-hint">{t('load.banner.hint', 'the view may pause until it is ready')}</span></>}
       </span>
     </div>
   );

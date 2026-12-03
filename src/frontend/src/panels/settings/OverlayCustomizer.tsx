@@ -11,6 +11,7 @@
  * its own group below — it is a different question from what is on the bar.
  */
 import { useState, type DragEvent, type ReactNode } from 'react';
+import { useT } from '../../i18n/react';
 import { IconEye, IconEyeOff, IconArrowUp, IconArrowDown, IconX, IconGripVertical, IconCircuitDiode, IconCpu, IconTopologyStar, IconStackFront, IconHistory } from '@tabler/icons-react';
 import type { Icon } from '@tabler/icons-react';
 import { renderSettingsStore, DEFAULTS } from '../../store/render-settings';
@@ -74,10 +75,11 @@ function SlotRow({ slot, index, count, dragging, onDragStart, onDragEnd, onDragO
   onDragOver: (e: DragEvent) => void;
   onDrop: (e: DragEvent) => void;
 }) {
+  const t = useT();
   const Glyph = EDITOR_ICONS[slot.id];
   const chip: ReactNode = Glyph ? <Glyph size={16} /> : renderOverlaySlot(slot.id, stubCtx);
   const sep = isSeparatorId(slot.id);
-  const label = slotLabel(slot.id);
+  const label = t(slotLabel(slot.id));
   return (
     <div
       className={`ovc-row${slot.visible ? '' : ' is-hidden'}${dragging ? ' dragging' : ''}`}

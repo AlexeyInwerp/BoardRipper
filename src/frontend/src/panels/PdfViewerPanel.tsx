@@ -2,7 +2,7 @@ import { useRef, useEffect, useCallback, useState, useMemo, useSyncExternalStore
 import { useT } from '../i18n/react';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { usePdfDoc } from '../hooks/usePdfStore';
-import { pdfStore, pdfFontSize, PDF_LOAD_PHASE_TEXT } from '../store/pdf-store';
+import { pdfStore, pdfFontSize, type PdfLoadPhase } from '../store/pdf-store';
 import { boardStore } from '../store/board-store';
 import { boardPanelId, activateLinkedPanel, isAutoSwitchLinked } from '../store/dockview-api';
 import { pickLinkedBoardTab } from '../store/linked-panel';
@@ -389,19 +389,19 @@ function toCanvas(px: number, py: number, vpT: number[], scale: number): [number
 function textItemRect(
   transform: number[], width: number, vpT: number[], scale: number,
 ): { x: number; y: number; w: number; h: number } {
-  const t = transform;
-  const fsx = Math.sqrt(t[0] * t[0] + t[1] * t[1]);
-  const fsy = Math.sqrt(t[2] * t[2] + t[3] * t[3]);
+  const m = transform;
+  const fsx = Math.sqrt(m[0] * m[0] + m[1] * m[1]);
+  const fsy = Math.sqrt(m[2] * m[2] + m[3] * m[3]);
   const fontSize = fsy;
   const ascent = fontSize;                                // 1.0× up from baseline
   const descent = (LINE_HEIGHT_RATIO - 1.0) * fontSize;  // 0.2× down from baseline
 
-  const dx = fsx > 0 ? t[0] / fsx : 1;
-  const dy = fsx > 0 ? t[1] / fsx : 0;
-  const ux = fsy > 0 ? t[2] / fsy : 0;
-  const uy = fsy > 0 ? t[3] / fsy : 1;
+  const dx = fsx > 0 ? m[0] / fsx : 1;
+  const dy = fsx > 0 ? m[1] / fsx : 0;
+  const ux = fsy > 0 ? m[2] / fsy : 0;
+  const uy = fsy > 0 ? m[3] / fsy : 1;
 
-  const ex = t[4], ey = t[5];
+  const ex = m[4], ey = m[5];
   const c0 = toCanvas(ex - descent * ux,          ey - descent * uy,          vpT, scale);
   const c1 = toCanvas(ex + width * dx - descent * ux, ey + width * dy - descent * uy, vpT, scale);
   const c2 = toCanvas(ex + ascent * ux,            ey + ascent * uy,            vpT, scale);
@@ -552,7 +552,7 @@ function PageScrubber({ currentPage, pageCount, onGoToPage, scrubberRef }: {
 const subscribePdfStore = (cb: () => void) => pdfStore.subscribe(cb);
 
 export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string }>) {
-  useT(); // subscribes: the title text below is built by a store helper that calls t()
+  const t = useT();
   const pdfFileName = props.params.pdfFileName ?? '';
   // This file's load phase (pdfStore.loads), from the open until the first
   // page is on screen.
@@ -781,7 +781,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       el.style.width = `${rect.w * z}px`;
       el.style.height = `${(rect.h + padY * 2) * z}px`;
       const tip = clickTooltipElRef.current;
-      if (tip) tip.textContent = word || 'Double-click to search';
+      if (tip) tip.textContent = word || t('pdf.search.clickTip', 'Double-click to search');
       el.style.display = '';
       // Restart the 4s fade animation on reuse — no remount happens to retrigger it.
       el.style.animation = 'none';
@@ -794,7 +794,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
         if (clickHighlightElRef.current) clickHighlightElRef.current.style.display = 'none';
       }, durationMs);
     },
-    [],
+    [t],
   );
 
   const hideClickHighlight = useCallback(() => {
@@ -1046,7 +1046,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       if (Math.abs(zoomRef.current / committedZoomRef.current - 1) > 1e-3) return;
       const current = pdfStore.getDocCurrentPage(pdfFileName);
       for (const [pageNum, entry] of adjCanvasMapRef.current) {
-        if (entry.tier < neighbourTierFor(pageNum - current)) { setAdjTrigger(t => t + 1); return; }
+        if (entry.tier < neighbourTierFor(pageNum - current)) { setAdjTrigger(n => n + 1); return; }
       }
     }, 150);
   }, [neighbourTierFor, pdfFileName]);
@@ -1755,7 +1755,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       if (adjDebounceRef.current) clearTimeout(adjDebounceRef.current);
       adjDebounceRef.current = setTimeout(() => {
         adjDebounceRef.current = null;
-        setAdjTrigger(t => t + 1);
+        setAdjTrigger(n => n + 1);
       }, qcfgRef.current.adjSettleMs);
 
       // Defer all prefetch work to idle time so the main render doesn't
@@ -1968,15 +1968,15 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       const visibleKeys = new Set<string>();
       const toRender: { col: number; row: number }[] = [];
 
-      for (const t of tiles) {
-        const key = `${currentPage}:${t.col}:${t.row}:${renderScale}`;
+      for (const tile of tiles) {
+        const key = `${currentPage}:${tile.col}:${tile.row}:${renderScale}`;
         visibleKeys.add(key);
 
         let tileCanvas = tileContainerRef.current.get(key);
-        const cached = getTileCached(pdfFileName, currentPage, t.col, t.row, renderScale);
+        const cached = getTileCached(pdfFileName, currentPage, tile.col, tile.row, renderScale);
 
         // Per-tile CSS size — edge tiles may be smaller than TILE_SIZE
-        const req = tileRenderRequest(t.col, t.row, grid);
+        const req = tileRenderRequest(tile.col, tile.row, grid);
         const tileCssW = req.pixelW / pxPerCss;
         const tileCssH = req.pixelH / pxPerCss;
 
@@ -2005,18 +2005,18 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
           }
           tileCanvas.style.width = `${tileCssW * zCommit}px`;
           tileCanvas.style.height = `${tileCssH * zCommit}px`;
-          tileCanvas.style.left = `${t.col * cssTileW * zCommit}px`;
-          tileCanvas.style.top = `${t.row * cssTileH * zCommit}px`;
+          tileCanvas.style.left = `${tile.col * cssTileW * zCommit}px`;
+          tileCanvas.style.top = `${tile.row * cssTileH * zCommit}px`;
           tileCanvas.style.display = '';
         } else {
           if (tileCanvas) {
             tileCanvas.style.width = `${tileCssW * zCommit}px`;
             tileCanvas.style.height = `${tileCssH * zCommit}px`;
-            tileCanvas.style.left = `${t.col * cssTileW * zCommit}px`;
-            tileCanvas.style.top = `${t.row * cssTileH * zCommit}px`;
+            tileCanvas.style.left = `${tile.col * cssTileW * zCommit}px`;
+            tileCanvas.style.top = `${tile.row * cssTileH * zCommit}px`;
             tileCanvas.style.display = '';
           }
-          toRender.push(t);
+          toRender.push(tile);
         }
       }
 
@@ -2054,10 +2054,10 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       // render option — the worker drops matching showText ops at parse time.
       const wmOptions = wmFilterOptions(getActiveWatermarkFilter(renderSettingsStore.globalSettings));
 
-      for (const t of toRender) {
+      for (const tile of toRender) {
         if (tileRenderIdRef.current !== tileRenderId) { await drainPending(); return; }
 
-        const req = tileRenderRequest(t.col, t.row, grid);
+        const req = tileRenderRequest(tile.col, tile.row, grid);
         const offscreen = acquireCanvas(req.pixelW, req.pixelH);
         const offCtx = offscreen.getContext('2d', { alpha: false });
         if (!offCtx) { releaseCanvas(offscreen); continue; }
@@ -2111,8 +2111,8 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
         // iteration's page.render() can start immediately while these pixels
         // pump into an ImageBitmap. `srcCanvas` is captured by the closure;
         // we abandon it via width=1/height=1 once the bitmap has the pixels.
-        const tileCol = t.col;
-        const tileRow = t.row;
+        const tileCol = tile.col;
+        const tileRow = tile.row;
         const tilePixelW = req.pixelW;
         const tilePixelH = req.pixelH;
         const tileKey = `${currentPage}:${tileCol}:${tileRow}:${renderScale}`;
@@ -3900,6 +3900,21 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
     }
   }, [handleLabelEditSubmit]);
 
+  // What a load phase says to a user — the same words as
+  // `PDF_LOAD_PHASE_TEXT` in pdf-store (the background banner reads that).
+  const loadPhaseText = (phase: PdfLoadPhase): string => t(
+    'pdf.load.phase',
+    '{phase, select, downloading {Downloading} reading {Reading the file} parsing {Opening} rendering {Drawing the first page} other {Could not open}}…',
+    { phase },
+  );
+
+  /** Gap readout of the multi-term search, e.g. "4x". */
+  const gapTimes = (n: number): string => /* i18n: gap as a multiple of the text height, e.g. "4x" */ t('pdf.search.gapTimes', '{n}x', { n });
+  // "Double-click <b>U1</b> to search": the name is bold, so the sentence is
+  // formatted around a marker and split there — a translation may put the
+  // name anywhere in it.
+  const lookupHintParts = t('pdf.search.lookupHint', 'Double-click {name} to search', { name: '\u0000' }).split('\u0000');
+
   if (!isLoaded) {
     // The panel is created before the load, so this is what an open looks
     // like until the document is parsed: the file, the phase, or the failure.
@@ -3907,7 +3922,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       return (
         <div className="pdf-viewer pdf-empty" data-testid="pdf-load-state" data-phase="failed">
           <div className="pdf-load-state">
-            <span className="pdf-load-title">Could not open <span translate="no">{pdfFileName}</span></span>
+            <span className="pdf-load-title" translate="no">{t('pdf.load.failed', 'Could not open {file}', { file: pdfFileName })}</span>
             {load.error && <span className="pdf-load-detail">{load.error}</span>}
           </div>
         </div>
@@ -3919,9 +3934,9 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
           <div className="pdf-load-state">
             <span className="pdf-load-spinner" aria-hidden="true" />
             <span className="pdf-load-title" translate="no">{pdfFileName}</span>
-            <span className="pdf-load-detail">{`${PDF_LOAD_PHASE_TEXT[load?.phase ?? 'reading']}…`}</span>
+            <span className="pdf-load-detail">{loadPhaseText(load?.phase ?? 'reading')}</span>
           </div>
-        ) : <span>No PDF loaded.</span>}
+        ) : <span>{t('pdf.load.none', 'No PDF loaded.')}</span>}
       </div>
     );
   }
@@ -3929,7 +3944,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
   if (error) {
     return (
       <div className="pdf-viewer pdf-empty">
-        <span style={{ color: '#ff6666' }}>PDF error: {error}</span>
+        <span style={{ color: '#ff6666' }}>{t('pdf.load.error', 'PDF error: {error}', { error })}</span>
       </div>
     );
   }
@@ -3974,7 +3989,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
               }
             }}
           />
-          <span className="pdf-page-info">/ {pageCount}</span>
+          <span className="pdf-page-info">{/* i18n: follows the page-number field: "3" [/ 16] — the page count */ t('pdf.toolbar.pageOf', '/ {n}', { n: pageCount })}</span>
           <button
             className="pdf-toolbar-btn"
             onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.goToPage(currentPage + 1); }}
@@ -3991,8 +4006,8 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
             className={`pdf-toolbar-btn${rotation !== 0 ? ' active' : ''}`}
             onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.rotate(pdfFileName, 'cw'); }}
             title={rotation === 0
-              ? 'Rotate page 90° clockwise (Q/E or ⌘←/→)'
-              : `Rotated ${rotation}° — click to rotate further (Q/E or ⌘←/→)`}
+              ? t('pdf.toolbar.rotate', 'Rotate page 90° clockwise (Q/E or ⌘←/→)')
+              : t('pdf.toolbar.rotated', 'Rotated {deg}° — click to rotate further (Q/E or ⌘←/→)', { deg: rotation })}
           >
             <IconRotateClockwise size={14} />
           </button>
@@ -4001,8 +4016,8 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
             className={`pdf-toolbar-btn${mirror ? ' active' : ''}`}
             onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.toggleMirror(pdfFileName); }}
             title={mirror
-              ? 'Mirrored horizontally — click to un-mirror (⌘↑)'
-              : 'Mirror horizontally — flip left↔right (⌘↑)'}
+              ? t('pdf.toolbar.mirrored', 'Mirrored horizontally — click to un-mirror (⌘↑)')
+              : t('pdf.toolbar.mirror', 'Mirror horizontally — flip left↔right (⌘↑)')}
           >
             <IconSwitchHorizontal size={14} />
           </button>
@@ -4013,10 +4028,10 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
               onClick={() => { if (rotation !== 0) return; pdfStore.switchTo(pdfFileName); pdfStore.togglePageMode(pdfFileName); }}
               disabled={rotation !== 0}
               title={rotation !== 0
-                ? 'Rotated pages are always shown one at a time'
+                ? t('pdf.toolbar.pageModeRotated', 'Rotated pages are always shown one at a time')
                 : (pageMode === 'single'
-                    ? 'Single page — click for continuous scroll'
-                    : 'Continuous scroll — click for single page')}
+                    ? t('pdf.toolbar.pageModeSingle', 'Single page — click for continuous scroll')
+                    : t('pdf.toolbar.pageModeContinuous', 'Continuous scroll — click for single page'))}
             >
               {singlePageMode ? <IconFile size={14} /> : <IconFileStack size={14} />}
             </button>
@@ -4032,8 +4047,8 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
                 type="text"
                 className="pdf-search-input"
                 data-pdf-file={pdfFileName}
-                placeholder="Search (multi-term: 10UF 25V)"
-                title="Enter / ↓ / Cmd+F — next match. Shift+Enter / ↑ / Shift+Cmd+F — previous match."
+                placeholder={/* i18n: the example is a search for two terms near each other; keep it */ t('pdf.search.placeholder', 'Search (multi-term: 10UF 25V)')}
+                title={t('pdf.search.keysHint', 'Enter / ↓ / Cmd+F — next match. Shift+Enter / ↑ / Shift+Cmd+F — previous match.')}
                 defaultValue={searchQuery}
                 // On focus the whole list shows whatever the field holds (Preview's
                 // magnifier menu); typing then filters it.
@@ -4091,13 +4106,13 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
             </form>
             {matches.length > 0 ? (
               <>
-                <button className="pdf-search-nav-btn" onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.prevMatch(); }} title="Previous match">&#9650;</button>
+                <button className="pdf-search-nav-btn" onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.prevMatch(); }} title={t('pdf.search.prevMatch', 'Previous match')}>&#9650;</button>
                 <span className="pdf-search-counter">
                   {matchGroupCount > 0
                     ? `${activeGroupIndex + 1}/${matchGroupCount}`
                     : `${activeMatchIndex + 1}/${matches.length}`}
                 </span>
-                <button className="pdf-search-nav-btn" onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.nextMatch(); }} title="Next match">&#9660;</button>
+                <button className="pdf-search-nav-btn" onClick={() => { pdfStore.switchTo(pdfFileName); pdfStore.nextMatch(); }} title={t('pdf.search.nextMatch', 'Next match')}>&#9660;</button>
               </>
             ) : searchQuery && !textExtracting ? (
               // Zero results: say so instead of showing nothing, and offer the
@@ -4106,19 +4121,19 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
                 <span className="pdf-search-counter">0/0</span>
                 <button
                   className="pdf-search-nav-btn pdf-search-library-btn"
-                  title={`No matches here — search all library PDFs for "${searchQuery}"`}
+                  title={t('pdf.search.libraryHint', 'No matches here — search all library PDFs for "{term}"', { term: searchQuery })}
                   onClick={() => {
                     databankStore.requestPdfSearch(searchQuery, 'all');
                     showSidebarTab('library');
                   }}
                 >
-                  Library&nbsp;⌕
+                  {/* i18n: button that searches the whole PDF library instead; a magnifier glyph follows */ t('pdf.search.libraryBtn', 'Library')}&nbsp;⌕
                 </button>
               </>
             ) : null}
           </div>
           {recentsOpen && pdfRecents.length > 0 && (
-            <div className="pdf-search-recents" data-testid="pdf-search-recents" role="listbox" aria-label="Recent searches">
+            <div className="pdf-search-recents" data-testid="pdf-search-recents" role="listbox" aria-label={t('pdf.search.recents', 'Recent searches')}>
               {pdfRecents.map((text, i) => (
                 <div
                   key={text}
@@ -4139,34 +4154,36 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
           )}
           {lookupHint && (
             <div className="pdf-lookup-hint">
-              Double-click <b>{lookupHint}</b> to search
+              {lookupHintParts[0]}<b translate="no">{lookupHint}</b>{lookupHintParts[1]}
             </div>
           )}
           {showNavHint && !recentsOpen && (
-            <div className="pdf-nav-hint">Enter / ↑↓ to navigate results</div>
+            <div className="pdf-nav-hint">{t('pdf.search.navHint', 'Enter / ↑↓ to navigate results')}</div>
           )}
           {isMultiTerm && (
             <div className="pdf-multiterm-dropdown">
               <div className="pdf-gap-row">
-                <label>V</label>
+                <label>{/* i18n: one letter — vertical gap between the terms of a multi-term search */ t('pdf.search.gapV', 'V')}</label>
                 <input
                   type="range" min={0.5} max={20} step={0.5}
                   defaultValue={multiTermYGap}
                   onPointerUp={e => { pdfStore.switchTo(pdfFileName); pdfStore.setMultiTermYGap(Number((e.target as HTMLInputElement).value)); }}
                 />
-                <span>{multiTermYGap}x</span>
+                <span>{gapTimes(multiTermYGap)}</span>
               </div>
               <div className="pdf-gap-row">
-                <label>H</label>
+                <label>{/* i18n: one letter — horizontal gap between the terms of a multi-term search */ t('pdf.search.gapH', 'H')}</label>
                 <input
                   type="range" min={0.5} max={20} step={0.5}
                   defaultValue={multiTermXGap}
                   onPointerUp={e => { pdfStore.switchTo(pdfFileName); pdfStore.setMultiTermXGap(Number((e.target as HTMLInputElement).value)); }}
                 />
-                <span>{multiTermXGap}x</span>
+                <span>{gapTimes(multiTermXGap)}</span>
               </div>
               <span className="pdf-multiterm-hint">
-                {matchGroupCount > 0 ? `${matchGroupCount} groups` : 'no matches'}
+                {matchGroupCount > 0
+                  ? t('pdf.search.groups', '{n, plural, one {# group} other {# groups}}', { n: matchGroupCount })
+                  : t('pdf.search.noMatches', 'no matches')}
               </span>
             </div>
           )}
@@ -4176,7 +4193,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
           <button
             className="pdf-toolbar-btn pdf-bookmark-add"
             onClick={handleAddBookmark}
-            title="Bookmark current view"
+            title={t('pdf.toolbar.bookmarkAdd', 'Bookmark current view')}
           >
             <IconBookmarkPlus size={14} />
           </button>
@@ -4199,7 +4216,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
                 onDoubleClick={() => handleBookmarkDblClick(bm.id)}
                 onContextMenu={e => handleBookmarkRightClick(e, bm.id)}
                 onMouseDown={e => handleBookmarkMiddleClick(e, bm.id)}
-                title={`Page ${bm.page} @ ${Math.round(bm.zoom * 100)}%\nClick: go | Dbl-click: update | Right-click: delete | Opt/Middle-click: rename`}
+                title={t('pdf.toolbar.bookmarkTitle', 'Page {page} @ {zoom}%\nClick: go | Dbl-click: update | Right-click: delete | Opt/Middle-click: rename', { page: bm.page, zoom: Math.round(bm.zoom * 100) })}
               >
                 {bm.label}
               </button>
@@ -4224,7 +4241,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
           <button
             className="pdf-toolbar-btn pdf-zoom-group"
             onClick={handleFitWidth}
-            title="Fit to page width (Space)"
+            title={t('pdf.toolbar.fitWidth', 'Fit to page width (Space)')}
           >
             <IconArrowAutofitWidth size={14} />
             <span className="pdf-zoom-info" ref={zoomInfoRef} translate="no">{`${Math.round(zoomRef.current * 100)}%`}</span>
@@ -4233,20 +4250,20 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
       </div>
 
       {textExtracting && (
-        <div className="pdf-text-extract-bar" title={`Indexing text: ${Math.round(textExtractProgress * 100)}%`}>
+        <div className="pdf-text-extract-bar" title={t('pdf.load.indexingTitle', 'Indexing text: {pct}%', { pct: Math.round(textExtractProgress * 100) })}>
           <div className="pdf-text-extract-fill" style={{ width: `${textExtractProgress * 100}%` }} />
         </div>
       )}
       {textExtracting && (
         <div className="pdf-text-extract-chip" data-testid="pdf-text-extract-chip"
-             title="Search and lookups find what has been indexed so far">
-          {`Indexing text ${Math.round(textExtractProgress * 100)} %`}
+             title={t('pdf.load.indexingHint', 'Search and lookups find what has been indexed so far')}>
+          {t('pdf.load.indexingChip', 'Indexing text {pct} %', { pct: Math.round(textExtractProgress * 100) })}
         </div>
       )}
       {load?.phase === 'rendering' && (
         <div className="pdf-load-overlay" data-testid="pdf-load-overlay" role="status">
           <span className="pdf-load-spinner" aria-hidden="true" />
-          <span>{`${PDF_LOAD_PHASE_TEXT.rendering}…`}</span>
+          <span>{loadPhaseText('rendering')}</span>
         </div>
       )}
 
@@ -4260,9 +4277,9 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
               <feFuncB type="table" tableValues={nightFx.svg.table} />
             </feComponentTransfer>
             <feComponentTransfer>
-              {nightFx.svg.map.map((t, i) => {
+              {nightFx.svg.map.map((fn, i) => {
                 const F = (['feFuncR', 'feFuncG', 'feFuncB'] as const)[i];
-                return <F key={F} type="linear" slope={t.slope} intercept={t.intercept} />;
+                return <F key={F} type="linear" slope={fn.slope} intercept={fn.intercept} />;
               })}
             </feComponentTransfer>
           </filter>
@@ -4332,7 +4349,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
         onDoubleClick={handleTextDblClick}
         onContextMenu={handleContextMenu}
       />
-        {glyphLoading && <div className="pdf-glyph-loading">Parsing fonts...</div>}
+        {glyphLoading && <div className="pdf-glyph-loading">{t('pdf.load.parsingFonts', 'Parsing fonts...')}</div>}
         <div
           ref={wrapperRef}
           className="pdf-page-wrapper"

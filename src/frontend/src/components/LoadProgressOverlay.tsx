@@ -23,6 +23,8 @@
  */
 
 import { useSyncExternalStore } from 'react';
+import { useLanguage, useT } from '../i18n/react';
+import { fmtBytes, fmtNumber, type t as T } from '../i18n';
 import { loadProgressStore } from '../store/load-progress-store';
 import type { LoadPhase } from '../store/load-progress-store';
 
@@ -37,17 +39,12 @@ function getVersion(): number {
   return loadProgressStore.getVersion();
 }
 
-function fmtMs(ms: number | undefined): string {
+function fmtMs(t: typeof T, lang: string, ms: number | undefined): string {
   if (ms == null) return '';
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  return `${(ms / 1000).toFixed(2)} s`;
-}
-
-function fmtBytes(b: number | null): string {
-  if (b == null || b <= 0) return '';
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
-  return `${(b / 1024 / 1024).toFixed(2)} MB`;
+  // i18n: a duration in milliseconds; {n} is the number
+  if (ms < 1000) return t('load.ms', '{n} ms', { n: fmtNumber(Math.round(ms), lang) });
+  // i18n: a duration in seconds; {n} is the number with two decimals
+  return t('load.s', '{n} s', { n: fmtNumber(ms / 1000, lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 }
 
 function phaseIcon(p: LoadPhase): string {
@@ -57,6 +54,8 @@ function phaseIcon(p: LoadPhase): string {
 }
 
 export function LoadProgressOverlay() {
+  const t = useT();
+  const lang = useLanguage();
   useSyncExternalStore(subscribe, getVersion);
   const state = loadProgressStore.getState();
   if (!state.visible || state.startedAt == null) return null;
@@ -108,19 +107,19 @@ export function LoadProgressOverlay() {
         <button
           style={closeBtnStyle}
           onClick={() => loadProgressStore.dismiss()}
-          title="Dismiss"
-          aria-label="Dismiss load-progress overlay"
+          title={t('load.dismiss', 'Dismiss')}
+          aria-label={t('load.dismissLabel', 'Dismiss load-progress overlay')}
         >
           ✕
         </button>
         <h3 id="load-progress-title" style={{ margin: '0 1.5rem 0.25rem 0', fontSize: '13px' }}>
-          {failed ? '✕ Load failed' : '⟳ Loading board'}
+          {failed ? t('load.failed', '✕ Load failed') : t('load.loading', '⟳ Loading board')}
         </h3>
         <div style={{ color: '#bbb', marginBottom: '0.25rem', wordBreak: 'break-all' }}>
           <code style={{ fontSize: '11px' }} translate="no">{state.fileName ?? ''}</code>
-          <span>{state.fileSize != null && state.fileSize > 0 ? ` — ${fmtBytes(state.fileSize)}` : ''}</span>
+          <span>{state.fileSize != null && state.fileSize > 0 ? ` — ${fmtBytes(state.fileSize, lang)}` : ''}</span>
         </div>
-        <div style={{ color: '#888', marginBottom: '0.5rem' }}>Elapsed: {fmtMs(total)}</div>
+        <div style={{ color: '#888', marginBottom: '0.5rem' }}>{t('load.elapsed', 'Elapsed: {time}', { time: fmtMs(t, lang, total) })}</div>
 
         <ol style={{ margin: 0, padding: '0 0 0 1rem', listStyle: 'none', maxHeight: '180px', overflowY: 'auto' }}>
           {state.phases.map((p, i) => (
@@ -135,8 +134,8 @@ export function LoadProgressOverlay() {
                   (issue #36 — this overlay has no error boundary). */}
               <span>{p.detail ? ` — ${p.detail}` : ''}</span>
               <span>{
-                p.status === 'done' && p.elapsedMs != null ? ` (${fmtMs(p.elapsedMs)})`
-                  : p.status === 'running' ? ` (${fmtMs(performance.now() - p.startedAt)})` : ''
+                p.status === 'done' && p.elapsedMs != null ? ` (${fmtMs(t, lang, p.elapsedMs)})`
+                  : p.status === 'running' ? ` (${fmtMs(t, lang, performance.now() - p.startedAt)})` : ''
               }</span>
             </li>
           ))}
@@ -145,12 +144,12 @@ export function LoadProgressOverlay() {
         {state.log.length > 0 && (
           <details style={{ marginTop: '0.5rem' }}>
             <summary style={{ cursor: 'pointer', color: '#888', fontSize: '11px' }}>
-              Log ({state.log.length})
+              {/* i18n: fold header of the diagnostic log lines; {n} is their count */ t('load.log', 'Log ({n})', { n: state.log.length })}
             </summary>
             <ol style={{ margin: '0.25rem 0 0', padding: '0 0 0 1rem', listStyle: 'none', maxHeight: '120px', overflowY: 'auto', color: '#999', fontSize: '11px' }}>
               {state.log.slice(-10).map((entry, i) => (
                 <li key={i} style={{ padding: '1px 0' }}>
-                  <span style={{ display: 'inline-block', width: '3rem', color: '#666' }}>{fmtMs(entry.tMs)}</span>
+                  <span style={{ display: 'inline-block', width: '3rem', color: '#666' }}>{fmtMs(t, lang, entry.tMs)}</span>
                   {entry.message}
                 </li>
               ))}

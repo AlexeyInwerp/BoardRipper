@@ -16,15 +16,22 @@ import {
   type PinGroup, type RenderSettings,
 } from './render-settings';
 import { DIODE_RED_BELOW_MV, DIODE_YELLOW_UPTO_MV, DIODE_COLOR } from './diode-readings';
+import { msg, type MessageRef, type Params } from '../i18n';
 
 export type LegendMode = 'pins' | 'parts' | 'readings' | 'lines' | 'keys';
 
-export const LEGEND_MODES: ReadonlyArray<{ id: LegendMode; label: string; title: string }> = [
-  { id: 'pins',     label: 'Pins',     title: 'Pin colours: which rule coloured a pin, and how many pins on this board' },
-  { id: 'parts',    label: 'Parts',    title: 'Component colours by type' },
-  { id: 'readings', label: 'Readings', title: 'Diode reading colours' },
-  { id: 'lines',    label: 'Lines',    title: 'Net lines and selection colours' },
-  { id: 'keys',     label: 'Keys',     title: 'Board keys' },
+/** The legend card's mode tabs; `label` and `title` are rendered with `t(ref)`. */
+export const LEGEND_MODES: ReadonlyArray<{ id: LegendMode; label: MessageRef; title: MessageRef }> = [
+  // i18n: legend tab — pin colours; one short word
+  { id: 'pins',     label: msg('legend.mode.pins', 'Pins'),         title: msg('legend.mode.pinsTitle', 'Pin colours: which rule coloured a pin, and how many pins on this board') },
+  // i18n: legend tab — component colours; one short word
+  { id: 'parts',    label: msg('legend.mode.parts', 'Parts'),       title: msg('legend.mode.partsTitle', 'Component colours by type') },
+  // i18n: legend tab — diode-mode reading colours; one short word
+  { id: 'readings', label: msg('legend.mode.readings', 'Readings'), title: msg('legend.mode.readingsTitle', 'Diode reading colours') },
+  // i18n: legend tab — net line and selection colours; one short word
+  { id: 'lines',    label: msg('legend.mode.lines', 'Lines'),       title: msg('legend.mode.linesTitle', 'Net lines and selection colours') },
+  // i18n: legend tab — keyboard shortcuts for the board; one short word
+  { id: 'keys',     label: msg('legend.mode.keys', 'Keys'),         title: msg('legend.mode.keysTitle', 'Board keys') },
 ];
 
 export interface PinLegend {
@@ -80,19 +87,29 @@ export function pinLegend(board: BoardData, groups: readonly PinGroup[]): PinLeg
 export function partTypeCounts(board: BoardData, s: RenderSettings): Map<string, number> {
   const out = new Map<string, number>();
   for (const part of board.parts) {
-    const t = resolvePartType(part.name, s);
-    if (t) out.set(t.id, (out.get(t.id) ?? 0) + 1);
+    const pt = resolvePartType(part.name, s);
+    if (pt) out.set(pt.id, (out.get(pt.id) ?? 0) + 1);
   }
   return out;
 }
 
 export type ReadingBand = 'short' | 'junction' | 'high' | 'open';
 
-export const READING_BANDS: ReadonlyArray<{ id: ReadingBand; label: string; range: string; color: number }> = [
-  { id: 'short',    label: 'Short or near short', range: `below ${(DIODE_RED_BELOW_MV / 1000).toFixed(3)} V`, color: DIODE_COLOR.short },
-  { id: 'junction', label: 'Junction, loaded rail', range: `${(DIODE_RED_BELOW_MV / 1000).toFixed(3)}–${(DIODE_YELLOW_UPTO_MV / 1000).toFixed(3)} V`, color: DIODE_COLOR.junction },
-  { id: 'high',     label: 'Higher',              range: `above ${(DIODE_YELLOW_UPTO_MV / 1000).toFixed(3)} V`, color: DIODE_COLOR.high },
-  { id: 'open',     label: 'Open, no path',       range: 'OL', color: DIODE_COLOR.open },
+/** The band thresholds as printed ("0.100"), parameters of the range texts. */
+const LO_V = (DIODE_RED_BELOW_MV / 1000).toFixed(3);
+const HI_V = (DIODE_YELLOW_UPTO_MV / 1000).toFixed(3);
+
+/** The diode-reading colour bands; `label` and `range` are rendered with
+ *  `t(ref, rangeParams)`. */
+export const READING_BANDS: ReadonlyArray<{ id: ReadingBand; label: MessageRef; range: MessageRef; rangeParams: Params; color: number }> = [
+  // i18n: diode reading band — a reading so low the net is shorted or nearly so
+  { id: 'short',    label: msg('legend.readings.short', 'Short or near short'), range: msg('legend.readings.rangeBelow', 'below {v} V'), rangeParams: { v: LO_V }, color: DIODE_COLOR.short },
+  // i18n: diode reading band — a semiconductor junction drop, or a rail with a load on it
+  { id: 'junction', label: msg('legend.readings.junction', 'Junction, loaded rail'), range: msg('legend.readings.rangeBetween', '{lo}–{hi} V'), rangeParams: { lo: LO_V, hi: HI_V }, color: DIODE_COLOR.junction },
+  // i18n: diode reading band — above the junction range
+  { id: 'high',     label: msg('legend.readings.high', 'Higher'), range: msg('legend.readings.rangeAbove', 'above {v} V'), rangeParams: { v: HI_V }, color: DIODE_COLOR.high },
+  // i18n: diode reading band — no current path; the range text is the meter's over-limit display, keep 'OL'
+  { id: 'open',     label: msg('legend.readings.open', 'Open, no path'), range: msg('legend.readings.rangeOpen', 'OL'), rangeParams: {}, color: DIODE_COLOR.open },
 ];
 
 /** Which band a reading falls in; null for no reading. Mirrors diodeReadingColor. */

@@ -9,6 +9,7 @@
 import type React from 'react';
 import type { BoardData } from '../parsers';
 import { boardStore } from '../store/board-store';
+import { useT } from '../i18n/react';
 
 interface RefIndex {
   parts: Map<string, number>;      // exact name → index
@@ -84,6 +85,7 @@ export function linkBoardRefs(text: string, board: BoardData | null, keyBase = '
 }
 
 export function RefLink({ r, code = false }: { r: BoardRef; code?: boolean }) {
+  const t = useT();
   // The same paths as the ribbon's Find part / Find net: the view flips to
   // the part's side and frames it, or frames every pin of the net; history
   // records it as a lookup from the assistant.
@@ -100,7 +102,9 @@ export function RefLink({ r, code = false }: { r: BoardRef; code?: boolean }) {
       data-testid={`asst-ref-${r.kind}`}
       data-ref={r.name}
       translate="no"
-      title={r.kind === 'part' ? `Show ${r.name} on the board` : `Show net ${r.name} on the board`}
+      title={r.kind === 'part'
+        ? t('sidebar.net.showPartOnBoard', 'Show {name} on the board', { name: r.name })
+        : t('sidebar.net.showNetOnBoard', 'Show net {name} on the board', { name: r.name })}
       onClick={click}
     >
       {r.name}

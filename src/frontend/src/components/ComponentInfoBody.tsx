@@ -45,6 +45,9 @@ import { NetBranchSection } from './NetBranchSection';
 import { ObdCell } from './ObdCell';
 import { orderPins, PIN_FILTER_MIN_PINS, type PinSortCol } from './pin-order';
 import { splitPartMeta } from './part-meta-rows';
+import { useT } from '../i18n/react';
+
+type TFn = ReturnType<typeof useT>;
 
 const PART_META_MORE_KEY = 'boardripper-part-meta-more';
 
@@ -71,6 +74,7 @@ export function ComponentInfoBody({
   showBomAlternates,
   bomClusterSelections,
 }: ComponentInfoBodyProps) {
+  const t = useT();
   const obd = useObdNetLookup(boardNumber);
   const settings = useRenderSettings();
   /** Which net the user has collapsed, rather than a bare boolean. Landing on
@@ -139,7 +143,7 @@ export function ComponentInfoBody({
   if (!selectedPart) {
     return (
       <div className="panel-content component-info" data-testid="component-info">
-        <div className="panel-empty">Click a component to inspect</div>
+        <div className="panel-empty">{t('sidebar.info.empty', 'Click a component to inspect')}</div>
         {obdNotes}
       </div>
     );
@@ -192,7 +196,7 @@ export function ComponentInfoBody({
       className="pin-th-sort"
       data-testid={`pin-sort-${col}`}
       aria-sort={pinSort?.col === col ? (pinSort.dir === 1 ? 'ascending' : 'descending') : 'none'}
-      title={`${title} — click to sort, again to reverse, a third time for file order`}
+      title={title}
       onClick={() => cycleSort(col)}
     >
       {label}{pinSort?.col === col && <span className="pin-th-arrow" aria-hidden>{pinSort.dir === 1 ? '▲' : '▼'}</span>}
@@ -208,19 +212,19 @@ export function ComponentInfoBody({
       data-testid="component-info"
     >
       <div className="info-header">
-        <h3>{selectedPart.name}</h3>
+        <h3 translate="no">{selectedPart.name}</h3>
         <div className="info-meta">
-          <span className={`badge badge-${selectedPart.side}`}>{selectedPart.side}</span>
-          <span className="badge">{selectedPart.type}</span>
-          <span className="badge">{selectedPart.pins.length} pins</span>
+          <span className={`badge badge-${selectedPart.side}`}>{/* i18n: lower-case side badge after a part name: which side of the board it sits on */ t('sidebar.info.sideBadge', '{side, select, top {top} bottom {bottom} other {{side}}}', { side: selectedPart.side })}</span>
+          <span className="badge">{/* i18n: lower-case mounting-type badge: surface-mount, through-hole or unknown */ t('sidebar.info.partType', '{type, select, smd {smd} throughhole {throughhole} other {{type}}}', { type: selectedPart.type })}</span>
+          <span className="badge">{t('sidebar.pins.count', '{n, plural, one {{n} pin} other {{n} pins}}', { n: selectedPart.pins.length })}</span>
           {obd.hasData && (
             <span
               className="badge"
               data-testid="obd-badge"
-              title={`OpenBoardData loaded: ${obd.variantCount} variant(s)`}
+              title={t('sidebar.obd.loadedTitle', 'OpenBoardData loaded: {n, plural, one {# variant} other {# variants}}', { n: obd.variantCount })}
               style={{ background: '#3a5', color: '#fff' }}
             >
-              OBD ×{obd.variantCount}
+              {/* i18n: badge with the number of OpenBoardData variants loaded; OBD is the site's abbreviation */ t('sidebar.obd.badge', 'OBD ×{n}', { n: obd.variantCount })}
             </span>
           )}
         </div>
@@ -244,7 +248,9 @@ export function ComponentInfoBody({
               open={moreOpen}
               onToggle={e => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)}
             >
-              <summary>{metaRows.length > 0 ? 'More from the file' : 'From the file'}</summary>
+              <summary>{metaRows.length > 0
+                ? /* i18n: spoiler title: further part metadata read from the board file */ t('sidebar.info.moreFromFile', 'More from the file')
+                : /* i18n: spoiler title: part metadata read from the board file */ t('sidebar.info.fromFile', 'From the file')}</summary>
               <table className="part-meta-table">
                 <tbody>
                   {moreRows.map(([k, v]) => (
@@ -272,7 +278,7 @@ export function ComponentInfoBody({
             type="text"
             className="pin-filter-input"
             data-testid="pin-filter"
-            placeholder="Filter pins: number, name or net"
+            placeholder={t('sidebar.pins.filterPlaceholder', 'Filter pins: number, name or net')}
             value={pinQuery}
             onChange={(e) => setPinFilter({ part: selection.partIndex, q: e.target.value })}
             onKeyDown={(e) => { if (e.key === 'Escape' && pinQuery) { e.stopPropagation(); setPinFilter({ part: null, q: '' }); } }}
@@ -280,7 +286,7 @@ export function ComponentInfoBody({
           />
           {pinQuery && (
             <span className="pin-filter-count" data-testid="pin-filter-count">
-              {`${pinOrder.length} of ${selectedPart.pins.length}`}
+              {/* i18n: pins shown of the part's total after filtering, e.g. "12 of 400" */ t('sidebar.pins.filterCount', '{shown} of {total}', { shown: pinOrder.length, total: selectedPart.pins.length })}
             </span>
           )}
         </div>
@@ -290,11 +296,17 @@ export function ComponentInfoBody({
         <table className="pin-table">
           <thead>
             <tr>
-              {sortHeader('num', '#', 'Pin number')}
-              {sortHeader('name', 'Name', 'Pin name')}
-              {sortHeader('net', 'Net', 'Net')}
-              {board.diodeReference && <th title="diode-mode reference reading baked into the board file (volts)">Diode</th>}
-              {obd.hasData && <th title="diode / V / Ω from OpenBoardData">OBD</th>}
+              {sortHeader('num',
+                /* i18n: pin table column header: the pin number */ t('sidebar.pins.colNumber', '#'),
+                t('sidebar.pins.sortNumTitle', 'Pin number — click to sort, again to reverse, a third time for file order'))}
+              {sortHeader('name',
+                /* i18n: pin table column header: the pin's name */ t('sidebar.pins.colName', 'Name'),
+                t('sidebar.pins.sortNameTitle', 'Pin name — click to sort, again to reverse, a third time for file order'))}
+              {sortHeader('net',
+                /* i18n: pin table column header: the net the pin is on */ t('sidebar.pins.colNet', 'Net'),
+                t('sidebar.pins.sortNetTitle', 'Net — click to sort, again to reverse, a third time for file order'))}
+              {board.diodeReference && <th title={t('sidebar.pins.colDiodeTitle', 'diode-mode reference reading baked into the board file (volts)')}>{/* i18n: pin table column header: diode-mode reading */ t('sidebar.pins.colDiode', 'Diode')}</th>}
+              {obd.hasData && <th title={t('sidebar.pins.colObdTitle', 'diode / V / Ω from OpenBoardData')}>{/* i18n: pin table column header; abbreviation of OpenBoardData, usually kept */ t('sidebar.pins.colObd', 'OBD')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -325,8 +337,8 @@ export function ComponentInfoBody({
                     }
                   }}
                 >
-                  <td>{pin.number}</td>
-                  <td>{pin.name}</td>
+                  <td translate="no">{pin.number}</td>
+                  <td translate="no">{pin.name}</td>
                   <td
                     className="pin-net"
                     onClick={(e) => {
@@ -358,7 +370,7 @@ export function ComponentInfoBody({
                             setCollapsedNet(netOpen ? branchNet : null);
                           }
                         }}
-                        title={netOpen ? 'Collapse the net' : 'Expand the net'}
+                        title={netOpen ? t('sidebar.net.collapse', 'Collapse the net') : t('sidebar.net.expand', 'Expand the net')}
                       >
                         {netOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
                       </span>
@@ -370,7 +382,7 @@ export function ComponentInfoBody({
                     <span translate="no">{pin.net}</span>
                     {isSelected && branchNet && netStats && (
                       <span className="pin-net-counts" data-testid="net-counts">
-                        {` · ${netStats.pins} pin${netStats.pins === 1 ? '' : 's'} · ${netStats.comps} comp${netStats.comps === 1 ? '' : 's'}`}
+                        {/* i18n: after the net name: how many pins and components the net has; starts with " · "; "comp" is short for component */ t('sidebar.net.counts', ' · {pins, plural, one {{pins} pin} other {{pins} pins}} · {comps, plural, one {{comps} comp} other {{comps} comps}}', { pins: netStats.pins, comps: netStats.comps })}
                       </span>
                     )}
                   </td>
@@ -440,6 +452,7 @@ function BomClusterSection({
   showAll: boolean;
   selections: ReadonlyMap<string, string>;
 }) {
+  const t = useT();
   const sig = bomClusterSig(cluster.memberRefdes);
   const chosenRefdes = selections.get(sig) ?? cluster.defaultPrimaryRefdes;
   const reasonLabel = bomReasonLabel(cluster.reason);
@@ -458,14 +471,15 @@ function BomClusterSection({
           borderRadius: 4,
         }}
       >
-        <strong style={{ fontSize: 12 }}>BOM alternates ({cluster.memberRefdes.length})</strong>
-        <span style={{ fontSize: 11, color: '#888' }} title={`Auto-pick reason: ${reasonLabel}`}>
-          auto: {reasonLabel}
+        <strong style={{ fontSize: 12 }}>{/* i18n: heading of the BOM-alternates block with the number of members */ t('sidebar.revisions.bomAlternatesCount', 'BOM alternates ({n})', { n: cluster.memberRefdes.length })}</strong>
+        <span style={{ fontSize: 11, color: '#888' }} title={t('sidebar.revisions.autoPickReason', 'Auto-pick reason: {reason}', { reason: reasonLabel })}>
+          {/* i18n: why the primary member was picked automatically, e.g. "auto: lowest refdes" */ t('sidebar.revisions.autoReason', 'auto: {reason}', { reason: reasonLabel })}
         </span>
       </div>
       <div style={{ fontSize: 11, color: '#888', padding: '2px 6px' }}>
-        Only one is fitted per BOM.{' '}
-        {showAll ? 'All shown (X-ray).' : 'Click a row to switch which member is rendered.'}
+        {showAll
+          ? t('sidebar.revisions.bomOneFittedAll', 'Only one is fitted per BOM. All shown (X-ray).')
+          : t('sidebar.revisions.bomOneFittedPick', 'Only one is fitted per BOM. Click a row to switch which member is rendered.')}
       </div>
       <table
         className="bom-cluster-table"
@@ -477,7 +491,7 @@ function BomClusterSection({
             const isChosen = refdes === chosenRefdes;
             const isSelected = refdes === selectedRefdes;
             const memberIdx = cluster.memberIndices[i];
-            const statusLabel = memberStatusLabel(isChosen, isSelected);
+            const statusLabel = memberStatusLabel(t, isChosen, isSelected);
             let rowBackground: string | undefined;
             if (isSelected) rowBackground = 'rgba(120,80,200,0.22)';
             else if (isChosen) rowBackground = 'rgba(120,80,200,0.10)';
@@ -497,12 +511,14 @@ function BomClusterSection({
                     boardStore.selectBomClusterPrimary(sig, refdes);
                   }
                 }}
-                title={showAll ? `Select ${refdes}` : `Render ${refdes} as the primary`}
+                title={showAll
+                  ? t('sidebar.info.selectPart', 'Select {name}', { name: refdes })
+                  : t('sidebar.revisions.renderPrimary', 'Render {name} as the primary', { name: refdes })}
               >
                 <td style={{ padding: '2px 6px', width: 18 }}>
                   {isChosen ? '●' : <span style={{ color: '#666' }}>○</span>}
                 </td>
-                <td style={{ padding: '2px 6px', fontWeight: isSelected ? 700 : 400 }}>{refdes}</td>
+                <td style={{ padding: '2px 6px', fontWeight: isSelected ? 700 : 400 }} translate="no">{refdes}</td>
                 <td style={{ padding: '2px 6px', color: '#888' }}>{statusLabel}</td>
               </tr>
             );
@@ -515,9 +531,12 @@ function BomClusterSection({
 
 /** Suffix shown next to a BOM-cluster member: marks the rendered primary, the
  *  currently-selected member, or both. */
-function memberStatusLabel(isChosen: boolean, isSelected: boolean): string {
-  if (isChosen && isSelected) return '(primary, selected)';
-  if (isChosen) return '(primary)';
-  if (isSelected) return '(selected)';
+function memberStatusLabel(t: TFn, isChosen: boolean, isSelected: boolean): string {
+  // i18n: suffix after a BOM-alternate member: the one rendered on the board, and the selected one
+  if (isChosen && isSelected) return t('sidebar.revisions.memberPrimarySelected', '(primary, selected)');
+  // i18n: suffix after a BOM-alternate member: the one rendered on the board
+  if (isChosen) return t('sidebar.revisions.memberPrimary', '(primary)');
+  // i18n: suffix after a BOM-alternate member: the one currently selected
+  if (isSelected) return t('sidebar.revisions.memberSelected', '(selected)');
   return '';
 }

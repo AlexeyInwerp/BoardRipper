@@ -10,6 +10,7 @@ import {
 import { pickRemote, cacheLoadAll, cachePut, cacheDelete, legacyLoadAll, type WorklistRemote } from './worklist-remote';
 import { obdBoardNumberFor } from './obd-store';
 import { extractBoardNumberFromFilename } from './board-number';
+import { t } from '../i18n';
 
 /**
  * Worklists — named collections of parts and nets a repair technician is
@@ -592,7 +593,8 @@ class WorklistStore {
     const tabId = boardStore.activeTabId;
     const id0 = this.identityOf(tabId);
     const count = this.summaries().filter(s => s.board === (opts.board ?? id0.board)).length;
-    const doc = newDoc((name ?? '').trim() || `Worklist ${count + 1}`, opts.board ?? id0.board, id0.origin);
+    // i18n: default name of a worklist created without one; {n} counts this board's worklists
+    const doc = newDoc((name ?? '').trim() || t('worklist.defaultName', 'Worklist {n}', { n: count + 1 }), opts.board ?? id0.board, id0.origin);
     this.docs.set(doc.id, doc);
     this.bump(doc.id);
     this.dirty.add(doc.id);
@@ -632,7 +634,8 @@ class WorklistStore {
   duplicateWorklist(id: string): Worklist | null {
     const src = this.docs.get(id);
     if (!src) return null;
-    const doc = newDoc(`${src.name} (copy)`, src.board, src.origin);
+    // i18n: name of a duplicated worklist; {name} is the original's name
+    const doc = newDoc(t('worklist.copyName', '{name} (copy)', { name: src.name }), src.board, src.origin);
     const now = Date.now();
     doc.tags = [...src.tags];
     doc.entries = src.entries.filter(e => !e.removed).map(e => ({ ...e, at: now }));

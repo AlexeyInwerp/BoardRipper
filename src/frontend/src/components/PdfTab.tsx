@@ -7,6 +7,7 @@ import { databankStore } from '../store/databank-store';
 import { pdfStore } from '../store/pdf-store';
 import { isAutoSwitchLinked, setAutoSwitchLinked, onAutoSwitchChange } from '../store/dockview-api';
 import { BindLink } from './BindLink';
+import { useT } from '../i18n/react';
 
 /** Subscribes to dockview title changes via useSyncExternalStore — avoids the
  *  effect-setState race that dockview's own useTitle has. Mirrors BoardTab. */
@@ -39,6 +40,7 @@ function getPdfNamesSnapshot(): string[] {
  * transformed tab-header container (see BoardTab / the bindlink portal fix).
  */
 export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }>) {
+  const t = useT();
   const { api, params } = props;
   const title = useTitle(api);
   const { tabs } = useBoardStore();
@@ -47,8 +49,8 @@ export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }
   const pdfNames = useSyncExternalStore((cb) => pdfStore.subscribe(cb), getPdfNamesSnapshot);
   const autoSwitchLinked = useSyncExternalStore(onAutoSwitchChange, isAutoSwitchLinked);
 
-  const boundBoardTabs = tabs.filter(t => t.pdfFileNames.includes(pdfFileName));
-  const boardTabNames = tabs.map(t => t.fileName);
+  const boundBoardTabs = tabs.filter(tab => tab.pdfFileNames.includes(pdfFileName));
+  const boardTabNames = tabs.map(tab => tab.fileName);
   const otherPdfs = pdfNames.filter(n => n !== pdfFileName);
 
   const isMiddleMouseRef = useRef(false);
@@ -79,14 +81,14 @@ export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }
 
   // Bind this PDF to a board (single-select: unbind current, bind selected).
   const handleBindBoard = useCallback((boardFileName: string | null) => {
-    const bound = tabs.filter(t => t.pdfFileNames.includes(pdfFileName));
+    const bound = tabs.filter(tab => tab.pdfFileNames.includes(pdfFileName));
     for (const tab of bound) {
       if (tab.fileName === boardFileName) continue;   // keep the board being (re)picked — don't churn its row
       boardStore.removePdfBinding(tab.id, pdfFileName);
       void databankStore.setBoardPdfBinding(tab.fileName, pdfFileName, false).catch(() => {});
     }
     if (boardFileName !== null) {
-      const target = tabs.find(t => t.fileName === boardFileName);
+      const target = tabs.find(tab => tab.fileName === boardFileName);
       if (target && !target.pdfFileNames.includes(pdfFileName)) {   // only if not already bound
         boardStore.addPdfBinding(target.id, pdfFileName);
         void databankStore.setBoardPdfBinding(target.fileName, pdfFileName, true).catch(() => {});
@@ -119,22 +121,24 @@ export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }
           onPointerUp={(e) => e.stopPropagation()}
         >
           <BindLink
-            boundNames={boundBoardTabs.map(t => t.fileName)}
+            boundNames={boundBoardTabs.map(tab => tab.fileName)}
             options={boardTabNames}
             onToggle={handleBindBoard}
-            primaryLabel="Boardview"
-            unlinkedLabel="Link board…"
+            primaryLabel={/* i18n: section header in the PDF tab's link menu — the board files this PDF can be linked to */ t('pdf.tab.boardview', 'Boardview')}
+            unlinkedLabel={/* i18n: the link control's caption while no board is linked */ t('pdf.tab.linkBoard', 'Link board…')}
             fixedDropdown
             title={boundBoardTabs.length > 0
-              ? `Board: ${boundBoardTabs.map(t => t.fileName).join(', ')} — click to manage`
-              : 'Link this PDF to a boardview'}
+              ? t('pdf.tab.linkedTitle', 'Board: {boards} — click to manage', { boards: boundBoardTabs.map(tab => tab.fileName).join(', ') })
+              : t('pdf.tab.unlinkedTitle', 'Link this PDF to a boardview')}
             headerItem={boardTabNames.length > 0 ? {
-              label: 'auto switch boardview',
+              // i18n: checkbox in the link menu — activating this PDF also brings its linked board tab to the front
+              label: t('pdf.tab.autoSwitch', 'auto switch boardview'),
               checked: autoSwitchLinked,
               onChange: setAutoSwitchLinked,
             } : undefined}
             secondary={{
-              label: 'Cross-link PDF',
+              // i18n: section header — link this PDF to another open PDF so lookups jump between them
+              label: t('pdf.tab.crossLink', 'Cross-link PDF'),
               boundNames: linkedDoc ? [linkedDoc] : [],
               options: otherPdfs,
               onToggle: handleLinkPdf,

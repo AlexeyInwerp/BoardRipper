@@ -76,3 +76,28 @@ Traditional variants.
 | open (a file) | öffnen | 打开 | открыть | |
 | undo / redo | rückgängig / wiederholen | 撤销 / 重做 | отменить / повторить | |
 | page (PDF) | Seite | 页 | страница | 前一页 / 后一页, 页码 |
+| revision (several board versions in one file) | Revision | 修订版 | ревизия | the Revisions tab |
+| bookmark (PDF) | Lesezeichen | 书签 | закладка | |
+| watermark (PDF) | Wasserzeichen | 水印 | водяной знак | the filter that hides them |
+| night mode (PDF) | Nachtmodus | 夜间模式 | ночной режим | |
+| fit to width (PDF) | an Breite anpassen | 适合页宽 | по ширине | |
+| donor (PDF from another board) | Spender | 参考图纸 | донор | a schematic of a similar board, searched for net names |
+| bind / link (board ↔ PDF) | verknüpfen | 关联 | привязать | the ∞ button |
+| hover tooltip | Hover-Info | 悬停信息 | подсказка при наведении | |
+| pin number | Pinnummer | 引脚号 | номер вывода | |
+| reading (a measured value) | Messwert | 读数 | замер | worklist readings: Ω, V, diode |
+| mark (worklist row colour) | Markierung | 标记 | метка | |
+| condition flag: water / surge | Wasser / Überspannung | 进水 / 过压 | залитие / перенапряжение | worklist flags on parts / nets |
+| note (user text) | Notiz | 备注 | заметка | |
+| minimap | Minikarte | 小地图 | мини-карта | |
+| legend | Legende | 图例 | легенда | |
+| history (navigation) | Verlauf | 历史记录 | история | |
+| slide mode / markup | Folienmodus | 幻灯片模式 | режим слайда | annotate the view, save as PNG |
+| ghost (hidden-side outline) | Geist | 背面透视 | призрак | parts of the hidden side drawn faintly |
+| dim (darken the rest) | abdunkeln | 调暗 | затемнить | |
+| no connect (NC pin) | nicht verbunden | 未连接 | не подключён | |
+| ground (GND) | Masse | 地 | земля | |
+| power rail | Spannungsschiene | 电源 | шина питания | PP3V3 and friends |
+| scan / index (library) | scannen / indexieren | 扫描 / 索引 | сканировать / индексировать | |
+| export (PNG) | exportieren | 导出 | экспорт | |
+| loading… | Lädt… | 加载中… | загрузка… | |

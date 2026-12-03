@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useObdForBoard, type ObdData } from '../store/obd-store';
+import { useT } from '../i18n/react';
 
 /**
  * Compact OBD card for the Library file detail pane: variant chips,
@@ -10,6 +11,7 @@ import { useObdForBoard, type ObdData } from '../store/obd-store';
  * listing was just visual noise.
  */
 export function ObdSection({ boardNumber }: { boardNumber: string }) {
+  const t = useT();
   const obd = useObdForBoard(boardNumber);
 
   useEffect(() => {
@@ -36,19 +38,21 @@ export function ObdSection({ boardNumber }: { boardNumber: string }) {
 
   const d = firstFetched?.data;
   const counts = d
-    ? [
-        `${d.nets.length} net${d.nets.length === 1 ? '' : 's'}`,
-        `${d.components.length} component${d.components.length === 1 ? '' : 's'}`,
-        d.sections && d.sections.length > 0 ? `${d.sections.length} repair section${d.sections.length === 1 ? '' : 's'}` : '',
-      ].filter(Boolean).join(' · ')
-    : 'not fetched yet — click the board number';
+    ? t('sidebar.obd.counts', '{nets, plural, one {{nets} net} other {{nets} nets}} · {comps, plural, one {{comps} component} other {{comps} components}}{sections, plural, =0 {} one { · {sections} repair section} other { · {sections} repair sections}}', {
+        nets: d.nets.length,
+        comps: d.components.length,
+        sections: d.sections?.length ?? 0,
+      })
+    : t('sidebar.obd.notFetched', 'not fetched yet — click the board number');
+  const summaryHint = t('sidebar.obd.summaryHint', "Readings and repair notes are shown in the board's Info tab when it is open.");
 
   // Two lines: what is there, and where to get it. The readings and notes
   // themselves live in the board sidebar's Info tab.
   return (
     <div className="library-detail-section obd-card" data-testid="obd-section">
       <div className="obd-card-line">
-        <span className="obd-card-label">OpenBoardData</span>
+        {/* The site's name, not translated. */}
+        <span className="obd-card-label" translate="no">OpenBoardData</span>
         {obd.matches.map(m => {
           const isFetched = m.fetched || obd.dataByBpath.has(m.bpath);
           const isFetching = obd.fetching.has(m.bpath);
@@ -62,7 +66,9 @@ export function ObdSection({ boardNumber }: { boardNumber: string }) {
                 className={`obd-card-chip ${isFetched ? 'fetched' : ''}`}
                 onClick={() => obd.fetchBoard(m.bpath)}
                 disabled={isFetching}
-                title={isFetched ? 'Update from openboarddata.org' : 'Fetch from openboarddata.org'}
+                title={isFetched
+                  ? t('sidebar.obd.chipUpdate', 'Update from openboarddata.org')
+                  : t('sidebar.obd.chipFetch', 'Fetch from openboarddata.org')}
               >
                 <span translate="no">{leaf}</span>
                 <span>{isFetching ? ' …' : isFetched ? ' ↻' : ' ↓'}</span>
@@ -72,7 +78,7 @@ export function ObdSection({ boardNumber }: { boardNumber: string }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="obd-card-upstream"
-                title={`Open ${m.bpath} on openboarddata.org`}
+                title={t('sidebar.obd.openUpstream', 'Open {bpath} on openboarddata.org', { bpath: m.bpath })}
                 data-testid={`obd-upstream-${leaf}`}
               >
                 ↗
@@ -81,15 +87,15 @@ export function ObdSection({ boardNumber }: { boardNumber: string }) {
           );
         })}
         {stale && (
-          <span className="obd-card-stale" data-testid="obd-stale-warning" title="The OpenBoardData index is over 30 days old — re-sync it in Settings ▸ Library">
-            stale
+          <span className="obd-card-stale" data-testid="obd-stale-warning" title={t('sidebar.obd.staleTitle', 'The OpenBoardData index is over 30 days old — re-sync it in Settings ▸ Library')}>
+            {/* i18n: one-word badge on the OpenBoardData card: the local index is over 30 days old */ t('sidebar.obd.stale', 'stale')}
           </span>
         )}
       </div>
       <div
         className="obd-card-counts"
         data-testid="obd-summary"
-        title={`${d?.header.comment ? `${d.header.comment}\n\n` : ''}Readings and repair notes are shown in the board's Info tab when it is open.`}
+        title={d?.header.comment ? `${d.header.comment}\n\n${summaryHint}` : summaryHint}
       >
         {counts}
       </div>

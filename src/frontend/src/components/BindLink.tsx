@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useT } from '../i18n/react';
 import { uiZoom } from '../store/ui-zoom';
 import { createPortal } from 'react-dom';
 import { IconLink, IconLinkOff } from '@tabler/icons-react';
@@ -46,6 +47,7 @@ interface BindLinkProps {
  * the old 5s auto-close timer kept closing it mid-decision.
  */
 export function BindLink({ boundNames, options, onToggle, title, primaryLabel, unlinkedLabel, fixedDropdown, headerItem, secondary }: BindLinkProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -62,10 +64,10 @@ export function BindLink({ boundNames, options, onToggle, title, primaryLabel, u
       setDropPos({ top: r.bottom / z + 4, left: r.left / z });
     }
     const onMouse = (e: MouseEvent) => {
-      const t = e.target as Node;
+      const target = e.target as Node;
       // The dropdown may be portaled outside `ref`, so check it explicitly —
       // otherwise clicking an option counts as an outside click and closes it.
-      if (ref.current?.contains(t) || dropdownRef.current?.contains(t)) return;
+      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -124,7 +126,7 @@ export function BindLink({ boundNames, options, onToggle, title, primaryLabel, u
         className="bind-link-option bind-link-clear"
         onClick={handleClear}
       >
-        (none)
+        {/* i18n: the row that unlinks everything in a link menu */ t('bind.none', '(none)')}
       </div>
       {options.map(name => {
         const isBound = boundNames.includes(name);
@@ -150,7 +152,7 @@ export function BindLink({ boundNames, options, onToggle, title, primaryLabel, u
           data-testid="bind-link-pdf-clear"
           onClick={(e) => { e.stopPropagation(); secondary.onToggle(null); }}
         >
-          (none)
+          {/* i18n: the row that unlinks everything in a link menu */ t('bind.none', '(none)')}
         </div>
         {secondary.options.map(name => {
           const isBound = secondary.boundNames.includes(name);
@@ -177,7 +179,7 @@ export function BindLink({ boundNames, options, onToggle, title, primaryLabel, u
         ref={btnRef}
         className={`bind-link-btn ${linked ? 'bound' : ''}`}
         onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-        title={title ?? (linked ? `Linked: ${boundNames.join(', ')}` : 'Not linked')}
+        title={title ?? (linked ? t('bind.linked', 'Linked: {names}', { names: boundNames.join(', ') }) : t('bind.notLinked', 'Not linked'))}
       >
         {linked ? <IconLink size={16} stroke={2} /> : <IconLinkOff size={16} stroke={2} />}
         {!linked && unlinkedLabel && (

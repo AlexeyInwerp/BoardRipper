@@ -52,6 +52,7 @@ import { boardStore } from '../store/board-store';
 import type { ObdNet } from '../store/obd-store';
 import { formatDiode } from '../store/diode-readings';
 import { ObdCell } from './ObdCell';
+import { useT } from '../i18n/react';
 
 /** Rows rendered before the overflow line kicks in. Ground/power rails can
  *  carry thousands of parts; the list stays usable and the user opts in to
@@ -81,6 +82,7 @@ interface BranchRow {
 }
 
 export function NetBranchSection({ board, net, selection, obd }: NetBranchSectionProps) {
+  const t = useT();
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   /** Past the first NET_TREE_PREVIEW_ROWS. */
   const [showMore, setShowMore] = useState(false);
@@ -141,7 +143,7 @@ export function NetBranchSection({ board, net, selection, obd }: NetBranchSectio
                 data-testid="net-branch-more"
                 onClick={() => setShowMore(true)}
               >
-                + {hiddenByPreview} more
+                {/* i18n: button under a net's component list: how many more components it has */ t('sidebar.net.moreRows', '+ {n} more', { n: hiddenByPreview })}
               </button>
             </div>
           )}
@@ -149,9 +151,9 @@ export function NetBranchSection({ board, net, selection, obd }: NetBranchSectio
           {/* Stage 2: past ROW_CAP, ask again — this is rail territory. */}
           {hiddenByCap > 0 && (
             <div className="net-branch-overflow">
-              Showing {shown.length} of {rows.length} —{' '}
+              {t('sidebar.net.showingOf', 'Showing {shown} of {total} —', { shown: shown.length, total: rows.length })}{' '}
               <button type="button" className="net-branch-showall" onClick={() => setShowAll(true)}>
-                show all
+                {/* i18n: link after "Showing 100 of 400 —"; lower case, continues the sentence */ t('sidebar.net.showAll', 'show all')}
               </button>
             </div>
           )}
@@ -184,6 +186,7 @@ function BranchItem({
   onPreview: () => void;
   onPromote: () => void;
 }) {
+  const t = useT();
   const { part, netPinIndices, netPinLabel } = row;
   return (
     <div className={`net-branch-item ${isLast ? 'net-branch-item--last' : ''}`}>
@@ -193,7 +196,7 @@ function BranchItem({
         data-refdes={part.name}
         onClick={onPreview}
         onDoubleClick={onPromote}
-        title={`${part.name} — click to show it on the board, double-click to inspect it`}
+        title={t('sidebar.net.rowTitle', '{name} — click to show it on the board, double-click to inspect it', { name: part.name })}
       >
         <button
           type="button"
@@ -209,14 +212,16 @@ function BranchItem({
           // Suppressed so a fast double-click on the chevron can't fall through
           // to promote — the chevron's contract is "changes nothing else".
           onDoubleClick={(e) => e.stopPropagation()}
-          title={isExpanded ? `Collapse ${part.name} details` : `Show ${part.name} details (keeps the current selection)`}
+          title={isExpanded
+            ? t('sidebar.net.collapseDetails', 'Collapse {name} details', { name: part.name })
+            : t('sidebar.net.showDetails', 'Show {name} details (keeps the current selection)', { name: part.name })}
         >
           {isExpanded ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />}
         </button>
         <span className="net-branch-refdes" translate="no">{part.name}</span>
-        <span className={`badge badge-${part.side}`}>{part.side}</span>
+        <span className={`badge badge-${part.side}`}>{/* i18n: lower-case side badge after a part name: which side of the board it sits on */ t('sidebar.info.sideBadge', '{side, select, top {top} bottom {bottom} other {{side}}}', { side: part.side })}</span>
         <span className="net-branch-pins">
-          <span>{netPinIndices.length === 1 ? 'pin ' : 'pins '}</span>
+          <span>{/* i18n: the word before the pin numbers ("pins A3, B7"); keep the trailing space */ t('sidebar.net.pinWord', '{n, plural, one {pin } other {pins }}', { n: netPinIndices.length })}</span>
           <span className="net-branch-pin-ids" translate="no">{netPinLabel}</span>
         </span>
       </div>
@@ -243,6 +248,7 @@ function BranchDetail({
   obd: { hasData: boolean; lookup: (netName: string) => ObdNet[] };
   netPinIndices: number[];
 }) {
+  const t = useT();
   const onNet = useMemo(() => new Set(netPinIndices), [netPinIndices]);
   const meta = part.meta;
   const metaBits: string[] = [];
@@ -261,25 +267,26 @@ function BranchDetail({
       <table className="pin-table net-branch-pin-table">
         <thead>
           <tr>
-            <th>#</th>
-            <th>Name</th>
-            <th>Net</th>
-            {board.diodeReference && <th title="diode-mode reference reading baked into the board file (volts)">Diode</th>}
-            {obd.hasData && <th title="diode / V / Ω from OpenBoardData">OBD</th>}
+            <th>{/* i18n: pin table column header: the pin number */ t('sidebar.pins.colNumber', '#')}</th>
+            <th>{/* i18n: pin table column header: the pin's name */ t('sidebar.pins.colName', 'Name')}</th>
+            <th>{/* i18n: pin table column header: the net the pin is on */ t('sidebar.pins.colNet', 'Net')}</th>
+            {board.diodeReference && <th title={t('sidebar.pins.colDiodeTitle', 'diode-mode reference reading baked into the board file (volts)')}>{/* i18n: pin table column header: diode-mode reading */ t('sidebar.pins.colDiode', 'Diode')}</th>}
+            {obd.hasData && <th title={t('sidebar.pins.colObdTitle', 'diode / V / Ω from OpenBoardData')}>{/* i18n: pin table column header; abbreviation of OpenBoardData, usually kept */ t('sidebar.pins.colObd', 'OBD')}</th>}
           </tr>
         </thead>
         <tbody>
           {part.pins.map((pin, idx) => (
             <tr key={idx} className={onNet.has(idx) ? 'net-branch-pin-on-net' : ''}>
-              <td>{pin.number}</td>
-              <td>{pin.name}</td>
+              <td translate="no">{pin.number}</td>
+              <td translate="no">{pin.name}</td>
               <td
                 className="pin-net"
+                translate="no"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (pin.net) boardStore.highlightNet(pin.net === net ? null : pin.net);
                 }}
-                title={pin.net ? `Highlight ${pin.net}` : undefined}
+                title={pin.net ? t('sidebar.pins.highlightNetTitle', 'Highlight {net}', { net: pin.net }) : undefined}
               >
                 {pin.net}
               </td>

@@ -502,6 +502,21 @@ the parent to decide. Chinese: the seed dictionary covered 123 of the 206 new ke
 got the trade vocabulary applied on top (点位图, 信号, 二极体值, 翻面, 适应窗口 — see
 GLOSSARY.md); German and Russian were written in-session.
 
+### 10.2 Phase 1, second tranche (2026-12-03)
+
+The board sidebar (Info, Layers, Search, Revisions, Notes, OBD card, pin table), the PDF
+viewer (toolbar, search, filter and colour menus, tab link menu, load states, toasts), the
+worklist panel and its toasts, and the board panel's overlays (ribbon slot names, legend,
+minimap, slide mode, resize popup, load banners, the renderer's hover tooltip). 1,017 keys,
+all three catalogs complete, 350 translator notes. Four agents in parallel on disjoint
+files; the first run was cut off by the usage limit mid-way and the second picked up from
+the partial tree — the "keep tsc clean for your files as you go" rule is what made that
+restart cheap. Reviewer-visible English changes: a handful of `1 pins`-type plurals now
+read `1 pin`. The seed dictionary covered 512 of 667 new Chinese keys; 53 of those were
+rewritten to the trade vocabulary (信号, 点位图, 幻灯片模式), the rest of the Chinese, all
+German and all Russian were written in-session. Meter: 1,692 → about 1,000 literal sites,
+almost all in Settings, Library, Home, Tools and Debug.
+
 Pre-existing, not touched: `board-bar-menu.spec.ts` expects 19 default ribbon slots and
 there are 25 in `main` (verified on the committed HEAD); its floating-drag distance
 assertion fails too — it measures pixels of a drag, nothing text-related, and was not

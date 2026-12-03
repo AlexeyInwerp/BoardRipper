@@ -47,6 +47,174 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "bind.linked": {
+    "state": "machine",
+    "src": "e6a7654a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "bind.none": {
+    "state": "machine",
+    "src": "3c6b183d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "bind.notLinked": {
+    "state": "machine",
+    "src": "0196fd47",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.centred": {
+    "state": "machine",
+    "src": "899c64a7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.customise": {
+    "state": "machine",
+    "src": "d28a6c1a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.floating": {
+    "state": "machine",
+    "src": "24360499",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.fold": {
+    "state": "machine",
+    "src": "15eba24a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.horizontal": {
+    "state": "machine",
+    "src": "4f57a1ce",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.left": {
+    "state": "machine",
+    "src": "8ae1c34b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.onTheBar": {
+    "state": "machine",
+    "src": "97da46a1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.orientation": {
+    "state": "machine",
+    "src": "86e4e387",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.position": {
+    "state": "machine",
+    "src": "cf1c85ad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.resetLayout": {
+    "state": "machine",
+    "src": "5179087c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.unfold": {
+    "state": "machine",
+    "src": "6bf646a7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.barMenu.vertical": {
+    "state": "machine",
+    "src": "4b937cc8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.controls.hide": {
+    "state": "machine",
+    "src": "b781563d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.controls.hideDrag": {
+    "state": "machine",
+    "src": "71d3a5fb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.controls.menuLabel": {
+    "state": "machine",
+    "src": "96df22a3",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "board.controls.show": {
+    "state": "machine",
+    "src": "8fb1beec",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.controls.showDrag": {
+    "state": "machine",
+    "src": "e1bb03ad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.loading": {
+    "state": "machine",
+    "src": "38ab8b9e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.loading3d": {
+    "state": "machine",
+    "src": "f87f27b2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "board.peekHint": {
+    "state": "machine",
+    "src": "6ed1ce95",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.sidebar.hide": {
+    "state": "machine",
+    "src": "870facca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "board.sidebar.show": {
+    "state": "machine",
+    "src": "b120391c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "boardTab.linkTitle": {
+    "state": "machine",
+    "src": "7003e371",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "boardTab.linkedPdfs": {
+    "state": "machine",
+    "src": "5da54a72",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "boardTab.linkedTitle": {
+    "state": "machine",
+    "src": "4e0d84f4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "common.close": {
     "state": "machine",
     "src": "bbfa773e",
@@ -89,11 +257,353 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "legend.close": {
+    "state": "machine",
+    "src": "abcf47a0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.grip.title": {
+    "state": "machine",
+    "src": "4bff400b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "legend.keys.pan": {
     "state": "machine",
     "src": "8c9ce331",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.lines.bottomSide": {
+    "state": "machine",
+    "src": "4bf9aa27",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.litNet": {
+    "state": "machine",
+    "src": "f4c54752",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.litNetOtherHalf": {
+    "state": "machine",
+    "src": "4e8777a9",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.litNetOtherHalfSub": {
+    "state": "machine",
+    "src": "3f62e04e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.litNetSub": {
+    "state": "machine",
+    "src": "8b43672b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.netLines": {
+    "state": "machine",
+    "src": "6303c71f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "legend.lines.netLinesSub": {
+    "state": "machine",
+    "src": "8b02a9dd",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.nextNets": {
+    "state": "machine",
+    "src": "c0f61aa0",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.nextNetsSub": {
+    "state": "machine",
+    "src": "643c3b22",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.partOutline": {
+    "state": "machine",
+    "src": "97f82216",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.lines.selectedPart": {
+    "state": "machine",
+    "src": "5d005b35",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.lines.topSide": {
+    "state": "machine",
+    "src": "18d06d4c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.mode.keys": {
+    "state": "machine",
+    "src": "e5651c68",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.keysTitle": {
+    "state": "machine",
+    "src": "34a784e2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.lines": {
+    "state": "machine",
+    "src": "c6fd3870",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.linesTitle": {
+    "state": "machine",
+    "src": "34676e62",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "legend.mode.parts": {
+    "state": "machine",
+    "src": "e3742809",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.partsTitle": {
+    "state": "machine",
+    "src": "079cf282",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.pins": {
+    "state": "machine",
+    "src": "76859a91",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.pinsTitle": {
+    "state": "machine",
+    "src": "a9c95875",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.readings": {
+    "state": "machine",
+    "src": "db2dd8d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.mode.readingsTitle": {
+    "state": "machine",
+    "src": "7791669b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.parts.coloursOff": {
+    "state": "machine",
+    "src": "830b8666",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.parts.none": {
+    "state": "machine",
+    "src": "b5b08590",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "legend.parts.prefixesHidden": {
+    "state": "machine",
+    "src": "af34f0a2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.pins.bottomSide": {
+    "state": "machine",
+    "src": "0206ba8c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.pins.editRules": {
+    "state": "machine",
+    "src": "af0db8e5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.pins.groupOutlineOnly": {
+    "state": "machine",
+    "src": "c6233e68",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.pins.noRule": {
+    "state": "machine",
+    "src": "f43be3c0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.pins.topSide": {
+    "state": "machine",
+    "src": "aa87a9ef",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.countsNote": {
+    "state": "machine",
+    "src": "52afb849",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.high": {
+    "state": "machine",
+    "src": "062787aa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.junction": {
+    "state": "machine",
+    "src": "354a58e3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.noneNote": {
+    "state": "machine",
+    "src": "37d9d7e4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.open": {
+    "state": "machine",
+    "src": "6866f5ca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.rangeAbove": {
+    "state": "machine",
+    "src": "63ceba0d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.readings.rangeBelow": {
+    "state": "machine",
+    "src": "6c060f2f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.readings.rangeBetween": {
+    "state": "machine",
+    "src": "81454872",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "legend.readings.rangeOpen": {
+    "state": "machine",
+    "src": "b57567d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.readings.short": {
+    "state": "machine",
+    "src": "d48288f4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "legend.tabs.label": {
+    "state": "machine",
+    "src": "5846955d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.banner.boards": {
+    "state": "machine",
+    "src": "1841dad3",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.banner.files": {
+    "state": "machine",
+    "src": "addba6e2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.banner.hint": {
+    "state": "machine",
+    "src": "5a826eed",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.banner.one": {
+    "state": "machine",
+    "src": "594cae96",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.banner.pdfPhase": {
+    "state": "machine",
+    "src": "77b66876",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.banner.pdfs": {
+    "state": "machine",
+    "src": "511d3a8b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.dismiss": {
+    "state": "machine",
+    "src": "70afe9ef",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.dismissLabel": {
+    "state": "machine",
+    "src": "7c715b9d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.elapsed": {
+    "state": "machine",
+    "src": "37dd4532",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.failed": {
+    "state": "machine",
+    "src": "cc9a31cc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.loading": {
+    "state": "machine",
+    "src": "311928fe",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "load.log": {
+    "state": "machine",
+    "src": "8dbb9c85",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.ms": {
+    "state": "machine",
+    "src": "b8545c65",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "load.s": {
+    "state": "machine",
+    "src": "a6fb5d1c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
   },
   "menu.assistant.datasheet": {
     "state": "machine",
@@ -323,6 +833,216 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "minimap.backTitle": {
+    "state": "machine",
+    "src": "1f512f93",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "minimap.firstRowTitle": {
+    "state": "machine",
+    "src": "0f6589fd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.forwardTitle": {
+    "state": "machine",
+    "src": "38012f8b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "minimap.head.drag": {
+    "state": "machine",
+    "src": "aa4897e7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.historyTitle": {
+    "state": "machine",
+    "src": "02d54708",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "minimap.menu.always": {
+    "state": "machine",
+    "src": "a91bcce8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.centre": {
+    "state": "machine",
+    "src": "16e5447a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.float": {
+    "state": "machine",
+    "src": "fd3f9bd9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.off": {
+    "state": "machine",
+    "src": "e3de5ab0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.opacity": {
+    "state": "machine",
+    "src": "f0fa69f3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.opaqueActive": {
+    "state": "machine",
+    "src": "46a9dae0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.opaqueActiveHint": {
+    "state": "machine",
+    "src": "64f62377",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "minimap.menu.right": {
+    "state": "machine",
+    "src": "954daa8b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.show": {
+    "state": "machine",
+    "src": "d97d1ee3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.showHistory": {
+    "state": "machine",
+    "src": "1c69e352",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.showHistoryHint": {
+    "state": "machine",
+    "src": "93da419d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "minimap.menu.size": {
+    "state": "machine",
+    "src": "b7152342",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.steps": {
+    "state": "machine",
+    "src": "cdde4f20",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.menu.whilePanning": {
+    "state": "machine",
+    "src": "ce854a11",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.navHistoryTitle": {
+    "state": "machine",
+    "src": "d665f8e6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.navLabel": {
+    "state": "machine",
+    "src": "8b61d9bd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.navWorklistNone": {
+    "state": "machine",
+    "src": "361ba6bd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.navWorklistTitle": {
+    "state": "machine",
+    "src": "5bc564b0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.nextRow": {
+    "state": "machine",
+    "src": "fc8c4713",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.nextRowTitle": {
+    "state": "machine",
+    "src": "d807f3c8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.noWorklist": {
+    "state": "machine",
+    "src": "69cedead",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.noWorklistLoaded": {
+    "state": "machine",
+    "src": "cd966f61",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.noWorklistOnBoard": {
+    "state": "machine",
+    "src": "5b5fe18f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.openHistory": {
+    "state": "machine",
+    "src": "98ee0620",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.openWorklist": {
+    "state": "machine",
+    "src": "32a9b4c9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.openWorklists": {
+    "state": "machine",
+    "src": "ffe34615",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.prevRow": {
+    "state": "machine",
+    "src": "f44861f2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.prevRowTitle": {
+    "state": "machine",
+    "src": "3a557e79",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.worklistEmpty": {
+    "state": "machine",
+    "src": "ad87109b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "minimap.worklistTitle": {
+    "state": "machine",
+    "src": "c2915332",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "panel.databaseEditor.title": {
     "state": "machine",
     "src": "652cbd2d",
@@ -334,6 +1054,522 @@
     "src": "f5baa810",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.filter.addTerm": {
+    "state": "machine",
+    "src": "89457dd1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.buttonTitle": {
+    "state": "machine",
+    "src": "66438e60",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.buttonTitleStale": {
+    "state": "machine",
+    "src": "dc96e747",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.duplicate": {
+    "state": "machine",
+    "src": "36c12c58",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.filter.hideText": {
+    "state": "machine",
+    "src": "225744fc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.menuLabel": {
+    "state": "machine",
+    "src": "66438e60",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.onReload": {
+    "state": "machine",
+    "src": "5d5f09d0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.performanceHeader": {
+    "state": "machine",
+    "src": "63c90455",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.prune": {
+    "state": "machine",
+    "src": "9fa54f1a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.pruneHint": {
+    "state": "machine",
+    "src": "7174a31f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.reloadMany": {
+    "state": "machine",
+    "src": "02111b18",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.filter.reloadOne": {
+    "state": "machine",
+    "src": "aa24f2b6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.reloadUpToDate": {
+    "state": "machine",
+    "src": "0fc58ef4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.reloading": {
+    "state": "machine",
+    "src": "99d9bf47",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.removeTerm": {
+    "state": "machine",
+    "src": "746a6fcb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.stripImages": {
+    "state": "machine",
+    "src": "97c72438",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.stripImagesHint": {
+    "state": "machine",
+    "src": "8317bafb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.filter.watermarksHeader": {
+    "state": "machine",
+    "src": "adf6e6da",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.error": {
+    "state": "machine",
+    "src": "27d44ef3",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.load.failed": {
+    "state": "machine",
+    "src": "bdd81d0f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.indexingChip": {
+    "state": "machine",
+    "src": "e3a72bab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.indexingHint": {
+    "state": "machine",
+    "src": "760f595c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.indexingTitle": {
+    "state": "machine",
+    "src": "e969e6a0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.none": {
+    "state": "machine",
+    "src": "149cdcf4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.parsingFonts": {
+    "state": "machine",
+    "src": "9c0076d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.load.phase": {
+    "state": "machine",
+    "src": "3f701472",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.night.auto": {
+    "state": "machine",
+    "src": "c614ba7c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.autoHint": {
+    "state": "machine",
+    "src": "4c9d62f9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.background": {
+    "state": "machine",
+    "src": "64dd60fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.buttonTitle": {
+    "state": "machine",
+    "src": "5b83ba75",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.buttonTitleOn": {
+    "state": "machine",
+    "src": "b5c68daa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.colour": {
+    "state": "machine",
+    "src": "f28563a4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.colourHint": {
+    "state": "machine",
+    "src": "eb1868d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.colouredHeader": {
+    "state": "machine",
+    "src": "68453f3f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.contrast": {
+    "state": "machine",
+    "src": "c4fc37ad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.contrastHint": {
+    "state": "machine",
+    "src": "214511ad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.grey": {
+    "state": "machine",
+    "src": "1ced325d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.header": {
+    "state": "machine",
+    "src": "52fd9d12",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.menuLabel": {
+    "state": "machine",
+    "src": "5b83ba75",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.off": {
+    "state": "machine",
+    "src": "e3de5ab0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.reset": {
+    "state": "machine",
+    "src": "18b19ba1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.style.custom": {
+    "state": "machine",
+    "src": "134d2073",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.style.customHint": {
+    "state": "machine",
+    "src": "9f797eb7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.style.dark": {
+    "state": "machine",
+    "src": "3362a6fb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.style.darkHint": {
+    "state": "machine",
+    "src": "ee9565b7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.style.invert": {
+    "state": "machine",
+    "src": "64c72ae2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.style.invertHint": {
+    "state": "machine",
+    "src": "ee0af763",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.textAndLines": {
+    "state": "machine",
+    "src": "02c718fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.title.custom": {
+    "state": "machine",
+    "src": "1ce266d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.title.dark": {
+    "state": "machine",
+    "src": "ec4e313c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.night.title.invert": {
+    "state": "machine",
+    "src": "e514aa56",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.quality.presetLabel": {
+    "state": "machine",
+    "src": "de6f6da2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.quality.readoutHint": {
+    "state": "machine",
+    "src": "12feddb7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.quality.title": {
+    "state": "machine",
+    "src": "3b05b521",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.clickTip": {
+    "state": "machine",
+    "src": "5860995a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.search.gapH": {
+    "state": "machine",
+    "src": "7cf184f4",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.search.gapTimes": {
+    "state": "machine",
+    "src": "b6a8e102",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.search.gapV": {
+    "state": "machine",
+    "src": "c9ee5681",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.search.groups": {
+    "state": "machine",
+    "src": "b27582a3",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.search.keysHint": {
+    "state": "machine",
+    "src": "75fc1ca5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.libraryBtn": {
+    "state": "machine",
+    "src": "b8100f5b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.libraryHint": {
+    "state": "machine",
+    "src": "8ddce8e1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.lookupHint": {
+    "state": "machine",
+    "src": "20672582",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.search.navHint": {
+    "state": "machine",
+    "src": "52d921d4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.nextMatch": {
+    "state": "machine",
+    "src": "c0ba9159",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.noMatches": {
+    "state": "machine",
+    "src": "e6f1d349",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.placeholder": {
+    "state": "machine",
+    "src": "5cec4da2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.prevMatch": {
+    "state": "machine",
+    "src": "8691a1d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.search.recents": {
+    "state": "machine",
+    "src": "a73d2913",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.tab.autoSwitch": {
+    "state": "machine",
+    "src": "a1ee26a9",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "pdf.tab.boardview": {
+    "state": "machine",
+    "src": "39a384af",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.tab.crossLink": {
+    "state": "machine",
+    "src": "35f2d8fc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.tab.linkBoard": {
+    "state": "machine",
+    "src": "52c468b1",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.tab.linkedTitle": {
+    "state": "machine",
+    "src": "4d788d11",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "pdf.tab.unlinkedTitle": {
+    "state": "machine",
+    "src": "bef97b5b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "pdf.toolbar.bookmarkAdd": {
+    "state": "machine",
+    "src": "08e468b0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.bookmarkTitle": {
+    "state": "machine",
+    "src": "90a413bb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.fitWidth": {
+    "state": "machine",
+    "src": "53b7980a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.mirror": {
+    "state": "machine",
+    "src": "257258c1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.mirrored": {
+    "state": "machine",
+    "src": "24209cfd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.pageModeContinuous": {
+    "state": "machine",
+    "src": "b5d4c3cf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.pageModeRotated": {
+    "state": "machine",
+    "src": "bc61c29a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.pageModeSingle": {
+    "state": "machine",
+    "src": "524d252c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.pageOf": {
+    "state": "machine",
+    "src": "6f38128c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "pdf.toolbar.rotate": {
+    "state": "machine",
+    "src": "aedf68e3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdf.toolbar.rotated": {
+    "state": "machine",
+    "src": "519f9acc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "rail.autoHide.label": {
     "state": "machine",
@@ -418,6 +1654,300 @@
     "src": "96543034",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "resize.banner.done": {
+    "state": "machine",
+    "src": "e9b450d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.banner.doneTitle": {
+    "state": "machine",
+    "src": "1d283a13",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.banner.text": {
+    "state": "machine",
+    "src": "abe00f10",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.changedDot": {
+    "state": "machine",
+    "src": "8d79d7a1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.boardOpacity": {
+    "state": "machine",
+    "src": "bb34b10e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.boardOpacityHint": {
+    "state": "machine",
+    "src": "d28dd75a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.componentNames": {
+    "state": "machine",
+    "src": "f20aa1cc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.componentNamesHint": {
+    "state": "machine",
+    "src": "949acd67",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.diodeValues": {
+    "state": "machine",
+    "src": "43f79468",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.diodeValuesHint": {
+    "state": "machine",
+    "src": "6887ef35",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.highlightOpacity": {
+    "state": "machine",
+    "src": "dc44379c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.highlightOpacityHint": {
+    "state": "machine",
+    "src": "b0f03845",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.highlightSize": {
+    "state": "machine",
+    "src": "93cac026",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.highlightSizeHint": {
+    "state": "machine",
+    "src": "739a116a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.netLineColor": {
+    "state": "machine",
+    "src": "ef6cea55",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netLineColorHint": {
+    "state": "machine",
+    "src": "bcade42e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netLineOpacity": {
+    "state": "machine",
+    "src": "f242270c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netLineOpacityHint": {
+    "state": "machine",
+    "src": "0cd9c646",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netLineWidth": {
+    "state": "machine",
+    "src": "6131ab25",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netLineWidthHint": {
+    "state": "machine",
+    "src": "2b26b202",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netNames": {
+    "state": "machine",
+    "src": "2ebf8f96",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.ctl.netNamesHint": {
+    "state": "machine",
+    "src": "949acd67",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.partOutline": {
+    "state": "machine",
+    "src": "97f82216",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.partOutlineHint": {
+    "state": "machine",
+    "src": "d5eb584b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.pinNumbers": {
+    "state": "machine",
+    "src": "e968a7b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.pinNumbersHint": {
+    "state": "machine",
+    "src": "949acd67",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.pinSize": {
+    "state": "machine",
+    "src": "e930681e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.pinSizeHint": {
+    "state": "machine",
+    "src": "071c074a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.selectedLabelFloor": {
+    "state": "machine",
+    "src": "0568d5e9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.selectedLabelFloorHint": {
+    "state": "machine",
+    "src": "67afd197",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.selectedLabelLod": {
+    "state": "machine",
+    "src": "a4abd3da",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.selectedLabelLodHint": {
+    "state": "machine",
+    "src": "98f0cc2d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.selectedOtherPins": {
+    "state": "machine",
+    "src": "e2c16d16",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.ctl.selectedOtherPinsHint": {
+    "state": "machine",
+    "src": "df175abe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.footer.changed": {
+    "state": "machine",
+    "src": "42ef7aea",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.footer.saved": {
+    "state": "machine",
+    "src": "c030bc5c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.group.board": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.group.component": {
+    "state": "machine",
+    "src": "c92c529e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.group.netLine": {
+    "state": "machine",
+    "src": "9ae1028d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "resize.group.pin": {
+    "state": "machine",
+    "src": "9c918414",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.nudgeDown": {
+    "state": "machine",
+    "src": "5e7ff596",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "resize.nudgeUp": {
+    "state": "machine",
+    "src": "ff311963",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "resize.resetAll": {
+    "state": "machine",
+    "src": "a21b0fec",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.resetAll.nothing": {
+    "state": "machine",
+    "src": "00730eca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.resetAll.title": {
+    "state": "machine",
+    "src": "95ddc014",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.resetDefault": {
+    "state": "machine",
+    "src": "39c90eb7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.resetRow": {
+    "state": "machine",
+    "src": "9fbbf80b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.trackTitle": {
+    "state": "machine",
+    "src": "bfe14fd5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "resize.trackToggleTitle": {
+    "state": "machine",
+    "src": "54c97bf1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "ribbon.butterfly.title": {
     "state": "machine",
@@ -736,6 +2266,144 @@
     "src": "801e4177",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.slot.butterfly": {
+    "state": "machine",
+    "src": "41a76f21",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.diodeValues": {
+    "state": "machine",
+    "src": "43f79468",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.fitBoard": {
+    "state": "machine",
+    "src": "9326f859",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.slot.ghosts": {
+    "state": "machine",
+    "src": "859156c2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.history": {
+    "state": "machine",
+    "src": "90ccd649",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.hoverInfo": {
+    "state": "machine",
+    "src": "dc8fdad1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.legendHelp": {
+    "state": "machine",
+    "src": "5846955d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.minimap": {
+    "state": "machine",
+    "src": "03000e5d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.netDim": {
+    "state": "machine",
+    "src": "14ab8041",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.netLines": {
+    "state": "machine",
+    "src": "6303c71f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.slot.netsDropdown": {
+    "state": "machine",
+    "src": "22ac1a6a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.slot.partsDropdown": {
+    "state": "machine",
+    "src": "e763e6b8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.pdfFollow": {
+    "state": "machine",
+    "src": "aba8a03a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.rotateCCW": {
+    "state": "machine",
+    "src": "6f72f3cd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.rotateCW": {
+    "state": "machine",
+    "src": "b75f23d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.scrollMode": {
+    "state": "machine",
+    "src": "8d43dcfb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.separator": {
+    "state": "machine",
+    "src": "b4b289a7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.sideFlipAxis": {
+    "state": "machine",
+    "src": "34c8b044",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.sideSwitch": {
+    "state": "machine",
+    "src": "26528381",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.slides": {
+    "state": "machine",
+    "src": "764c42f8",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "ribbon.slot.traces": {
+    "state": "machine",
+    "src": "194e807f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.transformMenu": {
+    "state": "machine",
+    "src": "e71620f3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "ribbon.slot.view3d": {
+    "state": "machine",
+    "src": "a6a68b45",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
   },
   "ribbon.traces.hidden": {
     "state": "machine",
@@ -1649,10 +3317,538 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "sidebar.dragToResize": {
+    "state": "machine",
+    "src": "01f90cde",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "sidebar.hide": {
     "state": "machine",
     "src": "383e2484",
     "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.info.empty": {
+    "state": "machine",
+    "src": "67177a30",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.info.fromFile": {
+    "state": "machine",
+    "src": "55d804de",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.info.moreFromFile": {
+    "state": "machine",
+    "src": "808ae21f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.info.partNotOnBoard": {
+    "state": "machine",
+    "src": "e5e5d977",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.info.partType": {
+    "state": "machine",
+    "src": "b7d73333",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.info.selectPart": {
+    "state": "machine",
+    "src": "9320afbe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.info.selectPartPin": {
+    "state": "machine",
+    "src": "f522c1e8",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.info.sideBadge": {
+    "state": "machine",
+    "src": "1ad14764",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.info.tab": {
+    "state": "machine",
+    "src": "4b631f69",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.allBoards": {
+    "state": "machine",
+    "src": "99cea28a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.allBoardsHint": {
+    "state": "machine",
+    "src": "5b15cc29",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.allGroups": {
+    "state": "machine",
+    "src": "6a720856",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.boardCount": {
+    "state": "machine",
+    "src": "af68b931",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.boardCountLoops": {
+    "state": "machine",
+    "src": "5d67283f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.boardHint": {
+    "state": "machine",
+    "src": "e0c3974b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.boardN": {
+    "state": "machine",
+    "src": "5440de9d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.boardsTitle": {
+    "state": "machine",
+    "src": "97f474eb",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.layers.bumpTitle": {
+    "state": "machine",
+    "src": "75b56a90",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.butterflyHint": {
+    "state": "machine",
+    "src": "7a0706ab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.collapse": {
+    "state": "machine",
+    "src": "9cf188d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.components": {
+    "state": "machine",
+    "src": "9289473e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.componentsHide": {
+    "state": "machine",
+    "src": "5f277a70",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.componentsShow": {
+    "state": "machine",
+    "src": "e271cc03",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.copperDrops": {
+    "state": "machine",
+    "src": "a29864de",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.copperDropsHide": {
+    "state": "machine",
+    "src": "75aabaac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.copperDropsShow": {
+    "state": "machine",
+    "src": "7bb10728",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.copperFills": {
+    "state": "machine",
+    "src": "4c1d87c8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.copperFillsHide": {
+    "state": "machine",
+    "src": "7c6a59dd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.copperFillsShow": {
+    "state": "machine",
+    "src": "e716b6c2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.dimsMils": {
+    "state": "machine",
+    "src": "2eb766d7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.diodeValues": {
+    "state": "machine",
+    "src": "43f79468",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.diodeValuesOnly": {
+    "state": "machine",
+    "src": "50d28409",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.expand": {
+    "state": "machine",
+    "src": "9869e506",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.folded": {
+    "state": "machine",
+    "src": "20c1bed4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.foldedHintNone": {
+    "state": "machine",
+    "src": "04d1b871",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.foldedHintPack": {
+    "state": "machine",
+    "src": "9ce42c02",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.groupN": {
+    "state": "machine",
+    "src": "ec98a634",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.hiddenParts": {
+    "state": "machine",
+    "src": "62bfcd48",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.hint": {
+    "state": "machine",
+    "src": "f90bee05",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.labels": {
+    "state": "machine",
+    "src": "22289854",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.labelsForcedOff": {
+    "state": "machine",
+    "src": "b9fa5d22",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.labelsHide": {
+    "state": "machine",
+    "src": "05fad987",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.labelsShow": {
+    "state": "machine",
+    "src": "b0a68787",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.layerColor": {
+    "state": "machine",
+    "src": "f2dbe1d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.layerCount": {
+    "state": "machine",
+    "src": "c400ab5c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.layerHide": {
+    "state": "machine",
+    "src": "a5ea67a4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.layerPin": {
+    "state": "machine",
+    "src": "a48eb8f5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.layerShow": {
+    "state": "machine",
+    "src": "d11974f1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.layerUnpin": {
+    "state": "machine",
+    "src": "02fde2d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.netNames": {
+    "state": "machine",
+    "src": "2ebf8f96",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.layers.netNamesHide": {
+    "state": "machine",
+    "src": "e1f84a05",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.layers.netNamesShow": {
+    "state": "machine",
+    "src": "77e86e33",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.layers.nothingToFold": {
+    "state": "machine",
+    "src": "754450d2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.outlineGroups": {
+    "state": "machine",
+    "src": "212588dd",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.outlines": {
+    "state": "machine",
+    "src": "71d42a06",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.outlinesHide": {
+    "state": "machine",
+    "src": "0fb38332",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.outlinesShow": {
+    "state": "machine",
+    "src": "230fec27",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pads": {
+    "state": "machine",
+    "src": "da38faca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.padsHide": {
+    "state": "machine",
+    "src": "24dddb79",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.padsShow": {
+    "state": "machine",
+    "src": "dc77bfae",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pinNumbers": {
+    "state": "machine",
+    "src": "e968a7b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pinNumbersHide": {
+    "state": "machine",
+    "src": "19d83fa0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pinNumbersShow": {
+    "state": "machine",
+    "src": "1cb89446",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pins": {
+    "state": "machine",
+    "src": "76859a91",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pinsHide": {
+    "state": "machine",
+    "src": "a4704edb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.pinsShow": {
+    "state": "machine",
+    "src": "15c6ccb0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.restoreAll": {
+    "state": "machine",
+    "src": "9eca7fb8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.restoreTitle": {
+    "state": "machine",
+    "src": "49df1829",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.showAllSides": {
+    "state": "machine",
+    "src": "5f199df0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.showAllSidesHint": {
+    "state": "machine",
+    "src": "09700541",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.sideSource": {
+    "state": "machine",
+    "src": "62846bea",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.silkscreen": {
+    "state": "machine",
+    "src": "feb0324a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.silkscreenHide": {
+    "state": "machine",
+    "src": "7e676e9e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.silkscreenShow": {
+    "state": "machine",
+    "src": "b3035a1c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.swapSides": {
+    "state": "machine",
+    "src": "89376e09",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.swapSidesTitle": {
+    "state": "machine",
+    "src": "a5fd42d0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.tab": {
+    "state": "machine",
+    "src": "f055f18a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.tabView": {
+    "state": "machine",
+    "src": "69bd4ef9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.traces": {
+    "state": "machine",
+    "src": "194e807f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.tracesHide": {
+    "state": "machine",
+    "src": "a8dc03d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.tracesShow": {
+    "state": "machine",
+    "src": "5cc31531",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.vias": {
+    "state": "machine",
+    "src": "562b760f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.viasHide": {
+    "state": "machine",
+    "src": "4235ceb1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.viasShow": {
+    "state": "machine",
+    "src": "7d25db7e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.xzzDesc": {
+    "state": "machine",
+    "src": "510d31c2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.xzzLayout": {
+    "state": "machine",
+    "src": "9ffc739a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.layers.xzzLayoutHint": {
+    "state": "machine",
+    "src": "9daf5155",
+    "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
   "sidebar.moveLeft": {
@@ -1666,6 +3862,624 @@
     "src": "1f28fc5f",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.net.collapse": {
+    "state": "machine",
+    "src": "34438317",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.net.collapseDetails": {
+    "state": "machine",
+    "src": "2558bf89",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.net.counts": {
+    "state": "machine",
+    "src": "830b07c4",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.net.expand": {
+    "state": "machine",
+    "src": "5f530ede",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.net.highlightNet": {
+    "state": "machine",
+    "src": "4a69ba67",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.net.moreRows": {
+    "state": "machine",
+    "src": "91ace72b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.net.pinWord": {
+    "state": "machine",
+    "src": "a365e0a9",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.net.rowTitle": {
+    "state": "machine",
+    "src": "e6320a86",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.net.showAll": {
+    "state": "machine",
+    "src": "1c4778b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.net.showDetails": {
+    "state": "machine",
+    "src": "da926fc8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.net.showNetOnBoard": {
+    "state": "machine",
+    "src": "99c445d1",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.net.showPartOnBoard": {
+    "state": "machine",
+    "src": "2e278311",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.net.showingOf": {
+    "state": "machine",
+    "src": "dc89d41a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.notes.empty": {
+    "state": "machine",
+    "src": "465b1e5d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.notes.filterNets": {
+    "state": "machine",
+    "src": "8ef47494",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.notes.glossaryTitle": {
+    "state": "machine",
+    "src": "ff8eae5e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.notes.noNetMatches": {
+    "state": "machine",
+    "src": "9e99b055",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.notes.notOnBoard": {
+    "state": "machine",
+    "src": "b171060c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.notes.notesCount": {
+    "state": "machine",
+    "src": "01823fdc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.notes.tab": {
+    "state": "machine",
+    "src": "70440046",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.notes.tabTitle": {
+    "state": "machine",
+    "src": "a0620690",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.obd.badge": {
+    "state": "machine",
+    "src": "3099b003",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.obd.chipFetch": {
+    "state": "machine",
+    "src": "e5db1bbb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.chipUpdate": {
+    "state": "machine",
+    "src": "aee0d58a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.counts": {
+    "state": "machine",
+    "src": "eac23740",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.obd.loadedTitle": {
+    "state": "machine",
+    "src": "170b7a3b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.obd.notFetched": {
+    "state": "machine",
+    "src": "721341f7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.obd.noteCount": {
+    "state": "machine",
+    "src": "fa69c93c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.obd.openUpstream": {
+    "state": "machine",
+    "src": "46813cd7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.repairNotes": {
+    "state": "machine",
+    "src": "e5dccace",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.stale": {
+    "state": "machine",
+    "src": "a4e976a3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.staleTitle": {
+    "state": "machine",
+    "src": "d0af8e33",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.summaryHint": {
+    "state": "machine",
+    "src": "b2dcb408",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.obd.untitledNote": {
+    "state": "machine",
+    "src": "df31b6c2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.obd.untitledSection": {
+    "state": "machine",
+    "src": "18e0747c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.colDiode": {
+    "state": "machine",
+    "src": "b6d832a2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.colDiodeTitle": {
+    "state": "machine",
+    "src": "0ae43bf5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.colName": {
+    "state": "machine",
+    "src": "709a2322",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.colNet": {
+    "state": "machine",
+    "src": "9bb81c2e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.pins.colNumber": {
+    "state": "machine",
+    "src": "d08f88df",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.pins.colObd": {
+    "state": "machine",
+    "src": "b86baedd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.colObdTitle": {
+    "state": "machine",
+    "src": "24af1803",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.count": {
+    "state": "machine",
+    "src": "3543165a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.pins.filterCount": {
+    "state": "machine",
+    "src": "62a4ccbf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.filterPlaceholder": {
+    "state": "machine",
+    "src": "b9e43f56",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.pins.highlightNetTitle": {
+    "state": "machine",
+    "src": "59dfa16b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.pins.sortNameTitle": {
+    "state": "machine",
+    "src": "824acb1a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.pins.sortNetTitle": {
+    "state": "machine",
+    "src": "ac7b1a97",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.pins.sortNumTitle": {
+    "state": "machine",
+    "src": "e3fd87f0",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.autoPickReason": {
+    "state": "machine",
+    "src": "ecaa7dfb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.autoReason": {
+    "state": "machine",
+    "src": "592e2803",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.bomAlternatesCount": {
+    "state": "machine",
+    "src": "1e0062bf",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.bomHelp": {
+    "state": "machine",
+    "src": "aaf17dc4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomMemberMakePrimaryTitle": {
+    "state": "machine",
+    "src": "a2373e8c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomMemberPrimaryTitle": {
+    "state": "machine",
+    "src": "f9f87bbd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomOneFittedAll": {
+    "state": "machine",
+    "src": "ac42f747",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.bomOneFittedPick": {
+    "state": "machine",
+    "src": "b6cab62c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.bomSubtitle": {
+    "state": "machine",
+    "src": "45767e6a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.bomTitle": {
+    "state": "machine",
+    "src": "b6b0abad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomToggleOff": {
+    "state": "machine",
+    "src": "b9197283",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomToggleOn": {
+    "state": "machine",
+    "src": "60181bdd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomToggleShowPrimaryTitle": {
+    "state": "machine",
+    "src": "bbf3d938",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.bomToggleXrayTitle": {
+    "state": "machine",
+    "src": "225bee40",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.clusterSize": {
+    "state": "machine",
+    "src": "2c4c5a0d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.componentCount": {
+    "state": "machine",
+    "src": "40db8f0f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.detected": {
+    "state": "machine",
+    "src": "a8a36970",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.distanceMils": {
+    "state": "machine",
+    "src": "fa6e7ec6",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.empty": {
+    "state": "machine",
+    "src": "de8ba52c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostKeepTitle": {
+    "state": "machine",
+    "src": "89ab3e7a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostStaleHiddenTitle": {
+    "state": "machine",
+    "src": "a2c72cb9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostStaleTitle": {
+    "state": "machine",
+    "src": "7c3eb471",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostSwapBackTitle": {
+    "state": "machine",
+    "src": "1f394e05",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostSwapTitle": {
+    "state": "machine",
+    "src": "d11c31fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostToggleHideTitle": {
+    "state": "machine",
+    "src": "cef53e1a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostToggleOff": {
+    "state": "machine",
+    "src": "e3eff110",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostToggleOn": {
+    "state": "machine",
+    "src": "87d5081b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostToggleShowTitle": {
+    "state": "machine",
+    "src": "bf67ea17",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostsHelp": {
+    "state": "machine",
+    "src": "ac2aaf9a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.ghostsSubtitle": {
+    "state": "machine",
+    "src": "e2a32a55",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.revisions.ghostsTitle": {
+    "state": "machine",
+    "src": "cb4741f4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.help": {
+    "state": "machine",
+    "src": "a70f0aa4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.memberPrimary": {
+    "state": "machine",
+    "src": "82430f4c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.memberPrimarySelected": {
+    "state": "machine",
+    "src": "5899806f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.memberSelected": {
+    "state": "machine",
+    "src": "960083e1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.renderPrimary": {
+    "state": "machine",
+    "src": "78f5334f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.tab": {
+    "state": "machine",
+    "src": "2dba7961",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.tabBom": {
+    "state": "machine",
+    "src": "6238db52",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.tabMultiple": {
+    "state": "machine",
+    "src": "02ad28df",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.tabOverlaps": {
+    "state": "machine",
+    "src": "9e846698",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.revisions.title": {
+    "state": "machine",
+    "src": "6594b895",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.addToWorklist": {
+    "state": "machine",
+    "src": "719be65d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.clear": {
+    "state": "machine",
+    "src": "719ea396",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.components": {
+    "state": "machine",
+    "src": "9289473e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.inWorklist": {
+    "state": "machine",
+    "src": "b04db70a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.nets": {
+    "state": "machine",
+    "src": "35191ef1",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.search.noComponents": {
+    "state": "machine",
+    "src": "2db7cc05",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.noNets": {
+    "state": "machine",
+    "src": "2b98ed42",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.search.overflow": {
+    "state": "machine",
+    "src": "52adc7e3",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.search.placeholder": {
+    "state": "machine",
+    "src": "ea8aadf7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "sidebar.search.summary": {
+    "state": "machine",
+    "src": "836e56e4",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.search.tab": {
+    "state": "machine",
+    "src": "bce06414",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "sidebar.search.typeComponent": {
+    "state": "machine",
+    "src": "32096c2e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.search.typeNet": {
+    "state": "machine",
+    "src": "b51a6073",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
   },
   "sidebar.tab.assistant": {
     "state": "machine",
@@ -1702,6 +4516,282 @@
     "src": "4fa8cc86",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.clearAll": {
+    "state": "machine",
+    "src": "dd25cfab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.colour": {
+    "state": "machine",
+    "src": "206c8405",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.copyPng": {
+    "state": "machine",
+    "src": "1ed0f7b6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.deleteSelected": {
+    "state": "machine",
+    "src": "5dfbc88d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.arrow": {
+    "state": "machine",
+    "src": "c3ad21df",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.hide": {
+    "state": "machine",
+    "src": "26144c22",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.hideTitle": {
+    "state": "machine",
+    "src": "712ac3b0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.keys": {
+    "state": "machine",
+    "src": "4f8e80e2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.keysTouch": {
+    "state": "machine",
+    "src": "6f23458a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.parts": {
+    "state": "machine",
+    "src": "613f4f68",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.partsMulti": {
+    "state": "machine",
+    "src": "8386fb46",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.partsMultiTouch": {
+    "state": "machine",
+    "src": "5abcb12f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.partsTouch": {
+    "state": "machine",
+    "src": "8182ad99",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.pen": {
+    "state": "machine",
+    "src": "3e82e0b5",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.penTouch": {
+    "state": "machine",
+    "src": "92870cfd",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.readings": {
+    "state": "machine",
+    "src": "68f6bddc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.rect": {
+    "state": "machine",
+    "src": "3688e74d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.select": {
+    "state": "machine",
+    "src": "8e1ba7ff",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.selectTouch": {
+    "state": "machine",
+    "src": "25bc6d94",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.show": {
+    "state": "machine",
+    "src": "2d517b73",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.guide.text": {
+    "state": "machine",
+    "src": "0fc4e73f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.guide.textTouch": {
+    "state": "machine",
+    "src": "de754e9f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.leave": {
+    "state": "machine",
+    "src": "2f459dba",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "slide.multi.clear": {
+    "state": "machine",
+    "src": "cbd41103",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.multi.off": {
+    "state": "machine",
+    "src": "86056812",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.multi.offTouch": {
+    "state": "machine",
+    "src": "3cf3b956",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.multi.on": {
+    "state": "machine",
+    "src": "3f9c9fc7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.multi.onTouch": {
+    "state": "machine",
+    "src": "c9247f16",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.png": {
+    "state": "machine",
+    "src": "70fe60b7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.readings.diode": {
+    "state": "machine",
+    "src": "2ff72b2c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.readings.ohm": {
+    "state": "machine",
+    "src": "0f830f0c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.savePng": {
+    "state": "machine",
+    "src": "9de334ff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.textPlaceholder": {
+    "state": "machine",
+    "src": "c3328c39",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.toast.captureFailed": {
+    "state": "machine",
+    "src": "72bf2f4f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "slide.toast.clipboardRefused": {
+    "state": "machine",
+    "src": "e6a98bf7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.toast.copied": {
+    "state": "machine",
+    "src": "0a8e7ad4",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "slide.toast.encodeFailed": {
+    "state": "machine",
+    "src": "1f2d4f14",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.tool.arrow": {
+    "state": "machine",
+    "src": "bffdf995",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.tool.pen": {
+    "state": "machine",
+    "src": "543be0eb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.tool.rect": {
+    "state": "machine",
+    "src": "41be24b3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.tool.select": {
+    "state": "machine",
+    "src": "1376de61",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.tool.text": {
+    "state": "machine",
+    "src": "76fcf5c6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.undo": {
+    "state": "machine",
+    "src": "b35df2eb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "slide.weight.bold": {
+    "state": "machine",
+    "src": "19e07430",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.weight.medium": {
+    "state": "machine",
+    "src": "d404968e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "slide.weight.thin": {
+    "state": "machine",
+    "src": "027f0b07",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
   },
   "status.components": {
     "state": "machine",
@@ -1763,6 +4853,30 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "toast.asc.addSections": {
+    "state": "machine",
+    "src": "7e98728c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.asc.section": {
+    "state": "machine",
+    "src": "845f88f3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.boardCacheCleared": {
+    "state": "machine",
+    "src": "1db1cd20",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.butterflyCopperHidden": {
+    "state": "machine",
+    "src": "096888eb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "toast.copied": {
     "state": "machine",
     "src": "c0f467ee",
@@ -1775,10 +4889,64 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "toast.loadFailed": {
+    "state": "machine",
+    "src": "77405bb0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "toast.part.hidden": {
     "state": "machine",
     "src": "1ade64d9",
     "at": "2026-11-29",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toast.pdf.linkedNotOpen": {
+    "state": "machine",
+    "src": "9608f66b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.pdf.noMatchIn": {
+    "state": "machine",
+    "src": "6363939c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.pdf.stripFailed": {
+    "state": "machine",
+    "src": "36f03ea4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.pdfCachesCleared": {
+    "state": "machine",
+    "src": "eff4972e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.reparse.done": {
+    "state": "machine",
+    "src": "de528007",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toast.reparse.failed": {
+    "state": "machine",
+    "src": "63fa807f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.reparse.noFile": {
+    "state": "machine",
+    "src": "4ef0a8f0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.touchMenuHint": {
+    "state": "machine",
+    "src": "d6536d90",
+    "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
   "toast.undo": {
@@ -1811,11 +4979,59 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "toast.worklist.clipboardEmpty": {
+    "state": "machine",
+    "src": "d7d1cb63",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.worklist.clipboardReadFailed": {
+    "state": "machine",
+    "src": "0bdd0f59",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.worklist.copiedRows": {
+    "state": "machine",
+    "src": "44260cd2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toast.worklist.createFailed": {
+    "state": "machine",
+    "src": "e6dd5970",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.worklist.imported": {
+    "state": "machine",
+    "src": "d081d4e8",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toast.worklist.importedMissing": {
+    "state": "machine",
+    "src": "c45db49b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "toast.worklist.loaded": {
+    "state": "machine",
+    "src": "bff396c2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "toast.worklist.noBoard": {
     "state": "machine",
     "src": "528e0d60",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "toast.worklist.notAWorklist": {
+    "state": "machine",
+    "src": "bd8d85db",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "toast.worklist.removed": {
     "state": "machine",
@@ -1900,6 +5116,102 @@
     "src": "e3116c9c",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "tooltip.compare.bulk": {
+    "state": "machine",
+    "src": "d2be22ad",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.nc": {
+    "state": "machine",
+    "src": "2541a891",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.net": {
+    "state": "machine",
+    "src": "2e4111be",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.netNote": {
+    "state": "machine",
+    "src": "cfd06b7f",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.noSuchPin": {
+    "state": "machine",
+    "src": "4b130e73",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.notMatched": {
+    "state": "machine",
+    "src": "b1cf24ce",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.note": {
+    "state": "machine",
+    "src": "9f11fb5a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.otherBoard": {
+    "state": "machine",
+    "src": "b51a04a7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.renamed": {
+    "state": "machine",
+    "src": "184d946c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.sameNet": {
+    "state": "machine",
+    "src": "a4442611",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.similar": {
+    "state": "machine",
+    "src": "577c64b5",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.compare.unconnectedBoth": {
+    "state": "machine",
+    "src": "7d969557",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.diode": {
+    "state": "machine",
+    "src": "7583a3ec",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.partPin": {
+    "state": "machine",
+    "src": "4f256000",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.trace": {
+    "state": "machine",
+    "src": "d0fa5548",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "tooltip.traceOnLayer": {
+    "state": "machine",
+    "src": "37da194d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
   },
   "update.applyRestart": {
     "state": "machine",
@@ -2098,5 +5410,695 @@
     "src": "a7b22f13",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.age.days": {
+    "state": "machine",
+    "src": "1de6bbf7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.age.hours": {
+    "state": "machine",
+    "src": "9e8bf7e2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.age.minutes": {
+    "state": "machine",
+    "src": "fb5f8807",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.age.months": {
+    "state": "machine",
+    "src": "23aadea8",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.age.now": {
+    "state": "machine",
+    "src": "c9bc849a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ai.agentLabel": {
+    "state": "machine",
+    "src": "71478c4b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.ai.placeholder": {
+    "state": "machine",
+    "src": "94c59a59",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ai.placeholderOffline": {
+    "state": "machine",
+    "src": "8bd7b8ca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ai.send": {
+    "state": "machine",
+    "src": "9bc2575c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ai.title": {
+    "state": "machine",
+    "src": "d820b002",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ai.titleOffline": {
+    "state": "machine",
+    "src": "b8722bcd",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.ai.youLabel": {
+    "state": "machine",
+    "src": "b42307fc",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.band.clear": {
+    "state": "machine",
+    "src": "719ea396",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.band.clearTitle": {
+    "state": "machine",
+    "src": "74adb2a4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.band.sub": {
+    "state": "machine",
+    "src": "ad884391",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.band.title": {
+    "state": "machine",
+    "src": "2ea68671",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.confirm.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.confirm.clear": {
+    "state": "machine",
+    "src": "719ea396",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.confirm.delete": {
+    "state": "machine",
+    "src": "0016c29d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.confirm.deleteBtn": {
+    "state": "machine",
+    "src": "f6fdbe48",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.confirm.wipe": {
+    "state": "machine",
+    "src": "6521a5d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.copyName": {
+    "state": "machine",
+    "src": "7e4c743b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.defaultName": {
+    "state": "machine",
+    "src": "5147fbf7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.empty.noBoard": {
+    "state": "machine",
+    "src": "e2f6a63e",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.find.all": {
+    "state": "machine",
+    "src": "f69ee2a2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.allLink": {
+    "state": "machine",
+    "src": "d08e2f86",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.new": {
+    "state": "machine",
+    "src": "d13c5d24",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.newNamed": {
+    "state": "machine",
+    "src": "89ddcebf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.noMatch": {
+    "state": "machine",
+    "src": "191c944a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.noneYet": {
+    "state": "machine",
+    "src": "70d27e93",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.paste": {
+    "state": "machine",
+    "src": "d363ca78",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.placeholder": {
+    "state": "machine",
+    "src": "a8dc8b21",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.searchCount": {
+    "state": "machine",
+    "src": "4a244e70",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.find.title": {
+    "state": "machine",
+    "src": "66262d3f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.head.renameTitle": {
+    "state": "machine",
+    "src": "005c373b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.highlight.label": {
+    "state": "machine",
+    "src": "e1da9275",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.highlight.offTitle": {
+    "state": "machine",
+    "src": "bcca58f8",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.highlight.onTitle": {
+    "state": "machine",
+    "src": "d5c314b9",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.key.boardAlias": {
+    "state": "machine",
+    "src": "aa46cf3d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.boardName": {
+    "state": "machine",
+    "src": "144a4bfa",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.boardNumber": {
+    "state": "machine",
+    "src": "e4e22d06",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.brand": {
+    "state": "machine",
+    "src": "63acf68c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.family": {
+    "state": "machine",
+    "src": "c33f059b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.fileName": {
+    "state": "machine",
+    "src": "f6a96da2",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.model": {
+    "state": "machine",
+    "src": "1d06a0d7",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.modelAlias": {
+    "state": "machine",
+    "src": "6f198a2d",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.key.modelNumber": {
+    "state": "machine",
+    "src": "dbf159e0",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.list.empty": {
+    "state": "machine",
+    "src": "42988ce5",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.list.nets": {
+    "state": "machine",
+    "src": "35191ef1",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.mark.cleaned": {
+    "state": "machine",
+    "src": "1b52c28b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.mark.none": {
+    "state": "machine",
+    "src": "2a088e48",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.mark.replaced": {
+    "state": "machine",
+    "src": "05033aaa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.mark.reworked": {
+    "state": "machine",
+    "src": "e9a6b116",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.markTitle.cleaned": {
+    "state": "machine",
+    "src": "eecd4c59",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.markTitle.none": {
+    "state": "machine",
+    "src": "a2562b91",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.markTitle.replaced": {
+    "state": "machine",
+    "src": "effcde04",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.markTitle.reworked": {
+    "state": "machine",
+    "src": "d0b1b4ff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.attribute": {
+    "state": "machine",
+    "src": "d5c5f455",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.copy": {
+    "state": "machine",
+    "src": "d8f482ed",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.delete": {
+    "state": "machine",
+    "src": "5a12939e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.duplicate": {
+    "state": "machine",
+    "src": "972d5737",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.editInTools": {
+    "state": "machine",
+    "src": "2776ae41",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.hideTicket": {
+    "state": "machine",
+    "src": "09ff5ba6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.label": {
+    "state": "machine",
+    "src": "b1522dcb",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.menu.more": {
+    "state": "machine",
+    "src": "4bab2d8f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.rename": {
+    "state": "machine",
+    "src": "d3f4cb89",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.ticket": {
+    "state": "machine",
+    "src": "285f8d18",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.menu.unload": {
+    "state": "machine",
+    "src": "74d50617",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.menu.wipe": {
+    "state": "machine",
+    "src": "42be12f4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMark.absent": {
+    "state": "machine",
+    "src": "e92452c8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMark.short": {
+    "state": "machine",
+    "src": "0fe7d82f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMark.solved": {
+    "state": "machine",
+    "src": "e1d35505",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMarkTitle.absent": {
+    "state": "machine",
+    "src": "13505030",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMarkTitle.none": {
+    "state": "machine",
+    "src": "f4bca575",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMarkTitle.short": {
+    "state": "machine",
+    "src": "ac2c38de",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.netMarkTitle.solved": {
+    "state": "machine",
+    "src": "2483bf8f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.origin.foreign": {
+    "state": "machine",
+    "src": "e37ff255",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.origin.noBoard": {
+    "state": "machine",
+    "src": "5b29a879",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.origin.otherTabs": {
+    "state": "machine",
+    "src": "4f60541a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.readings.expected": {
+    "state": "machine",
+    "src": "03d52410",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.readings.record": {
+    "state": "machine",
+    "src": "4f8706f9",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.readings.requested": {
+    "state": "machine",
+    "src": "e615fd4c",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.readings.requestedWith": {
+    "state": "machine",
+    "src": "f8dac9f9",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.readings.resistance": {
+    "state": "machine",
+    "src": "c127b56a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.readings.voltage": {
+    "state": "machine",
+    "src": "c9ee5681",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.row.collapseNote": {
+    "state": "machine",
+    "src": "6c1958e9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.expandNote": {
+    "state": "machine",
+    "src": "7f71d696",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.missing": {
+    "state": "machine",
+    "src": "b4a3d0c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.notePlaceholder": {
+    "state": "machine",
+    "src": "244257d0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.remove": {
+    "state": "machine",
+    "src": "8886c707",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.surgeOff": {
+    "state": "machine",
+    "src": "34eb7a59",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.surgeOn": {
+    "state": "machine",
+    "src": "807d05c0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.waterOff": {
+    "state": "machine",
+    "src": "0c885699",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.row.waterOn": {
+    "state": "machine",
+    "src": "ef0dc2ad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.step.first": {
+    "state": "machine",
+    "src": "66f7ff27",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.step.label": {
+    "state": "machine",
+    "src": "cb4a209c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.step.next": {
+    "state": "machine",
+    "src": "fc8c4713",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.step.prev": {
+    "state": "machine",
+    "src": "f44861f2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.byKey": {
+    "state": "machine",
+    "src": "38353a35",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.byTag": {
+    "state": "machine",
+    "src": "6686e8bf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.here": {
+    "state": "machine",
+    "src": "5fc7e38b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.matching": {
+    "state": "machine",
+    "src": "64fcf95b",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.suggest.new": {
+    "state": "machine",
+    "src": "6403f2b7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.newWorklist": {
+    "state": "machine",
+    "src": "d13c5d24",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.noneOther": {
+    "state": "machine",
+    "src": "fb13dc0d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.noneYet": {
+    "state": "machine",
+    "src": "f48ce953",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.open": {
+    "state": "machine",
+    "src": "cf9b7706",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.openTitle": {
+    "state": "machine",
+    "src": "e68d7312",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.suggest.size": {
+    "state": "machine",
+    "src": "1b94881a",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.suggest.sub": {
+    "state": "machine",
+    "src": "219efdd6",
+    "at": "2026-12-03",
+    "by": "manual:claude-fable-5.1-session"
+  },
+  "worklist.ticket.collapse": {
+    "state": "machine",
+    "src": "63f1c352",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ticket.empty": {
+    "state": "machine",
+    "src": "48b2f057",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ticket.expand": {
+    "state": "machine",
+    "src": "813d53bd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ticket.label": {
+    "state": "machine",
+    "src": "4623a249",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.ticket.placeholder": {
+    "state": "machine",
+    "src": "8f570540",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   }
 }

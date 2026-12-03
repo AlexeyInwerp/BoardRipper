@@ -3,6 +3,7 @@ import type { AnnotationTable, BoardData } from '../parsers/types';
 import { hasNonLatin } from '../parsers/annotation-tables';
 import { boardKnowledge, netKnowledge, type KnowledgeSource } from '../store/board-knowledge';
 import { NetChip, PartChip } from './DiagnosisNotes';
+import { useT } from '../i18n/react';
 
 /**
  * Board sidebar ▸ Notes: what is known about this board beyond its geometry,
@@ -21,10 +22,11 @@ import { NetChip, PartChip } from './DiagnosisNotes';
  *    inserts next to a node it no longer finds (issue #36).
  */
 export function BoardNotesTab({ board, highlightedNet }: { board: BoardData; highlightedNet: string | null }) {
+  const t = useT();
   const k = boardKnowledge(board);
   const partIndex = useMemo(() => new Map(board.parts.map((p, i) => [p.name, i])), [board]);
   if (k.count === 0) {
-    return <div className="panel-empty"><span>No notes for this board</span></div>;
+    return <div className="panel-empty"><span>{t('sidebar.notes.empty', 'No notes for this board')}</span></div>;
   }
   const forNet = highlightedNet ? netKnowledge(k, highlightedNet) : [];
   return (
@@ -47,13 +49,14 @@ export function BoardNotesTab({ board, highlightedNet }: { board: BoardData; hig
 type PartIndex = ReadonlyMap<string, number>;
 
 function SourceView({ source, board, partIndex }: { source: KnowledgeSource; board: BoardData; partIndex: PartIndex }) {
+  const t = useT();
   return (
     <section className="bn-source" data-source={source.kind}>
       <div className="bn-source-label"><span>{source.label}</span></div>
-      {source.tables.map((t, i) => <TableView key={i} table={t} board={board} partIndex={partIndex} />)}
+      {source.tables.map((table, i) => <TableView key={i} table={table} board={board} partIndex={partIndex} />)}
       {source.notes.length > 0 && (
         <details className="bn-block" data-testid="board-notes-notes">
-          <summary><span>{`Notes (${source.notes.length})`}</span></summary>
+          <summary><span>{/* i18n: spoiler title in the Notes tab: the file's loose repair notes, with their count */ t('sidebar.notes.notesCount', 'Notes ({n})', { n: source.notes.length })}</span></summary>
           <ul className="bn-notes">
             {source.notes.map((n, i) => (
               <li key={i}><Line text={n} board={board} partIndex={partIndex} /></li>
@@ -101,33 +104,34 @@ function TableView({ table, board, partIndex }: { table: AnnotationTable; board:
  *  is a chip that highlights it; the glossary covers the whole device, so the
  *  rest stay plain names. */
 function NetNotes({ notes, board }: { notes: ReadonlyMap<string, string>; board: BoardData }) {
+  const t = useT();
   const [filter, setFilter] = useState('');
   const q = filter.trim().toLowerCase();
   const rows = useMemo(() => {
     const all = [...notes];
     // Nets on this board first: those are the ones a click can show.
     all.sort((a, b) => Number(board.nets.has(b[0])) - Number(board.nets.has(a[0])) || a[0].localeCompare(b[0]));
-    return q ? all.filter(([n, t]) => n.toLowerCase().includes(q) || t.toLowerCase().includes(q)) : all;
+    return q ? all.filter(([n, text]) => n.toLowerCase().includes(q) || text.toLowerCase().includes(q)) : all;
   }, [notes, board, q]);
   return (
     <details className="bn-block" data-testid="board-notes-glossary">
-      <summary><span>{`What each net does (${notes.size})`}</span></summary>
+      <summary><span>{/* i18n: spoiler title of the net glossary in the Notes tab, with the number of entries */ t('sidebar.notes.glossaryTitle', 'What each net does ({n})', { n: notes.size })}</span></summary>
       <input
         className="bn-filter"
         data-testid="board-notes-filter"
         type="search"
-        placeholder="Filter nets"
+        placeholder={t('sidebar.notes.filterNets', 'Filter nets')}
         value={filter}
         onChange={e => setFilter(e.target.value)}
       />
       <div className="bn-glossary">
-        {rows.length === 0 && <div className="bn-empty"><span>No net matches</span></div>}
+        {rows.length === 0 && <div className="bn-empty"><span>{t('sidebar.notes.noNetMatches', 'No net matches')}</span></div>}
         {rows.map(([net, text]) => (
           <div key={net} className="bn-glossary-row" data-testid="board-notes-glossary-row">
             <div className="bn-glossary-net" translate="no">
               {board.nets.has(net)
                 ? <NetChip netName={net} />
-                : <span className="bn-offboard" title="Not on this board">{net}</span>}
+                : <span className="bn-offboard" title={/* i18n: tooltip on a glossary net the open board does not have */ t('sidebar.notes.notOnBoard', 'Not on this board')}>{net}</span>}
             </div>
             <div className="bn-glossary-text" lang={langOf(text)}>{text}</div>
           </div>

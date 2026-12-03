@@ -14,6 +14,8 @@
  *  gets two inputs, Ω and ▷|, to draft readings; a filled reading prints on
  *  its caption (and the PNG) whether or not the part is the one in focus. */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLanguage, useT } from '../../i18n/react';
+import { fmtDateTime } from '../../i18n';
 import {
   IconPointer, IconArrowUpRight, IconSquare, IconTypography, IconPhotoDown, IconCopy,
   IconArrowBackUp, IconTrash, IconX, IconPencil, IconSquaresSelected, IconHelp,
@@ -144,7 +146,7 @@ function paintMinimap(ctx: CanvasRenderingContext2D, mm: HTMLCanvasElement, rect
 }
 
 /** The view with a header band naming the board file, for the PNG. */
-function withHeader(view: HTMLCanvasElement, cssWidth: number, fileName: string): HTMLCanvasElement {
+function withHeader(view: HTMLCanvasElement, cssWidth: number, fileName: string, lang: string): HTMLCanvasElement {
   const k = view.width / Math.max(1, cssWidth);
   const hh = Math.round(HEADER_H * k);
   const out = document.createElement('canvas');
@@ -159,7 +161,7 @@ function withHeader(view: HTMLCanvasElement, cssWidth: number, fileName: string)
   ctx.scale(k, k);
   ctx.textBaseline = 'middle';
   const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const date = new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const date = fmtDateTime(Date.now(), lang);
   ctx.font = `400 13px ${font}`;
   const dw = ctx.measureText(date).width;
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -188,45 +190,53 @@ function loadGuideHidden(): boolean {
 /** What to do now, for the tool in hand and the device in use. DOM only —
  *  never in the PNG. */
 function SlideGuide({ tool, multi, onClose }: { tool: SlideTool; multi: boolean; onClose: () => void }) {
+  const t = useT();
   const touch = isTouchPrimary();
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const mod = mac ? '⌘' : 'Ctrl';
-  const tap = touch ? 'Tap' : 'Click';
   const toolLine: Record<SlideTool, string> = {
     select: touch
-      ? 'Drag an annotation to move it. Drag empty board to pan; tap a part to label it.'
-      : 'Drag an annotation to move it, its handles to resize. Drag empty board to pan; click a part to label it.',
-    arrow: 'Drag from the tail to the tip.',
-    rect: 'Drag out a box. Drag its border later to move it.',
-    text: `${tap} where the text goes, Enter to finish${touch ? '' : ' (Shift+Enter: new line)'}. ${tap} a text to edit it, drag it to move it.`,
+      ? t('slide.guide.selectTouch', 'Drag an annotation to move it. Drag empty board to pan; tap a part to label it.')
+      : t('slide.guide.select', 'Drag an annotation to move it, its handles to resize. Drag empty board to pan; click a part to label it.'),
+    arrow: t('slide.guide.arrow', 'Drag from the tail to the tip.'),
+    rect: t('slide.guide.rect', 'Drag out a box. Drag its border later to move it.'),
+    text: touch
+      ? t('slide.guide.textTouch', 'Tap where the text goes, Enter to finish. Tap a text to edit it, drag it to move it.')
+      : t('slide.guide.text', 'Click where the text goes, Enter to finish (Shift+Enter: new line). Click a text to edit it, drag it to move it.'),
     pen: touch
-      ? 'Draw freehand. With a stylus, fingers keep panning and zooming.'
-      : 'Draw freehand.',
+      ? t('slide.guide.penTouch', 'Draw freehand. With a stylus, fingers keep panning and zooming.')
+      : t('slide.guide.pen', 'Draw freehand.'),
   };
   const parts = multi
-    ? `${tap} a part to add it. ${tap} a selected part once to type its readings, again to remove it.`
+    ? (touch
+      ? t('slide.guide.partsMultiTouch', 'Tap a part to add it. Tap a selected part once to type its readings, again to remove it.')
+      : t('slide.guide.partsMulti', 'Click a part to add it. Click a selected part once to type its readings, again to remove it.'))
     : touch
-      ? 'Several parts: turn on ▣ in the toolbar, then tap parts.'
-      : `${mod}+click a part to add it to the labels. Shift+click still adds to the worklist.`;
+      ? t('slide.guide.partsTouch', 'Several parts: turn on ▣ in the toolbar, then tap parts.')
+      // i18n: {mod} is the modifier key, ⌘ or Ctrl
+      : t('slide.guide.parts', '{mod}+click a part to add it to the labels. Shift+click still adds to the worklist.', { mod });
   return (
     <div className="slide-guide" data-testid="slide-guide" onPointerDown={e => e.stopPropagation()}>
-      <button className="slide-guide-close" title="Hide the guide (the ? in the toolbar brings it back)" aria-label="Hide the guide" onClick={onClose}>
+      <button className="slide-guide-close" title={t('slide.guide.hideTitle', 'Hide the guide (the ? in the toolbar brings it back)')} aria-label={t('slide.guide.hide', 'Hide the guide')} onClick={onClose}>
         <IconX size={13} />
       </button>
-      <div className="slide-guide-title">Slide mode</div>
+      <div className="slide-guide-title">{t('ribbon.slot.slides', 'Slide mode')}</div>
       <p data-testid="slide-guide-tool">{toolLine[tool]}</p>
       <p data-testid="slide-guide-parts">{parts}</p>
-      <p>Ω and ▷| under a label: readings for the part picked last. They print on its label.</p>
+      <p>{/* i18n: Ω and ▷| are the two reading boxes (resistance, diode mode); keep the symbols */ t('slide.guide.readings', 'Ω and ▷| under a label: readings for the part picked last. They print on its label.')}</p>
       <p className="slide-guide-keys">
         {touch
-          ? 'The bin deletes the selected annotation. PNG saves the view with its labels.'
-          : `⌫ delete · ${mod}Z undo · Esc leave · PNG saves the view with its labels`}
+          ? t('slide.guide.keysTouch', 'The bin deletes the selected annotation. PNG saves the view with its labels.')
+          // i18n: {mod} is the modifier key, ⌘ or Ctrl; ⌫ is the delete key
+          : t('slide.guide.keys', '⌫ delete · {mod}Z undo · Esc leave · PNG saves the view with its labels', { mod })}
       </p>
     </div>
   );
 }
 
 export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Props) {
+  const t = useT();
+  const lang = useLanguage();
   const slide = useSlide();
   const multiCount = useSyncExternalStore(c => selectionSetStore.subscribe(c), () => selectionSetStore.current.ordered.length);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -462,8 +472,8 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!slideStore.enabled || boardStore.activeTabId !== tabId || editingRef.current) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       const sel = slideStore.selectedId;
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel !== null) {
         slideStore.remove(tabId, sel);
@@ -492,14 +502,14 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
       paintAnnotations(ctx, slideStore.list(tabId), renderer, null);
       if (mm && mr) paintMinimap(ctx, mm, mr);
     });
-    return view ? withHeader(view, renderer.viewSize().width, fileName) : null;
-  }, [renderer, tabId, hostRef, rootRef, fileName]);
+    return view ? withHeader(view, renderer.viewSize().width, fileName, lang) : null;
+  }, [renderer, tabId, hostRef, rootRef, fileName, lang]);
 
   const savePng = useCallback(() => {
     const cv = capture();
-    if (!cv) { boardStore.addToast('Could not capture the board view.'); return; }
+    if (!cv) { boardStore.addToast(t('slide.toast.captureFailed', 'Could not capture the board view.')); return; }
     cv.toBlob(blob => {
-      if (!blob) { boardStore.addToast('Could not encode the PNG.'); return; }
+      if (!blob) { boardStore.addToast(t('slide.toast.encodeFailed', 'Could not encode the PNG.')); return; }
       const stem = fileName.replace(/\.[^.]+$/, '') || 'board';
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
       const a = document.createElement('a');
@@ -511,30 +521,30 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       log.ui.log(`slide: saved ${a.download} (${cv.width}×${cv.height})`);
     }, 'image/png');
-  }, [capture, fileName]);
+  }, [capture, fileName, t]);
 
   const copyPng = useCallback(async () => {
     const cv = capture();
-    if (!cv) { boardStore.addToast('Could not capture the board view.'); return; }
+    if (!cv) { boardStore.addToast(t('slide.toast.captureFailed', 'Could not capture the board view.')); return; }
     try {
       // Safari wants the ClipboardItem built synchronously from a promise.
       const blob = new Promise<Blob>((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error('encode failed'))), 'image/png'));
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      boardStore.addToast('Board view copied to the clipboard.', 'info', undefined, 2500);
+      boardStore.addToast(t('slide.toast.copied', 'Board view copied to the clipboard.'), 'info', undefined, 2500);
     } catch (err) {
       log.ui.warn('slide: clipboard write failed', err);
-      boardStore.addToast('This browser would not put an image on the clipboard — use Save PNG.');
+      boardStore.addToast(t('slide.toast.clipboardRefused', 'This browser would not put an image on the clipboard — use Save PNG.'));
     }
-  }, [capture]);
+  }, [capture, t]);
 
   if (!slide.enabled) return null;
 
   const tools: Array<{ id: SlideTool; icon: typeof IconPointer; title: string }> = [
-    { id: 'select', icon: IconPointer, title: 'Select · move and resize; on empty board, pan and pick parts' },
-    { id: 'arrow', icon: IconArrowUpRight, title: 'Arrow · drag from tail to tip' },
-    { id: 'rect', icon: IconSquare, title: 'Rectangle · drag a box' },
-    { id: 'text', icon: IconTypography, title: 'Text · click where it goes; click a text to edit, drag it to move' },
-    { id: 'pen', icon: IconPencil, title: 'Pen · draw freehand (with a stylus, fingers keep panning)' },
+    { id: 'select', icon: IconPointer, title: t('slide.tool.select', 'Select · move and resize; on empty board, pan and pick parts') },
+    { id: 'arrow', icon: IconArrowUpRight, title: t('slide.tool.arrow', 'Arrow · drag from tail to tip') },
+    { id: 'rect', icon: IconSquare, title: t('slide.tool.rect', 'Rectangle · drag a box') },
+    { id: 'text', icon: IconTypography, title: t('slide.tool.text', 'Text · click where it goes; click a text to edit, drag it to move') },
+    { id: 'pen', icon: IconPencil, title: t('slide.tool.pen', 'Pen · draw freehand (with a stylus, fingers keep panning)') },
   ];
 
   return (
@@ -550,7 +560,7 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
               data-testid={`slide-readings-${slot.key}`}
               style={{ left: slot.x, top: slot.y, width: slot.w }}
             >
-              <label title={`Resistance of ${slot.key}`}>
+              <label title={t('slide.readings.ohm', 'Resistance of {part}', { part: slot.key })}>
                 <span>Ω</span>
                 <input
                   data-testid={`slide-ohm-${slot.key}`}
@@ -559,7 +569,7 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
                   onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }}
                 />
               </label>
-              <label title={`Diode-mode reading of ${slot.key}`}>
+              <label title={t('slide.readings.diode', 'Diode-mode reading of {part}', { part: slot.key })}>
                 <span>▷|</span>
                 <input
                   data-testid={`slide-diode-${slot.key}`}
@@ -578,7 +588,7 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
             autoFocus
             rows={Math.max(1, editing.text.split('\n').length)}
             value={editing.text}
-            placeholder="Text"
+            placeholder={/* i18n: placeholder of the empty text annotation box */ t('slide.textPlaceholder', 'Text')}
             style={{
               left: editing.screen.x, top: editing.screen.y,
               color: editing.id === null ? slideStore.color : slideStore.list(tabId).find(a => a.id === editing.id)?.color,
@@ -596,16 +606,16 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
       </div>
       {!guideHidden && <SlideGuide tool={slide.tool} multi={slide.multi} onClose={() => setGuide(true)} />}
       <div className="slide-toolbar" data-testid="slide-toolbar" onPointerDown={e => e.stopPropagation()}>
-        {tools.map(t => (
+        {tools.map(tool => (
           <button
-            key={t.id}
-            className={`board-netlines-toggle ${slide.tool === t.id ? 'active' : ''}`}
-            data-testid={`slide-tool-${t.id}`}
-            title={t.title}
-            aria-pressed={slide.tool === t.id}
-            onClick={() => slideStore.setTool(t.id)}
+            key={tool.id}
+            className={`board-netlines-toggle ${slide.tool === tool.id ? 'active' : ''}`}
+            data-testid={`slide-tool-${tool.id}`}
+            title={tool.title}
+            aria-pressed={slide.tool === tool.id}
+            onClick={() => slideStore.setTool(tool.id)}
           >
-            <t.icon size={16} />
+            <tool.icon size={16} />
           </button>
         ))}
         <span className="slide-toolbar-sep" />
@@ -614,10 +624,13 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
           data-testid="slide-multi"
           aria-pressed={slide.multi}
           title={slide.multi
-            ? `Several parts: on — ${isTouchPrimary() ? 'tap' : 'click'} a part to add it; on a selected part, once to type its readings, again to remove it`
+            ? (isTouchPrimary()
+              ? t('slide.multi.onTouch', 'Several parts: on — tap a part to add it; on a selected part, once to type its readings, again to remove it')
+              : t('slide.multi.on', 'Several parts: on — click a part to add it; on a selected part, once to type its readings, again to remove it'))
             : isTouchPrimary()
-              ? 'Several parts: tap parts to add them to the selection'
-              : `Several parts: click parts to add them to the selection (${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}+click works anytime; Shift+click stays the worklist's)`}
+              ? t('slide.multi.offTouch', 'Several parts: tap parts to add them to the selection')
+              // i18n: {mod} is the modifier key, ⌘ or Ctrl
+              : t('slide.multi.off', "Several parts: click parts to add them to the selection ({mod}+click works anytime; Shift+click stays the worklist's)", { mod: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl' })}
           onClick={() => slideStore.setMulti(!slide.multi)}
         >
           <IconSquaresSelected size={16} />
@@ -626,7 +639,7 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
           <button
             className="board-netlines-toggle slide-wide"
             data-testid="slide-multi-clear"
-            title="Clear the multi-selection"
+            title={t('slide.multi.clear', 'Clear the multi-selection')}
             onClick={() => selectionSetStore.clear(tabId)}
           >
             <span>{multiCount}</span><IconX size={13} />
@@ -638,7 +651,7 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
             key={c}
             className={`slide-swatch ${slide.color === c ? 'active' : ''}`}
             style={{ background: c }}
-            title={`Colour ${c}`}
+            title={/* i18n: {hex} is the colour's hex code */ t('slide.colour', 'Colour {hex}', { hex: c })}
             aria-pressed={slide.color === c}
             onClick={() => slideStore.setColor(c)}
           />
@@ -648,7 +661,7 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
           <button
             key={w}
             className={`board-netlines-toggle ${slide.weight === i ? 'active' : ''}`}
-            title={['Thin', 'Medium', 'Bold'][i]}
+            title={[/* i18n: stroke weight */ t('slide.weight.thin', 'Thin'), /* i18n: stroke weight */ t('slide.weight.medium', 'Medium'), /* i18n: stroke weight */ t('slide.weight.bold', 'Bold')][i]}
             aria-pressed={slide.weight === i}
             onClick={() => slideStore.setWeight(i)}
           >
@@ -656,12 +669,12 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
           </button>
         ))}
         <span className="slide-toolbar-sep" />
-        <button className="board-netlines-toggle" title="Undo (⌘Z)" disabled={!slideStore.canUndo(tabId)} onClick={() => slideStore.undo(tabId)}>
+        <button className="board-netlines-toggle" title={t('slide.undo', 'Undo (⌘Z)')} disabled={!slideStore.canUndo(tabId)} onClick={() => slideStore.undo(tabId)}>
           <IconArrowBackUp size={16} />
         </button>
         <button
           className="board-netlines-toggle"
-          title={slide.selectedId !== null ? 'Delete selected (⌫)' : 'Clear all annotations'}
+          title={slide.selectedId !== null ? t('slide.deleteSelected', 'Delete selected (⌫)') : t('slide.clearAll', 'Clear all annotations')}
           data-testid="slide-delete"
           disabled={!slideStore.list(tabId).length}
           onClick={() => (slide.selectedId !== null ? slideStore.remove(tabId, slide.selectedId) : slideStore.clear(tabId))}
@@ -669,22 +682,22 @@ export function SlideLayer({ tabId, renderer, rootRef, hostRef, fileName }: Prop
           <IconTrash size={16} />
         </button>
         <span className="slide-toolbar-sep" />
-        <button className="board-netlines-toggle slide-wide" data-testid="slide-save-png" title="Save the current view as a PNG" onClick={savePng}>
-          <IconPhotoDown size={16} /><span>PNG</span>
+        <button className="board-netlines-toggle slide-wide" data-testid="slide-save-png" title={t('slide.savePng', 'Save the current view as a PNG')} onClick={savePng}>
+          <IconPhotoDown size={16} /><span>{/* i18n: file format name on the save button; keep */ t('slide.png', 'PNG')}</span>
         </button>
-        <button className="board-netlines-toggle" data-testid="slide-copy-png" title="Copy the current view to the clipboard" onClick={copyPng}>
+        <button className="board-netlines-toggle" data-testid="slide-copy-png" title={t('slide.copyPng', 'Copy the current view to the clipboard')} onClick={copyPng}>
           <IconCopy size={16} />
         </button>
         <button
           className={`board-netlines-toggle ${guideHidden ? '' : 'active'}`}
           data-testid="slide-guide-toggle"
           aria-pressed={!guideHidden}
-          title={guideHidden ? 'Show the guide' : 'Hide the guide'}
+          title={guideHidden ? t('slide.guide.show', 'Show the guide') : t('slide.guide.hide', 'Hide the guide')}
           onClick={() => setGuide(!guideHidden)}
         >
           <IconHelp size={16} />
         </button>
-        <button className="board-netlines-toggle" title="Leave slide mode (Esc) — the annotations come back with it" onClick={() => slideStore.setEnabled(false)}>
+        <button className="board-netlines-toggle" title={t('slide.leave', 'Leave slide mode (Esc) — the annotations come back with it')} onClick={() => slideStore.setEnabled(false)}>
           <IconX size={16} />
         </button>
       </div>

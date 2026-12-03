@@ -14,7 +14,8 @@
  * double-clicking the header puts it back in its corner.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { useT } from '../i18n/react';
+import { useLanguage, useT } from '../i18n/react';
+import { fmtNumber } from '../i18n';
 import { uiZoom } from '../store/ui-zoom';
 import { IconGripVertical, IconX } from '@tabler/icons-react';
 import { useBoardStore } from '../hooks/useBoardStore';
@@ -29,7 +30,6 @@ import { formatShortcut, getShortcut } from '../store/keyboard-shortcuts';
 import { showSidebarTab } from './Sidebar.utils';
 
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
-const num = (n: number) => n.toLocaleString('en-US');
 /** Movement before a press on the header becomes a drag (a click otherwise). */
 const DRAG_SLOP_PX = 4;
 
@@ -38,11 +38,12 @@ function Swatch({ color, outline, shape = 'dot' }: { color: string; outline?: bo
 }
 
 function Row({ swatch, name, sub, count, testId }: { swatch: ReactNode; name: ReactNode; sub?: ReactNode; count?: number; testId?: string }) {
+  const lang = useLanguage();
   return (
     <div className={`lg-row${count === 0 ? " none" : ""}`} data-testid={testId}>
       {swatch}
       <span className="lg-name">{name}{sub && <span className="lg-sub">{sub}</span>}</span>
-      {count !== undefined && <span className="lg-n">{num(count)}</span>}
+      {count !== undefined && <span className="lg-n">{fmtNumber(count, lang)}</span>}
     </div>
   );
 }
@@ -93,7 +94,7 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
       <>
         {(settings.pinGroups ?? []).filter(g => g.rules.length > 0).map(g => (
           <div key={g.id} className="lg-group">
-            <div className="lg-cap">{g.label}{g.outlineOnly ? ' · outline only' : ''}</div>
+            <div className="lg-cap">{g.outlineOnly ? /* i18n: pin-group caption; {group} is the user's group name; 'outline only' = the rule colours only the pin's outline */ t('legend.pins.groupOutlineOnly', '{group} · outline only', { group: g.label }) : g.label}</div>
             {g.rules.map(r => (
               <Row key={r.id} testId={`legend-pin-${r.id}`}
                 swatch={<Swatch color={r.color} outline={g.outlineOnly} />}
@@ -103,26 +104,26 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
           </div>
         ))}
         <div className="lg-group">
-          <div className="lg-cap">No rule matched</div>
-          <Row testId="legend-pin-unmatched-top" swatch={<Swatch color={settings.defaultPinColorTop} />} name="Top side" count={pins.unmatchedTop} />
-          <Row testId="legend-pin-unmatched-bottom" swatch={<Swatch color={settings.defaultPinColorBottom} />} name="Bottom side" count={pins.unmatchedBottom} />
+          <div className="lg-cap">{/* i18n: caption over the pins no colour rule claimed */ t('legend.pins.noRule', 'No rule matched')}</div>
+          <Row testId="legend-pin-unmatched-top" swatch={<Swatch color={settings.defaultPinColorTop} />} name={t('legend.pins.topSide', 'Top side')} count={pins.unmatchedTop} />
+          <Row testId="legend-pin-unmatched-bottom" swatch={<Swatch color={settings.defaultPinColorBottom} />} name={t('legend.pins.bottomSide', 'Bottom side')} count={pins.unmatchedBottom} />
         </div>
-        <button type="button" className="lg-link" onClick={() => openSettingsSection('netColors')}>Edit rules in Settings ▸ Pin Color Rules</button>
+        <button type="button" className="lg-link" onClick={() => openSettingsSection('netColors')}>{t('legend.pins.editRules', 'Edit rules in Settings ▸ Pin Color Rules')}</button>
       </>
     );
   } else if (mode === 'parts' && parts) {
     const types = settings.partTypes.filter(ty => ty.color && (parts.get(ty.id) ?? 0) > 0);
     body = !settings.showComponentColors ? (
-      <p className="lg-note">Component colours are off, so every body is drawn in the board's own colour.</p>
+      <p className="lg-note">{t('legend.parts.coloursOff', "Component colours are off, so every body is drawn in the board's own colour.")}</p>
     ) : types.length === 0 ? (
-      <p className="lg-note">No part on this board matches a coloured component type.</p>
+      <p className="lg-note">{t('legend.parts.none', 'No part on this board matches a coloured component type.')}</p>
     ) : (
       <div className="lg-group">
         {types.map(ty => (
           <Row key={ty.id} testId={`legend-part-${ty.id}`}
             swatch={<Swatch color={ty.color} shape="box" />}
             name={ty.label}
-            sub={<span className="lg-mono" translate="no">{ty.prefixes.join(' ')}{ty.hidden ? ' · hidden' : ''}</span>}
+            sub={<span className="lg-mono" translate="no">{ty.hidden ? /* i18n: {prefixes} are the designator prefixes of a part type that is hidden on the board */ t('legend.parts.prefixesHidden', '{prefixes} · hidden', { prefixes: ty.prefixes.join(' ') }) : ty.prefixes.join(' ')}</span>}
             count={parts.get(ty.id) ?? 0} />
         ))}
       </div>
@@ -135,25 +136,25 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
           {READING_BANDS.map(b => (
             <Row key={b.id} testId={`legend-reading-${b.id}`}
               swatch={<span className="lg-reading" style={{ color: hex(b.color) }}>{b.id === 'open' ? 'OL' : b.id === 'short' ? '0.012' : b.id === 'junction' ? '0.335' : '0.612'}</span>}
-              name={b.label} sub={b.range}
+              name={t(b.label)} sub={t(b.range, b.rangeParams)}
               count={total > 0 ? readings.get(b.id) ?? 0 : undefined} />
           ))}
         </div>
         <p className="lg-note">{total > 0
-          ? 'Counts are the readings this file carries. OpenBoardData readings use the same colours.'
-          : 'This file carries no readings. OpenBoardData readings use these colours.'}</p>
+          ? t('legend.readings.countsNote', 'Counts are the readings this file carries. OpenBoardData readings use the same colours.')
+          : t('legend.readings.noneNote', 'This file carries no readings. OpenBoardData readings use these colours.')}</p>
       </>
     );
   } else if (mode === 'lines') {
     body = (
       <div className="lg-group">
-        <Row testId="legend-line-net" swatch={<Swatch color={hex(settings.netLineColor)} shape="line" />} name="Net lines" sub="the lit net, pin to pin" />
-        <Row testId="legend-line-adjacent" swatch={<Swatch color={hex(settings.adjacentNetLineColor)} shape="line" />} name="Next nets" sub="one part away, hierarchical net lines" />
-        <Row swatch={<Swatch color={theme.selection} />} name="Lit net" sub="its pins on the board" />
-        <Row swatch={<Swatch color={theme.butterflySelection} />} name="Lit net, other half" sub="in Butterfly" />
-        <Row swatch={<Swatch color={theme.selectedPart ?? '#ffffff'} shape="box" outline />} name="Selected part" />
-        <Row swatch={<Swatch color={theme.partOutlineTop ?? '#336633'} shape="box" outline />} name="Part outline" sub="top side" />
-        <Row swatch={<Swatch color={theme.partOutlineBottom ?? '#663333'} shape="box" outline />} name="Part outline" sub="bottom side" />
+        <Row testId="legend-line-net" swatch={<Swatch color={hex(settings.netLineColor)} shape="line" />} name={t('legend.lines.netLines', 'Net lines')} sub={t('legend.lines.netLinesSub', 'the lit net, pin to pin')} />
+        <Row testId="legend-line-adjacent" swatch={<Swatch color={hex(settings.adjacentNetLineColor)} shape="line" />} name={t('legend.lines.nextNets', 'Next nets')} sub={t('legend.lines.nextNetsSub', 'one part away, hierarchical net lines')} />
+        <Row swatch={<Swatch color={theme.selection} />} name={/* i18n: the highlighted (selected) net */ t('legend.lines.litNet', 'Lit net')} sub={t('legend.lines.litNetSub', 'its pins on the board')} />
+        <Row swatch={<Swatch color={theme.butterflySelection} />} name={t('legend.lines.litNetOtherHalf', 'Lit net, other half')} sub={/* i18n: Butterfly = the both-sides-side-by-side view; keep the name */ t('legend.lines.litNetOtherHalfSub', 'in Butterfly')} />
+        <Row swatch={<Swatch color={theme.selectedPart ?? '#ffffff'} shape="box" outline />} name={t('legend.lines.selectedPart', 'Selected part')} />
+        <Row swatch={<Swatch color={theme.partOutlineTop ?? '#336633'} shape="box" outline />} name={t('legend.lines.partOutline', 'Part outline')} sub={t('legend.lines.topSide', 'top side')} />
+        <Row swatch={<Swatch color={theme.partOutlineBottom ?? '#663333'} shape="box" outline />} name={t('legend.lines.partOutline', 'Part outline')} sub={t('legend.lines.bottomSide', 'bottom side')} />
       </div>
     );
   } else if (mode === 'keys') {
@@ -237,16 +238,16 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
       data-placed={pos ? 'moved' : 'corner'} style={placement}>
       <div className="lg-head" data-testid="legend-grip" onPointerDown={onHeadPointerDown}
         onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button')) boardLegendStore.setPos(null); }}
-        title="Drag to move · double-click to put it back in the corner">
+        title={t('legend.grip.title', 'Drag to move · double-click to put it back in the corner')}>
         <IconGripVertical size={14} stroke={1.8} className="lg-grip" aria-hidden />
-        <div className="lg-modes" role="tablist" aria-label="Legend">
+        <div className="lg-modes" role="tablist" aria-label={/* i18n: accessible name of the legend card's mode tabs */ t('legend.tabs.label', 'Legend')}>
           {LEGEND_MODES.map(m => (
             <button key={m.id} type="button" role="tab" aria-selected={mode === m.id}
-              className={mode === m.id ? 'on' : ''} data-testid={`legend-mode-${m.id}`} title={m.title}
-              onClick={() => boardLegendStore.setMode(m.id)}>{m.label}</button>
+              className={mode === m.id ? 'on' : ''} data-testid={`legend-mode-${m.id}`} title={t(m.title)}
+              onClick={() => boardLegendStore.setMode(m.id)}>{t(m.label)}</button>
           ))}
         </div>
-        <button type="button" className="lg-close" aria-label="Close legend" title="Close" onClick={() => boardLegendStore.close()}>
+        <button type="button" className="lg-close" aria-label={t('legend.close', 'Close legend')} title={t('common.close', 'Close')} onClick={() => boardLegendStore.close()}>
           <IconX size={13} stroke={2} />
         </button>
       </div>

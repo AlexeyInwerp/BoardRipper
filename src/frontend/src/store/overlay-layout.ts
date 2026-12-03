@@ -20,6 +20,8 @@
  * that the user still has), not at the end.
  */
 
+import { msg, type MessageRef } from '../i18n';
+
 /** The fixed-name slots (one button each). Separator slots use the
  *  open-ended `sep${number}` ids — see `isSeparatorId` below. */
 export type NamedSlotId =
@@ -43,33 +45,55 @@ const NAMED_SLOT_IDS: ReadonlySet<NamedSlotId> = new Set([
 /** Human names, used by the ribbon's right-click menu and the Settings
  *  editor. Short, noun-first, no trailing state ("Hover info", not
  *  "Hover info: ON" — the button's own title carries the state). */
-export const SLOT_LABELS: Readonly<Record<NamedSlotId, string>> = {
-  sideSwitch:    'Side',
-  butterfly:     'Butterfly',
-  rotateCCW:     'Rotate left',
-  rotateCW:      'Rotate right',
-  transformMenu: 'More transforms',
-  history:       'History',
-  view3d:        '3D view',
-  traces:        'Traces',
-  pdfFollow:     'Follow PDF',
-  scrollMode:    'Scroll mode',
-  fitBoard:      'Fit board',
-  minimap:       'Minimap',
-  slides:        'Slide mode',
-  hoverInfo:     'Hover info',
-  netDim:        'Spotlight',
-  netLines:      'Net lines',
-  ghosts:        'Ghost parts',
-  diodeValues:   'Diode values',
-  partsDropdown: 'Find part',
-  netsDropdown:  'Find net',
-  sideFlipAxis:  'Flip axis',
-  legendHelp:    'Legend',
+export const SLOT_LABELS: Readonly<Record<NamedSlotId, MessageRef>> = {
+  // i18n: ribbon button name — the Top/Bottom switch (which side of the board is shown)
+  sideSwitch:    msg('ribbon.slot.sideSwitch', 'Side'),
+  // i18n: ribbon button name — Butterfly view: both board sides laid flat side by side
+  butterfly:     msg('ribbon.slot.butterfly', 'Butterfly'),
+  rotateCCW:     msg('ribbon.slot.rotateCCW', 'Rotate left'),
+  rotateCW:      msg('ribbon.slot.rotateCW', 'Rotate right'),
+  // i18n: ribbon menu with the remaining board transforms (180°, mirror)
+  transformMenu: msg('ribbon.slot.transformMenu', 'More transforms'),
+  // i18n: ribbon button name — back/forward through the navigation history
+  history:       msg('ribbon.slot.history', 'History'),
+  view3d:        msg('ribbon.slot.view3d', '3D view'),
+  // i18n: ribbon button name — show/hide the copper traces
+  traces:        msg('ribbon.slot.traces', 'Traces'),
+  // i18n: ribbon button name — the linked PDF follows the board selection
+  pdfFollow:     msg('ribbon.slot.pdfFollow', 'Follow PDF'),
+  // i18n: ribbon button name — what the mouse wheel does (pan or zoom)
+  scrollMode:    msg('ribbon.slot.scrollMode', 'Scroll mode'),
+  // i18n: ribbon button name — zoom so the whole board fits the view
+  fitBoard:      msg('ribbon.slot.fitBoard', 'Fit board'),
+  minimap:       msg('ribbon.slot.minimap', 'Minimap'),
+  // i18n: ribbon button name — mark up the view and save it as a PNG
+  slides:        msg('ribbon.slot.slides', 'Slide mode'),
+  // i18n: ribbon button name — the tooltip shown while hovering a pin
+  hoverInfo:     msg('ribbon.slot.hoverInfo', 'Hover info'),
+  // i18n: ribbon button name — dims everything but the lit net
+  netDim:        msg('ribbon.slot.netDim', 'Spotlight'),
+  // i18n: ribbon button name — lines drawn between the pins of the lit net
+  netLines:      msg('ribbon.slot.netLines', 'Net lines'),
+  // i18n: ribbon button name — faint outlines of the parts on the hidden side
+  ghosts:        msg('ribbon.slot.ghosts', 'Ghost parts'),
+  // i18n: ribbon button name — diode-mode readings shown on the pins
+  diodeValues:   msg('ribbon.slot.diodeValues', 'Diode values'),
+  // i18n: ribbon search field for a component by reference
+  partsDropdown: msg('ribbon.slot.partsDropdown', 'Find part'),
+  // i18n: ribbon search field for a net by name
+  netsDropdown:  msg('ribbon.slot.netsDropdown', 'Find net'),
+  // i18n: ribbon toggle — which screen axis the board turns over on when flipping sides
+  sideFlipAxis:  msg('ribbon.slot.sideFlipAxis', 'Flip axis'),
+  // i18n: ribbon button name — the colour legend card
+  legendHelp:    msg('ribbon.slot.legendHelp', 'Legend'),
 };
 
-export function slotLabel(id: OverlaySlotId): string {
-  return isSeparatorId(id) ? 'Separator' : SLOT_LABELS[id];
+// i18n: a gap between button groups on the ribbon, as listed in the ribbon editor
+const SEPARATOR_LABEL = msg('ribbon.slot.separator', 'Separator');
+
+/** The slot's name as a message reference — render it with `t(slotLabel(id))`. */
+export function slotLabel(id: OverlaySlotId): MessageRef {
+  return isSeparatorId(id) ? SEPARATOR_LABEL : SLOT_LABELS[id];
 }
 
 /** True for `sep1`, `sep2`, … — any `sep` followed by a positive integer. */

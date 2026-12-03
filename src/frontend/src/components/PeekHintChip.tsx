@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../i18n/react';
 import { usePeekHintVisible } from '../store/peek-hint-store';
 
 /**
@@ -16,6 +17,7 @@ import { usePeekHintVisible } from '../store/peek-hint-store';
 const FADE_OUT_MS = 400;
 
 export function PeekHintChip() {
+  const t = useT();
   const storeVisible = usePeekHintVisible();
   const [phase, setPhase] = useState<'hidden' | 'visible' | 'fading'>('hidden');
 
@@ -26,8 +28,8 @@ export function PeekHintChip() {
     }
     if (phase === 'visible') {
       setPhase('fading');
-      const t = setTimeout(() => setPhase('hidden'), FADE_OUT_MS);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setPhase('hidden'), FADE_OUT_MS);
+      return () => clearTimeout(timer);
     }
     // already hidden / fading-to-hidden — no-op
     return;
@@ -40,7 +42,7 @@ export function PeekHintChip() {
       role="status"
       aria-live="polite"
     >
-      Peeking other side — release Space to revert
+      {t('board.peekHint', 'Peeking other side — release Space to revert')}
     </div>
   );
 }

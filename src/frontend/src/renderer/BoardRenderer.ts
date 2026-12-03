@@ -33,6 +33,7 @@ import { partCompareStore } from '../store/part-compare-store';
 import type { PinDiffStatus } from '../store/part-compare';
 import { worklistStore, MARK_COLOR_HEX, MEAS_KINDS, type NetMeasurement } from '../store/worklist-store';
 import { PART_MARK_SVG, NET_MARK_SVG, WATER_SVG, SURGE_SVG, MEAS_SVG, MEAS_LETTER, escapeHtml } from './worklist-tooltip-icons';
+import { t, msg, type MessageRef } from '../i18n';
 import { openBoardSidebarTab } from '../panels/board-viewer-bridge';
 import { buildBoardScene, drawOutline, drawOutlineDebug, updateBorderWidths, BOARD_COLORS, drawPadShape, drawPinShape, pinLabelInk } from './board-scene';
 import { LabelOverlay } from './label-overlay';
@@ -92,10 +93,14 @@ const COMPARE_PARTIAL_COLOR = 0xffcc00;
 
 /** Notes for the statuses topology settled, where the two names alone say
  *  nothing about why. Everything else carries its own reason or needs none. */
-const STATUS_NOTE: Partial<Record<PinDiffStatus, string>> = {
-  renamed: 'renamed, same connections',
-  similar: 'mostly the same connections',
-  bulk: 'both a rail',
+/** Tooltip note per compare status, resolved with `t(ref)` when the tooltip is written. */
+const STATUS_NOTE: Partial<Record<PinDiffStatus, MessageRef>> = {
+  // i18n: hover tooltip, cross-board compare — the pin's net was renamed but connects the same
+  renamed: msg('tooltip.compare.renamed', 'renamed, same connections'),
+  // i18n: hover tooltip, cross-board compare — the pin's net connects mostly the same
+  similar: msg('tooltip.compare.similar', 'mostly the same connections'),
+  // i18n: hover tooltip, cross-board compare — both pins are on a power/ground rail
+  bulk: msg('tooltip.compare.bulk', 'both a rail'),
 };
 
 /** Glow colour for "highlight connections" — nets shared between ≥2 parts in
@@ -7481,7 +7486,8 @@ export class BoardRenderer {
         this.setHoverPin(hit.partIndex, hit.pinIndex);
         const pinId = pin.number || String(hit.pinIndex + 1);
         const diodeStr = pin.diode && pin.diode.kind !== 'none'
-          ? `Diode ${formatDiode(pin.diode)}` : undefined;
+          // i18n: hover tooltip — a diode-mode reading; {value} is the reading
+          ? t('tooltip.diode', 'Diode {value}', { value: formatDiode(pin.diode) }) : undefined;
         this.showTooltip(e.offsetX, e.offsetY, {
           net: pin.net ?? '',
           part: part.name,
@@ -7505,12 +7511,13 @@ export class BoardRenderer {
       }
       this.hoverKey = key;
       this.setHoverPin(null, null);
-      const t = this.board.traces![traceHit.traceIndex];
-      const layerName = t.layer != null && this.board.layerNames?.[t.layer]
-        ? this.board.layerNames[t.layer] : '';
+      const tr = this.board.traces![traceHit.traceIndex];
+      const layerName = tr.layer != null && this.board.layerNames?.[tr.layer]
+        ? this.board.layerNames[tr.layer] : '';
       this.showTooltip(e.offsetX, e.offsetY, {
         net: traceHit.net,
-        part: layerName ? `trace · ${layerName}` : 'trace',
+        // i18n: hover tooltip over a copper trace; {layer} is the layer's name from the file
+        part: layerName ? t('tooltip.traceOnLayer', 'trace · {layer}', { layer: layerName }) : t('tooltip.trace', 'trace'),
       });
       this.setHoverNet(traceHit.net || null);
       return;
@@ -7579,7 +7586,8 @@ export class BoardRenderer {
       this.tooltipNetSpan.style.display = hasNet ? '' : 'none';
     }
     if (this.tooltipDetailSpan) {
-      this.tooltipDetailSpan.textContent = info.pin ? `${info.part} · pin ${info.pin}` : info.part;
+      // i18n: hover tooltip — {part} is the component's designator, {pin} the pin number
+      this.tooltipDetailSpan.textContent = info.pin ? t('tooltip.partPin', '{part} · pin {pin}', { part: info.part, pin: info.pin }) : info.part;
     }
     // Cross-board compare line. Without it the board highlight only says
     // "this pin is different" and leaves you to go and find what it differs
@@ -7657,22 +7665,28 @@ export class BoardRenderer {
     const info = hl.pins.get(pinIndex);
     if (!info) {
       // The pin exists on this board but the alignment never paired it.
-      return `↔ ${hl.otherBoard}: not matched`;
+      // i18n: hover tooltip, cross-board compare — {board} is the other board's name
+      return t('tooltip.compare.notMatched', '↔ {board}: not matched', { board: hl.otherBoard });
     }
     this.lastCompareTooltipStatus = info.status;
-    const where = hl.otherBoard || 'other board';
-    const net = info.otherNet || 'n/c';
+    const where = hl.otherBoard || t('tooltip.compare.otherBoard', 'other board');
+    // i18n: hover tooltip — n/c = not connected
+    const net = info.otherNet || t('tooltip.compare.nc', 'n/c');
     switch (info.status) {
       case 'only-a':
-      case 'only-b': return `↔ ${where}: no such pin`;
-      case 'nc':     return `↔ ${where}: ${info.reason || 'unconnected on both'}`;
-      case 'same':   return `↔ ${where}: same net`;
+      case 'only-b': return t('tooltip.compare.noSuchPin', '↔ {board}: no such pin', { board: where });
+      case 'nc':     return t('tooltip.compare.note', '↔ {board}: {note}', { board: where, note: info.reason || t('tooltip.compare.unconnectedBoth', 'unconnected on both') });
+      case 'same':   return t('tooltip.compare.sameNet', '↔ {board}: same net', { board: where });
       default: {
         // The other board's net is the answer. A note is added only where the
         // two names alone do not show why the row reads as it does — never to
         // restate the colour.
-        const note = info.reason || STATUS_NOTE[info.status] || '';
-        return `↔ ${where}: ${net}${note ? ` — ${note}` : ''}`;
+        const noteRef = STATUS_NOTE[info.status];
+        const note = info.reason || (noteRef ? t(noteRef) : '');
+        return note
+          // i18n: hover tooltip, cross-board compare — {net} is the other board's net for this pin, {note} why it differs
+          ? t('tooltip.compare.netNote', '↔ {board}: {net} — {note}', { board: where, net, note })
+          : t('tooltip.compare.net', '↔ {board}: {net}', { board: where, net });
       }
     }
   }

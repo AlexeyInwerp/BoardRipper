@@ -25,6 +25,8 @@ import { pinDisplayId } from '../parsers/types';
 import { setActiveSearchInput, getActiveSearchInput } from './BoardSidebar.utils';
 import { looseMatcher } from '../store/loose-match';
 
+type TFn = ReturnType<typeof useT>;
+
 /** Rows whose name contains the query, then rows only the loose rule finds;
  *  each run keeps the input order. */
 function looseOrdered<T>(rows: readonly T[], name: (r: T) => string, query: string): T[] {
@@ -73,13 +75,15 @@ function loadBoardSidebarWidth(): number {
  *  (the SoC) takes the first token, the rest follow by size. Falls back to
  *  "Board N". */
 function nameBoards(
+  t: TFn,
   boards: NonNullable<BoardData['boards']>,
   parts: BoardData['parts'],
   fileName: string,
 ): string[] {
-  const names = boards.map((_, i) => `Board ${i + 1}`);
+  // i18n: fallback name of the n-th board in a multi-board file
+  const names = boards.map((_, i) => t('sidebar.layers.boardN', 'Board {n}', { n: i + 1 }));
   if (boards.length === 0) return names;
-  const tokens = (fileName.match(/\b(AP|BB|MB|SUB|LB|UB|MLB)\b/gi) ?? []).map(t => t.toUpperCase());
+  const tokens = (fileName.match(/\b(AP|BB|MB|SUB|LB|UB|MLB)\b/gi) ?? []).map(tok => tok.toUpperCase());
   const uniq = [...new Set(tokens)];
   if (uniq.length === 0 || uniq.length !== boards.length) return names;
   // SoC board first: the board whose largest part has the most pins.
@@ -90,8 +94,9 @@ function nameBoards(
 }
 
 export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: BoardSidebarProps) {
+  const t = useT();
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const layerStates = tab?.layerStates ?? [];
   const hasLayers = layerStates.length > 0;
@@ -117,7 +122,7 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
   // so the per-board default never clobbers a deliberate selection.
   const userPickedTabRef = useRef(false);
   const lastBoardRef = useRef(board);
-  const pickTab = (t: SidebarTab) => { userPickedTabRef.current = true; setActiveTab(t); };
+  const pickTab = (next: SidebarTab) => { userPickedTabRef.current = true; setActiveTab(next); };
 
   // Apply the per-board default when a board first loads / changes in this panel.
   useEffect(() => {
@@ -186,6 +191,21 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
 
   if (!visible) return null;
 
+  // The tab names: each is the icon's hover title, its accessible name and
+  // the caption under the open tab, so one string per tab.
+  // i18n: board sidebar tab: details of the selected component
+  const infoLabel = t('sidebar.info.tab', 'Info');
+  const layersLabel = hasLayers
+    ? /* i18n: board sidebar tab: the copper layers and what is drawn */ t('sidebar.layers.tab', 'Layers')
+    : /* i18n: board sidebar tab on a board without layers: what is drawn */ t('sidebar.layers.tabView', 'View');
+  // i18n: board sidebar tab: find components and nets
+  const searchLabel = t('sidebar.search.tab', 'Search');
+  // i18n: board sidebar tab: board revisions and overlapping parts found in the file
+  const revisionsLabel = t('sidebar.revisions.tab', 'Revisions');
+  // i18n: board sidebar tab: repair notes stored in the file
+  const notesLabel = t('sidebar.notes.tab', 'Notes');
+  const worklistLabel = t('panel.worklist.title', 'Worklist');
+
   return (
     <div className="board-sidebar" style={{ width: sbWidth }}>
       <div
@@ -193,7 +213,7 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
         onPointerDown={onSbResizeDown}
         onPointerMove={onSbResizeMove}
         onPointerUp={onSbResizeUp}
-        title="Drag to resize"
+        title={t('sidebar.dragToResize', 'Drag to resize')}
       />
       <div className="board-sidebar-header">
         {/* Same icon-tab cell as the Library and Settings strips: icons stay
@@ -203,48 +223,48 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
             className={`library-tab icon-tab ${activeTab === 'info' ? 'active' : ''}`}
             data-board-tab="info"
             onClick={() => pickTab('info')}
-            data-title="Info"
-            aria-label="Info"
+            data-title={infoLabel}
+            aria-label={infoLabel}
           >
             <IconInfoCircle size={16} />
-            {activeTab === 'info' && <span className="icon-tab-caption">Info</span>}
+            {activeTab === 'info' && <span className="icon-tab-caption">{infoLabel}</span>}
           </button>
           <button
             className={`library-tab icon-tab ${activeTab === 'layers' ? 'active' : ''}`}
             data-board-tab="layers"
             onClick={() => pickTab('layers')}
-            data-title={hasLayers ? 'Layers' : 'View'}
-            aria-label={hasLayers ? 'Layers' : 'View'}
+            data-title={layersLabel}
+            aria-label={layersLabel}
           >
             {hasLayers ? <IconStack2 size={16} /> : <IconEye size={16} />}
-            {activeTab === 'layers' && <span className="icon-tab-caption">{hasLayers ? 'Layers' : 'View'}</span>}
+            {activeTab === 'layers' && <span className="icon-tab-caption">{layersLabel}</span>}
           </button>
           <button
             className={`library-tab icon-tab ${activeTab === 'search' ? 'active' : ''}`}
             data-board-tab="search"
             onClick={() => pickTab('search')}
-            data-title="Search"
-            aria-label="Search"
+            data-title={searchLabel}
+            aria-label={searchLabel}
           >
             <IconSearch size={16} />
-            {activeTab === 'search' && <span className="icon-tab-caption">Search</span>}
+            {activeTab === 'search' && <span className="icon-tab-caption">{searchLabel}</span>}
           </button>
           {showRevisionsTab && (
             <button
               className={`library-tab icon-tab ${activeTab === 'revisions' ? 'active' : ''}`}
               data-board-tab="revisions"
               onClick={() => pickTab('revisions')}
-              aria-label="Revisions"
+              aria-label={revisionsLabel}
               data-title={
                 hasRevisions
-                  ? 'Multiple board revisions detected in this file'
+                  ? t('sidebar.revisions.tabMultiple', 'Multiple board revisions detected in this file')
                   : hasBomClusters
-                    ? 'BOM alternates / suspicious overlaps detected'
-                    : 'Suspicious overlapping components detected'
+                    ? t('sidebar.revisions.tabBom', 'BOM alternates / suspicious overlaps detected')
+                    : t('sidebar.revisions.tabOverlaps', 'Suspicious overlapping components detected')
               }
             >
               <IconVersions size={16} />
-              {activeTab === 'revisions' && <span className="icon-tab-caption">Revisions</span>}
+              {activeTab === 'revisions' && <span className="icon-tab-caption">{revisionsLabel}</span>}
               {(hasGhosts || hasBomClusters) && <span className="tab-badge">!</span>}
             </button>
           )}
@@ -253,22 +273,22 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
               className={`library-tab icon-tab ${activeTab === 'notes' ? 'active' : ''}`}
               data-board-tab="notes"
               onClick={() => pickTab('notes')}
-              aria-label="Notes"
-              data-title="Board notes"
+              aria-label={notesLabel}
+              data-title={/* i18n: hover title of the Notes tab in the board sidebar */ t('sidebar.notes.tabTitle', 'Board notes')}
             >
               <IconBook2 size={16} />
-              {activeTab === 'notes' && <span className="icon-tab-caption">Notes</span>}
+              {activeTab === 'notes' && <span className="icon-tab-caption">{notesLabel}</span>}
             </button>
           )}
           <button
             className={`library-tab icon-tab ${activeTab === 'worklist' ? 'active' : ''}`}
             data-board-tab="worklist"
             onClick={() => pickTab('worklist')}
-            aria-label="Worklist"
-            data-title="Worklist"
+            aria-label={worklistLabel}
+            data-title={worklistLabel}
           >
             <IconChecklist size={16} />
-            {activeTab === 'worklist' && <span className="icon-tab-caption">Worklist</span>}
+            {activeTab === 'worklist' && <span className="icon-tab-caption">{worklistLabel}</span>}
           </button>
         </div>
       </div>
@@ -285,9 +305,9 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
 }
 
 function LayersTab({ tabId }: { tabId: number }) {
-  useT(); // subscribes: diodeModeTitle() calls t()
+  const t = useT();
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const layerStates = tab?.layerStates ?? [];
   const selectedLayerIndex = tab?.selectedLayerIndex ?? null;
@@ -317,7 +337,7 @@ function LayersTab({ tabId }: { tabId: number }) {
   const selectedBoardIndex = tab?.selectedBoardIndex ?? null;
   const swappedBoards = tab?.swappedBoards ?? new Set<number>();
   const packBoards = board?.boards ?? [];
-  const boardNames = nameBoards(packBoards, board?.parts ?? [], tab?.fileName ?? '');
+  const boardNames = nameBoards(t, packBoards, board?.parts ?? [], tab?.fileName ?? '');
   const [componentsExpanded, setComponentsExpanded] = useState(true);
   // Parts removed via the context menu's Hide — they no longer hit-test, so
   // this row is the only discoverable way back besides the undo toast.
@@ -331,9 +351,9 @@ function LayersTab({ tabId }: { tabId: number }) {
   const highlightedLayers = (() => {
     const set = new Set<number>();
     if (selection.highlightedNet && board?.traces) {
-      for (const t of board.traces) {
-        if (t.net === selection.highlightedNet && t.layer != null) {
-          set.add(t.layer);
+      for (const trace of board.traces) {
+        if (trace.net === selection.highlightedNet && trace.layer != null) {
+          set.add(trace.layer);
         }
       }
     }
@@ -344,21 +364,16 @@ function LayersTab({ tabId }: { tabId: number }) {
     <div className="panel-content layer-list" data-testid="layer-list">
       {board?.format === 'XZZ' && (
         <div className="fold-section">
-          <div className="fold-section-title">Boards and sides</div>
+          <div className="fold-section-title">{/* i18n: section title in the Layers tab for XZZ files: which boards the file holds and which half is the top */ t('sidebar.layers.boardsTitle', 'Boards and sides')}</div>
           <p className="fold-section-desc">
-            XZZ <code>.pcb</code> files draw each board twice, top and bottom
-            side by side, and can pack several boards into one file. A pack
-            opens the way XZZ shows it, every half where the file draws it.
-            The folded view stacks each board&rsquo;s halves; which half is the
-            top comes from the copper when the file has traces, otherwise from
-            the exporter&rsquo;s layout. If a board comes out upside down, swap
-            its sides; the choice is remembered for this file.
+            {t('sidebar.layers.xzzDesc', 'XZZ .pcb files draw each board twice, top and bottom side by side, and can pack several boards into one file. A pack opens the way XZZ shows it, every half where the file draws it. The folded view stacks each board’s halves; which half is the top comes from the copper when the file has traces, otherwise from the exporter’s layout. If a board comes out upside down, swap its sides; the choice is remembered for this file.')}
           </p>
           {packBoards.length > 0 && (
             <div className="fold-boards">
               <div className="fold-boards-label">
-                {packBoards.length === 1 ? 'One board' : `${packBoards.length} boards`}
-                {board.foldComponents && ` from ${board.foldComponents.length} outline loops`}
+                {board.foldComponents
+                  ? t('sidebar.layers.boardCountLoops', '{n, plural, one {One board} other {# boards}} from {loops, plural, one {# outline loop} other {# outline loops}}', { n: packBoards.length, loops: board.foldComponents.length })
+                  : t('sidebar.layers.boardCount', '{n, plural, one {One board} other {# boards}}', { n: packBoards.length })}
               </div>
               <div className="fold-boards-list">
                 {packBoards.length > 1 && (
@@ -369,17 +384,15 @@ function LayersTab({ tabId }: { tabId: number }) {
                       checked={selectedBoardIndex === null}
                       onChange={() => boardStore.setSelectedBoardIndex(null)}
                     />
-                    <span className="fold-option-label">All boards</span>
-                    <span className="fold-option-hint">Render every board, folded, side by side.</span>
+                    <span className="fold-option-label">{t('sidebar.layers.allBoards', 'All boards')}</span>
+                    <span className="fold-option-hint">{t('sidebar.layers.allBoardsHint', 'Render every board, folded, side by side.')}</span>
                   </label>
                 )}
                 {packBoards.map((pb, i) => {
-                  const dims = `${Math.round(pb.bounds.maxX - pb.bounds.minX)} × ${Math.round(pb.bounds.maxY - pb.bounds.minY)} mils`;
+                  const dims = t('sidebar.layers.dimsMils', '{w} × {h} mils', { w: Math.round(pb.bounds.maxX - pb.bounds.minX), h: Math.round(pb.bounds.maxY - pb.bounds.minY) });
                   const swapped = swappedBoards.has(i);
-                  const source = pb.sideSource === 'copper' ? 'sides from copper'
-                    : pb.sideSource === 'layout' ? 'sides from layout'
-                    : pb.sideSource === 'cpu' ? 'CPU side on top'
-                    : 'single-sided';
+                  // i18n: how the board's top side was decided: from the copper layers, from the file's layout, from where the CPU sits, or the board has one side
+                  const source = t('sidebar.layers.sideSource', '{source, select, copper {sides from copper} layout {sides from layout} cpu {CPU side on top} other {single-sided}}', { source: pb.sideSource });
                   return (
                     <div key={i} className="fold-option fold-board-row">
                       {packBoards.length > 1 ? (
@@ -390,19 +403,19 @@ function LayersTab({ tabId }: { tabId: number }) {
                           onChange={() => boardStore.setSelectedBoardIndex(i)}
                         />
                       ) : <span className="fold-option-spacer" />}
-                      <span className="fold-option-label">{boardNames[i]}</span>
+                      <span className="fold-option-label" translate="no">{boardNames[i]}</span>
                       <span className="fold-option-hint">
-                        {dims} · {source}{swapped ? ' · swapped' : ''}
+                        {/* i18n: one board's line: its size, how its sides were decided, and whether the user swapped them */ t('sidebar.layers.boardHint', '{dims} · {source}{swapped, select, yes { · swapped} other {}}', { dims, source, swapped: swapped ? 'yes' : 'no' })}
                       </span>
                       {pb.fold && (
                         <button
                           type="button"
                           className={`fold-swap-btn${swapped ? ' active' : ''}`}
-                          title="Flip this board top ↔ bottom"
+                          title={t('sidebar.layers.swapSidesTitle', 'Flip this board top ↔ bottom')}
                           disabled={foldMode !== 'suggested'}
                           onClick={() => boardStore.toggleBoardSideSwap(i)}
                         >
-                          Swap sides
+                          {t('sidebar.layers.swapSides', 'Swap sides')}
                         </button>
                       )}
                     </div>
@@ -414,7 +427,7 @@ function LayersTab({ tabId }: { tabId: number }) {
           {packBoards.length === 0 && board.boardGroups && board.boardGroups.length > 1 && (
             <div className="fold-boards">
               <div className="fold-boards-label">
-                Detected outline groups: {board.boardGroups.length}
+                {t('sidebar.layers.outlineGroups', 'Detected outline groups: {n}', { n: board.boardGroups.length })}
               </div>
               <div className="fold-boards-list">
                 <label className="fold-option">
@@ -424,7 +437,7 @@ function LayersTab({ tabId }: { tabId: number }) {
                     checked={selectedBoardIndex === null}
                     onChange={() => boardStore.setSelectedBoardIndex(null)}
                   />
-                  <span className="fold-option-label">All</span>
+                  <span className="fold-option-label">{/* i18n: radio option: show all outline groups of the board, not one */ t('sidebar.layers.allGroups', 'All')}</span>
                 </label>
                 {board.boardGroups.map((group, i) => (
                   <label key={i} className="fold-option">
@@ -434,7 +447,7 @@ function LayersTab({ tabId }: { tabId: number }) {
                       checked={selectedBoardIndex === i}
                       onChange={() => boardStore.setSelectedBoardIndex(i)}
                     />
-                    <span className="fold-option-label">Group {i + 1}</span>
+                    <span className="fold-option-label">{/* i18n: the n-th group of board outlines found in the file */ t('sidebar.layers.groupN', 'Group {n}', { n: i + 1 })}</span>
                     <span className="fold-option-hint">C{group.components.join(', C')}</span>
                   </label>
                 ))}
@@ -443,7 +456,7 @@ function LayersTab({ tabId }: { tabId: number }) {
           )}
           {packBoards.length === 0 && !board.foldInfo ? (
             <p className="fold-section-desc">
-              One outline loop and no mirror-image halves — nothing to fold. Shown as stored.
+              {t('sidebar.layers.nothingToFold', 'One outline loop and no mirror-image halves — nothing to fold. Shown as stored.')}
             </p>
           ) : (
           <div className="fold-resolution">
@@ -454,9 +467,11 @@ function LayersTab({ tabId }: { tabId: number }) {
                 checked={foldMode === 'suggested'}
                 onChange={() => boardStore.setFoldMode('suggested')}
               />
-              <span className="fold-option-label">Folded</span>
+              <span className="fold-option-label">{/* i18n: radio option: the board's bottom half folded under its top half, as a real board */ t('sidebar.layers.folded', 'Folded')}</span>
               <span className="fold-option-hint">
-                {board.foldInfo?.summary ?? (packBoards.length > 0 ? 'Each board with its bottom half folded onto the top — Top / Bottom switch sides' : 'No fold applied — rendered as-is')}
+                {board.foldInfo?.summary ?? (packBoards.length > 0
+                  ? t('sidebar.layers.foldedHintPack', 'Each board with its bottom half folded onto the top — Top / Bottom switch sides')
+                  : t('sidebar.layers.foldedHintNone', 'No fold applied — rendered as-is'))}
               </span>
             </label>
             <label className="fold-option">
@@ -466,11 +481,13 @@ function LayersTab({ tabId }: { tabId: number }) {
                 checked={foldMode === 'all-sides'}
                 onChange={() => boardStore.setFoldMode('all-sides')}
               />
-              <span className="fold-option-label">{packBoards.length > 0 ? 'XZZ layout' : 'Show all sides'}</span>
+              <span className="fold-option-label">{packBoards.length > 0
+                ? /* i18n: radio option: draw the boards as the XZZ program lays them out */ t('sidebar.layers.xzzLayout', 'XZZ layout')
+                : t('sidebar.layers.showAllSides', 'Show all sides')}</span>
               <span className="fold-option-hint">
                 {packBoards.length > 0
-                  ? 'Every half where the file draws it, as XZZ shows it — Top / Bottom show and hide the halves.'
-                  : 'The file\u2019s raw layout, both halves of every board, no mirroring.'}
+                  ? t('sidebar.layers.xzzLayoutHint', 'Every half where the file draws it, as XZZ shows it — Top / Bottom show and hide the halves.')
+                  : t('sidebar.layers.showAllSidesHint', 'The file’s raw layout, both halves of every board, no mirroring.')}
               </span>
             </label>
           </div>
@@ -479,7 +496,7 @@ function LayersTab({ tabId }: { tabId: number }) {
       )}
       {layerStates.length > 0 && (
         <div className="layer-list-header">
-          <span>{layerStates.length} layers</span>
+          <span>{t('sidebar.layers.layerCount', '{n, plural, one {# layer} other {# layers}}', { n: layerStates.length })}</span>
         </div>
       )}
 
@@ -488,26 +505,26 @@ function LayersTab({ tabId }: { tabId: number }) {
         <button
           className={`visibility-toggle ${showTraces ? '' : 'off'}`}
           onClick={() => boardStore.toggleTraces()}
-          title={showTraces ? 'Hide traces' : 'Show traces'}
+          title={showTraces ? t('sidebar.layers.tracesHide', 'Hide traces') : t('sidebar.layers.tracesShow', 'Show traces')}
         >
-          <span className="toggle-check">{showTraces ? '■' : '□'}</span> Traces
+          <span className="toggle-check">{showTraces ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: copper traces */ t('sidebar.layers.traces', 'Traces')}
         </button>
         {board?.vias && board.vias.length > 0 && (
           <button
             className={`visibility-toggle ${showVias ? '' : 'off'}`}
             onClick={() => boardStore.toggleVias()}
-            title={showVias ? 'Hide vias' : 'Show vias'}
+            title={showVias ? t('sidebar.layers.viasHide', 'Hide vias') : t('sidebar.layers.viasShow', 'Show vias')}
           >
-            <span className="toggle-check">{showVias ? '■' : '□'}</span> Vias
+            <span className="toggle-check">{showVias ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: vias (plated holes joining layers) */ t('sidebar.layers.vias', 'Vias')}
           </button>
         )}
         {board?.silkscreen && board.silkscreen.length > 0 && (
           <button
             className={`visibility-toggle ${showSilkscreen ? '' : 'off'}`}
             onClick={() => boardStore.toggleSilkscreen()}
-            title={showSilkscreen ? 'Hide silkscreen' : 'Show silkscreen'}
+            title={showSilkscreen ? t('sidebar.layers.silkscreenHide', 'Hide silkscreen') : t('sidebar.layers.silkscreenShow', 'Show silkscreen')}
           >
-            <span className="toggle-check">{showSilkscreen ? '■' : '□'}</span> Silkscreen
+            <span className="toggle-check">{showSilkscreen ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: the silkscreen print on the board */ t('sidebar.layers.silkscreen', 'Silkscreen')}
           </button>
         )}
         {/* Pad + copper-drop overlays render whenever the parser supplies
@@ -520,18 +537,18 @@ function LayersTab({ tabId }: { tabId: number }) {
           <button
             className={`visibility-toggle ${showPads ? '' : 'off'}`}
             onClick={() => boardStore.togglePads()}
-            title={showPads ? 'Hide copper pads' : 'Show copper pads'}
+            title={showPads ? t('sidebar.layers.padsHide', 'Hide copper pads') : t('sidebar.layers.padsShow', 'Show copper pads')}
           >
-            <span className="toggle-check">{showPads ? '■' : '□'}</span> Pads
+            <span className="toggle-check">{showPads ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: copper pads under the pins */ t('sidebar.layers.pads', 'Pads')}
           </button>
         )}
         {board?.pads && board.pads.some(p => p.attached === false) && (
           <button
             className={`visibility-toggle ${showCopperDrops ? '' : 'off'}`}
             onClick={() => boardStore.toggleCopperDrops()}
-            title={showCopperDrops ? 'Hide standalone GND/power copper drops' : 'Show standalone GND/power copper drops'}
+            title={showCopperDrops ? t('sidebar.layers.copperDropsHide', 'Hide standalone GND/power copper drops') : t('sidebar.layers.copperDropsShow', 'Show standalone GND/power copper drops')}
           >
-            <span className="toggle-check">{showCopperDrops ? '■' : '□'}</span> Copper drops
+            <span className="toggle-check">{showCopperDrops ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: small standalone copper areas on ground/power nets, not attached to a part */ t('sidebar.layers.copperDrops', 'Copper drops')}
           </button>
         )}
         {/* Pin numbers and net names are global render settings (same as
@@ -541,19 +558,19 @@ function LayersTab({ tabId }: { tabId: number }) {
           className={`visibility-toggle ${showPinNumbers && !labelsForcedOff ? '' : 'off'}`}
           onClick={() => renderSettingsStore.applyGlobal({ ...renderSettingsStore.globalSnapshot(), showPinNumbers: !showPinNumbers })}
           title={labelsForcedOff
-            ? 'Hidden by diode-only mode — click the diode row to leave it'
-            : showPinNumbers ? 'Hide pin-number labels' : 'Show pin-number labels'}
+            ? t('sidebar.layers.labelsForcedOff', 'Hidden by diode-only mode — click the diode row to leave it')
+            : showPinNumbers ? t('sidebar.layers.pinNumbersHide', 'Hide pin-number labels') : t('sidebar.layers.pinNumbersShow', 'Show pin-number labels')}
         >
-          <span className="toggle-check">{showPinNumbers ? '■' : '□'}</span> Pin numbers
+          <span className="toggle-check">{showPinNumbers ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: the pin-number labels drawn on pins */ t('sidebar.layers.pinNumbers', 'Pin numbers')}
         </button>
         <button
           className={`visibility-toggle ${showNetNames && !labelsForcedOff ? '' : 'off'}`}
           onClick={() => renderSettingsStore.applyGlobal({ ...renderSettingsStore.globalSnapshot(), showNetNames: !showNetNames })}
           title={labelsForcedOff
-            ? 'Hidden by diode-only mode — click the diode row to leave it'
-            : showNetNames ? 'Hide net-name labels on pins' : 'Show net-name labels on pins'}
+            ? t('sidebar.layers.labelsForcedOff', 'Hidden by diode-only mode — click the diode row to leave it')
+            : showNetNames ? t('sidebar.layers.netNamesHide', 'Hide net-name labels on pins') : t('sidebar.layers.netNamesShow', 'Show net-name labels on pins')}
         >
-          <span className="toggle-check">{showNetNames ? '■' : '□'}</span> Net names
+          <span className="toggle-check">{showNetNames ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: the net-name labels drawn on pins */ t('sidebar.layers.netNames', 'Net names')}
         </button>
         {hasDiodeData && (
           <button
@@ -562,16 +579,18 @@ function LayersTab({ tabId }: { tabId: number }) {
             title={diodeModeTitle(diodeMode(rsettings))}
           >
             <span className="toggle-check">{showDiodeValues ? '■' : '□'}</span>{' '}
-            {labelsForcedOff ? 'Diode values only' : 'Diode values'}
+            {labelsForcedOff
+              ? /* i18n: visibility toggle state: diode-mode readings shown instead of every other pin label */ t('sidebar.layers.diodeValuesOnly', 'Diode values only')
+              : /* i18n: visibility toggle: diode-mode readings drawn on pins */ t('sidebar.layers.diodeValues', 'Diode values')}
           </button>
         )}
         {board?.surfaces && board.surfaces.length > 0 && (
           <button
             className={`visibility-toggle ${showSurfaces ? '' : 'off'}`}
             onClick={() => boardStore.toggleSurfaces()}
-            title={showSurfaces ? 'Hide copper-fill polygons (ground planes, power pours)' : 'Show copper-fill polygons (ground planes, power pours)'}
+            title={showSurfaces ? t('sidebar.layers.copperFillsHide', 'Hide copper-fill polygons (ground planes, power pours)') : t('sidebar.layers.copperFillsShow', 'Show copper-fill polygons (ground planes, power pours)')}
           >
-            <span className="toggle-check">{showSurfaces ? '■' : '□'}</span> Copper fills
+            <span className="toggle-check">{showSurfaces ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: copper pours / ground planes */ t('sidebar.layers.copperFills', 'Copper fills')}
           </button>
         )}
         <div className="visibility-toggle-group">
@@ -579,15 +598,17 @@ function LayersTab({ tabId }: { tabId: number }) {
             <button
               className={`visibility-toggle ${showComponents ? '' : 'off'}`}
               onClick={() => boardStore.toggleComponents()}
-              title={showComponents ? 'Hide all components' : 'Show all components'}
+              title={showComponents ? t('sidebar.layers.componentsHide', 'Hide all components') : t('sidebar.layers.componentsShow', 'Show all components')}
             >
               <span className="toggle-check">{showComponents ? '■' : '□'}</span>
-              <span className="toggle-label">Components</span>
+              <span className="toggle-label">{/* i18n: visibility toggle: all components, with Pins / Outlines / Labels beneath it */ t('sidebar.layers.components', 'Components')}</span>
             </button>
             <button
               className="toggle-collapse"
               onClick={() => setComponentsExpanded(!componentsExpanded)}
-              title={componentsExpanded ? 'Collapse' : 'Expand'}
+              title={componentsExpanded
+                ? /* i18n: fold the Pins / Outlines / Labels sub-toggles under Components */ t('sidebar.layers.collapse', 'Collapse')
+                : /* i18n: unfold the Pins / Outlines / Labels sub-toggles under Components */ t('sidebar.layers.expand', 'Expand')}
             >
               {componentsExpanded ? '▾' : '▸'}
             </button>
@@ -598,37 +619,37 @@ function LayersTab({ tabId }: { tabId: number }) {
                 className={`visibility-toggle sub ${showComponents && showPins ? '' : 'off'}`}
                 onClick={() => boardStore.togglePins()}
                 disabled={!showComponents}
-                title={showPins ? 'Hide pins' : 'Show pins'}
+                title={showPins ? t('sidebar.layers.pinsHide', 'Hide pins') : t('sidebar.layers.pinsShow', 'Show pins')}
               >
-                <span className="toggle-check">{showPins ? '■' : '□'}</span> Pins
+                <span className="toggle-check">{showPins ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: the components' pins */ t('sidebar.layers.pins', 'Pins')}
               </button>
               <button
                 className={`visibility-toggle sub ${showComponents && showOutlines ? '' : 'off'}`}
                 onClick={() => boardStore.toggleOutlines()}
                 disabled={!showComponents}
-                title={showOutlines ? 'Hide outlines' : 'Show outlines'}
+                title={showOutlines ? t('sidebar.layers.outlinesHide', 'Hide outlines') : t('sidebar.layers.outlinesShow', 'Show outlines')}
               >
-                <span className="toggle-check">{showOutlines ? '■' : '□'}</span> Outlines
+                <span className="toggle-check">{showOutlines ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: the components' body outlines */ t('sidebar.layers.outlines', 'Outlines')}
               </button>
               <button
                 className={`visibility-toggle sub ${showComponents && showLabels ? '' : 'off'}`}
                 onClick={() => boardStore.toggleLabels()}
                 disabled={!showComponents}
-                title={showLabels ? 'Hide labels' : 'Show labels'}
+                title={showLabels ? t('sidebar.layers.labelsHide', 'Hide labels') : t('sidebar.layers.labelsShow', 'Show labels')}
               >
-                <span className="toggle-check">{showLabels ? '■' : '□'}</span> Labels
+                <span className="toggle-check">{showLabels ? '■' : '□'}</span>{' '}{/* i18n: visibility toggle: the components' name labels */ t('sidebar.layers.labels', 'Labels')}
               </button>
             </div>
           )}
           {hiddenParts.length > 0 && (
             <div className="hidden-parts-row" title={hiddenParts.join(', ')}>
-              <span className="hidden-parts-label">Hidden parts ({hiddenParts.length})</span>
+              <span className="hidden-parts-label">{t('sidebar.layers.hiddenParts', 'Hidden parts ({n})', { n: hiddenParts.length })}</span>
               <button
                 className="hidden-parts-restore"
                 onClick={() => boardStore.unhideAllParts(tabId)}
-                title={`Restore: ${hiddenParts.join(', ')}`}
+                title={t('sidebar.layers.restoreTitle', 'Restore: {names}', { names: hiddenParts.join(', ') })}
               >
-                Restore all
+                {/* i18n: button that shows every part hidden through the context menu again */ t('sidebar.layers.restoreAll', 'Restore all')}
               </button>
             </div>
           )}
@@ -637,12 +658,12 @@ function LayersTab({ tabId }: { tabId: number }) {
 
       {tab?.butterfly && layerStates.length > 0 && (
         <div className="layer-list-hint" data-testid="layers-butterfly-hint">
-          Copper layers are hidden while Butterfly is on
+          {t('sidebar.layers.butterflyHint', 'Copper layers are hidden while Butterfly is on')}
         </div>
       )}
       {layerStates.length > 1 && (
         <div className="layer-list-hint">
-          Click a layer to bump it on top · pin one to keep it there
+          {t('sidebar.layers.hint', 'Click a layer to bump it on top · pin one to keep it there')}
         </div>
       )}
       <div className="layer-list-container">
@@ -663,12 +684,12 @@ function LayersTab({ tabId }: { tabId: number }) {
                 isPinned ? 'layer-pinned' : '',
               ].join(' ')}
               onClick={() => boardStore.selectLayer(idx)}
-              title="Click to bump this layer on top"
+              title={t('sidebar.layers.bumpTitle', 'Click to bump this layer on top')}
             >
               <button
                 className={`layer-visibility ${layer.visible ? 'on' : 'off'}`}
                 onClick={(e) => { e.stopPropagation(); boardStore.toggleLayer(idx); }}
-                title={layer.visible ? 'Hide layer' : 'Show layer'}
+                title={layer.visible ? t('sidebar.layers.layerHide', 'Hide layer') : t('sidebar.layers.layerShow', 'Show layer')}
               >
                 {layer.visible ? '●' : '○'}
               </button>
@@ -678,13 +699,13 @@ function LayersTab({ tabId }: { tabId: number }) {
                 value={colorToHex(layer.color)}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => boardStore.setLayerColor(idx, hexToColor(e.target.value))}
-                title="Change layer color"
+                title={t('sidebar.layers.layerColor', 'Change layer color')}
               />
-              <span className="layer-name">{layer.name}</span>
+              <span className="layer-name" translate="no">{layer.name}</span>
               <button
                 className={`layer-pin ${isPinned ? 'pinned' : ''}`}
                 onClick={(e) => { e.stopPropagation(); boardStore.fixateLayer(idx); }}
-                title={isPinned ? 'Unpin — stop keeping this layer on top' : 'Pin this layer on top'}
+                title={isPinned ? t('sidebar.layers.layerUnpin', 'Unpin — stop keeping this layer on top') : t('sidebar.layers.layerPin', 'Pin this layer on top')}
                 aria-pressed={isPinned}
               >
                 {isPinned ? <IconPinFilled size={14} stroke={2} /> : <IconPin size={14} stroke={2} />}
@@ -698,9 +719,10 @@ function LayersTab({ tabId }: { tabId: number }) {
 }
 
 function NotesTab({ tabId }: { tabId: number }) {
+  const t = useT();
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
-  if (!tab?.board) return <div className="panel-empty">No board loaded</div>;
+  const tab = tabs.find(tb => tb.id === tabId);
+  if (!tab?.board) return <div className="panel-empty">{t('ribbon.find.noBoard', 'No board loaded')}</div>;
   return <BoardNotesTab board={tab.board} highlightedNet={tab.selection?.highlightedNet ?? null} />;
 }
 
@@ -708,8 +730,9 @@ function InfoTab({ tabId }: { tabId: number }) {
   // Subscribe to store changes but read from the specific tab. Renders the
   // SHARED ComponentInfoBody so this Info tab and the floating Component Info
   // panel stay in lock-step (BOM-alternates switcher, OBD cells + diagnosis).
+  const t = useT();
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const selection = tab?.selection ?? EMPTY_SELECTION;
   const boardNumber = obdBoardNumberFor(tab) ?? undefined;
@@ -717,7 +740,7 @@ function InfoTab({ tabId }: { tabId: number }) {
   const bomClusterSelections: ReadonlyMap<string, string> =
     tab?.bomClusterSelections ?? EMPTY_BOM_SELECTIONS;
 
-  if (!board) return <div className="panel-empty">No board loaded</div>;
+  if (!board) return <div className="panel-empty">{t('ribbon.find.noBoard', 'No board loaded')}</div>;
 
   return (
     <ComponentInfoBody
@@ -731,8 +754,9 @@ function InfoTab({ tabId }: { tabId: number }) {
 }
 
 function RevisionsTab({ tabId }: { tabId: number }) {
+  const t = useT();
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const fileName = tab?.fileName ?? '';
   const hideGhosts = tab?.hideGhosts ?? false;
@@ -755,7 +779,7 @@ function RevisionsTab({ tabId }: { tabId: number }) {
   const hasGhosts = (ghosts?.length ?? 0) > 0;
   const hasBomClusters = (bomClusters?.length ?? 0) > 0;
   if (!hasRevisions && !hasGhosts && !hasBomClusters) {
-    return <div className="panel-empty">Nothing to report</div>;
+    return <div className="panel-empty">{t('sidebar.revisions.empty', 'Nothing to report')}</div>;
   }
 
   return (
@@ -763,9 +787,9 @@ function RevisionsTab({ tabId }: { tabId: number }) {
       {hasRevisions && revisions && (
         <>
           <div className="revisions-header">
-            <div className="revisions-title">Multiple revisions</div>
+            <div className="revisions-title">{t('sidebar.revisions.title', 'Multiple revisions')}</div>
             <div className="revisions-subtitle" title={fileName}>
-              {revisions.length} revisions detected in this file
+              {t('sidebar.revisions.detected', '{n, plural, one {# revision} other {# revisions}} detected in this file', { n: revisions.length })}
             </div>
           </div>
 
@@ -784,9 +808,9 @@ function RevisionsTab({ tabId }: { tabId: number }) {
                 >
                   <div className="revision-radio">{isActive ? '●' : '○'}</div>
                   <div className="revision-meta">
-                    <div className="revision-label">{rev.label}</div>
+                    <div className="revision-label" translate="no">{rev.label}</div>
                     <div className="revision-stats">
-                      {rev.componentCount} components
+                      {t('sidebar.revisions.componentCount', '{n, plural, one {{n} component} other {{n} components}}', { n: rev.componentCount })}
                       {!isActive && (added > 0 || removed > 0) && (
                         <span className="revision-diff">
                           {added > 0 && <span className="diff-add"> +{added}</span>}
@@ -801,9 +825,7 @@ function RevisionsTab({ tabId }: { tabId: number }) {
           </div>
 
           <div className="revisions-help">
-            Some CAD exports accumulate every prior revision of the board into the
-            same file. Switch revisions to compare layouts. The last revision is
-            the canonical one for this file.
+            {t('sidebar.revisions.help', 'Some CAD exports accumulate every prior revision of the board into the same file. Switch revisions to compare layouts. The last revision is the canonical one for this file.')}
           </div>
         </>
       )}
@@ -811,22 +833,20 @@ function RevisionsTab({ tabId }: { tabId: number }) {
       {hasGhosts && ghosts && (
         <div className="ghosts-section">
           <div className="ghosts-header">
-            <div className="ghosts-title">⚠ Suspicious overlaps</div>
+            <div className="ghosts-title">{t('sidebar.revisions.ghostsTitle', '⚠ Suspicious overlaps')}</div>
             <div className="ghosts-subtitle">
-              {ghosts.length} component{ghosts.length === 1 ? '' : 's'} overlap
-              another part with a superset of the same nets — likely stale
-              refdes left from an earlier revision. The strikethrough side
-              gets hidden when the toggle below is on; click ⇄ to swap if the
-              detector picked the wrong side.
+              {t('sidebar.revisions.ghostsSubtitle', '{n, plural, one {# component overlaps} other {# components overlap}} another part with a superset of the same nets — likely stale refdes left from an earlier revision. The strikethrough side gets hidden when the toggle below is on; click ⇄ to swap if the detector picked the wrong side.', { n: ghosts.length })}
             </div>
             <button
               className={`ghost-hide-toggle ${hideGhosts ? 'on' : ''}`}
               onClick={() => boardStore.toggleHideGhosts()}
               title={hideGhosts
-                ? 'Show all overlap parts (currently hiding strikethrough side)'
-                : 'Hide the strikethrough side of every pair from the board'}
+                ? t('sidebar.revisions.ghostToggleShowTitle', 'Show all overlap parts (currently hiding strikethrough side)')
+                : t('sidebar.revisions.ghostToggleHideTitle', 'Hide the strikethrough side of every pair from the board')}
             >
-              {hideGhosts ? '◉ Hiding strikethrough' : '○ Hide strikethrough side'}
+              {hideGhosts
+                ? /* i18n: toggle state: the struck-through part of every overlapping pair is hidden */ t('sidebar.revisions.ghostToggleOn', '◉ Hiding strikethrough')
+                : /* i18n: toggle: hide the struck-through part of every overlapping pair */ t('sidebar.revisions.ghostToggleOff', '○ Hide strikethrough side')}
             </button>
           </div>
           <div className="ghosts-list">
@@ -845,8 +865,9 @@ function RevisionsTab({ tabId }: { tabId: number }) {
                       boardStore.focusPart(staleName);
                     }}
                     title={hideGhosts
-                      ? `Show & focus ${staleName} (currently hidden)`
-                      : `Focus ${staleName} — will be hidden when toggle is on`}
+                      ? t('sidebar.revisions.ghostStaleHiddenTitle', 'Show & focus {name} (currently hidden)', { name: staleName })
+                      : t('sidebar.revisions.ghostStaleTitle', 'Focus {name} — will be hidden when toggle is on', { name: staleName })}
+                    translate="no"
                   >
                     {staleName}
                   </button>
@@ -854,28 +875,26 @@ function RevisionsTab({ tabId }: { tabId: number }) {
                     className="ghost-swap"
                     onClick={() => boardStore.swapGhostPair(g.partIndex, g.dominatorIndex)}
                     title={swapped
-                      ? 'Swap back to the auto-detected role (smaller part as stale)'
-                      : 'Swap which side is treated as the stale one for this pair'}
+                      ? t('sidebar.revisions.ghostSwapBackTitle', 'Swap back to the auto-detected role (smaller part as stale)')
+                      : t('sidebar.revisions.ghostSwapTitle', 'Swap which side is treated as the stale one for this pair')}
                   >
                     ⇄
                   </button>
                   <button
                     className="ghost-name ghost-keep"
                     onClick={() => boardStore.focusPart(keepName)}
-                    title={`Focus ${keepName} — kept on the board`}
+                    title={t('sidebar.revisions.ghostKeepTitle', 'Focus {name} — kept on the board', { name: keepName })}
+                    translate="no"
                   >
                     {keepName}
                   </button>
-                  <span className="ghost-distance">{Math.round(g.distance)} mils</span>
+                  <span className="ghost-distance">{/* i18n: distance between the two overlapping parts, in mils (thousandths of an inch) */ t('sidebar.revisions.distanceMils', '{n} mils', { n: Math.round(g.distance) })}</span>
                 </div>
               );
             })}
           </div>
           <div className="revisions-help">
-            The auto-detector picks the smaller part of each overlap as the
-            stale one (strikethrough). Click ⇄ on a row to flip that choice
-            when you know which is really absent. The toggle above hides the
-            strikethrough side of every pair from the rendered scene.
+            {t('sidebar.revisions.ghostsHelp', 'The auto-detector picks the smaller part of each overlap as the stale one (strikethrough). Click ⇄ on a row to flip that choice when you know which is really absent. The toggle above hides the strikethrough side of every pair from the rendered scene.')}
           </div>
         </div>
       )}
@@ -883,21 +902,20 @@ function RevisionsTab({ tabId }: { tabId: number }) {
       {hasBomClusters && bomClusters && (
         <div className="bom-clusters-section">
           <div className="ghosts-header">
-            <div className="ghosts-title">⇄ BOM alternates</div>
+            <div className="ghosts-title">{t('sidebar.revisions.bomTitle', '⇄ BOM alternates')}</div>
             <div className="ghosts-subtitle">
-              {bomClusters.length} site{bomClusters.length === 1 ? '' : 's'} where same-role parts overlap
-              and share connectivity — only one member of each cluster is
-              fitted per BOM variant. The toggle below shows every member
-              (X-ray) instead of just the chosen primary.
+              {t('sidebar.revisions.bomSubtitle', '{n, plural, one {# site} other {# sites}} where same-role parts overlap and share connectivity — only one member of each cluster is fitted per BOM variant. The toggle below shows every member (X-ray) instead of just the chosen primary.', { n: bomClusters.length })}
             </div>
             <button
               className={`ghost-hide-toggle ${showBomAlternates ? 'on' : ''}`}
               onClick={() => boardStore.toggleShowBomAlternates()}
               title={showBomAlternates
-                ? 'Show only the chosen primary per cluster (currently showing all members)'
-                : 'Show every cluster member overlapping (X-ray view)'}
+                ? t('sidebar.revisions.bomToggleShowPrimaryTitle', 'Show only the chosen primary per cluster (currently showing all members)')
+                : t('sidebar.revisions.bomToggleXrayTitle', 'Show every cluster member overlapping (X-ray view)')}
             >
-              {showBomAlternates ? '◉ Showing all alternates' : '○ Hide alternates (default)'}
+              {showBomAlternates
+                ? /* i18n: toggle state: every BOM-alternate member is drawn on the board */ t('sidebar.revisions.bomToggleOn', '◉ Showing all alternates')
+                : /* i18n: toggle: draw only the chosen BOM-alternate member */ t('sidebar.revisions.bomToggleOff', '○ Hide alternates (default)')}
             </button>
           </div>
           <div className="ghosts-list">
@@ -907,8 +925,8 @@ function RevisionsTab({ tabId }: { tabId: number }) {
               const reasonLabel = bomReasonLabel(c.reason);
               return (
                 <div key={sig} className="ghost-item bom-cluster-item" style={{ flexWrap: 'wrap', gap: 4 }}>
-                  <span style={{ fontSize: 11, color: '#888', minWidth: 60 }} title={`Auto-pick reason: ${reasonLabel}`}>
-                    {c.memberRefdes.length}× ({reasonLabel})
+                  <span style={{ fontSize: 11, color: '#888', minWidth: 60 }} title={t('sidebar.revisions.autoPickReason', 'Auto-pick reason: {reason}', { reason: reasonLabel })}>
+                    {/* i18n: number of members in a BOM-alternate cluster and why the primary was picked, e.g. "3× (lowest refdes)" */ t('sidebar.revisions.clusterSize', '{n}× ({reason})', { n: c.memberRefdes.length, reason: reasonLabel })}
                   </span>
                   {c.memberRefdes.map(refdes => {
                     const isChosen = refdes === chosen;
@@ -925,8 +943,9 @@ function RevisionsTab({ tabId }: { tabId: number }) {
                           }
                         }}
                         title={isChosen
-                          ? `${refdes} is the active primary — click to focus`
-                          : `Click to make ${refdes} the active primary`}
+                          ? t('sidebar.revisions.bomMemberPrimaryTitle', '{name} is the active primary — click to focus', { name: refdes })
+                          : t('sidebar.revisions.bomMemberMakePrimaryTitle', 'Click to make {name} the active primary', { name: refdes })}
+                        translate="no"
                       >
                         {isChosen ? '●' : '○'} {refdes}
                       </button>
@@ -937,10 +956,7 @@ function RevisionsTab({ tabId }: { tabId: number }) {
             })}
           </div>
           <div className="revisions-help">
-            BoardRipper auto-picks one member per cluster as the primary using
-            shape-suffixed device names → lowest refdes → largest footprint
-            (≈88% accurate across observed CAD files). Click any non-primary
-            refdes to override the pick for that cluster.
+            {t('sidebar.revisions.bomHelp', 'BoardRipper auto-picks one member per cluster as the primary using shape-suffixed device names → lowest refdes → largest footprint (≈88% accurate across observed CAD files). Click any non-primary refdes to override the pick for that cluster.')}
           </div>
         </div>
       )}
@@ -957,6 +973,7 @@ interface NetComponentsSublistProps {
  *  Lists every component on the net (deduped, both sides), sorted by name.
  *  Pin count = pins of that part touching THIS net (not the part's total). */
 function NetComponentsSublist({ board, pinIndices }: NetComponentsSublistProps) {
+  const t = useT();
   const components = useMemo(() => {
     const byPart = new Map<number, { firstPinIdx: number; firstPinId: string; count: number }>();
     for (const { partIndex, pinIndex } of pinIndices) {
@@ -995,10 +1012,10 @@ function NetComponentsSublist({ board, pinIndices }: NetComponentsSublistProps) 
           className="search-result-item search-result-sub"
           onClick={() => boardStore.focusPart(c.name)}
         >
-          <span className="result-pin-id">{c.firstPinId}</span>
-          <span className="result-name">{c.name}</span>
-          <span className={`badge badge-${c.side}`}>{c.side}</span>
-          <span className="result-pins">{c.count} pin{c.count === 1 ? '' : 's'}</span>
+          <span className="result-pin-id" translate="no">{c.firstPinId}</span>
+          <span className="result-name" translate="no">{c.name}</span>
+          <span className={`badge badge-${c.side}`}>{/* i18n: lower-case side badge after a part name: which side of the board it sits on */ t('sidebar.info.sideBadge', '{side, select, top {top} bottom {bottom} other {{side}}}', { side: c.side })}</span>
+          <span className="result-pins">{t('sidebar.pins.count', '{n, plural, one {{n} pin} other {{n} pins}}', { n: c.count })}</span>
         </div>
       ))}
     </div>
@@ -1009,6 +1026,7 @@ function NetComponentsSublist({ board, pinIndices }: NetComponentsSublistProps) 
  *  the part touches (deduped), sorted by the first pin that hits it. Clicking
  *  a net focuses it on the board. */
 function PartNetsSublist({ part }: { part: Part }) {
+  const t = useT();
   const nets = useMemo(() => {
     const seenAt = new Map<string, { firstPinIdx: number; firstPinId: string; count: number }>();
     for (let i = 0; i < part.pins.length; i++) {
@@ -1036,9 +1054,9 @@ function PartNetsSublist({ part }: { part: Part }) {
           className="search-result-item search-result-sub"
           onClick={() => boardStore.focusNet(net)}
         >
-          <span className="result-pin-id">{firstPinId}</span>
-          <span className="result-name">{net}</span>
-          <span className="result-pins">{count} pin{count === 1 ? '' : 's'}</span>
+          <span className="result-pin-id" translate="no">{firstPinId}</span>
+          <span className="result-name" translate="no">{net}</span>
+          <span className="result-pins">{t('sidebar.pins.count', '{n, plural, one {{n} pin} other {{n} pins}}', { n: count })}</span>
         </div>
       ))}
     </div>
@@ -1046,9 +1064,10 @@ function PartNetsSublist({ part }: { part: Part }) {
 }
 
 function SearchTab({ tabId }: { tabId: number }) {
+  const t = useT();
   const { tabs } = useBoardStore();
   const { activeWorklist } = useWorklist();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const selection = tab?.selection ?? { partIndex: null, pinIndex: null, highlightedNet: null };
   const storeQuery = tab?.searchQuery ?? '';
@@ -1203,7 +1222,7 @@ function SearchTab({ tabId }: { tabId: number }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  if (!board) return <div className="panel-empty">No board loaded</div>;
+  if (!board) return <div className="panel-empty">{t('ribbon.find.noBoard', 'No board loaded')}</div>;
 
   const totalResults = matchedParts.length + matchedNets.length;
 
@@ -1214,13 +1233,13 @@ function SearchTab({ tabId }: { tabId: number }) {
           ref={inputRef}
           type="text"
           className="search-tab-input"
-          placeholder="Search components or nets..."
+          placeholder={t('sidebar.search.placeholder', 'Search components or nets...')}
           value={query}
           onChange={(e) => { onQueryChange(e.target.value); setShowSuggestions(true); }}
           onFocus={() => setShowSuggestions(true)}
         />
         {query && (
-          <button className="search-tab-clear" onClick={() => { onQueryChange(''); setShowSuggestions(false); }} title="Clear">×</button>
+          <button className="search-tab-clear" onClick={() => { onQueryChange(''); setShowSuggestions(false); }} title={/* i18n: the × that empties the search field */ t('sidebar.search.clear', 'Clear')}>×</button>
         )}
         {showSuggestions && suggestions.length > 0 && (
           <div className="search-tab-suggestions" ref={suggestionsRef}>
@@ -1229,8 +1248,12 @@ function SearchTab({ tabId }: { tabId: number }) {
                 onQueryChange(s.label);
                 setShowSuggestions(false);
               }}>
-                <span className={`suggestion-type suggestion-type-${s.type}`}>{s.type === 'recent' ? <IconHistory size={11} stroke={2} /> : s.type === 'component' ? 'C' : 'N'}</span>
-                <span className="suggestion-label">{s.label}</span>
+                <span className={`suggestion-type suggestion-type-${s.type}`}>{s.type === 'recent'
+                  ? <IconHistory size={11} stroke={2} />
+                  : s.type === 'component'
+                    ? /* i18n: one-letter badge on a search suggestion: it is a component */ t('sidebar.search.typeComponent', 'C')
+                    : /* i18n: one-letter badge on a search suggestion: it is a net */ t('sidebar.search.typeNet', 'N')}</span>
+                <span className="suggestion-label" translate="no">{s.label}</span>
               </div>
             ))}
           </div>
@@ -1238,18 +1261,18 @@ function SearchTab({ tabId }: { tabId: number }) {
       </div>
 
       <div className="search-tab-results">
-        {query && <div className="search-results-summary">{totalResults} results for &quot;{query}&quot;</div>}
+        {query && <div className="search-results-summary">{t('sidebar.search.summary', '{n, plural, one {{n} result} other {{n} results}} for "{query}"', { n: totalResults, query })}</div>}
 
           {/* Components section */}
           <div className="search-section">
             <button className="search-section-header" onClick={() => setComponentsOpen(!componentsOpen)}>
               <span className="search-section-arrow">{componentsOpen ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}</span>
-              <span className="search-section-title">Components</span>
+              <span className="search-section-title">{/* i18n: search result section: the components found */ t('sidebar.search.components', 'Components')}</span>
               <span className="search-section-count">{matchedParts.length}</span>
             </button>
             {componentsOpen && (
               <div className="search-section-body">
-                {matchedParts.length === 0 && <div className="search-section-empty">No matching components</div>}
+                {matchedParts.length === 0 && <div className="search-section-empty">{t('sidebar.search.noComponents', 'No matching components')}</div>}
                 {shownParts.map((part) => {
                   const isExpanded = expandedPart === part.name;
                   const isPinned = pinnedRefdes.has(part.name);
@@ -1263,16 +1286,16 @@ function SearchTab({ tabId }: { tabId: number }) {
                         }}
                       >
                         <span className="net-item-arrow">{isExpanded ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}</span>
-                        <span className="result-name">{part.name}</span>
-                        <span className={`badge badge-${part.side}`}>{part.side}</span>
-                        <span className="result-pins">{part.pins.length} pins</span>
+                        <span className="result-name" translate="no">{part.name}</span>
+                        <span className={`badge badge-${part.side}`}>{/* i18n: lower-case side badge after a part name: which side of the board it sits on */ t('sidebar.info.sideBadge', '{side, select, top {top} bottom {bottom} other {{side}}}', { side: part.side })}</span>
+                        <span className="result-pins">{t('sidebar.pins.count', '{n, plural, one {{n} pin} other {{n} pins}}', { n: part.pins.length })}</span>
                         <button
                           className={`search-pin-btn ${isPinned ? 'pinned' : ''}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             worklistStore.pushRefdesToActive(part.name);
                           }}
-                          title={isPinned ? 'Already in the active worklist' : 'Add to current worklist'}
+                          title={isPinned ? t('sidebar.search.inWorklist', 'Already in the active worklist') : t('sidebar.search.addToWorklist', 'Add to current worklist')}
                         >
                           {isPinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}
                         </button>
@@ -1283,7 +1306,7 @@ function SearchTab({ tabId }: { tabId: number }) {
                 })}
                 {matchedParts.length > shownParts.length && (
                   <div className="search-section-overflow">
-                    Showing {shownParts.length} of {matchedParts.length} — refine the search to narrow.
+                    {t('sidebar.search.overflow', 'Showing {shown} of {total} — refine the search to narrow.', { shown: shownParts.length, total: matchedParts.length })}
                   </div>
                 )}
               </div>
@@ -1294,12 +1317,12 @@ function SearchTab({ tabId }: { tabId: number }) {
           <div className="search-section">
             <button className="search-section-header" onClick={() => setNetsOpen(!netsOpen)}>
               <span className="search-section-arrow">{netsOpen ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}</span>
-              <span className="search-section-title">Nets</span>
+              <span className="search-section-title">{/* i18n: search result section: the nets found */ t('sidebar.search.nets', 'Nets')}</span>
               <span className="search-section-count">{matchedNets.length}</span>
             </button>
             {netsOpen && (
               <div className="search-section-body">
-                {matchedNets.length === 0 && <div className="search-section-empty">No matching nets</div>}
+                {matchedNets.length === 0 && <div className="search-section-empty">{t('sidebar.search.noNets', 'No matching nets')}</div>}
                 {shownNets.map(([name, net]) => {
                   const upper = name.toUpperCase();
                   const skipExpand = upper.includes('GND') || isNcNet(upper, renderSettingsStore.settings.ncNetPatterns);
@@ -1323,7 +1346,7 @@ function SearchTab({ tabId }: { tabId: number }) {
                         <span className="net-item-arrow">
                           {skipExpand ? null : isExpanded ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
                         </span>
-                        <span className="net-name">{name}</span>
+                        <span className="net-name" translate="no">{name}</span>
                         <span className="net-count">{net.pinIndices.length}</span>
                         <button
                           className={`search-pin-btn ${isPinned ? 'pinned' : ''}`}
@@ -1331,7 +1354,7 @@ function SearchTab({ tabId }: { tabId: number }) {
                             e.stopPropagation();
                             worklistStore.pushNetToActive(name);
                           }}
-                          title={isPinned ? 'Already in the active worklist' : 'Add to current worklist'}
+                          title={isPinned ? t('sidebar.search.inWorklist', 'Already in the active worklist') : t('sidebar.search.addToWorklist', 'Add to current worklist')}
                         >
                           {isPinned ? <IconPinFilled size={14} /> : <IconPin size={14} />}
                         </button>
@@ -1344,7 +1367,7 @@ function SearchTab({ tabId }: { tabId: number }) {
                 })}
                 {matchedNets.length > shownNets.length && (
                   <div className="search-section-overflow">
-                    Showing {shownNets.length} of {matchedNets.length} — refine the search to narrow.
+                    {t('sidebar.search.overflow', 'Showing {shown} of {total} — refine the search to narrow.', { shown: shownNets.length, total: matchedNets.length })}
                   </div>
                 )}
               </div>

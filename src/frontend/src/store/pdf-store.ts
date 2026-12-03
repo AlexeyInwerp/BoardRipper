@@ -4,6 +4,7 @@ import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import { boardCache } from './board-cache';
 import type { PDFDict as PDFDictT, PDFRef as PDFRefT } from 'pdf-lib';
 import { Emitter } from './emitter';
+import { t } from '../i18n';
 import { PdfLinks } from './pdf-links';
 import { log } from './log-store';
 import { ensureIndexed, pdfIndexClient } from '../pdf/pdf-index-client';
@@ -518,6 +519,11 @@ export const PDF_LOAD_PHASE_TEXT: Record<PdfLoadPhase, string> = {
   rendering: 'Drawing the first page',
   failed: 'Could not open',
 };
+
+/** The toast when the image-strip pass fails and the document is shown as parsed. */
+function stripFailedMessage(fileName: string): string {
+  return t('toast.pdf.stripFailed', 'Could not strip images from {file} — shown unstripped.', { file: fileName });
+}
 
 class PdfStore extends Emitter {
   private _documents: Map<string, PdfDocument> = new Map();
@@ -1225,7 +1231,7 @@ class PdfStore extends Emitter {
         // or the filter menu offers a reload that only fails the same way.
         d.parsedWith = { ...d.parsedWith, stripImages: currentParseOptions().stripImages };
         void import('./board-store').then(({ boardStore }) =>
-          boardStore.addToast(`Could not strip images from ${fileName} — shown unstripped.`));
+          boardStore.addToast(stripFailedMessage(fileName)));
         this.notify();
         return;
       }
@@ -1295,7 +1301,7 @@ class PdfStore extends Emitter {
         } catch (err) {
           log.pdf.error('stripWatermarkImages failed:', err);
           void import('./board-store').then(({ boardStore }) =>
-            boardStore.addToast(`Could not strip images from ${fileName} — shown unstripped.`));
+            boardStore.addToast(stripFailedMessage(fileName)));
         }
       }
       if (this._documents.get(fileName) !== d) {           // closed meanwhile
@@ -1891,7 +1897,7 @@ class PdfStore extends Emitter {
     const targetName = this.getLiveLinkedDoc(sourceFileName);
     if (!targetName) {
       if (source && this._links.get(sourceFileName)) {
-        source.crossProbeHint = 'Linked PDF not open';
+        source.crossProbeHint = t('toast.pdf.linkedNotOpen', 'Linked PDF not open');
         this.notify();
       }
       return;
@@ -1917,7 +1923,7 @@ class PdfStore extends Emitter {
     }
     if (source) {
       source.crossProbeHint = target.matches.length === 0
-        ? `No match for ${q} in ${targetName}`
+        ? t('toast.pdf.noMatchIn', 'No match for {term} in {file}', { term: q, file: targetName })
         : null;
       this.notify();
     }

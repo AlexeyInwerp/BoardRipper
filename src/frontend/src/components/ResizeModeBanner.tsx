@@ -5,10 +5,12 @@
  * One per board panel, hidden when the mode is off.
  */
 import { useSyncExternalStore } from 'react';
+import { useT } from '../i18n/react';
 import { IconClick } from '@tabler/icons-react';
 import { resizeModeStore } from '../store/resize-mode-store';
 
 export function ResizeModeBanner() {
+  const t = useT();
   const enabled = useSyncExternalStore(
     (cb) => resizeModeStore.subscribe(cb),
     () => resizeModeStore.enabled,
@@ -17,15 +19,15 @@ export function ResizeModeBanner() {
   return (
     <div className="resize-mode-banner" role="status" data-testid="resize-mode-banner">
       <IconClick size={15} className="resize-mode-banner-icon" />
-      <span className="resize-mode-banner-text">Interactive mode — click a pin, component or the board to size it</span>
+      <span className="resize-mode-banner-text">{t('resize.banner.text', 'Interactive mode — click a pin, component or the board to size it')}</span>
       <button
         type="button"
         className="resize-mode-banner-done"
         onClick={() => resizeModeStore.setEnabled(false)}
-        title="Back to normal clicks"
+        title={t('resize.banner.doneTitle', 'Back to normal clicks')}
         data-testid="resize-mode-done"
       >
-        Done
+        {/* i18n: button that leaves Interactive mode */ t('resize.banner.done', 'Done')}
       </button>
     </div>
   );
