@@ -8,6 +8,7 @@ import { parseBoardFileInWorker, isWorkerTransportError } from '../parsers/parse
 import { FZKeyError } from '../parsers/fz-parser';
 import { fzKeyStore } from './fz-key-store';
 import { computeBBox, generateSyntheticOutline, detectGhostComponents, computeAdjacentNets, buildNets, flagMechanicalParts } from '../parsers/types';
+import type { Point } from '../parsers/types';
 import { renderSettingsStore, partBridgesHierarchy } from './render-settings';
 import { log } from './log-store';
 import { loadProgressStore } from './load-progress-store';

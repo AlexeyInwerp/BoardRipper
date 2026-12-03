@@ -31,7 +31,7 @@ import { QuickMenu } from './QuickMenu';
 import {
   sortParts, groupParts, partField, loadPartListOrder, savePartListOrder,
   PART_SORT_KEYS, PART_GROUP_KEYS, PART_SORT_LABELS, PART_GROUP_LABELS, NO_VALUE_GROUP,
-  type PartSortKey, type PartGroupKey,
+  type PartGroupKey,
 } from '../store/part-list-order';
 
 /** Rows whose name contains the query, then rows only the loose rule finds;
