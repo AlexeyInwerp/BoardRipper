@@ -2628,6 +2628,19 @@ class BoardStore extends Emitter {
     this.notify();
   }
 
+  /** Fly to a point on the active board (a worklist spot): shows `side` when
+   *  it is not visible and asks the renderer to frame a box around the point.
+   *  The selection is left alone — a spot is a place, not a part. */
+  focusPoint(point: Point, side?: 'top' | 'bottom' | 'both') {
+    const tab = this.activeTab;
+    if (!tab?.board) return;
+    if (side === 'top' && !this.showTop) this.selectTop();
+    else if (side === 'bottom' && !this.showBottom) this.selectBottom();
+    const r = 500; // mils — framed at the net target (60 % of the view)
+    this._focusRequest = { partIndex: null, bounds: { minX: point.x - r, minY: point.y - r, maxX: point.x + r, maxY: point.y + r }, blink: false };
+    this.notify();
+  }
+
   focusNet(name: string, nav?: NavOpts) {
     const tab = this.activeTab;
     if (!tab?.board) return;

@@ -9589,6 +9589,13 @@ body {
 .wl-flag.on { opacity: 1; }
 .wl-ref { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wl-ref .missing { margin-left: 6px; opacity: 0.7; font-size: 11px; font-family: var(--font-ui, inherit); }
+/* A spot row: round mark button, pin glyph where the flag sits, the side as
+   a small tag; the name is a label, not a refdes, so it keeps the UI font. */
+.wl-row-spot .wl-mark { border-radius: 50%; }
+.wl-spot-glyph { color: var(--text-secondary); opacity: 0.8; cursor: default; }
+.wl-ref-spot { font-family: var(--font-ui, inherit); font-weight: 500; }
+.wl-spot-side { margin-left: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); font-weight: 600; }
+.context-menu-item-spot { display: flex; align-items: center; gap: 7px; }
 .wl-note-btn {
   display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 120px;
   background: none; border: none; padding: 0; color: var(--text-secondary); cursor: pointer;

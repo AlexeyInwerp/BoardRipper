@@ -338,7 +338,24 @@ function paintTrail(ctx: CanvasRenderingContext2D, model: Model, tabId: number |
  *  in the selection colour. */
 function paintWorklist(ctx: CanvasRenderingContext2D, model: Model, wl: Worklist | null, k: number, ox: number, oy: number, pc: PaintCtx): number {
   const rows = (wl?.entries ?? []).filter(e => !e.unresolved && e.partIndex >= 0);
-  if (rows.length === 0) return 0;
+  const spots = (wl?.spotEntries ?? []).filter(s => !s.unresolved && s.point);
+  if (rows.length === 0 && spots.length === 0) return 0;
+  // Spots: a dot at the point in the mark colour, on the root of its side.
+  for (const sp of spots) {
+    const root = model.roots.find(r => r.side === 'all' || r.side === (sp.side === 'bottom' ? 'bottom' : 'top')) ?? model.roots[0];
+    if (!root) continue;
+    const [a, b, c, d, tx, ty] = root.m;
+    const dpr = pc.dpr;
+    const p = sp.point!;
+    const x = (a * p.x + c * p.y + tx) * k + ox, y = (b * p.x + d * p.y + ty) * k + oy;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = MARK_COLOR_CSS[sp.mark] ?? MARK_COLOR_CSS.none;
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.4;
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (rows.length === 0) return spots.length;
   const { board } = model;
   const primaryBottom = board.primarySide === 'bottom';
   const ring = `rgb(${pc.hot.join(',')})`;
@@ -355,7 +372,7 @@ function paintWorklist(ctx: CanvasRenderingContext2D, model: Model, wl: Worklist
     }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  return rows.length;
+  return rows.length + spots.length;
 }
 
 export function BoardMinimap({ renderer, tabId = null, mode }: { renderer: BoardRenderer | null; tabId?: number | null; mode: 'always' | 'onPan' | 'off' }) {

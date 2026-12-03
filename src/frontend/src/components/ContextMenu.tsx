@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useSyncExternalStore, useState } from 'react';
 import { addWatermarkTerm } from '../store/pdf-filter-actions';
-import { IconCopy, IconWorld, IconPin, IconPinFilled, IconShieldPlus, IconSearch } from '@tabler/icons-react';
+import { IconCopy, IconWorld, IconPin, IconPinFilled, IconShieldPlus, IconSearch, IconMapPin } from '@tabler/icons-react';
 import { uiZoom } from '../store/ui-zoom';
 import { contextMenuStore } from '../store/context-menu-store';
 import type { ContextMenuState } from '../store/context-menu-store';
@@ -690,6 +690,40 @@ export function ContextMenu() {
     const chipPinQuery = state.pinId ? `${state.pinId}@${componentName}` : null;
     const netName = state.netName;
 
+    // "Mark this spot": the place under the click becomes a worklist row — a
+    // point with a name and a note, kept with the board (worklist spot rows,
+    // after ampereFX/BoardRipper's position markers). Named after the part
+    // or the net under the pointer when there is one.
+    const spot = state.boardSpot;
+    const onMarkSpot = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!spot) return;
+      const name = componentName.trim() ? t('menu.spot.nearPart', 'Near {part}', { part: componentName.trim() })
+        : (netName?.trim() || t('menu.spot.defaultName', 'Spot'));
+      contextMenuStore.hide();
+      void worklistStore.addSpot(null, { point: { x: spot.x, y: spot.y }, side: spot.side, name, net: spot.net ?? undefined }).then(r => {
+        if (!r) { boardStore.addToast(t('toast.spot.failed', 'Could not mark the spot (no active board?)'), 'error'); return; }
+        const list = worklistStore.activeWorklist?.name ?? t('toast.worklist.unnamed', 'worklist');
+        boardStore.addToast(t('toast.spot.added', "Marked '{name}' in {list}", { name, list }), 'info');
+        openBoardSidebarTab('worklist');
+      });
+    };
+    const spotItem = spot ? (
+      <React.Fragment key="mark-spot">
+        <div
+          className="context-menu-item context-menu-item-spot"
+          data-testid="menu-mark-spot"
+          onClick={onMarkSpot}
+          title={t('menu.spot.hint', 'Add this place on the board to the worklist: a point with a name and a note, kept with the board.')}
+        >
+          <IconMapPin size={14} stroke={2} />
+          <span>{t('menu.spot.mark', '{side, select, top {Mark this spot (top)} bottom {Mark this spot (bottom)} other {Mark this spot}}', { side: spot.side })}</span>
+        </div>
+        <div className="context-menu-separator" />
+      </React.Fragment>
+    ) : null;
+    if (!componentName.trim()) return spotItem;
+
     // Part visibility actions — always at the top of the board menu. Computed
     // once here so both the nothing-to-search early return and the regular
     // search-laden flow include them.
@@ -730,6 +764,7 @@ export function ContextMenu() {
       // Still show the "Search all donors" escape hatch when no PDFs are open.
       return (
         <>
+          {spotItem}
           {partVisibilityItems}
           <div className="context-menu-item disabled" translate="no">
             {t('menu.pdf.noneOpen', "Search '{part}' in PDF (none open)", { part: componentName })}
@@ -745,6 +780,7 @@ export function ContextMenu() {
     }
 
     const sections: React.ReactNode[] = [];
+    if (spotItem) sections.push(spotItem);
     if (partVisibilityItems) sections.push(partVisibilityItems);
 
     // Helper: emit one donor row for a PDF. The row click triggers the
