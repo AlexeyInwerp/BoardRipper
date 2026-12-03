@@ -7584,7 +7584,10 @@ export class BoardRenderer {
 
   /** Track the hovered pin and repaint the label overlay when it changes, so
    *  the pin under the pointer gets the full label size (same bump as the
-   *  selected pin). One overlay repaint per pin change, not per move. */
+   *  selected pin). One overlay repaint per pin change, not per move.
+   *  Never `needsRender`: the overlay is its own canvas and onTick repaints it
+   *  without a GPU pass — forcing one re-rendered the whole scene (every trace
+   *  and pour on a layered board) for each pin the pointer crossed. */
   private setHoverPin(partIndex: number | null, pinIndex: number | null) {
     if (partIndex === this.hoverPartIndex && pinIndex === this.hoverPinIndex) return;
     this.hoverPartIndex = partIndex;
@@ -7592,7 +7595,6 @@ export class BoardRenderer {
     if (renderSettingsStore.settings.textFastMode) {
       this.overlayDirty = true;
       this.overlayContentDirty = true;
-      this.needsRender = true;
     }
   }
 
@@ -7624,9 +7626,37 @@ export class BoardRenderer {
     // In ambient dim mode, hover changes which pins are punched through the overlay
     const s2 = renderSettingsStore.settings;
     const dm = boardStore.dimMode;
-    if (s2.ambientDim && (dm === 'dim' || (dm !== 'off' && (s2.searchAutoDim ?? true) && boardStore.searchSelectionActive))) {
-      this.renderSelection();
+    if (!s2.ambientDim || !(dm === 'dim' || (dm !== 'off' && (s2.searchAutoDim ?? true) && boardStore.searchSelectionActive))) return;
+    // A selected net outranks the hover net (renderSelection's primaryNet), so
+    // the redraw would draw the same picture — and it is the whole selection,
+    // a big net and its traces on every layer, once per pin the pointer
+    // crosses. The selection's own redraw picks the hover net up when it clears.
+    if (boardStore.selection.highlightedNet) return;
+    // A hover redraw costs what a selection redraw costs; sweeping the pointer
+    // over a BGA on a layered board asked for one per pin. Cheap redraws stay
+    // immediate; once one is slow, wait for the pointer to rest on a net.
+    if (this.hoverNetTimer !== null) { clearTimeout(this.hoverNetTimer); this.hoverNetTimer = null; }
+    if (this.hoverNetRedrawMs <= BoardRenderer.HOVER_NET_INSTANT_MS) {
+      this.redrawForHoverNet();
+    } else {
+      this.hoverNetTimer = setTimeout(() => {
+        this.hoverNetTimer = null;
+        if (!this.destroyed) this.redrawForHoverNet();
+      }, BoardRenderer.HOVER_NET_SETTLE_MS);
     }
+  }
+
+  private static readonly HOVER_NET_INSTANT_MS = 4;
+  private static readonly HOVER_NET_SETTLE_MS = 90;
+  private hoverNetTimer: ReturnType<typeof setTimeout> | null = null;
+  /** How long the last hover-driven selection redraw took, selection + the
+   *  scene render it forces (lastRenderMs, from the previous frame). */
+  private hoverNetRedrawMs = 0;
+
+  private redrawForHoverNet() {
+    const t0 = performance.now();
+    this.renderSelection();
+    this.hoverNetRedrawMs = performance.now() - t0 + this.lastRenderMs;
   }
 
   private showTooltip(x: number, y: number, info: { net: string; part: string; pin?: string; pinIndex?: number; value?: string; packageName?: string; diode?: string }) {
@@ -8627,6 +8657,7 @@ export class BoardRenderer {
 
   destroy() {
     this.destroyed = true;
+    if (this.hoverNetTimer !== null) { clearTimeout(this.hoverNetTimer); this.hoverNetTimer = null; }
     // destroy() is the full-teardown path (tab closed) and does NOT route
     // through teardownForReinit() — unregister here too, or a closed tab's
     // Application would stay referenced in renderer-registry.ts forever.
