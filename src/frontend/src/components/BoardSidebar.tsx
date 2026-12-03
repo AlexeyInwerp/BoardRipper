@@ -296,7 +296,7 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
 function LayersTab({ tabId }: { tabId: number }) {
   const t = useT(); // also subscribes: diodeModeTitle() calls t()
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const layerStates = tab?.layerStates ?? [];
   const selectedLayerIndex = tab?.selectedLayerIndex ?? null;
@@ -341,9 +341,9 @@ function LayersTab({ tabId }: { tabId: number }) {
   const highlightedLayers = (() => {
     const set = new Set<number>();
     if (selection.highlightedNet && board?.traces) {
-      for (const t of board.traces) {
-        if (t.net === selection.highlightedNet && t.layer != null) {
-          set.add(t.layer);
+      for (const tr of board.traces) {
+        if (tr.net === selection.highlightedNet && tr.layer != null) {
+          set.add(tr.layer);
         }
       }
     }
@@ -1067,7 +1067,7 @@ function SearchTab({ tabId }: { tabId: number }) {
   const t = useT();
   const { tabs } = useBoardStore();
   const { activeWorklist } = useWorklist();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ?? null;
   const selection = tab?.selection ?? { partIndex: null, pinIndex: null, highlightedNet: null };
   const storeQuery = tab?.searchQuery ?? '';

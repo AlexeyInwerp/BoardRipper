@@ -55,6 +55,8 @@
   "scroll.slot.bare": "the plain mouse wheel with no modifier key held",
   "search.libraryRow": "group header in the global search results: hits from the file library",
   "shortcut.category.wsad": "the W A S D keys used like arrow keys",
+  "sidebar.search.group.prefix": "group components by the letters of their reference (R = resistors, C = capacitors, U = ICs)",
+  "sidebar.search.sort.ref": "sort order of a component list: by reference designator (R1, C2…)",
   "sidebar.tab.debug": "sidebar destination: the debug log and diagnostics",
   "sidebar.tab.tools": "sidebar destination: calculators and utilities",
   "status.nails": "test nails of a bed-of-nails tester, as listed in the boardview file; keep 'Nails' if there is no trade word",
