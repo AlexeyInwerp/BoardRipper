@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search tab: sort and group</title>
+<style>
+  :root {
+    --bg-primary: #08080c; --bg-secondary: #0f0f18; --bg-tertiary: #0c1424;
+    --text-primary: #e0e0e0; --text-secondary: #a0a0b0;
+    --accent: #4a9eff; --accent-text: #7fbfff;
+    --green: #44cc44; --red: #cc4444; --orange: #ffaa00;
+    --border: #1a1a28; --surface-hover: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111116; color: var(--text-primary); font: 13px/1.4 -apple-system, "Segoe UI", Inter, system-ui, sans-serif; padding: 24px 16px 48px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); margin: 0 0 20px; max-width: 900px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .col { width: 330px; flex: 0 0 auto; }
+  .col h2 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); }
+  .col h2 small { font-weight: 400; color: var(--text-secondary); margin-left: 6px; }
+  .notes { margin: 10px 0 0; padding: 0 0 0 16px; color: var(--text-secondary); font-size: 12px; }
+  .notes li { margin: 3px 0; }
+  .notes b { color: var(--text-primary); font-weight: 600; }
+
+  /* --- sidebar chrome, copied from index.css --- */
+  .sidebar { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; height: 560px; display: flex; flex-direction: column; overflow: hidden; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg-secondary); }
+  .tab { width: 44px; height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-secondary); position: relative; }
+  .tab svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .tab.active { color: var(--accent); }
+  .tab.active::after { content: attr(data-title); position: absolute; bottom: 2px; font-size: 9px; }
+  .tab.active svg { transform: translateY(-5px); }
+  .search-tab-input-wrap { padding: 6px 8px; }
+  .search-tab-input { width: 100%; padding: 6px 28px 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85em; }
+  .search-tab-input::placeholder { color: var(--text-secondary); }
+  .results { overflow-y: auto; flex: 1; min-height: 0; }
+  .search-section-header { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; background: var(--bg-secondary); border: none; color: var(--text-primary); font-size: 0.85em; font-weight: 600; text-align: left; position: sticky; top: 0; z-index: 2; }
+  .arrow { display: inline-flex; width: 20px; justify-content: center; color: var(--text-secondary); flex-shrink: 0; }
+  .arrow svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .search-section-count { margin-left: auto; font-size: 0.8em; font-weight: 400; color: var(--text-secondary); background: var(--bg-tertiary); padding: 1px 6px; border-radius: 8px; }
+  .part-item { display: flex; align-items: center; gap: 6px; padding: 2px 8px; min-height: 22px; border-radius: 3px; }
+  .part-item:hover { background: var(--surface-hover); }
+  .part-item .arrow { width: 18px; }
+  .result-name { font-weight: 500; color: var(--accent-text); white-space: nowrap; }
+  .badge { font-size: 0.77em; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; height: 18px; display: inline-flex; align-items: center; line-height: 1; font-weight: 600; letter-spacing: .03em; margin-left: auto; min-width: 52px; justify-content: center; --side: var(--text-secondary); background: color-mix(in srgb, var(--side) 14%, transparent); color: color-mix(in srgb, var(--side) 72%, var(--text-primary)); flex-shrink: 0; }
+  .badge-top { --side: var(--green); } .badge-bottom { --side: var(--red); }
+  .result-pins { font-size: 0.77em; color: var(--text-secondary); min-width: 44px; text-align: right; flex-shrink: 0; white-space: nowrap; }
+  .pin-btn { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); opacity: .55; margin-left: 4px; flex-shrink: 0; }
+  .pin-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .search-section-empty, .overflow { padding: 6px 8px 6px 26px; color: var(--text-secondary); font-size: .78em; font-style: italic; opacity: .8; }
+  .nets-header { margin-top: 2px; }
+
+  /* --- fork's additions, copied from its index.css --- */
+  .part-list-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 4px 8px 6px; }
+  .part-list-controls label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-secondary); }
+  .part-list-controls select { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px; padding: 2px 4px; font: inherit; }
+  .part-group-header { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 8px; margin-top: 2px; background: none; border: none; border-top: 1px solid var(--border); color: var(--text-primary); font: inherit; font-weight: 600; text-align: left; }
+  .part-group-header .arrow svg { width: 14px; height: 14px; }
+  .part-group-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85em; color: var(--text-secondary); }
+  .fork .badge { margin-left: 0; }
+
+  /* --- proposal: BoardRipper shape --- */
+  .order-pills { display: flex; gap: 4px; margin-left: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8em; font-weight: 400; white-space: nowrap; }
+  .pill.on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .pill svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+  .group-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px 3px 8px; margin-top: 4px; color: var(--text-secondary); font-size: 0.78em; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .group-head .arrow { width: 18px; }
+  .group-head .arrow svg { width: 13px; height: 13px; }
+  .group-head .name { color: var(--text-primary); text-transform: none; letter-spacing: 0; font-size: 1.05em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .group-head .n { margin-left: auto; font-weight: 400; background: var(--bg-tertiary); padding: 0 6px; border-radius: 8px; letter-spacing: 0; text-transform: none; }
+  .group-head .side { font-size: 0.9em; }
+  .group-head + .part-item, .group-rows .part-item { padding-left: 26px; }
+  .group-rows .part-item .arrow { display: none; }
+  .val { font-size: 0.82em; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+  .val.mono { font-family: ui-monospace, Menlo, monospace; font-size: 0.78em; }
+  .proposal .badge { margin-left: 0; }
+  .menu { position: absolute; z-index: 5; right: 8px; top: 92px; width: 190px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45); padding: 4px; font-size: .85em; }
+  .menu .mh { padding: 4px 8px 2px; color: var(--text-secondary); font-size: .8em; text-transform: uppercase; letter-spacing: .05em; }
+  .menu .mi { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 4px; color: var(--text-primary); }
+  .menu .mi .chk { width: 14px; color: var(--accent); }
+  .menu .mi.sel { background: var(--surface-hover); }
+  .menu .mi .k { margin-left: auto; color: var(--text-secondary); font-size: .85em; }
+  .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+  .colwrap { position: relative; }
+  .caption { font-size: 11.5px; color: var(--text-secondary); margin-top: 6px; }
+  .legend { margin-top: 28px; max-width: 900px; }
+  .legend table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .legend th, .legend td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .legend th { color: var(--text-secondary); font-weight: 500; }
+  .legend td:first-child { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>Search tab, component list: sort and group</h1>
+<p class="sub">Three versions of the same Altium board (137 parts) in the board sidebar's Search tab. Left: main today. Middle: IvanLev's branch as committed. Right: the same behaviour in BoardRipper's own controls, as it would be re-implemented. The ordering module <code>part-list-order.ts</code> is identical behind the middle and right columns.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M15 4.5l-4 4L7 10l-1.5 1.5 7 7L14 17l1.5-4 4-4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4L20 9.5"/></symbol>
+  <symbol id="sort" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h4"/></symbol>
+  <symbol id="group" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<div class="row">
+
+  <!-- ============ MAIN TODAY ============ -->
+  <div class="col">
+    <h2>Main today <small>flat list, reference order</small></h2>
+    <div class="sidebar">
+      <div class="tabs">
+        <div class="tab"><svg><use href="#info"/></svg></div>
+        <div class="tab"><svg><use href="#layers"/></svg></div>
+        <div class="tab active" data-title="Search"><svg><use href="#search"/></svg></div>
+        <div class="tab"><svg><use href="#list"/></svg></div>
+      </div>
+      <div class="search-tab-input-wrap"><input class="search-tab-input" placeholder="Search parts and nets…"></div>
+      <div class="results">
+        <div class="search-section-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span>Components<span class="search-section-count">137</span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C1</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C10</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C11</span><span class="badge badge-bottom">bottom</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C12</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C2</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C3</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C4</span><span class="badge badge-bottom">bottom</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C5</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C6</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C7</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C8</span><span class="badge badge-bottom">bottom</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C9</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">D1</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">J1</span><span class="badge badge-top">top</span><span class="result-pins">24 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">L1</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">Q1</span><span class="badge badge-bottom">bottom</span><span class="result-pins">3 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">R1</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">R10</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">R2</span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="search-section-header nets-header"><span class="arrow"><svg><use href="#chev-r"/></svg></span>Nets<span class="search-section-count">76</span></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Order is <code>localeCompare</code>: <b>C10 before C2</b>, R10 before R2.</li>
+      <li>A part's value (Altium Comment, XZZ body label, TVW value) is only in the Info tab; the list cannot say which of the twelve C's is the 10 µF.</li>
+      <li>Nothing to sort or group by; a 400-row cap with "refine the search".</li>
+    </ul>
+  </div>
+
+  <!-- ============ FORK AS-IS ============ -->
+  <div class="col fork">
+    <h2>IvanLev's branch <small>as committed</small></h2>
+    <div class="sidebar">
+      <div class="tabs">
+        <div class="tab"><svg><use href="#info"/></svg></div>
+        <div class="tab"><svg><use href="#layers"/></svg></div>
+        <div class="tab active" data-title="Search"><svg><use href="#search"/></svg></div>
+        <div class="tab"><svg><use href="#list"/></svg></div>
+      </div>
+      <div class="search-tab-input-wrap"><input class="search-tab-input" placeholder="Search parts and nets…"></div>
+      <div class="results">
+        <div class="search-section-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span>Components<span class="search-section-count">137</span></div>
+        <div class="part-list-controls">
+          <label><span>Sort</span><select><option>Reference</option><option>Value</option><option>Part number</option><option>Manufacturer</option><option>Package</option><option>Pin count</option></select></label>
+          <label><span>Group</span><select><option>Value</option><option>No grouping</option><option>Part number</option><option>Manufacturer</option><option>Package</option><option>Type (R, C, U…)</option><option>Side</option></select></label>
+        </div>
+        <div class="part-group-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="part-group-label">100nF</span><span class="search-section-count">7</span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C1</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C2</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C3</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C5</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C6</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C9</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C12</span><span class="badge badge-top">top</span><span class="result-value">100nF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-group-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="part-group-label">10uF</span><span class="search-section-count">3</span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C4</span><span class="badge badge-bottom">bottom</span><span class="result-value">10uF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C8</span><span class="badge badge-bottom">bottom</span><span class="result-value">10uF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">C11</span><span class="badge badge-bottom">bottom</span><span class="result-value">10uF</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-group-header"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="part-group-label">10k</span><span class="search-section-count">9</span></div>
+        <div class="part-group-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="part-group-label">STM32F405RGT6</span><span class="search-section-count">1</span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">U1</span><span class="badge badge-top">top</span><span class="result-value">STM32F405RGT6</span><span class="result-pins">64 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-group-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="part-group-label">No value</span><span class="search-section-count">4</span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">J1</span><span class="badge badge-top">top</span><span class="result-pins">24 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        <div class="part-item"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="result-name">TP1</span><span class="badge badge-top">top</span><span class="result-pins">1 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Two native <code>&lt;select&gt;</code>s</b> in a row of their own: 30 px of the list gone, and a control that looks like nothing else in the sidebar (we use pills, QuickMenu, icon tabs).</li>
+      <li>Group header is a plain bold line with a top rule; in a long list it is hard to tell from a row.</li>
+      <li>Value is repeated in every row <b>while grouped by value</b>, so the group header says it eight times.</li>
+      <li>Hard-coded English labels (<code>PART_SORT_LABELS</code>); our sidebar is through <code>t()</code> now.</li>
+      <li>Good: natural order (C2 &lt; C10), "No value" last, fold state keyed per grouping, 400-row cap counted across groups, choice kept per viewer.</li>
+    </ul>
+  </div>
+
+  <!-- ============ PROPOSAL ============ -->
+  <div class="col proposal">
+    <h2>Re-done in our shape <small>same module, our controls</small></h2>
+    <div class="colwrap">
+    <div class="sidebar">
+      <div class="tabs">
+        <div class="tab"><svg><use href="#info"/></svg></div>
+        <div class="tab"><svg><use href="#layers"/></svg></div>
+        <div class="tab active" data-title="Search"><svg><use href="#search"/></svg></div>
+        <div class="tab"><svg><use href="#list"/></svg></div>
+      </div>
+      <div class="search-tab-input-wrap"><input class="search-tab-input" placeholder="Search parts and nets…"></div>
+      <div class="results">
+        <div class="search-section-header"><span class="arrow"><svg><use href="#chev-d"/></svg></span>Components
+          <span class="order-pills"><span class="pill"><svg><use href="#sort"/></svg>Ref</span><span class="pill on"><svg><use href="#group"/></svg>Value</span></span>
+          <span class="search-section-count">137</span></div>
+        <div class="group-head"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="name">100nF</span><span class="side">0402</span><span class="n">7</span></div>
+        <div class="group-rows">
+          <div class="part-item"><span class="result-name">C1</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C2</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C3</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C5</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C6</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C9</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C12</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        </div>
+        <div class="group-head"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="name">10uF</span><span class="side">0805</span><span class="n">3</span></div>
+        <div class="group-rows">
+          <div class="part-item"><span class="result-name">C4</span><span class="val"></span><span class="badge badge-bottom">bottom</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C8</span><span class="val"></span><span class="badge badge-bottom">bottom</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">C11</span><span class="val"></span><span class="badge badge-bottom">bottom</span><span class="result-pins">2 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        </div>
+        <div class="group-head"><span class="arrow"><svg><use href="#chev-r"/></svg></span><span class="name">10k</span><span class="side">0402</span><span class="n">9</span></div>
+        <div class="group-head"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="name">STM32F405RGT6</span><span class="side">LQFP-64</span><span class="n">1</span></div>
+        <div class="group-rows">
+          <div class="part-item"><span class="result-name">U1</span><span class="val mono">ST · STM32F405RGT6</span><span class="badge badge-top">top</span><span class="result-pins">64 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        </div>
+        <div class="group-head"><span class="arrow"><svg><use href="#chev-d"/></svg></span><span class="name" style="color:var(--text-secondary);font-style:italic">No value</span><span class="n">4</span></div>
+        <div class="group-rows">
+          <div class="part-item"><span class="result-name">J1</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">24 pins</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+          <div class="part-item"><span class="result-name">TP1</span><span class="val"></span><span class="badge badge-top">top</span><span class="result-pins">1 pin</span><span class="pin-btn"><svg><use href="#pin"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+    <!-- the QuickMenu that the group pill opens -->
+    <div class="menu">
+      <div class="mh">Sort by</div>
+      <div class="mi sel"><span class="chk">●</span>Reference<span class="k">C2 &lt; C10</span></div>
+      <div class="mi"><span class="chk"></span>Value</div>
+      <div class="mi"><span class="chk"></span>Part number</div>
+      <div class="mi"><span class="chk"></span>Package</div>
+      <div class="mi"><span class="chk"></span>Pin count<span class="k">most first</span></div>
+      <hr>
+      <div class="mh">Group by</div>
+      <div class="mi"><span class="chk"></span>None</div>
+      <div class="mi sel"><span class="chk">●</span>Value</div>
+      <div class="mi"><span class="chk"></span>Part number</div>
+      <div class="mi"><span class="chk"></span>Package</div>
+      <div class="mi"><span class="chk"></span>Type (R, C, U…)</div>
+      <div class="mi"><span class="chk"></span>Side</div>
+    </div>
+    </div>
+    <div class="caption">Either pill opens this one QuickMenu (the ribbon's right-click menu component); the pill's text is the current choice. Shown open for the picture.</div>
+    <ul class="notes">
+      <li><b>Controls in the section header</b>, as pills: no row of their own, the list starts where it starts today. Group pill is lit when a grouping is on.</li>
+      <li><b>Group header</b> in the Layers-tab style: small caps, the value as the title, the package beside it when every member shares one, count chip right. Member rows indent; the per-row chevron goes, the row still expands on click.</li>
+      <li>In a group by value the value is <b>not repeated</b> in the rows. Ungrouped, or grouped by something else, the row shows value <em>or</em> part number in the middle (<code>ST · STM32F405RGT6</code>), monospace, truncated; sort by part number makes it visible where it matters.</li>
+      <li>"1 pin" through <code>plural</code>; labels through <code>msg()</code> on the sort/group keys; the fork's label maps become the key list.</li>
+      <li>Kept from the fork unchanged: <code>part-list-order.ts</code> and its tests, the fold-state key, the cap counted across groups, localStorage keys.</li>
+      <li>Open question for the Altium meta work: whether Manufacturer earns its own sort/group entry or only rides in the row text. Shown here as row text only.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="legend">
+  <table>
+    <tr><th>Aspect</th><th>Fork</th><th>Proposal</th></tr>
+    <tr><td>Where the controls sit</td><td>Own row under the Components header, two native selects with "Sort" / "Group" labels</td><td>Two pills in the Components header line; one QuickMenu for both</td></tr>
+    <tr><td>Group header</td><td>Bold text, 1 px top rule, count chip</td><td>Layers-tab style small-caps row, optional shared package, count chip; member rows indented</td></tr>
+    <tr><td>Value in the row</td><td>Always, between side badge and pin count</td><td>Hidden when grouped by it; otherwise value or part number, monospace</td></tr>
+    <tr><td>Row chevron</td><td>Kept on every row</td><td>Dropped inside groups (indent carries the hierarchy)</td></tr>
+    <tr><td>Text</td><td>Hard-coded English maps</td><td><code>msg()</code> keys, ICU plural for pins</td></tr>
+    <tr><td>Ordering logic</td><td colspan="2">Same: <code>part-list-order.ts</code>, natural compare, missing field last, cap across groups</td></tr>
+  </table>
+</div>
+</body>
+</html>

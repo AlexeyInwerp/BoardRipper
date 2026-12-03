@@ -32,7 +32,7 @@ import { selectionSetStore } from '../store/selection-set-store';
 import { slideStore } from '../store/slide-store';
 import { partCompareStore } from '../store/part-compare-store';
 import type { PinDiffStatus } from '../store/part-compare';
-import { worklistStore, MARK_COLOR_HEX, MEAS_KINDS, type NetMeasurement } from '../store/worklist-store';
+import { worklistStore, MARK_COLOR_HEX, MEAS_KINDS, type NetMeasurement, type SpotWorklistEntry } from '../store/worklist-store';
 import { PART_MARK_SVG, NET_MARK_SVG, WATER_SVG, SURGE_SVG, MEAS_SVG, MEAS_LETTER, escapeHtml } from './worklist-tooltip-icons';
 import { t, msg, type MessageRef } from '../i18n';
 import { openBoardSidebarTab } from '../panels/board-viewer-bridge';
@@ -69,6 +69,7 @@ export function viewsOverlap(a: BoardCamera, b: BoardCamera, sw: number, sh: num
   return areaB > 0 && (ix * iy) / areaB >= 0.3;
 }
 import { getFormat } from '../parsers/registry';
+import { outerCopperLayers } from '../store/layer-store';
 import { log } from '../store/log-store';
 import { ensurePdfPanel } from '../store/dockview-api';
 import { fileInputRefs } from '../store/file-inputs';
@@ -3049,8 +3050,26 @@ export class BoardRenderer {
     return getFormat(board.format)?.flipY ?? false;
   }
 
-  /** Apply per-layer trace, via, and component sub-layer visibility */
-  private applyLayerVisibility(scene: BoardScene) {
+  /** Whether the side being viewed lets layer `i`'s routing show
+   *  (renderSettings.routingFollowsSide): the top copper layer only while the
+   *  top side is shown, the bottom one only while the bottom is. Inner layers
+   *  and everything else are left to their own Layers-tab toggle. Formats with
+   *  layer-by-layer navigation (TVW, `hasLayers`) already show one layer at a
+   *  time and are not affected. */
+  private layerShownBySide(i: number, board: BoardData | null = this.board): boolean {
+    if (!renderSettingsStore.settings.routingFollowsSide || !board) return true;
+    const names = board.layerNames;
+    if (!names || names.length < 2 || getFormat(board.format)?.hasLayers) return true;
+    const { top, bottom } = outerCopperLayers(names);
+    if (i === top) return this.isTopVisible;
+    if (i === bottom) return this.isBottomVisible;
+    return true;
+  }
+
+  /** Apply per-layer trace, via, and component sub-layer visibility.
+   *  `board` is passed by activateScene, which runs before `this.board` is
+   *  assigned to the board being activated. */
+  private applyLayerVisibility(scene: BoardScene, board: BoardData | null = this.board) {
     const { layerStates, showVias, showSilkscreen, showPads, showCopperDrops, showComponents, showPins, showOutlines, showLabels, showTop, showBottom } = boardStore;
     // Butterfly draws the two sides flat and apart; traces, vias and pours
     // belong to the board as a whole (inner layers to neither side), so they
@@ -3070,7 +3089,7 @@ export class BoardRenderer {
       const c = scene.traceLayerContainers[i];
       if (!c) continue;
       const stateVisible = i < layerStates.length ? layerStates[i].visible : true;
-      c.visible = showTraces && (stateVisible || i === selectedLayerIndex);
+      c.visible = showTraces && (stateVisible || i === selectedLayerIndex) && this.layerShownBySide(i, board);
     }
     // Layer emphasis: bump one layer's traces to the top and dim the rest.
     // A pinned layer wins outright (it's kept visible); otherwise the selected
@@ -3098,7 +3117,7 @@ export class BoardRenderer {
       const c = scene.surfacesLayerContainers[i];
       if (!c) continue;
       const stateVisible = i < layerStates.length ? layerStates[i].visible : true;
-      c.visible = showSurfaces && (stateVisible || i === selectedLayerIndex);
+      c.visible = showSurfaces && (stateVisible || i === selectedLayerIndex) && this.layerShownBySide(i, board);
     }
     // Via overlay
     if (scene.viaLayer) scene.viaLayer.visible = showVias && copper;
@@ -3561,7 +3580,7 @@ export class BoardRenderer {
       log.render.log('activateScene: same scene, updating flips');
       scene.topLayer.visible = this.isTopVisible;
       scene.bottomLayer.visible = this.isBottomVisible;
-      this.applyLayerVisibility(scene);
+      this.applyLayerVisibility(scene, board);
       this.applyFlips(board, scene);
       this.needsRender = true;
       this.overlayDirty = true;   // flips changed the label-layer transforms
@@ -3671,7 +3690,7 @@ export class BoardRenderer {
 
     scene.topLayer.visible = this.isTopVisible;
     scene.bottomLayer.visible = this.isBottomVisible;
-    this.applyLayerVisibility(scene);
+    this.applyLayerVisibility(scene, board);
     this.applyFlips(board, scene);
 
     // Restore viewport position or fit
@@ -5143,6 +5162,9 @@ export class BoardRenderer {
         'minimapOnPan', 'minimapAlways', 'minimapPosition', 'minimapFloatX', 'minimapFloatY', 'minimapOpacity', 'minimapOpaqueWhileActive', 'minimapShowHistory', 'minimapHistorySteps', 'minimapNav', 'minimapScale',
         // PDF panel only.
         'pdfPageScrubber',
+        // Read when a board opens (bottomFlip) or by applyLayerVisibility
+        // (routingFollowsSide, re-applied in the fast path below).
+        'bottomFlip', 'routingFollowsSide',
       ]);
       if (prev) {
         let visualChanged = false;
@@ -5160,6 +5182,10 @@ export class BoardRenderer {
         }
         if (!visualChanged) {
           this.applyViewportPlugins();
+          if (this.activeScene && cur.routingFollowsSide !== prev.routingFollowsSide) {
+            this.applyLayerVisibility(this.activeScene);
+            this.needsRender = true;
+          }
           // Overlay-only keys (e.g. selectedLabelMinPx) still need a repaint —
           // the overlay reads thresholds at draw time, so no rebuild required.
           this.overlayDirty = true;
@@ -7421,6 +7447,7 @@ export class BoardRenderer {
       const t = this.board.traces[i];
       // Skip traces on hidden layers
       if (t.layer != null && t.layer < layerStates.length && !layerStates[t.layer].visible) continue;
+      if (t.layer != null && !this.layerShownBySide(t.layer)) continue;
 
       const halfW = (t.width || 1) / 2;
       const threshold = halfW + pointerTol;
@@ -7476,6 +7503,25 @@ export class BoardRenderer {
 
     // e.offsetX/Y are canvas-relative — same as containerEl coords since canvas fills the container
     const world = this.viewport.toWorld(e.offsetX, e.offsetY);
+    // A worklist spot's mark under the pointer: its name and note, before
+    // whatever part lies under it.
+    const spot = this.spotAt(world);
+    if (spot) {
+      const key = `s${spot.id}`;
+      if (key === this.hoverKey && this.tooltipSize) {
+        this.repositionTooltip(e.offsetX, e.offsetY);
+        return;
+      }
+      this.hoverKey = key;
+      this.setHoverPin(null, null);
+      const where = spot.side === 'both' ? '' : spot.side;
+      this.showTooltip(e.offsetX, e.offsetY, {
+        net: spot.name,
+        part: [spot.note.trim(), where, spot.net ? `net ${spot.net}` : ''].filter(Boolean).join(' · '),
+      });
+      this.setHoverNet(null);
+      return;
+    }
     const hit = this.hitTest(world);
     if (hit && hit.pinIndex >= 0) {
       const part = this.board.parts[hit.partIndex];
@@ -8149,6 +8195,21 @@ export class BoardRenderer {
       drawOutline(idx, 0x00e5ff, 1.0);
     }
 
+    // Worklist spots: a dot on the exact point and a ring in the mark colour,
+    // sized in screen px, drawn whether or not the Highlight toggle is on —
+    // the mark is the spot's only presence on the board.
+    const spots = worklist?.spotEntries ?? [];
+    if (spots.length > 0) {
+      const px = scale > 0 ? 1 / scale : 1;
+      for (const sp of spots) {
+        if (!sp.point || !this.spotShown(sp)) continue;
+        const color = MARK_COLOR_HEX[sp.mark] ?? MARK_COLOR_HEX.none;
+        gfx.circle(sp.point.x, sp.point.y, 8 * px).stroke({ color: 0x000000, alpha: 0.55, width: 1.4 * px });
+        gfx.circle(sp.point.x, sp.point.y, 7 * px).stroke({ color, alpha: 0.95, width: 1.6 * px });
+        gfx.circle(sp.point.x, sp.point.y, 2.6 * px).fill({ color, alpha: 1 });
+      }
+    }
+
     this.drawCompareHighlight(gfx, width, drawOutline);
   }
 
@@ -8325,13 +8386,21 @@ export class BoardRenderer {
       e.clientY - rect.top,
     );
     const stack = this.hitTestStack(worldPoint);
-    if (stack.length === 0) return;
+    // Where the click landed, in board coordinates, for "Mark this spot". In
+    // Butterfly a click on the bottom half reads through that root.
+    const spot = this.boardSpotAt(worldPoint);
+    if (stack.length === 0) {
+      // Bare board: the menu offers the spot alone.
+      if (spot) contextMenuStore.showBoard(e.clientX, e.clientY, '', null, null, [], spot);
+      return;
+    }
     const top = stack[0];
     const part = this.board.parts[top.partIndex];
     if (!part) return;
     const pin = top.pinIndex >= 0 ? part.pins[top.pinIndex] : null;
     const pinId = pin ? pinDisplayId(pin, top.pinIndex) : null;
     const netName = pin?.net || null;
+    if (spot) spot.net = netName;
     // Every part under the point, smallest-first — the menu repeats its action
     // row per part so any stacked part can be pinned / looked up (#23). Dedupe
     // by refdes: 2-pin parts contribute both a pin and a whole-part cycle entry,
@@ -8341,7 +8410,52 @@ export class BoardRenderer {
         .map(h => this.board!.parts[h.partIndex]?.name)
         .filter((n): n is string => !!n),
     )];
-    contextMenuStore.showBoard(e.clientX, e.clientY, part.name, pinId, netName, overlap);
+    contextMenuStore.showBoard(e.clientX, e.clientY, part.name, pinId, netName, overlap, spot);
+  }
+
+  /** The board point under a world point and the side it is on: the top
+   *  root's frame; in Butterfly the bottom half's frame when the point lies
+   *  on that half and not on the top one. The side is the one shown, `both`
+   *  when both are. */
+  private boardSpotAt(world: Point): { x: number; y: number; side: 'top' | 'bottom' | 'both'; net: string | null } | null {
+    if (!this.board || !this.activeScene) return null;
+    const b = this.board.bounds;
+    const inside = (p: Point) => p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
+    let local = this.worldToScene(world, this.activeScene.root);
+    let side: 'top' | 'bottom' | 'both' = boardStore.showTop && !boardStore.showBottom ? 'top'
+      : boardStore.showBottom && !boardStore.showTop ? 'bottom' : 'both';
+    if (boardStore.butterfly && this.activeScene.butterflyRoot) {
+      const onBottom = this.worldToScene(world, this.activeScene.butterflyRoot);
+      if (inside(onBottom) && !inside(local)) { local = onBottom; side = 'bottom'; } else side = 'top';
+    }
+    if (!Number.isFinite(local.x) || !Number.isFinite(local.y)) return null;
+    return { x: local.x, y: local.y, side, net: null };
+  }
+
+  /** The worklist spot whose mark is under a world point, within 10 screen px. */
+  private spotAt(world: Point): SpotWorklistEntry | null {
+    const spots = this.tabWorklist()?.spotEntries;
+    if (!spots?.length || !this.activeScene) return null;
+    const scale = Math.abs(this.viewport.scale.x) || 1;
+    const tol = 10 / scale;
+    const local = this.worldToScene(world, this.activeScene.root);
+    let best: SpotWorklistEntry | null = null;
+    let bestD = tol * tol;
+    for (const sp of spots) {
+      if (!sp.point || !this.spotShown(sp)) continue;
+      const d = (sp.point.x - local.x) ** 2 + (sp.point.y - local.y) ** 2;
+      if (d <= bestD) { bestD = d; best = sp; }
+    }
+    return best;
+  }
+
+  /** A spot shows with its side (both: always). Spot marks live in the top
+   *  root, so in Butterfly the bottom half's spots are not drawn. */
+  private spotShown(sp: SpotWorklistEntry): boolean {
+    if (boardStore.butterfly && sp.side === 'bottom') return false;
+    if (sp.side === 'top') return this.isTopVisible;
+    if (sp.side === 'bottom') return this.isBottomVisible;
+    return true;
   }
 
   /**

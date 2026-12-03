@@ -28,6 +28,7 @@ import type {
   AFill6,
   ARegion6,
   AWideStringTable,
+  AComponentParams,
 } from './altium-types';
 import { AltiumStream } from './altium-stream';
 import { ALTIUM_LAYER } from './altium-layers';
@@ -242,7 +243,58 @@ export function parseComponents6(buf: Uint8Array): AComponent6[] {
       y: readPropInt(props, 'Y', 0),
       rotation: readPropFloat(props, 'ROTATION', 0),
       locked: readPropBool(props, 'LOCKED', false),
+      uniqueId: readPropString(props, 'UNIQUEID', ''),
     });
+  }
+  return out;
+}
+
+/**
+ * PrimitiveParameters/Data — a component's schematic parameters
+ * (Manufacturer, Part number, Tolerance, …), carried over from the
+ * schematic. Not read by KiCad; layout established from Altium Designer
+ * files (IvanLev/BoardRipper 61de44b7). Length-prefixed property-bag
+ * records, in runs:
+ *
+ *   |PRIMITIVEID=<uid>|ID=Component#<n>|APPURTENANCE=Footprint|VARIANTGUID=Footprint|COUNT=0
+ *   |PRIMITIVEID=<uid>|ID=Component#<n>|APPURTENANCE=System|VARIANTGUID=System|COUNT=0
+ *   |PRIMITIVEID=<uid>|ID=Component#<n>|VARIANTGUID=|COUNT=<k>
+ *   |NAME=<name>|VALUE=<value>|ISIMPORTED=TRUE        ← k of these
+ *
+ * A header is followed by COUNT parameter records. `<n>` is the component's
+ * index in Components6 record order and `<uid>` its UNIQUEID (both held for
+ * every component on the boards this was checked on: 22/22 and 116/116).
+ * Only the base block — empty VARIANTGUID, no APPURTENANCE — is kept; an
+ * assembly variant's block carries that variant's GUID and is skipped.
+ */
+export function parsePrimitiveParameters6(buf: Uint8Array): AComponentParams[] {
+  const out: AComponentParams[] = [];
+  let current: AComponentParams | null = null;
+  let remaining = 0;
+  for (const props of iterateRecords(buf)) {
+    if (props.has('ID')) {
+      remaining = readPropInt(props, 'COUNT', 0);
+      const id = readPropString(props, 'ID', '');
+      const isBase = !props.has('APPURTENANCE') && readPropString(props, 'VARIANTGUID', '') === '';
+      const m = /^Component#(\d+)$/.exec(id);
+      if (isBase && (m || props.has('PRIMITIVEID'))) {
+        current = {
+          componentIndex: m ? parseInt(m[1], 10) : -1,
+          primitiveId: readPropString(props, 'PRIMITIVEID', ''),
+          params: new Map(),
+        };
+        out.push(current);
+      } else {
+        current = null;
+      }
+      continue;
+    }
+    if (remaining > 0) {
+      remaining--;
+      if (current && props.has('NAME')) {
+        current.params.set(readPropString(props, 'NAME', ''), readPropString(props, 'VALUE', ''));
+      }
+    }
   }
   return out;
 }
@@ -480,9 +532,13 @@ export function parseFills6(buf: Uint8Array): AFill6[] {
 
 /**
  * Regions6/Data (and ShapeBasedRegions6/Data) — copper-pour polygons.
- * recordType = 11. KiCad ParseRegions6Data; covers both regular and shape-
- * based regions in a single decoder (the latter just has ISSHAPEBASED=TRUE
- * in the embedded property bag and uses per-vertex extended encoding).
+ * recordType = 11. KiCad ParseRegions6Data / ParseShapeBasedRegions6Data;
+ * one decoder for both. The vertex encoding is a property of the **stream**,
+ * never of the record: KiCad constructs AREGION6(reader, false) for Regions6
+ * and AREGION6(reader, true) for ShapeBasedRegions6. A Regions6 record with
+ * ISSHAPEBASED=TRUE or KIND=1 (polygon cutout) still has plain f64 vertices —
+ * reading those as extended overran the record and threw, which failed the
+ * whole file (Shuriken_PDB.PcbDoc: 4 cutouts + 2 shape-based in Regions6).
  *
  * Layout (after the type byte + subrecord length):
  *   u8  layer
@@ -495,7 +551,7 @@ export function parseFills6(buf: Uint8Array): AFill6[] {
  *   skip 2
  *   ReadProperties() — KEY=VALUE| text with ISSHAPEBASED, KIND, etc.
  *   u32 num_outline_vertices
- *   (extended-vertex layout iff isShapeBased || kind ∈ {BOARD_CUTOUT, POLYGON_CUTOUT})
+ *   (extended-vertex layout iff the stream is ShapeBasedRegions6)
  *     per vertex: u8 isRound + i32×4 (pos.x, pos.y, center.x, center.y) + i32 radius + f64×2 angles
  *     (vertex count is bumped by 1 in this branch — closing vertex included)
  *   else:
@@ -503,9 +559,10 @@ export function parseFills6(buf: Uint8Array): AFill6[] {
  *   then `holecount` hole loops:
  *     u32 num_hole_vertices, per vertex f64 x + f64 y
  */
-export function parseRegions6(buf: Uint8Array, forceExtended = false): ARegion6[] {
+export function parseRegions6(buf: Uint8Array, extended = false): ARegion6[] {
   const out: ARegion6[] = [];
-  for (const { body } of iterateSingleSubrecord(buf, 11)) {
+  for (const { body, bodyLen } of iterateSingleSubrecord(buf, 11)) {
+    if (bodyLen < 22) continue; // fixed header + prop-bag length
     const layer = body.readUint8();
     body.skip(2); // flags1, flags2
     const netIndex = body.readInt16();
@@ -524,26 +581,23 @@ export function parseRegions6(buf: Uint8Array, forceExtended = false): ARegion6[
     const propBytes = body.slice(propLen);
     const propText = new TextDecoder('utf-8', { fatal: false }).decode(propBytes).replace(/\0+$/, '');
     const props = parsePropBagText(propText);
-    const kind = readPropInt(props, 'KIND', 0);
-    const isShapeBased = readPropBool(props, 'ISSHAPEBASED', false);
+    // KIND 1 = polygon cutout; a board cutout is KIND 0 + ISBOARDCUTOUT=TRUE
+    // (KiCad), mapped here to the internal 5 the assembler already skips.
     const REGION_KIND_BOARD_CUTOUT = 5;
-    const REGION_KIND_POLYGON_CUTOUT = 1;
-    const extended = forceExtended
-      || isShapeBased
-      || kind === REGION_KIND_BOARD_CUTOUT
-      || kind === REGION_KIND_POLYGON_CUTOUT;
+    const kind = readPropBool(props, 'ISBOARDCUTOUT', false) ? REGION_KIND_BOARD_CUTOUT : readPropInt(props, 'KIND', 0);
+    const isShapeBased = readPropBool(props, 'ISSHAPEBASED', false);
 
     if (body.remaining() < 4) continue;
     let numOutline = body.readUint32();
     if (extended) numOutline += 1; // closing vertex
+    const VERTEX_BYTES = extended ? 1 + 4 * 5 + 8 * 2 : 16;
+    if (numOutline * VERTEX_BYTES > body.remaining()) {
+      log.parser.warn(`altium: region with ${numOutline} vertices does not fit its record (${body.remaining()} bytes left); skipping it`);
+      continue;
+    }
 
-    // An extended vertex is 37 bytes (isRound, x, y, centre, radius, two
-    // angles). Fastino_Ground_Isolator (KiCad QA) has records whose count
-    // runs past the body; reading on threw and lost the whole board.
-    const EXTENDED_VERTEX_BYTES = 37;
     const vertices: { x: number; y: number }[] = [];
     for (let i = 0; i < numOutline; i++) {
-      if (body.remaining() < (extended ? EXTENDED_VERTEX_BYTES : 16)) break;
       if (extended) {
         body.readUint8();                 // isRound (ignored — straight-line approximation only)
         const x = body.readInt32();
@@ -553,7 +607,6 @@ export function parseRegions6(buf: Uint8Array, forceExtended = false): ARegion6[
         body.skip(8 + 8);                 // angle1, angle2
         vertices.push({ x, y });
       } else {
-        if (body.remaining() < 16) break;
         const x = body.readFloat64();
         const y = body.readFloat64();
         vertices.push({ x, y });

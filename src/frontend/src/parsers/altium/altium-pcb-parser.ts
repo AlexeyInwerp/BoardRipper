@@ -20,11 +20,27 @@ import {
   parseClasses6,
   parseWideStrings6,
   parseTexts6Comments,
+  parsePrimitiveParameters6,
 } from './altium-records';
 import { log } from '../../store/log-store';
 import { assembleBoardData } from './altium-assembler';
 import type { AltiumPcbDb } from './altium-types';
 import { parseAltiumAscii } from './altium-ascii';
+
+/**
+ * Decode an optional geometry stream, or return `fallback` with a warning if
+ * the decoder throws. Parts, pads and nets are what make a board usable; a
+ * stream layout this parser does not handle yet (a new Altium release, a
+ * record kind we have not seen) should cost that one layer, not the file.
+ */
+function optional<T>(stream: string, fallback: T, decode: () => T): T {
+  try {
+    return decode();
+  } catch (err) {
+    log.parser.warn(`Altium PCB: could not decode ${stream} (${err instanceof Error ? err.message : String(err)}); opening the board without it`);
+    return fallback;
+  }
+}
 
 const CFB_MAGIC = [0xD0, 0xCF, 0x11, 0xE0];
 
@@ -50,17 +66,20 @@ export function parseAltiumPcb(buffer: ArrayBuffer): BoardData {
     board: parseBoard6(must('Board6/Data')),
     components: parseComponents6(must('Components6/Data')),
     pads: parsePads6(must('Pads6/Data')),
-    tracks: parseTracks6(cfb.getStream('Tracks6/Data') ?? empty),
-    vias: parseVias6(cfb.getStream('Vias6/Data') ?? empty),
-    arcs: parseArcs6(cfb.getStream('Arcs6/Data') ?? empty),
-    fills: parseFills6(cfb.getStream('Fills6/Data') ?? empty),
+    tracks: optional('Tracks6', [], () => parseTracks6(cfb.getStream('Tracks6/Data') ?? empty)),
+    vias: optional('Vias6', [], () => parseVias6(cfb.getStream('Vias6/Data') ?? empty)),
+    arcs: optional('Arcs6', [], () => parseArcs6(cfb.getStream('Arcs6/Data') ?? empty)),
+    fills: optional('Fills6', [], () => parseFills6(cfb.getStream('Fills6/Data') ?? empty)),
     regions: [
-      ...parseRegions6(cfb.getStream('Regions6/Data') ?? empty, false),
-      ...parseRegions6(cfb.getStream('ShapeBasedRegions6/Data') ?? empty, true),
+      // Vertex encoding is per stream (KiCad): plain in Regions6, extended in
+      // ShapeBasedRegions6.
+      ...optional('Regions6', [], () => parseRegions6(cfb.getStream('Regions6/Data') ?? empty, false)),
+      ...optional('ShapeBasedRegions6', [], () => parseRegions6(cfb.getStream('ShapeBasedRegions6/Data') ?? empty, true)),
     ],
     nets: parseNets6(must('Nets6/Data')),
     classes: parseClasses6(cfb.getStream('Classes6/Data') ?? empty),
     wideStrings: parseWideStrings6(cfb.getStream('WideStrings6/Data') ?? empty),
+    componentParams: optional('PrimitiveParameters', [], () => parsePrimitiveParameters6(cfb.getStream('PrimitiveParameters/Data') ?? empty)),
   };
   // The comment texts are each part's value. Optional: a malformed stream
   // costs the values, not the board.

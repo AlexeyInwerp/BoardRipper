@@ -16,6 +16,10 @@ export interface ContextMenuState {
   pinId: string | null;
   /** Net name of the right-clicked pin */
   netName: string | null;
+  /** Where on the board the click landed (board coordinates, the top root's
+   *  frame) and which side the user is looking at — what "Mark this spot"
+   *  stores. Set for every board right-click, on a part or on bare board. */
+  boardSpot: { x: number; y: number; side: 'top' | 'bottom' | 'both'; net: string | null } | null;
   // PDF-mode fields
   /** Text-item string under the cursor when the menu opened */
   query: string;
@@ -32,6 +36,7 @@ const emptyState: ContextMenuState = {
   overlap: [],
   pinId: null,
   netName: null,
+  boardSpot: null,
   query: '',
   originPdfFileName: '',
 };
@@ -50,6 +55,7 @@ class ContextMenuStore extends Emitter {
     pinId: string | null = null,
     netName: string | null = null,
     overlap: string[] = [],
+    boardSpot: ContextMenuState['boardSpot'] = null,
   ) {
     this._state = {
       ...emptyState,
@@ -58,9 +64,10 @@ class ContextMenuStore extends Emitter {
       screenY,
       source: 'board',
       componentName,
-      overlap: overlap.length > 0 ? overlap : [componentName],
+      overlap: overlap.length > 0 ? overlap : componentName ? [componentName] : [],
       pinId,
       netName,
+      boardSpot,
     };
     this.notify();
   }

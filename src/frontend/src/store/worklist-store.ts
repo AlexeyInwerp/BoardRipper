@@ -1,11 +1,15 @@
 import { boardStore } from './board-store';
 import { selectionSetStore } from './selection-set-store';
 import { log } from './log-store';
-import type { BoardData } from '../parsers/types';
+import type { BoardData, Point } from '../parsers/types';
+import {
+  extractSubboards, subboardKeysFor, subboardKeysNow, subboardIndexAt,
+  boardPointToRelative, relativeToBoardPoint, resolveBoardFileKey, type Subboard,
+} from './worklist-spot-identity';
 import { formatWorklist, parseWorklistText as parseClipboard, type ClipWorklist } from './worklist-clipboard';
 import {
-  newDoc, mergeDocs, normalizeDoc, docsFromLegacy, defaultBoardName, partKey, netKey,
-  type WorklistDoc, type StoredPart, type StoredNet, type LegacyBoardRecord, type WorklistOrigin,
+  newDoc, mergeDocs, normalizeDoc, docsFromLegacy, defaultBoardName, partKey, netKey, newWorklistId,
+  type WorklistDoc, type StoredPart, type StoredNet, type StoredSpot, type LegacyBoardRecord, type WorklistOrigin,
 } from './worklist-doc';
 import { pickRemote, cacheLoadAll, cachePut, cacheDelete, legacyLoadAll, type WorklistRemote } from './worklist-remote';
 import { obdBoardNumberFor } from './obd-store';
@@ -129,6 +133,21 @@ export interface WorklistMessage {
   unread?: boolean;
 }
 
+/** A spot row as shown on a board: the stored row plus where it lands here.
+ *  `point` is in board coordinates when the spot resolves on this board;
+ *  `unresolved` when it belongs to another board (or the geometry keys are
+ *  still being computed). */
+export interface SpotWorklistEntry {
+  id: string;
+  name: string;
+  mark: WorklistMark;
+  note: string;
+  side: 'top' | 'bottom' | 'both';
+  net?: string;
+  point?: Point;
+  unresolved?: boolean;
+}
+
 /** A worklist as shown on one board (or with no board): the document's
  *  fields plus per-board row resolution. Rebuilt when the document or the
  *  board changes; never stored. */
@@ -143,6 +162,7 @@ export interface Worklist {
   updatedAt: number;
   entries: WorklistEntry[];
   netEntries: NetWorklistEntry[];
+  spotEntries: SpotWorklistEntry[];
   note?: string;
   messages?: WorklistMessage[];
   aiOrigin?: Record<string, true>;
@@ -156,6 +176,7 @@ export interface WorklistSummary {
   tags: string[];
   parts: number;
   nets: number;
+  spots: number;
   updatedAt: number;
   origin?: WorklistOrigin;
 }
@@ -482,11 +503,48 @@ class WorklistStore {
 
   // ── views ────────────────────────────────────────────────────────────────
 
-  private viewOf(doc: WorklistDoc, board: BoardData | null): Worklist {
+  /** Bumped when a board's sub-board geometry keys arrive, so cached views
+   *  re-resolve their spot rows. */
+  private spotEpoch = 0;
+  private subboardsOf = new WeakMap<BoardData, Subboard[]>();
+
+  /** The spot rows of `doc` placed on `board` (whose file key is `fileKey`).
+   *  A spot resolves where its geometry key names a sub-board of this file,
+   *  else — while the keys are still computing, or on a file with no geometry
+   *  to hash — on the single board of the file it was set on. */
+  private spotRows(doc: WorklistDoc, board: BoardData | null, fileKey: string | null): SpotWorklistEntry[] {
+    const stored = doc.spotEntries ?? [];
+    const live = stored.filter(s => !s.removed);
+    if (live.length === 0) return [];
+    let subs: Subboard[] | null = null;
+    let keys: string[] | null = null;
+    if (board) {
+      subs = this.subboardsOf.get(board) ?? null;
+      if (!subs) { subs = extractSubboards(board); this.subboardsOf.set(board, subs); }
+      keys = subboardKeysNow(board);
+      if (!keys) {
+        void subboardKeysFor(board).then(() => { this.spotEpoch++; this.notify(); }, () => {});
+      }
+    }
+    return live.map(s => {
+      const row: SpotWorklistEntry = { id: s.id, name: s.name, mark: VALID_PART_MARKS.has(s.mark) ? s.mark : 'none', note: s.note, side: s.side };
+      if (s.net) row.net = s.net;
+      let idx = -1;
+      if (subs) {
+        if (keys && s.subboardKey) idx = keys.indexOf(s.subboardKey);
+        if (idx < 0 && fileKey && s.boardKey === fileKey && subs.length === 1) idx = 0;
+      }
+      const pt = idx >= 0 && subs ? relativeToBoardPoint(subs[idx].bounds, { x: s.x, y: s.y }) : null;
+      if (pt) row.point = pt; else row.unresolved = true;
+      return row;
+    });
+  }
+
+  private viewOf(doc: WorklistDoc, board: BoardData | null, fileKey: string | null = null): Worklist {
     const key = board ?? this.noBoardKey;
     let m = this.views.get(key);
     if (!m) { m = new Map(); this.views.set(key, m); }
-    const v = this.ver.get(doc.id) ?? 0;
+    const v = (this.ver.get(doc.id) ?? 0) + this.spotEpoch * 1_000_000;
     const hit = m.get(doc.id);
     if (hit && hit.ver === v) return hit.view;
     let byRefdes: Map<string, number> | null = null;
@@ -528,15 +586,16 @@ class WorklistStore {
         if (!canon) row.unresolved = true;
         return row;
       }),
+      spotEntries: this.spotRows(doc, board, fileKey),
     };
     m.set(doc.id, { ver: v, view });
     return view;
   }
 
   /** A worklist as shown on `board` (rows resolved there), or with no board. */
-  view(worklistId: string, board: BoardData | null = null): Worklist | null {
+  view(worklistId: string, board: BoardData | null = null, fileKey: string | null = null): Worklist | null {
     const d = this.docs.get(worklistId);
-    return d && !d.deleted ? this.viewOf(d, board) : null;
+    return d && !d.deleted ? this.viewOf(d, board, fileKey) : null;
   }
 
   /** The worklist loaded on a tab, resolved against that tab's board. */
@@ -544,7 +603,7 @@ class WorklistStore {
     const id = this.tabWorklistId(tabId);
     if (!id) return null;
     const tab = tabId == null ? null : boardStore.tabs.find(t => t.id === tabId);
-    return this.view(id, tab?.board ?? null);
+    return this.view(id, tab?.board ?? null, tab ? resolveBoardFileKey(tab, boardStore.openBoardEntries()) : null);
   }
 
   /** The active tab's loaded worklist (the panel, the context menu, MCP). */
@@ -558,6 +617,7 @@ class WorklistStore {
       .map(d => ({
         id: d.id, name: d.name, board: d.board, tags: d.tags, origin: d.origin, updatedAt: d.updatedAt,
         parts: d.entries.filter(e => !e.removed).length, nets: d.netEntries.filter(n => !n.removed).length,
+        spots: (d.spotEntries ?? []).filter(s => !s.removed).length,
       }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }
@@ -640,6 +700,7 @@ class WorklistStore {
     doc.tags = [...src.tags];
     doc.entries = src.entries.filter(e => !e.removed).map(e => ({ ...e, at: now }));
     doc.netEntries = src.netEntries.filter(n => !n.removed).map(n => ({ ...n, at: now }));
+    doc.spotEntries = (src.spotEntries ?? []).filter(s => !s.removed).map(s => ({ ...s, id: newWorklistId().replace(/^wl-/, 'sp-'), at: now }));
     if (src.note) doc.note = src.note;
     this.docs.set(doc.id, doc);
     this.bump(doc.id);
@@ -670,6 +731,7 @@ class WorklistStore {
       let n = 0;
       for (const e of d.entries) if (!e.removed) { e.removed = now; n++; }
       for (const e of d.netEntries) if (!e.removed) { e.removed = now; n++; }
+      for (const e of d.spotEntries ?? []) if (!e.removed) { e.removed = now; n++; }
       if (!n) return false;
     });
     if (this.tabsShowing(id).includes(boardStore.activeTabId ?? -1)) this.clearCanvasHighlight();
@@ -789,6 +851,74 @@ class WorklistStore {
       const i = Math.max(0, order.indexOf(e.mark));
       e.mark = order[reverse ? (i - 1 + order.length) % order.length : (i + 1) % order.length];
     });
+  }
+
+  // ── spots ────────────────────────────────────────────────────────────────
+
+  private spot(d: WorklistDoc, id: string): StoredSpot | undefined {
+    return (d.spotEntries ?? []).find(s => s.id === id);
+  }
+  private editSpot(worklistId: string, id: string, fn: (s: StoredSpot) => boolean | void): void {
+    this.edit(worklistId, d => {
+      const s = this.spot(d, id);
+      if (!s || s.removed || fn(s) === false) return false;
+      s.at = Date.now();
+    });
+  }
+
+  /** Mark a point on the active board in a worklist (created if none). The
+   *  point is in board coordinates (the top root's frame); it is stored as a
+   *  fraction of its sub-board's bounds with the file key and the sub-board's
+   *  geometry key, so it comes back on this file and on re-exports of this
+   *  board. Resolves to the new row's id, or null without a board. */
+  async addSpot(worklistId: string | null, input: { point: Point; side: 'top' | 'bottom' | 'both'; name?: string; note?: string; net?: string }): Promise<{ worklistId: string; id: string } | null> {
+    const tab = boardStore.activeTab;
+    const board = tab?.board;
+    if (!tab || !board) return null;
+    const subs = extractSubboards(board);
+    const subIndex = subboardIndexAt(board, input.point);
+    const rel = boardPointToRelative(subs[subIndex]?.bounds ?? board.bounds, input.point);
+    if (!rel) return null;
+    const boardKey = resolveBoardFileKey(tab, boardStore.openBoardEntries());
+    let subboardKey: string | undefined;
+    try { subboardKey = (await subboardKeysFor(board))[subIndex]; } catch { /* no crypto: file key only */ }
+    const id = this.targetId(worklistId);
+    if (!id) return null;
+    const spotId = newWorklistId().replace(/^wl-/, 'sp-');
+    const now = Date.now();
+    const row: StoredSpot = {
+      id: spotId, name: (input.name ?? '').trim() || 'Spot', mark: 'none', note: input.note ?? '',
+      side: input.side, x: rel.x, y: rel.y, boardKey, at: now,
+    };
+    if (subboardKey) row.subboardKey = subboardKey;
+    if (input.net) row.net = input.net;
+    const ok = this.edit(id, d => { (d.spotEntries ??= []).push(row); });
+    return ok ? { worklistId: id, id: spotId } : null;
+  }
+
+  removeSpot(worklistId: string, id: string): void {
+    this.edit(worklistId, d => {
+      const s = this.spot(d, id);
+      if (!s || s.removed) return false;
+      s.removed = Date.now();
+    });
+  }
+  setSpotMark(worklistId: string, id: string, mark: WorklistMark): void {
+    this.editSpot(worklistId, id, s => { if (s.mark === mark) return false; s.mark = mark; });
+  }
+  cycleSpotMark(worklistId: string, id: string, reverse = false): void {
+    const order: WorklistMark[] = ['none', 'replaced', 'reworked', 'cleaned'];
+    this.editSpot(worklistId, id, s => {
+      const i = Math.max(0, order.indexOf(s.mark));
+      s.mark = order[reverse ? (i - 1 + order.length) % order.length : (i + 1) % order.length];
+    });
+  }
+  setSpotNote(worklistId: string, id: string, note: string): void {
+    this.editSpot(worklistId, id, s => { if (s.note === note) return false; s.note = note; });
+  }
+  renameSpot(worklistId: string, id: string, name: string): void {
+    const n = name.trim();
+    this.editSpot(worklistId, id, s => { if (!n || s.name === n) return false; s.name = n; });
   }
 
   /** Push net names into a worklist (created if none). Skips duplicates. */
@@ -990,6 +1120,7 @@ class WorklistStore {
         ai: !!w.aiOrigin?.[`n:${n.netName}`],
         measurements: MEAS_KINDS.map(k => n.measurements?.[k]).filter(Boolean),
       })),
+      spots: w.spotEntries.map(s => ({ id: s.id, name: s.name, mark: s.mark, note: s.note, side: s.side, net: s.net ?? null, unresolved: !!s.unresolved })),
       messages: (w.messages ?? []).map(m => ({ role: m.role, text: m.text, at: m.at })),
     };
   }

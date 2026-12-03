@@ -167,7 +167,13 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     SUBSYSID → sheet.
 // 117: XZZ per-net readings (NET=value in the 阻值 sections) fill pin.diode.
 // 118: GenCAD $BOARD ARTWORK blocks no longer taken as the board outline.
-const PARSER_VERSION = 118;
+// 119: Altium pads on non-copper layers (paste, mask, overlay, mechanical)
+//     are no longer pins; Regions6 vertex encoding follows the stream, not
+//     the record (shape-based / cutout records in Regions6 misread as 37-byte
+//     vertices failed the file); ISBOARDCUTOUT regions are not copper.
+// 120: Altium PrimitiveParameters read — "Manufacturer" + "Part number"
+//     parameters become meta.serial (manufacturer in front).
+const PARSER_VERSION = 120;
 
 interface CachedBoard {
   key: string;

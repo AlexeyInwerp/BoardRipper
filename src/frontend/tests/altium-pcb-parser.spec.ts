@@ -501,6 +501,145 @@ test.describe('altium-ascii', () => {
   });
 });
 
+// Checked-in fixture (unlike samples/altium/*), so these always run.
+// Minimised from a real Altium Designer board: only the streams the parser
+// reads are kept, and Board6 is cut down to the keys it reads; parsing it
+// yields BoardData identical to the original file. See make-altium-fixture.cjs.
+const COMMENT_FIXTURE = path.resolve(__dirname, 'fixtures/altium-comments.PcbDoc');
+
+test.describe('altium non-copper pads', () => {
+  test('paste-layer pads are not pins', async () => {
+    const { parseAltiumPcb } = await import('../src/parsers/altium/altium-pcb-parser');
+    const buf = fs.readFileSync(COMMENT_FIXTURE);
+    const board = parseAltiumPcb(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+    const pins = (ref: string) => board.parts.find(p => p.name === ref)!.pins;
+    // DRV0006A: 6 pins + thermal pad. The thermal pad's paste is split into
+    // three SOLDERPASTE pads on Bottom Paste — they used to read as 10 pins.
+    expect(pins('U1').map(p => p.name).sort()).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    // This footprint repeats pins 1 and 2 on the paste layer (netless copies).
+    expect(pins('U3').map(p => `${p.name}:${p.net}`).sort()).toEqual(['1:X_IN_P', '2:X_IN_N']);
+    expect(board.parts.every(p => new Set(p.pins.map(q => q.name)).size === p.pins.length)).toBe(true);
+    expect(board.parts.some(p => p.pins.some(q => q.name === 'SOLDERPASTE'))).toBe(false);
+  });
+
+  test('isAltiumPadCopperLayer follows KiCad: copper, plane, multi-layer', async () => {
+    const { isAltiumPadCopperLayer, ALTIUM_LAYER } = await import('../src/parsers/altium/altium-layers');
+    for (const l of [ALTIUM_LAYER.TOP, ALTIUM_LAYER.MID_LAYER_1, ALTIUM_LAYER.BOTTOM,
+      ALTIUM_LAYER.INTERNAL_PLANE_1, ALTIUM_LAYER.INTERNAL_PLANE_16, ALTIUM_LAYER.MULTI_LAYER]) {
+      expect(isAltiumPadCopperLayer(l)).toBe(true);
+    }
+    for (const l of [ALTIUM_LAYER.TOP_OVERLAY, ALTIUM_LAYER.TOP_PASTE, ALTIUM_LAYER.BOTTOM_PASTE,
+      ALTIUM_LAYER.TOP_SOLDER, ALTIUM_LAYER.BOTTOM_SOLDER, ALTIUM_LAYER.UNKNOWN, 57]) {
+      expect(isAltiumPadCopperLayer(l)).toBe(false);
+    }
+  });
+});
+
+test.describe('altium PrimitiveParameters', () => {
+  test('the part number comes from the component parameters, manufacturer in front', async () => {
+    const { parseAltiumPcb } = await import('../src/parsers/altium/altium-pcb-parser');
+    const buf = fs.readFileSync(COMMENT_FIXTURE);
+    const board = parseAltiumPcb(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+    const meta = (ref: string) => board.parts.find(p => p.name === ref)!.meta!;
+    // "Manufacturer" + "Manufacturer Part Number" parameters.
+    expect(meta('U4').serial).toBe('PNI 13104');
+    expect(meta('CN1').serial).toBe('Hirose BM23FR0.6-12DP-0.35V');
+    // No part-number parameter: the library reference stays the part number.
+    expect(meta('U1').serial).toBe('CMP-00199.1');
+    expect(meta('R11').serial).toBe('CMP-08266-11');
+  });
+
+  test('parsePrimitiveParameters6 keeps only the base block of each component', async () => {
+    const { parsePrimitiveParameters6 } = await import('../src/parsers/altium/altium-records');
+    const recs = [
+      '|PRIMITIVEID=AAA|ID=Component#0|APPURTENANCE=Footprint|VARIANTGUID=Footprint|COUNT=0',
+      '|PRIMITIVEID=AAA|ID=Component#0|VARIANTGUID=|COUNT=2',
+      '|NAME=Manufacturer|VALUE=Samsung|ISIMPORTED=TRUE',
+      '|NAME=Part number|VALUE=CL21A226MOCLRNC|ISIMPORTED=TRUE',
+      '|PRIMITIVEID=AAA|ID=Component#0|VARIANTGUID={1234}|COUNT=1',
+      '|NAME=Part number|VALUE=VARIANT-ONLY|ISIMPORTED=TRUE',
+      '|PRIMITIVEID=BBB|ID=Component#1|VARIANTGUID=|COUNT=0',
+    ];
+    const parts: number[] = [];
+    for (const r of recs) {
+      const b = new TextEncoder().encode(r + '\0');
+      parts.push(b.length & 0xff, (b.length >> 8) & 0xff, 0, 0, ...b);
+    }
+    const blocks = parsePrimitiveParameters6(new Uint8Array(parts));
+    expect(blocks.map(b => [b.componentIndex, b.primitiveId, [...b.params]])).toEqual([
+      [0, 'AAA', [['Manufacturer', 'Samsung'], ['Part number', 'CL21A226MOCLRNC']]],
+      [1, 'BBB', []],
+    ]);
+  });
+
+  test('pickAltiumParam matches name spellings and ignores placeholders', async () => {
+    const { pickAltiumParam, altiumPartNumber } = await import('../src/parsers/altium/altium-assembler');
+    const PN = ['manufacturerpartnumber', 'manufacturerpartnumber1', 'partnumber', 'mpn'];
+    expect(pickAltiumParam(new Map([['Part Number', 'X1']]), PN)).toBe('X1');
+    expect(pickAltiumParam(new Map([['Manufacturer Part Number 1', 'X2']]), PN)).toBe('X2');
+    expect(pickAltiumParam(new Map([['MPN', '*'], ['Part number', '']]), PN)).toBeUndefined();
+    expect(pickAltiumParam(new Map([['Supplier Part Number 1', 'DK-123']]), PN)).toBeUndefined();
+    // Preference order: the manufacturer's number over a generic "Part number".
+    expect(pickAltiumParam(new Map([['Part number', 'A'], ['Manufacturer Part Number', 'B']]), PN)).toBe('B');
+    // The manufacturer is not repeated when the number already names it.
+    expect(altiumPartNumber(new Map([['Manufacturer', 'TDK'], ['Part Number', 'TDK C0510']]), 'LIB', 'c')).toBe('TDK C0510');
+    expect(altiumPartNumber(new Map([['Manufacturer', 'TDK'], ['Part Number', 'C0510']]), 'LIB', 'c')).toBe('TDK C0510');
+    // No parameter: the library reference, unless it only repeats the Comment.
+    expect(altiumPartNumber(undefined, 'LIB', 'c')).toBe('LIB');
+    expect(altiumPartNumber(undefined, 'c', 'c')).toBeUndefined();
+  });
+});
+
+test.describe('altium Regions6 vertex encoding', () => {
+  /** One Regions6 record (type 11) with plain f64 vertices, as Altium writes
+   *  every record of that stream. */
+  function regionRecord(props: string, verts: [number, number][]): Uint8Array {
+    const propBytes = new TextEncoder().encode(props + '\0');
+    const bodyLen = 18 + 4 + propBytes.length + 4 + verts.length * 16;
+    const buf = new Uint8Array(5 + bodyLen);
+    const dv = new DataView(buf.buffer);
+    buf[0] = 11;
+    dv.setUint32(1, bodyLen, true);
+    let p = 5;
+    buf[p] = 1;                        // layer TOP
+    dv.setInt16(p + 3, 0, true);       // net
+    dv.setUint16(p + 5, 0xFFFF, true); // polygon
+    dv.setUint16(p + 7, 0xFFFF, true); // component
+    dv.setUint16(p + 14, 0, true);     // holecount
+    p += 18;
+    dv.setUint32(p, propBytes.length, true); p += 4;
+    buf.set(propBytes, p); p += propBytes.length;
+    dv.setUint32(p, verts.length, true); p += 4;
+    for (const [x, y] of verts) { dv.setFloat64(p, x, true); dv.setFloat64(p + 8, y, true); p += 16; }
+    return buf;
+  }
+  const square: [number, number][] = [[0, 0], [100000, 0], [100000, 100000], [0, 100000]];
+
+  test('cutout and shape-based records in Regions6 keep plain vertices (KiCad: per stream)', async () => {
+    const { parseRegions6 } = await import('../src/parsers/altium/altium-records');
+    // These two used to be read as extended (37-byte) vertices, overran the
+    // record and threw — which failed the whole board (Shuriken_PDB.PcbDoc).
+    const stream = new Uint8Array([
+      ...regionRecord('|KIND=1|ISSHAPEBASED=FALSE|', square),
+      ...regionRecord('|KIND=0|ISSHAPEBASED=TRUE|', square),
+      ...regionRecord('|KIND=0|ISBOARDCUTOUT=TRUE|', square),
+    ]);
+    const regions = parseRegions6(stream, false);
+    expect(regions).toHaveLength(3);
+    for (const r of regions) expect(r.vertices).toEqual(square.map(([x, y]) => ({ x, y })));
+    expect(regions.map(r => r.kind)).toEqual([1, 0, 5]); // board cutout → internal 5 (skipped as copper)
+  });
+
+  test('a region whose vertices do not fit its record is skipped, not fatal', async () => {
+    const { parseRegions6 } = await import('../src/parsers/altium/altium-records');
+    const good = regionRecord('|KIND=0|', square);
+    const bad = regionRecord('|KIND=0|', square);
+    new DataView(bad.buffer).setUint32(bad.length - 4 * 16 - 4, 999, true); // claims 999 vertices
+    const regions = parseRegions6(new Uint8Array([...bad, ...good]), false);
+    expect(regions).toHaveLength(1);
+  });
+});
+
 test('AltiumPcbFormat appears in the format list with sister extensions', async () => {
   const parsers = await import('../src/parsers');
   const all = parsers.getAllFormats();

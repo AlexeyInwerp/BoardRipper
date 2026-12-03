@@ -239,6 +239,22 @@ These appear as top-level folders in the Library panel. Use `:ro` for read-only 
    ```
 4. Open `http://your-nas-ip:8090`
 
+## Deep links
+
+A server install opens a library board straight from a URL, so a chat message, a
+wiki page or a note can point at one net or pin:
+
+```
+http://<host>:1336/?board=820-02016&net=PP3V3_S5_AON
+http://<host>:1336/?board=820-02016&part=U7800&pin=B12&side=bottom
+http://<host>:1336/?file=1482&net=GND
+```
+
+`board` is the library folder name or board number (`file` is the exact library
+id when a key matches several files); `net`, `part`, `pin` and `side` are
+optional and matched without regard to case or `_`/`-`. Details:
+[docs/specs/2026-12-03-deep-link.md](docs/specs/2026-12-03-deep-link.md).
+
 ## Self-update
 
 BoardRipper can update itself when running in Docker:
@@ -342,6 +358,21 @@ BoardRipper exists because of the reverse-engineering work already done by the b
 - **[@pigeon-labs-stack](https://github.com/pigeon-labs-stack)** — MCP board
   actions that report a missing part or net instead of claiming success
   ([#44](https://github.com/AlexeyInwerp/BoardRipper/pull/44)).
+- **[@IvanLev](https://github.com/IvanLev)** — from the fork
+  [IvanLev/BoardRipper](https://github.com/IvanLev/BoardRipper): the Altium
+  `Regions6` vertex-encoding fix (boards with cutouts failed to open) and the
+  rule that pads on paste, mask and overlay layers are not pins, both
+  cherry-picked; the `PrimitiveParameters` stream (part number and
+  manufacturer from the schematic parameters), the Search-tab sort and group
+  with its `part-list-order.ts`, and the "routing follows the shown side"
+  rule, adapted.
+- **[@rilya888](https://github.com/rilya888)** — the `?board=&net=` deep link
+  that opens a library board on a net from a URL, cherry-picked and extended.
+- **[@ampereFX](https://github.com/ampereFX)** — position markers on the
+  board; their board identity (file key plus a geometry hash that survives
+  re-exports and XZZ packs) and sub-board extraction became the worklist's
+  **spot rows**. A calibrated photo-overlay branch is under review
+  ([spec](docs/specs/2026-12-03-photo-overlay-design.md)).
 
 **Parser references**
 
