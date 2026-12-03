@@ -17,6 +17,7 @@
  */
 
 import { log } from './log-store';
+import { t } from '../i18n';
 
 /** Backend-supplied stable error code from X-Boardripper-Cloud-Error.
  *  Documented in src/backend/handlers/serve.go.
@@ -165,17 +166,23 @@ export async function readCloudError(res: Response): Promise<{ code: string | nu
  *  what to do); the code lets us pick a UI tone (info / warning / error). */
 export function formatCloudErrorToast(filename: string, code: string | null, body: string): string {
   if (code === 'edeadlk') {
-    // The body already contains the actionable instruction; just prefix
-    // the filename so the user knows which file we're talking about.
-    return `Couldn't open "${filename}" — ${body || 'file is a cloud-storage placeholder; materialize it on the host first.'}`;
+    // The body already contains the actionable instruction (English, from the
+    // backend); just prefix the filename so the user knows which file.
+    return t('toast.cloud.placeholder', 'Couldn\'t open "{file}" — {reason}', {
+      file: filename,
+      reason: body || t('toast.cloud.placeholderReason', 'file is a cloud-storage placeholder; materialize it on the host first.'),
+    });
   }
   if (code === 'short-read' || code === 'deadline') {
-    return `Couldn't download "${filename}" — cloud storage didn't deliver the full file. Try again in a moment.`;
+    return t('toast.cloud.incomplete', 'Couldn\'t download "{file}" — cloud storage didn\'t deliver the full file. Try again in a moment.', { file: filename });
   }
   if (code && code.startsWith('read-error:')) {
     const errno = code.slice('read-error:'.length);
-    return `Couldn't read "${filename}" (${errno || 'unknown error'}). The file may be on cloud storage and unreachable from inside the container.`;
+    return t('toast.cloud.readError', 'Couldn\'t read "{file}" ({errno}). The file may be on cloud storage and unreachable from inside the container.', {
+      file: filename,
+      errno: errno || t('toast.cloud.unknownError', 'unknown error'),
+    });
   }
   // Default — preserve the previous generic message.
-  return `Couldn't download "${filename}" from cloud storage. Try again in a moment.`;
+  return t('toast.cloud.generic', 'Couldn\'t download "{file}" from cloud storage. Try again in a moment.', { file: filename });
 }

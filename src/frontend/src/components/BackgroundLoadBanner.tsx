@@ -39,7 +39,7 @@ export function BackgroundLoadBanner() {
   } else {
     const l = pdfLoads.byName[pdfLoads.names[0]];
     // i18n: {phase} is the PDF load phase ("Downloading", "Opening"…), {name} the file
-    label = t('load.banner.pdfPhase', '{phase} {name}…', { phase: PDF_LOAD_PHASE_TEXT[l.phase], name: l.name });
+    label = t('load.banner.pdfPhase', '{phase} {name}…', { phase: t(PDF_LOAD_PHASE_TEXT[l.phase]), name: l.name });
   }
   return (
     <div className="background-load-banner" role="status" data-testid="background-load-banner"

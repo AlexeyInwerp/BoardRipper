@@ -26,6 +26,7 @@
  */
 
 import type { BoardData, DiodeReading, Part, Pin, Point } from '../parsers/types';
+import { msg, type MessageRef, type Params } from '../i18n';
 
 // ── Public types ──────────────────────────────────────────────────────────
 
@@ -706,8 +707,8 @@ function stripMarkers(tokens: string[]): string[] {
 
 /** True when a name declares the pin unused. */
 export function isNoConnectName(name: string): boolean {
-  const t = tokenize(name);
-  return t.length > 1 && NO_CONNECT_MARKERS.has(t[0]);
+  const toks = tokenize(name);
+  return toks.length > 1 && NO_CONNECT_MARKERS.has(toks[0]);
 }
 
 /**
@@ -992,16 +993,58 @@ const STATUS_SYMBOL: Record<PinDiffStatus, string> = {
 
 export function statusSymbol(s: PinDiffStatus): string { return STATUS_SYMBOL[s]; }
 
-/** Tab-separated dump of the given rows, header included. */
+// ── Name reasons, for display ─────────────────────────────────────────────
+//
+// `relateNames` and `comparePart` emit their reasons as fixed English strings:
+// the kernel is pure, the unit tests read them, and the store carries them on
+// every highlighted pin. The interface resolves one through `reasonMessage`,
+// which maps each known string (and the one parametrised form, `same X prefix`)
+// to its message; an unknown string is shown as-is.
+
+const REASON_MESSAGE: Record<string, MessageRef> = {
+  // i18n: why two differently named pins still count as the same — one board marks the pin NC (not connected)
+  'unused on one board': msg('compare.reason.unusedOneBoard', 'unused on one board'),
+  'same signal, marked differently': msg('compare.reason.sameSignalMarked', 'same signal, marked differently'),
+  'same signal, unused on both': msg('compare.reason.sameSignalUnusedBoth', 'same signal, unused on both'),
+  'unused on both': msg('compare.reason.unusedBoth', 'unused on both'),
+  'unused on both, but named differently': msg('compare.reason.unusedBothNamed', 'unused on both, but named differently'),
+};
+// i18n: {prefix} is the shared leading part of two net names, e.g. PP3V8_AON
+const REASON_SAME_PREFIX = msg('compare.reason.samePrefix', 'same {prefix} prefix');
+
+/** The message behind a `nameReason`/`reason` string, or null for '' / an unknown one. */
+export function reasonMessage(reason: string): { ref: MessageRef; params?: Params } | null {
+  if (!reason) return null;
+  const known = REASON_MESSAGE[reason];
+  if (known) return { ref: known };
+  const m = /^same (.+) prefix$/.exec(reason);
+  if (m) return { ref: REASON_SAME_PREFIX, params: { prefix: m[1] } };
+  return null;
+}
+
+/** The header cells of `compareToText`, so the caller can translate them. */
+export const COMPARE_TEXT_HEAD = {
+  // i18n: column headers of the copied pin-comparison table; A and B are the two boards
+  pinA: msg('compare.text.pinA', 'pin A'),
+  pinB: msg('compare.text.pinB', 'pin B'),
+  net: msg('compare.text.net', 'net · {board}'),
+  diodeA: msg('compare.text.diodeA', 'diode A'),
+  diodeB: msg('compare.text.diodeB', 'diode B'),
+} as const;
+
+/** Tab-separated dump of the given rows, header included. `tr` resolves the
+ *  header texts (the interface passes its `t`); without it they are English. */
 export function compareToText(
   rows: PinDiffRow[],
   labelA: string,
   labelB: string,
   withDiode: boolean,
+  tr: (ref: MessageRef, params?: Params) => string = (ref, params) => ref.en.replace('{board}', String(params?.board ?? '')),
 ): string {
+  const H = COMPARE_TEXT_HEAD;
   const head = withDiode
-    ? ['pin A', `net · ${labelA}`, 'Δ', `net · ${labelB}`, 'pin B', 'diode A', 'diode B']
-    : ['pin A', `net · ${labelA}`, 'Δ', `net · ${labelB}`, 'pin B'];
+    ? [tr(H.pinA), tr(H.net, { board: labelA }), 'Δ', tr(H.net, { board: labelB }), tr(H.pinB), tr(H.diodeA), tr(H.diodeB)]
+    : [tr(H.pinA), tr(H.net, { board: labelA }), 'Δ', tr(H.net, { board: labelB }), tr(H.pinB)];
   const lines = [head.join('\t')];
   for (const r of rows) {
     const cells = [

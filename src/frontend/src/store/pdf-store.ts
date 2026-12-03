@@ -4,7 +4,7 @@ import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import { boardCache } from './board-cache';
 import type { PDFDict as PDFDictT, PDFRef as PDFRefT } from 'pdf-lib';
 import { Emitter } from './emitter';
-import { t } from '../i18n';
+import { t, msg, type MessageRef } from '../i18n';
 import { PdfLinks } from './pdf-links';
 import { log } from './log-store';
 import { ensureIndexed, pdfIndexClient } from '../pdf/pdf-index-client';
@@ -511,13 +511,14 @@ export type PdfLoadPhase = 'downloading' | 'reading' | 'parsing' | 'rendering' |
 export interface PdfLoad { name: string; phase: PdfLoadPhase; error?: string }
 export interface PdfLoadsSnapshot { count: number; names: string[]; byName: Record<string, PdfLoad> }
 
-/** What a load phase says to a user. */
-export const PDF_LOAD_PHASE_TEXT: Record<PdfLoadPhase, string> = {
-  downloading: 'Downloading',
-  reading: 'Reading the file',
-  parsing: 'Opening',
-  rendering: 'Drawing the first page',
-  failed: 'Could not open',
+/** What a load phase says to a user — resolve with `t(ref)`; the banner puts the file name after it. */
+export const PDF_LOAD_PHASE_TEXT: Record<PdfLoadPhase, MessageRef> = {
+  // i18n: PDF load phase, shown before the file name: "Downloading board.pdf…"
+  downloading: msg('load.pdfPhase.downloading', 'Downloading'),
+  reading: msg('load.pdfPhase.reading', 'Reading the file'),
+  parsing: msg('load.pdfPhase.parsing', 'Opening'),
+  rendering: msg('load.pdfPhase.rendering', 'Drawing the first page'),
+  failed: msg('load.pdfPhase.failed', 'Could not open'),
 };
 
 /** The toast when the image-strip pass fails and the document is shown as parsed. */

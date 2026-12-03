@@ -101,3 +101,33 @@ Traditional variants.
 | scan / index (library) | scannen / indexieren | 扫描 / 索引 | сканировать / индексировать | |
 | export (PNG) | exportieren | 导出 | экспорт | |
 | loading… | Lädt… | 加载中… | загрузка… | |
+| settings preset (quality) | Vorgabe | 预设 | предустановка | Quality / Balanced / Fast / Fastest |
+| rendering | Darstellung | 渲染 | отрисовка | |
+| anti-aliasing (MSAA) | Kantenglättung | 抗锯齿 | сглаживание | keep "MSAA" in brackets |
+| level of detail (LoD) | Detailstufe | 细节层级 | детализация | when labels appear as you zoom |
+| frame rate / fps | Bildrate | 帧率 | частота кадров | |
+| cache | Cache | 缓存 | кэш | |
+| theme | Farbschema | 主题 | тема | board + interface colours |
+| accent colour | Akzentfarbe | 强调色 | акцентный цвет | |
+| opacity | Deckkraft | 不透明度 | непрозрачность | |
+| stroke width | Strichstärke | 线宽 | толщина линии | |
+| label (text on the board) | Beschriftung | 标签 | подпись | part / pin / net labels |
+| pin colour rule / pin group | Pinfarben-Regel | 引脚配色规则 | правило цвета выводов | |
+| part type (R, C, U…) | Bauteiltyp | 元件类型 | тип компонента | |
+| keyword | Stichwort | 关键词 | ключевое слово | |
+| keyboard shortcut | Tastenkürzel | 快捷键 | сочетание клавиш | |
+| sync (library mirror) | Synchronisierung | 同步 | синхронизация | WebDAV pull |
+| integration | Integration | 集成 | интеграция | Settings ▸ Integrations: MCP, assistant |
+| token (access) | Token | 令牌 | токен | |
+| pairing (browser ↔ server) | Kopplung | 配对 | сопряжение | |
+| self-update / container image | Update / Image | 更新 / 镜像 | обновление / образ | Docker words stay Docker's |
+| rollback | Rollback | 回退 | откат | |
+| reset to default | zurücksetzen | 恢复默认 | сбросить | |
+| diagnostics / Debug log | Diagnose / Debug-Protokoll | 诊断 / 调试日志 | диагностика / журнал отладки | log lines themselves stay English |
+| assistant (AI) | Assistent | 助手 | ассистент | |
+| API key | API-Schlüssel | API 密钥 | ключ API | |
+| provider (AI) | Anbieter | 服务商 | провайдер | DeepSeek, Anthropic… stay |
+| calculator (Tools) | Rechner | 计算器 | калькулятор | |
+| colour code (resistor) | Farbcode | 色环 | цветовая маркировка | |
+| tolerance | Toleranz | 容差 | допуск | |
+| capacitance / resistance | Kapazität / Widerstand | 电容 / 阻值 | ёмкость / сопротивление | |

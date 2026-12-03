@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '../../i18n/react';
 import { searchSettings, hasIndexEntryFor, getSectionForField, type MatchResult, type SearchSectionId } from './search-index';
 
 interface SearchContextValue {
@@ -60,8 +61,11 @@ export function useSectionSearchState(section: SearchSectionId): { hidden: boole
 }
 
 export function SettingsSearchProvider({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const [query, setQueryRaw] = useState('');
-  const matches = useMemo(() => searchSettings(query), [query]);
+  // `t` is a dependency on purpose: the index matches the current language
+  // as well as the English, so a language switch re-runs the search.
+  const matches = useMemo(() => searchSettings(query, t), [query, t]);
   const setQuery = useCallback((q: string) => setQueryRaw(q), []);
   const clear = useCallback(() => setQueryRaw(''), []);
   const value = useMemo(() => ({
@@ -77,6 +81,7 @@ export function SettingsSearchProvider({ children }: { children: React.ReactNode
 /** The search box itself. Owns its own input element so global `/` shortcut
  *  can focus it from anywhere inside the Settings panel. */
 export function SettingsSearchBar() {
+  const t = useT();
   const { query, active, matches, setQuery, clear } = useSettingsSearch();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -119,23 +124,23 @@ export function SettingsSearchBar() {
         ref={inputRef}
         type="text"
         className="settings-search-input"
-        placeholder="Search settings  ( / to focus )"
+        placeholder={t('settings.search.placeholder', 'Search settings  ( / to focus )')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={onKey}
-        aria-label="Search settings"
+        aria-label={t('settings.search.label', 'Search settings')}
       />
       {active && (
         <>
           <span className="settings-search-count" aria-live="polite">
-            {matches.total === 0 ? 'no match' : matches.total === 1 ? '1 match' : `${matches.total} matches`}
+            {/* i18n: how many settings rows the search found */ t('settings.search.count', '{n, plural, =0 {no match} one {# match} other {# matches}}', { n: matches.total })}
           </span>
           <button
             type="button"
             className="settings-search-clear"
             onClick={() => { clear(); inputRef.current?.focus(); }}
-            title="Clear search (Esc)"
-            aria-label="Clear search"
+            title={t('settings.search.clearTitle', 'Clear search (Esc)')}
+            aria-label={t('settings.search.clear', 'Clear search')}
           >
             ✕
           </button>

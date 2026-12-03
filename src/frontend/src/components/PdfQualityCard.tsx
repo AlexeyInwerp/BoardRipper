@@ -47,7 +47,7 @@ export function PdfQualityCard() {
             onClick={() => setPdfQuality(id)}
             title={pdfQualityDescription(id)}
           >
-            {PDF_QUALITY_LABELS[id]}
+            {t(PDF_QUALITY_LABELS[id])}
           </button>
         ))}
       </div>

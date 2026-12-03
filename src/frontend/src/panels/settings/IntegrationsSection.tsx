@@ -11,7 +11,9 @@
  * the connection test are under Advanced. Design:
  * docs/specs/2026-11-11-ai-toolkit.html.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useT } from '../../i18n/react';
+import { msg, type MessageRef } from '../../i18n';
 import { StandaloneCollapsibleSection } from './StandaloneCollapsibleSection';
 import { copyText } from '../../clipboard';
 import { isElectron, hasBackend } from '../../store/databank-store';
@@ -37,19 +39,32 @@ interface AgentRow {
   blocked?: boolean;
 }
 
-const GROUP_LABELS: Record<ClientRecipe['group'], string> = {
-  editor: 'Coding agents and editors',
-  desktop: 'Desktop apps',
-  cloud: 'Cloud chat (needs remote access)',
+/** The translator a component gets from `useT()`; helpers outside a component take it as a parameter. */
+type TFn = ReturnType<typeof useT>;
+
+const GROUP_LABELS: Record<ClientRecipe['group'], MessageRef> = {
+  editor: msg('settings.integrations.group.editor', 'Coding agents and editors'),
+  desktop: msg('settings.integrations.group.desktop', 'Desktop apps'),
+  cloud: msg('settings.integrations.group.cloud', 'Cloud chat (needs remote access)'),
 };
 
-function ago(ms: number): string {
-  if (!ms) return 'never';
+/** A sentence with markup in it: the translated text keeps `{name}` markers
+ *  (passed through as their own literal), swapped for elements here. */
+function fillSlots(text: string, slots: Record<string, ReactNode>): ReactNode[] {
+  return text.split(/(\{[A-Za-z]+\})/).map((piece, i) => {
+    const m = /^\{([A-Za-z]+)\}$/.exec(piece);
+    return m && m[1] in slots ? <span key={i} style={{ display: 'contents' }}>{slots[m[1]]}</span> : piece;
+  });
+}
+
+function ago(t: TFn, ms: number): string {
+  // i18n: when an assistant last called: never
+  if (!ms) return t('settings.integrations.ago.never', 'never');
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-  if (s < 60) return `${s} s ago`;
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86400)} d ago`;
+  if (s < 60) return t('settings.integrations.ago.seconds', '{n} s ago', { n: s });
+  if (s < 3600) return t('settings.integrations.ago.minutes', '{n} min ago', { n: Math.round(s / 60) });
+  if (s < 86400) return t('settings.integrations.ago.hours', '{n} h ago', { n: Math.round(s / 3600) });
+  return t('settings.integrations.ago.days', '{n} d ago', { n: Math.round(s / 86400) });
 }
 
 async function putConfig(key: string, value: string) {
@@ -60,7 +75,8 @@ async function putConfig(key: string, value: string) {
   });
 }
 
-function CopyButton({ text, label = 'Copy', testId }: { text: string; label?: string; testId?: string }) {
+function CopyButton({ text, label, testId }: { text: string; label?: string; testId?: string }) {
+  const t = useT();
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   return (
     <button type="button" className="ai-btn" data-testid={testId}
@@ -69,12 +85,13 @@ function CopyButton({ text, label = 'Copy', testId }: { text: string; label?: st
         catch { setState('failed'); }
         setTimeout(() => setState('idle'), 1600);
       }}>
-      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Select the text and copy it' : label}
+      {state === 'copied' ? t('settings.integrations.copied', 'Copied') : state === 'failed' ? t('settings.integrations.copyFailed', 'Select the text and copy it') : (label ?? t('settings.integrations.copy', 'Copy'))}
     </button>
   );
 }
 
 function ElectronMcpToggle() {
+  const t = useT();
   const [enabled, setEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
@@ -83,7 +100,7 @@ function ElectronMcpToggle() {
   }, []);
   return (
     <div className="settings-row settings-toggle-row">
-      <label className="settings-label">AI server on</label>
+      <label className="settings-label">{t('settings.integrations.serverOn', 'AI server on')}</label>
       <input type="checkbox" checked={enabled} disabled={!loaded || pending}
         onChange={async e => {
           const on = e.target.checked;
@@ -97,6 +114,7 @@ function ElectronMcpToggle() {
 }
 
 export function IntegrationsSection() {
+  const t = useT();
   const [status, setStatus] = useState<McpStatus | null>(null);
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [clientId, setClientId] = useState<string>(() => {
@@ -127,7 +145,7 @@ export function IntegrationsSection() {
       body: JSON.stringify({ client_id: ident.id, label: label ?? ident.label }),
     })
       .then(async r => {
-        if (!r.ok) { setPairError(r.status === 403 ? await r.text() : `Could not create this browser's token (HTTP ${r.status}).`); return null; }
+        if (!r.ok) { setPairError(r.status === 403 ? await r.text() : t('settings.integrations.pairFailed', "Could not create this browser's token (HTTP {status}).", { status: r.status })); return null; }
         setPairError('');
         return r.json();
       })
@@ -135,8 +153,8 @@ export function IntegrationsSection() {
         if (d?.token) setPairToken(d.token);
         if (d?.label) { setPairLabel(d.label); setMcpClientLabel(d.label); }
       })
-      .catch(() => setPairError('Could not reach BoardRipper to create this browser’s token.'));
-  }, []);
+      .catch(() => setPairError(t('settings.integrations.pairUnreachable', 'Could not reach BoardRipper to create this browser’s token.')));
+  }, [t]);
 
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
@@ -145,8 +163,8 @@ export function IntegrationsSection() {
   }, [status?.enabled, pair]);
   useEffect(() => {
     if (!status?.enabled) return;
-    const t = setInterval(refresh, 3000);
-    return () => clearInterval(t);
+    const timer = setInterval(refresh, 3000);
+    return () => clearInterval(timer);
   }, [status?.enabled, refresh]);
 
   const setEnabled = async (on: boolean) => {
@@ -166,7 +184,7 @@ export function IntegrationsSection() {
   const revealShared = () => {
     fetch('/api/mcp/token').then(async r => r.ok ? r.json() : Promise.reject(await r.text()))
       .then((d: { token?: string }) => { setSharedToken(d.token ?? ''); setUseShared(true); })
-      .catch((msg) => boardStore.addToast(typeof msg === 'string' && msg ? msg : 'Could not read the shared token.', 'error'));
+      .catch((reason) => boardStore.addToast(typeof reason === 'string' && reason ? reason : t('settings.integrations.sharedTokenFailed', 'Could not read the shared token.'), 'error'));
   };
 
   const updateAgent = async (key: string, change: Record<string, unknown>) => {
@@ -175,7 +193,7 @@ export function IntegrationsSection() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key, ...change }),
     }).catch(() => null);
-    if (!r || !r.ok) boardStore.addToast('Could not change that assistant’s settings.', 'error');
+    if (!r || !r.ok) boardStore.addToast(t('settings.integrations.agentUpdateFailed', 'Could not change that assistant’s settings.'), 'error');
     refresh();
   };
 
@@ -196,26 +214,25 @@ export function IntegrationsSection() {
     [...connectedIds].some(n => n.includes(r.id.replace('-', ' ')) || n.includes(r.id) || n.includes(r.label.toLowerCase()));
 
   const credentialText = (a: AgentRow) => {
-    if (a.credential === 'browser') return a.browser_id === me ? 'this browser' : (a.browser_label || 'another browser');
-    if (a.credential === 'oauth') return 'signed in with OAuth';
-    if (a.credential === 'assistant') return 'BoardRipper assistant';
-    return 'shared token';
+    // i18n: how an assistant authenticated, shown in a row "… · last request 3 s ago"
+    if (a.credential === 'browser') return a.browser_id === me ? t('settings.integrations.cred.thisBrowser', 'this browser') : (a.browser_label || t('settings.integrations.cred.otherBrowser', 'another browser'));
+    if (a.credential === 'oauth') return t('settings.integrations.cred.oauth', 'signed in with OAuth');
+    if (a.credential === 'assistant') return t('settings.integrations.cred.assistant', 'BoardRipper assistant');
+    return t('settings.integrations.cred.shared', 'shared token');
   };
 
   return (
     <div className="settings-tab-body">
-      <StandaloneCollapsibleSection title="AI assistants" defaultOpen storageKey="mcp">
+      <StandaloneCollapsibleSection title={t('settings.integrations.title', 'AI assistants')} defaultOpen storageKey="mcp">
         <p className="settings-hint">
-          Let an AI assistant you already use read the open board, its schematic and your library,
-          and point things out on the board. It runs under that assistant’s own account; BoardRipper
-          never sees your sign-in. Pick yours:
+          {t('settings.integrations.intro', 'Let an AI assistant you already use read the open board, its schematic and your library, and point things out on the board. It runs under that assistant’s own account; BoardRipper never sees your sign-in. Pick yours:')}
         </p>
 
         {isElectron()
           ? <ElectronMcpToggle />
           : (
             <div className="settings-row settings-toggle-row">
-              <label className="settings-label">AI server on</label>
+              <label className="settings-label">{t('settings.integrations.serverOn', 'AI server on')}</label>
               <input type="checkbox" data-testid="mcp-enabled" checked={enabled}
                 onChange={e => setEnabled(e.target.checked)} />
             </div>
@@ -224,13 +241,13 @@ export function IntegrationsSection() {
         <div className="ai-pick" data-testid="ai-client-grid">
           {(['editor', 'desktop', 'cloud'] as const).map(g => (
             <div key={g} className="ai-group">
-              <div className="ai-group-label">{GROUP_LABELS[g]}</div>
+              <div className="ai-group-label">{t(GROUP_LABELS[g])}</div>
               <div className="ai-tiles">
                 {CLIENT_RECIPES.filter(r => r.group === g).map(r => (
                   <button key={r.id} type="button" className="ai-tile" aria-pressed={r.id === recipe.id}
                     data-ai-client={r.id} onClick={() => pick(r)}>
                     <span className="ai-tile-name" translate="no">
-                      {tileConnected(r) && <span className="ai-dot" aria-label="connected" />}
+                      {tileConnected(r) && <span className="ai-dot" aria-label={t('settings.integrations.connectedDot', 'connected')} />}
                       {r.label}
                     </span>
                     <span className="ai-tile-sub">{r.sub}</span>
@@ -245,7 +262,7 @@ export function IntegrationsSection() {
           <div className="ai-detail-name" translate="no">{recipe.label}</div>
           <p className="settings-hint">{recipe.how}</p>
           {recipe.method !== 'remote' && !enabled && !isElectron() && (
-            <p className="settings-hint">The AI server is off. Picking an assistant turns it on.</p>
+            <p className="settings-hint">{t('settings.integrations.serverOff', 'The AI server is off. Picking an assistant turns it on.')}</p>
           )}
           {recipe.method !== 'remote' && enabled && (
             <>
@@ -256,57 +273,57 @@ export function IntegrationsSection() {
               )}
               {out.snippet && (
                 <>
-                  {out.link && <p className="settings-hint">Or paste this:</p>}
+                  {out.link && <p className="settings-hint">{t('settings.integrations.orPaste', 'Or paste this:')}</p>}
                   <pre className="mcp-connect-cmd ai-snippet" translate="no">{out.snippet}</pre>
-                  <CopyButton text={out.snippet} label={out.link ? 'Copy' : out.action} testId="ai-copy" />
+                  <CopyButton text={out.snippet} label={out.link ? undefined : out.action} testId="ai-copy" />
                 </>
               )}
               {fresh
-                ? <div className="ai-status ai-status-ok" data-testid="ai-connected">✓ {fresh.name} is connected.</div>
-                : pickedAt > 0 && <div className="ai-status" data-testid="ai-waiting"><span className="ai-pulse" />Waiting for the first call from {recipe.label}…</div>}
+                ? <div className="ai-status ai-status-ok" data-testid="ai-connected">{t('settings.integrations.connected', '✓ {name} is connected.', { name: fresh.name })}</div>
+                : pickedAt > 0 && <div className="ai-status" data-testid="ai-waiting"><span className="ai-pulse" />{t('settings.integrations.waiting', 'Waiting for the first call from {name}…', { name: recipe.label })}</div>}
               <p className="settings-hint">
                 {useShared
-                  ? 'Uses the shared token: the assistant can see and control every browser’s boards on this server.'
+                  ? t('settings.integrations.scope.shared', 'Uses the shared token: the assistant can see and control every browser’s boards on this server.')
                   : out.usesOAuth
-                    ? 'You approve access in the browser the first time it connects. It sees only the boards open in the browser you approve from.'
-                    : 'Sees only the boards open in this browser.'}
-                {recipe.tools && ` Offers the board, board-control, PDF and worklist tools only (some editors cap how many tools they pass on).`}
+                    ? t('settings.integrations.scope.oauth', 'You approve access in the browser the first time it connects. It sees only the boards open in the browser you approve from.')
+                    : t('settings.integrations.scope.browser', 'Sees only the boards open in this browser.')}
+                {recipe.tools && <> {t('settings.integrations.fewerTools', 'Offers the board, board-control, PDF and worklist tools only (some editors cap how many tools they pass on).')}</>}
               </p>
             </>
           )}
         </div>
 
         <div className="ai-agents" data-testid="ai-agents">
-          <div className="ai-group-label">Connected assistants</div>
-          {agents.length === 0 && <p className="settings-hint">None yet. An assistant appears here after its first request.</p>}
+          <div className="ai-group-label">{t('settings.integrations.agentsTitle', 'Connected assistants')}</div>
+          {agents.length === 0 && <p className="settings-hint">{t('settings.integrations.agentsNone', 'None yet. An assistant appears here after its first request.')}</p>}
           {agents.map(a => (
             <div key={a.key} className="ai-agent-row" data-agent-key={a.key}>
               <div className="ai-agent-main">
                 <span className="ai-agent-name" translate="no">{a.name}</span>
                 <span className="ai-agent-sub">
-                  {credentialText(a)} · {a.blocked ? 'disconnected' : `last request ${ago(a.last_seen_ms)}`}
-                  {a.last_tool ? ` · ${a.last_tool}` : ''} · {a.calls} calls
+                  {credentialText(a)} · {a.blocked ? t('settings.integrations.disconnected', 'disconnected') : t('settings.integrations.lastRequest', 'last request {when}', { when: ago(t, a.last_seen_ms) })}
+                  {a.last_tool ? <span translate="no"> · {a.last_tool}</span> : ''} · {t('settings.integrations.calls', '{n, plural, one {# call} other {# calls}}', { n: a.calls })}
                 </span>
               </div>
               <select className="ai-select" value={a.drive == null ? 'default' : a.drive ? 'on' : 'off'}
-                aria-label={`Board control for ${a.name}`} disabled={a.blocked}
+                aria-label={t('settings.integrations.driveFor', 'Board control for {name}', { name: a.name })} disabled={a.blocked}
                 onChange={e => updateAgent(a.key, { drive: e.target.value })}>
-                <option value="default">Board control: {status?.drive_ui ? 'on' : 'off'} (default)</option>
-                <option value="on">Board control: on</option>
-                <option value="off">Board control: off</option>
+                <option value="default">{status?.drive_ui ? t('settings.integrations.drive.defaultOn', 'Board control: on (default)') : t('settings.integrations.drive.defaultOff', 'Board control: off (default)')}</option>
+                <option value="on">{t('settings.integrations.drive.on', 'Board control: on')}</option>
+                <option value="off">{t('settings.integrations.drive.off', 'Board control: off')}</option>
               </select>
               {a.blocked
-                ? <button type="button" className="ai-btn" onClick={() => updateAgent(a.key, { blocked: false })}>Allow again</button>
-                : <button type="button" className="ai-btn" onClick={() => updateAgent(a.key, { blocked: true })}>Disconnect</button>}
-              <button type="button" className="ai-btn ai-btn-quiet" title="Remove from this list"
-                aria-label={`Remove ${a.name} from this list`} onClick={() => updateAgent(a.key, { forget: true })}>×</button>
+                ? <button type="button" className="ai-btn" onClick={() => updateAgent(a.key, { blocked: false })}>{t('settings.integrations.allowAgain', 'Allow again')}</button>
+                : <button type="button" className="ai-btn" onClick={() => updateAgent(a.key, { blocked: true })}>{t('settings.integrations.disconnect', 'Disconnect')}</button>}
+              <button type="button" className="ai-btn ai-btn-quiet" title={t('settings.integrations.forgetHint', 'Remove from this list')}
+                aria-label={t('settings.integrations.forget', 'Remove {name} from this list', { name: a.name })} onClick={() => updateAgent(a.key, { forget: true })}>×</button>
             </div>
           ))}
         </div>
 
         <div className="settings-row settings-toggle-row">
-          <label className="settings-label" title="Highlight nets, select parts, change side, turn PDF pages, write to the worklist. Each assistant above can override this.">
-            Let assistants control the board by default
+          <label className="settings-label" title={t('settings.integrations.driveDefaultHint', 'Highlight nets, select parts, change side, turn PDF pages, write to the worklist. Each assistant above can override this.')}>
+            {t('settings.integrations.driveDefault', 'Let assistants control the board by default')}
           </label>
           <input type="checkbox" data-testid="mcp-drive-ui" checked={!!status?.drive_ui} disabled={!enabled}
             onChange={async e => { const on = e.target.checked; setStatus(s => s ? { ...s, drive_ui: on } : s); await putConfig('mcp_drive_ui', on ? 'true' : ''); refresh(); }} />
@@ -314,18 +331,18 @@ export function IntegrationsSection() {
 
         <button type="button" className="ai-advanced-toggle" aria-expanded={advanced}
           data-testid="ai-advanced" onClick={() => setAdvanced(v => !v)}>
-          {advanced ? '▾' : '▸'} Advanced
+          {advanced ? '▾' : '▸'} {t('settings.integrations.advanced', 'Advanced')}
         </button>
         {advanced && (
           <div className="ai-advanced">
             <div className="settings-row" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <label className="settings-label" title="Shown to assistants in board_sessions so your browser is recognizable">This browser’s name</label>
+              <label className="settings-label" title={t('settings.integrations.browserNameHint', 'Shown to assistants in board_sessions so your browser is recognizable')}>{t('settings.integrations.browserName', 'This browser’s name')}</label>
               <input type="text" data-testid="mcp-pair-label" value={pairLabel} disabled={!enabled}
                 style={{ flex: 1, minWidth: 0 }}
                 onChange={e => setPairLabel(e.target.value)}
                 onBlur={e => { const v = e.target.value.trim(); if (v) { setMcpClientLabel(v); pair(v); } }} />
               <button type="button" className="ai-btn" disabled={!enabled}
-                title="Make a new token for this browser; assistants using the old one stop working"
+                title={t('settings.integrations.rotateHint', 'Make a new token for this browser; assistants using the old one stop working')}
                 onClick={() => {
                   fetch('/api/mcp/pair/rotate', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -333,18 +350,18 @@ export function IntegrationsSection() {
                   }).then(r => r.ok ? r.json() : null)
                     .then((d: { token?: string } | null) => { if (d?.token) setPairToken(d.token); })
                     .catch(() => { /* keep the old token visible */ });
-                }}>Rotate</button>
+                }}>{/* i18n: button: issue a new access token */ t('settings.integrations.rotate', 'Rotate')}</button>
             </div>
             <div className="settings-row settings-toggle-row">
-              <label className="settings-label" title="Reaches every browser’s boards on this server. Use only for an assistant that has to work across all sessions.">
-                Use the shared token (all browsers)
+              <label className="settings-label" title={t('settings.integrations.sharedHint', 'Reaches every browser’s boards on this server. Use only for an assistant that has to work across all sessions.')}>
+                {t('settings.integrations.shared', 'Use the shared token (all browsers)')}
               </label>
               <input type="checkbox" data-testid="mcp-use-shared" checked={useShared} disabled={!enabled}
                 onChange={e => e.target.checked ? revealShared() : setUseShared(false)} />
             </div>
             <div className="settings-row settings-toggle-row">
-              <label className="settings-label" title="Clients that support it connect with the URL alone and you approve them in the browser. Works on HTTPS or localhost addresses.">
-                Offer OAuth sign-in
+              <label className="settings-label" title={t('settings.integrations.oauthHint', 'Clients that support it connect with the URL alone and you approve them in the browser. Works on HTTPS or localhost addresses.')}>
+                {t('settings.integrations.oauth', 'Offer OAuth sign-in')}
               </label>
               <input type="checkbox" data-testid="mcp-oauth" checked={oauthMode} disabled={!enabled}
                 onChange={async e => { await putConfig('mcp_auth_mode', e.target.checked ? 'oauth' : 'token'); refresh(); }} />
@@ -355,28 +372,32 @@ export function IntegrationsSection() {
                   fetch('/api/mcp/oauth/reset', { method: 'POST' }).then(r => r.ok ? r.json() : null)
                     .then((d: { revoked?: number } | null) => {
                       const n = d?.revoked ?? 0;
-                      boardStore.addToast(n > 0 ? `Signed out ${n} OAuth assistant${n === 1 ? '' : 's'}.` : 'No OAuth assistants were signed in.', 'info');
+                      boardStore.addToast(n > 0 ? t('settings.integrations.oauthSignedOut', 'Signed out {n, plural, one {# OAuth assistant} other {# OAuth assistants}}.', { n }) : t('settings.integrations.oauthNone', 'No OAuth assistants were signed in.'), 'info');
                     })
-                    .catch(() => boardStore.addToast('Could not reach BoardRipper.', 'error'));
-                }}>Sign out all OAuth assistants</button>
+                    .catch(() => boardStore.addToast(t('settings.integrations.unreachable', 'Could not reach BoardRipper.'), 'error'));
+                }}>{t('settings.integrations.oauthSignOutAll', 'Sign out all OAuth assistants')}</button>
               <button type="button" className="ai-btn" disabled={!enabled} data-testid="mcp-selftest"
                 onClick={async () => {
                   try { const r = await fetch('/api/mcp/selftest', { method: 'POST' }); setTest(await r.json()); }
                   catch (e) { setTest({ ok: false, error: String((e as Error)?.message ?? e) }); }
-                }}>Test the server</button>
+                }}>{t('settings.integrations.selfTest', 'Test the server')}</button>
               {test && (
                 <span className="settings-hint" style={{ margin: 0 }}>
-                  {test.ok ? `Working: ${test.tools?.length ?? 0} tools.` : `Failed: ${test.error ?? 'no answer'}`}
+                  {test.ok ? t('settings.integrations.testOk', 'Working: {n, plural, one {# tool} other {# tools}}.', { n: test.tools?.length ?? 0 }) : t('settings.integrations.testFailed', 'Failed: {error}', { error: test.error ?? t('settings.integrations.noAnswer', 'no answer') })}
                 </span>
               )}
             </div>
             <p className="settings-hint">
-              Server address: <code translate="no">{baseUrl}</code>. Add <code>?tools=board,drive,pdf,worklist,library</code> to
-              offer fewer tools, or <code>?read_only=1</code> to offer none that change anything.
-              {status ? ` Browsers connected to the server: ${status.clients}.` : ''}
+              {t('settings.integrations.address', 'Server address:')} <code translate="no">{baseUrl}</code>.{' '}
+              {/* i18n: {tools} and {readOnly} are URL query strings, inserted as code */}
+              {fillSlots(
+                t('settings.integrations.queryHint', 'Add {tools} to offer fewer tools, or {readOnly} to offer none that change anything.', { tools: '{tools}', readOnly: '{readOnly}' }),
+                { tools: <code translate="no">?tools=board,drive,pdf,worklist,library</code>, readOnly: <code translate="no">?read_only=1</code> },
+              )}
+              {status ? <> {t('settings.integrations.browsersConnected', 'Browsers connected to the server: {n}.', { n: status.clients })}</> : ''}
             </p>
             {isElectron() && !hasBackend() && (
-              <p className="settings-hint">Turn the AI server on to see the address and tokens.</p>
+              <p className="settings-hint">{t('settings.integrations.turnOnToSee', 'Turn the AI server on to see the address and tokens.')}</p>
             )}
           </div>
         )}

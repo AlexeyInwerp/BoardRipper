@@ -146,10 +146,10 @@ export const SLOT_LABEL: Record<ScrollSlot, MessageRef> = {
 export const ACTION_LABEL: Record<ScrollAction, MessageRef> = { zoom: /* i18n: what a mouse-wheel notch does: zooms */ msg('scroll.action.zoom', 'Zoom'), pan: /* i18n: what a mouse-wheel notch does: moves the view */ msg('scroll.action.pan', 'Pan'), switch: /* i18n: what a mouse-wheel notch does: flips one PDF page */ msg('scroll.action.page', 'Page') };
 export const ACTION_COLOR: Record<ScrollAction, string> = { zoom: '#00d4ff', pan: '#ffd93d', switch: '#ff6b9d' };
 
-/** Shown beside a Shift slot bound to anything but Pan (issue #40). */
-export const SHIFT_SCROLL_NOTE =
-  'Shift + Scroll is the browser’s horizontal scroll. Leave it on Pan to keep that gesture; '
-  + (isMacPlatform ? '⌘ + Scroll' : 'Ctrl + Scroll') + ' and pinch still zoom.';
+/** Shown beside a Shift slot bound to anything but Pan (issue #40). Resolve with `t(ref)`. */
+export const SHIFT_SCROLL_NOTE: MessageRef = isMacPlatform
+  ? msg('scroll.shiftNote.mac', 'Shift + Scroll is the browser’s horizontal scroll. Leave it on Pan to keep that gesture; ⌘ + Scroll and pinch still zoom.')
+  : msg('scroll.shiftNote.ctrl', 'Shift + Scroll is the browser’s horizontal scroll. Leave it on Pan to keep that gesture; Ctrl + Scroll and pinch still zoom.');
 
 /** Next action in the cycle a click on a pill performs. */
 export function nextAction<A extends string>(actions: readonly A[], cur: A): A {

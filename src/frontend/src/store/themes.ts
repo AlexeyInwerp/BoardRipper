@@ -3,6 +3,7 @@ import { log } from './log-store';
 import { setThemeOverridesProvider, renderSettingsStore } from './render-settings';
 import type { RenderSettings } from './render-settings';
 import { hexToInt } from './color-math';
+import { msg, type MessageRef } from '../i18n';
 import {
   shadeToward,
   pickAccentFg,
@@ -429,6 +430,28 @@ export function applyUiScaleToDOM(scale: number) {
  * 1000logos.net, logodesignlove.com, AtariAge forums (rainbow cartridge
  * variants), Wikipedia (Atari, Inc. + Atari 2600 articles).
  */
+/**
+ * Display names of the built-in schemes that are words, not names: `Dark` and
+ * `Light` translate; `BoardRipper Default` and `Landrex Classic` are product
+ * names and stay as `theme.label`. `Theme.label` itself stays a string — it is
+ * also the user-typed name of a custom theme, persisted as such. Render with
+ * `themeDisplayName(theme)`: `ref ? t(ref) : theme.label`.
+ */
+export const THEME_NAMES: Readonly<Partial<Record<string, MessageRef>>> = {
+  // i18n: colour scheme name: a dark board on a dark interface
+  dark: msg('theme.name.dark', 'Dark'),
+  // i18n: colour scheme name: paper-white board and interface
+  light: msg('theme.name.light', 'Light'),
+  // i18n: "Atari" is a brand name and stays; translate only "(light)"
+  atari: msg('theme.name.atari', 'Atari (light)'),
+};
+
+/** The ref to resolve for a theme's name, or null when the label is a name and is shown as is. */
+export function themeDisplayName(theme: Pick<Theme, 'id' | 'label'>): MessageRef | null {
+  const ref = THEME_NAMES[theme.id];
+  return ref && ref.en === theme.label ? ref : null;
+}
+
 export const ACCENT_PRESETS: ReadonlyArray<{ hex: string; label: string }> = [
   { hex: '#4a9eff', label: 'BoardRipper default' },
   // Pantone Bright Red C — the canonical post-2002 Atari Fuji red.

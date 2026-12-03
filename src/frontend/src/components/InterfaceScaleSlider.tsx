@@ -11,6 +11,7 @@
  * slider (or release at 100%) to revert to default.
  */
 import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
+import { useT } from '../i18n/react';
 import {
   themeStore,
   UI_SCALE_MIN,
@@ -30,6 +31,7 @@ function formatPct(n: number): string {
 }
 
 export function InterfaceScaleSlider() {
+  const t = useT();
   const committed = useScale();
   // Local draft so the thumb tracks the pointer during drag without
   // applying the new body zoom yet (which would resize this very control).
@@ -63,7 +65,7 @@ export function InterfaceScaleSlider() {
   return (
     <div className="ui-scale-full">
       <div className="ui-scale-full-label">
-        <span>Interface scale</span>
+        <span>{t('settings.interface.scale', 'Interface scale')}</span>
         <span className="ui-scale-full-readout">{formatPct(display)}</span>
       </div>
       <div className="ui-scale-full-controls">
@@ -80,13 +82,11 @@ export function InterfaceScaleSlider() {
           onKeyUp={commit}
           onBlur={commit}
           onDoubleClick={onReset}
-          aria-label="Interface scale"
+          aria-label={t('settings.interface.scale', 'Interface scale')}
         />
       </div>
       <div className="ui-scale-full-hint">
-        Scales the whole interface: panels, toolbar, dialogs and this page. The board
-        and the PDF keep their resolution. Applied when you release the slider.
-        Double-click the slider to go back to 100%.
+        {t('settings.interface.scaleHint', 'Scales the whole interface: panels, toolbar, dialogs and this page. The board and the PDF keep their resolution. Applied when you release the slider. Double-click the slider to go back to 100%.')}
       </div>
     </div>
   );

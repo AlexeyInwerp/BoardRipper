@@ -13,6 +13,7 @@
  * component-info copies did before ComponentInfoBody unified them.
  */
 import { useState } from 'react';
+import { useT, useLanguage } from '../i18n/react';
 
 export interface ReleaseNotesProps {
   /** Raw notes text from the manifest. */
@@ -24,6 +25,8 @@ export interface ReleaseNotesProps {
 }
 
 export function ReleaseNotes({ notes, maxLines }: ReleaseNotesProps) {
+  const t = useT();
+  const lang = useLanguage();
   const [expanded, setExpanded] = useState(false);
   // Blank lines are structure, not content — they render to nothing, so
   // counting them would make a clipped preview look arbitrarily short.
@@ -33,6 +36,8 @@ export function ReleaseNotes({ notes, maxLines }: ReleaseNotesProps) {
 
   return (
     <div className="release-notes" data-testid="release-notes">
+      {/* The notes come from the signed manifest (a CHANGELOG slice) and exist in English only. */}
+      {lang !== 'en' && <p className="release-notes-lang">{t('update.notesEnglish', 'Release notes are in English.')}</p>}
       {shown.map((line, i) => renderLine(line, i))}
       {maxLines != null && lines.length > maxLines && (
         <button
@@ -40,7 +45,7 @@ export function ReleaseNotes({ notes, maxLines }: ReleaseNotesProps) {
           className="release-notes-toggle"
           onClick={() => setExpanded(v => !v)}
         >
-          {clipped ? `Show all (${lines.length} lines)` : 'Show less'}
+          {clipped ? t('update.notes.showAll', 'Show all ({n, plural, one {# line} other {# lines}})', { n: lines.length }) : t('update.notes.showLess', 'Show less')}
         </button>
       )}
     </div>

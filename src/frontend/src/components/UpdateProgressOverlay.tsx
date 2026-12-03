@@ -22,6 +22,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { updateStore } from '../store/update-store';
+import { useT } from '../i18n/react';
+
+/** "From {version}" with the version in <code>: the translated text is split at
+ *  a marker so the word order is the translation's (FirstRunSetup's helper). */
+const slot = (name: string) => `\uE000${name}\uE000`;   // U+E000: private use, never in interface text
+function rich(text: string, slots: Record<string, React.ReactNode>): React.ReactNode[] {
+  return text.split(/\uE000([^\uE000]+)\uE000/).map((piece, i) => (i % 2 === 1 ? <span key={i}>{slots[piece] ?? null}</span> : piece));
+}
 
 function subscribe(cb: () => void): () => void {
   return updateStore.subscribe(cb);
@@ -49,6 +57,7 @@ export function UpdateProgressOverlay() {
 }
 
 function UpdateProgressActive() {
+  const t = useT();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const start = Date.now();
@@ -66,27 +75,29 @@ function UpdateProgressActive() {
     <div className="update-progress-overlay" role="alertdialog" aria-modal="true" aria-labelledby="update-progress-title">
       <div className="update-progress-modal">
         <div className="update-progress-spinner" aria-hidden="true" />
-        <h2 id="update-progress-title">Update in progress</h2>
-        <p>BoardRipper is restarting on the new version.</p>
+        <h2 id="update-progress-title">{t('update.progress.title', 'Update in progress')}</h2>
+        <p>{t('update.progress.restarting', 'BoardRipper is restarting on the new version.')}</p>
         <p className="update-progress-note">
-          Page reloads automatically when the new container responds. <span className="update-progress-elapsed">Elapsed: {elapsed}s</span>
+          {t('update.progress.reloadNote', 'Page reloads automatically when the new container responds.')} <span className="update-progress-elapsed">{/* i18n: seconds since the restart began */ t('update.progress.elapsed', 'Elapsed: {s}s', { s: elapsed })}</span>
         </p>
         {tailEntries.length > 0 && (
           <div className="update-progress-modal-log-wrap">
             <div className="update-progress-modal-log-label">
-              Progress log{allEntries.length > tailEntries.length ? ` (last ${tailEntries.length} of ${allEntries.length})` : ` (${tailEntries.length})`}
+              {allEntries.length > tailEntries.length
+                ? t('update.progress.logTail', 'Progress log (last {shown} of {total})', { shown: tailEntries.length, total: allEntries.length })
+                : t('update.progress.log', 'Progress log ({n})', { n: tailEntries.length })}
             </div>
             <ol className="update-progress-modal-log">
               {tailEntries.map((entry, i) => (
                 <li key={i} className={`update-progress-line update-progress-${entry.status}`}>
                   <span className="update-progress-modal-log-time">{entry.time.split('T')[1]?.split('.')[0] ?? ''}</span>
-                  <span className="update-progress-modal-log-msg">{entry.message}</span>
+                  <span className="update-progress-modal-log-msg" translate="no">{entry.message}</span>
                 </li>
               ))}
             </ol>
           </div>
         )}
-        <p className="update-progress-version">From <code>{fromVersion}</code></p>
+        <p className="update-progress-version">{rich(/* i18n: the version being replaced */ t('update.progress.from', 'From {version}', { version: slot('version') }), { version: <code translate="no">{fromVersion}</code> })}</p>
       </div>
     </div>
   );

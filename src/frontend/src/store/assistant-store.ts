@@ -12,6 +12,10 @@
 import { createStoreHook } from '../hooks/createStoreHook';
 import { getMcpClientIdentity, startMcpBridge } from './mcp-bridge';
 import { log } from './log-store';
+import { t } from '../i18n';
+
+const unreachable = () => t('assistant.error.unreachable', 'Could not reach BoardRipper.');
+const unavailable = (status: number) => t('assistant.error.unavailable', 'The assistant is not available (HTTP {status}).', { status });
 
 export interface AssistantProvider {
   id: string;
@@ -133,7 +137,7 @@ function handleEvent(ev: Record<string, unknown>) {
       const status = ev.status as ToolStep['status'];
       updateLast(m => {
         const tools = m.tools.slice();
-        const open = [...tools].reverse().findIndex(t => t.tool === tool && t.status === 'running');
+        const open = [...tools].reverse().findIndex(step => step.tool === tool && step.status === 'running');
         if (status !== 'running' && open >= 0) {
           const idx = tools.length - 1 - open;
           tools[idx] = { ...tools[idx], status, summary: ev.text ? String(ev.text) : undefined };
@@ -152,7 +156,7 @@ function handleEvent(ev: Record<string, unknown>) {
       set({ messages: [...state.messages, { id: seq++, role: 'notice', text: String(ev.message ?? ''), tools: [] }] });
       break;
     case 'error':
-      set({ messages: [...state.messages, { id: seq++, role: 'error', text: String(ev.message ?? 'Something went wrong.'), tools: [] }] });
+      set({ messages: [...state.messages, { id: seq++, role: 'error', text: String(ev.message ?? t('assistant.error.generic', 'Something went wrong.')), tools: [] }] });
       break;
     case 'done':
       set({ running: false, approval: null });
@@ -174,10 +178,10 @@ export const assistantStore = {
   async loadConfig() {
     try {
       const r = await fetch(`/api/assistant/config?client_id=${encodeURIComponent(browser())}`);
-      if (!r.ok) { set({ configError: r.status === 403 ? await r.text() : `The assistant is not available (HTTP ${r.status}).` }); return; }
+      if (!r.ok) { set({ configError: r.status === 403 ? await r.text() : unavailable(r.status) }); return; }
       set({ config: await r.json(), configError: '' });
     } catch {
-      set({ configError: 'Could not reach BoardRipper.' });
+      set({ configError: unreachable() });
     }
   },
 
@@ -188,7 +192,7 @@ export const assistantStore = {
       set({ config: await r.json() });
       return null;
     } catch {
-      return 'Could not reach BoardRipper.';
+      return unreachable();
     }
   },
 
@@ -197,19 +201,19 @@ export const assistantStore = {
       const r = await fetch(`/api/assistant/models?client_id=${encodeURIComponent(browser())}&provider=${encodeURIComponent(provider)}`);
       return await r.json();
     } catch {
-      return { models: [], error: 'Could not reach BoardRipper.' };
+      return { models: [], error: unreachable() };
     }
   },
 
   async send(text: string) {
-    const t = text.trim();
-    if (!t || state.running) return;
+    const msgText = text.trim();
+    if (!msgText || state.running) return;
     startMcpBridge(); // the tools reach the board through it
     set({
       running: true,
       approval: null,
       messages: [...state.messages,
-        { id: seq++, role: 'user', text: t, tools: [] },
+        { id: seq++, role: 'user', text: msgText, tools: [] },
         { id: seq++, role: 'assistant', text: '', tools: [] }],
     });
     abort = new AbortController();
@@ -217,11 +221,11 @@ export const assistantStore = {
       const r = await fetch('/api/assistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_id: browser(), conversation: state.conversation, message: t }),
+        body: JSON.stringify({ client_id: browser(), conversation: state.conversation, message: msgText }),
         signal: abort.signal,
       });
       if (!r.ok || !r.body) {
-        handleEvent({ type: 'error', message: r.status === 403 ? await r.text() : `The assistant is not available (HTTP ${r.status}).` });
+        handleEvent({ type: 'error', message: r.status === 403 ? await r.text() : unavailable(r.status) });
         handleEvent({ type: 'done' });
         return;
       }
@@ -245,7 +249,7 @@ export const assistantStore = {
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') {
         log.ui.warn('assistant stream failed', e);
-        handleEvent({ type: 'error', message: 'The connection to BoardRipper was lost.' });
+        handleEvent({ type: 'error', message: t('assistant.error.connectionLost', 'The connection to BoardRipper was lost.') });
       }
     } finally {
       abort = null;

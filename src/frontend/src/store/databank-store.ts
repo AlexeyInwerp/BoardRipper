@@ -14,7 +14,7 @@ import { fetchWithCloudRetry, readCloudError, formatCloudErrorToast } from './fe
 import { loadProgressStore } from './load-progress-store';
 import { pdfIndexClient } from '../pdf/pdf-index-client';
 import type { PdfIndexProgress, PdfIndexStats } from '../pdf/pdf-index-client';
-import { t } from '../i18n';
+import { t, msg, type MessageRef } from '../i18n';
 
 export type { PdfIndexProgress, PdfIndexStats };
 
@@ -178,18 +178,21 @@ export const DEFAULT_AUTOBIND_RULES: AutoBindRules = {
   lone: { on: true, radius: 0, require_one_board: true },
 };
 
-export const AUTOBIND_RULE_LABEL: Record<string, string> = {
-  exact: 'same name',
-  number: 'board number in the PDF name',
-  fuzzy: 'similar name',
-  lone: 'only PDF in the folder',
-  legacy: 'auto-matched before rules had names',
+/** The automatic-linking rules by id — lower-case phrases, inserted into sentences ("the links made by …"). */
+export const AUTOBIND_RULE_LABEL: Record<string, MessageRef> = {
+  // i18n: an automatic-linking rule: board and PDF share one file name
+  exact: msg('autobind.rule.exact', 'same name'),
+  number: msg('autobind.rule.number', 'board number in the PDF name'),
+  fuzzy: msg('autobind.rule.fuzzy', 'similar name'),
+  lone: msg('autobind.rule.lone', 'only PDF in the folder'),
+  legacy: msg('autobind.rule.legacy', 'auto-matched before rules had names'),
 };
 
-export const AUTOBIND_RADIUS_LABEL: Record<number, string> = {
-  0: 'same folder',
-  1: 'share a parent folder',
-  2: 'share a grandparent folder',
+/** Folder distance a loose rule may reach: 0 / 1 / 2 levels up. */
+export const AUTOBIND_RADIUS_LABEL: Record<number, MessageRef> = {
+  0: msg('autobind.radius.same', 'same folder'),
+  1: msg('autobind.radius.parent', 'share a parent folder'),
+  2: msg('autobind.radius.grandparent', 'share a grandparent folder'),
 };
 
 export interface AutoBindCandidate {

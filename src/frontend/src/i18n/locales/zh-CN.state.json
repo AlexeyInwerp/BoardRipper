@@ -47,6 +47,84 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "assistant.loading": {
+    "state": "machine",
+    "src": "33ce4174",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.send": {
+    "state": "machine",
+    "src": "9bc2575c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.setup.model": {
+    "state": "machine",
+    "src": "68c2cc7f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.setup.saving": {
+    "state": "machine",
+    "src": "56a2285c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.stop": {
+    "state": "machine",
+    "src": "9e253470",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.radius.grandparent": {
+    "state": "machine",
+    "src": "8e5beb7d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.radius.parent": {
+    "state": "machine",
+    "src": "6c9a05ea",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.radius.same": {
+    "state": "machine",
+    "src": "c83c22ab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.rule.exact": {
+    "state": "machine",
+    "src": "74c1af13",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.rule.fuzzy": {
+    "state": "machine",
+    "src": "7281f3b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.rule.legacy": {
+    "state": "machine",
+    "src": "fc91811f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.rule.lone": {
+    "state": "machine",
+    "src": "da234e60",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "autobind.rule.number": {
+    "state": "machine",
+    "src": "075bf8c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "bind.linked": {
     "state": "machine",
     "src": "e6a7654a",
@@ -221,6 +299,264 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "dbEditor.empty": {
+    "state": "machine",
+    "src": "0a36f4a2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.boardName": {
+    "state": "machine",
+    "src": "7197091e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.boards": {
+    "state": "machine",
+    "src": "3d3d9d39",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.displayName": {
+    "state": "machine",
+    "src": "8d6b3481",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.families": {
+    "state": "machine",
+    "src": "37e616d4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.models": {
+    "state": "machine",
+    "src": "f3798f81",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.notes": {
+    "state": "machine",
+    "src": "70440046",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.numberType": {
+    "state": "machine",
+    "src": "f529e0e4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.odm": {
+    "state": "machine",
+    "src": "9cd49949",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.source": {
+    "state": "machine",
+    "src": "6da13add",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.sourceUrl": {
+    "state": "machine",
+    "src": "601856b5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.field.uuid": {
+    "state": "machine",
+    "src": "21bf75a5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.loading": {
+    "state": "machine",
+    "src": "33ce4174",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.selectHint": {
+    "state": "machine",
+    "src": "0a17f836",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.title": {
+    "state": "machine",
+    "src": "8ead7c85",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.unavailable": {
+    "state": "machine",
+    "src": "680207fa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.clearCache": {
+    "state": "machine",
+    "src": "52217508",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.clearCache.title": {
+    "state": "machine",
+    "src": "907b1f41",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.clearLog": {
+    "state": "machine",
+    "src": "3fc9c386",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.entriesOf": {
+    "state": "machine",
+    "src": "d9e38221",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.exportLayers": {
+    "state": "machine",
+    "src": "ce85e5a3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.exportLayers.title": {
+    "state": "machine",
+    "src": "3ea8cf18",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.action": {
+    "state": "machine",
+    "src": "97c89a4d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.applied": {
+    "state": "machine",
+    "src": "72e7bc3e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.apply": {
+    "state": "machine",
+    "src": "2aec9035",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.board": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.inertia": {
+    "state": "machine",
+    "src": "03de04b1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.momentumNo": {
+    "state": "machine",
+    "src": "dc8d1016",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.momentumYes": {
+    "state": "machine",
+    "src": "f518e5d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.noEvents": {
+    "state": "machine",
+    "src": "ded35ba5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.pan": {
+    "state": "machine",
+    "src": "8c9ce331",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.pdf": {
+    "state": "machine",
+    "src": "d613d88c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.promptHint": {
+    "state": "machine",
+    "src": "b76a5877",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.subtitle": {
+    "state": "machine",
+    "src": "a8d0e8f4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.surface": {
+    "state": "machine",
+    "src": "cda05ca6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.title": {
+    "state": "machine",
+    "src": "32010842",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.zoom": {
+    "state": "machine",
+    "src": "9b3cbed5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.logging": {
+    "state": "machine",
+    "src": "57003616",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.logging.title": {
+    "state": "machine",
+    "src": "23e5e637",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.loggingOff": {
+    "state": "machine",
+    "src": "ed4b486e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.noEntries": {
+    "state": "machine",
+    "src": "6d087eaa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.persist": {
+    "state": "machine",
+    "src": "ace26c49",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.persist.title": {
+    "state": "machine",
+    "src": "49acb026",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "diode.mode.off": {
     "state": "machine",
     "src": "4e7a980d",
@@ -256,6 +592,42 @@
     "src": "9aaa0db7",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "error.panel.reload": {
+    "state": "machine",
+    "src": "db475b93",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "error.panel.title": {
+    "state": "machine",
+    "src": "cdc12f1e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "error.root.generic": {
+    "state": "machine",
+    "src": "4444a27d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "error.root.reloadInterface": {
+    "state": "machine",
+    "src": "425e6819",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "error.root.reloadPage": {
+    "state": "machine",
+    "src": "37614e96",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "error.root.title": {
+    "state": "machine",
+    "src": "6f5df3a9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "firstRun.bind.text": {
     "state": "machine",
@@ -527,6 +899,84 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "fzKey.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.clearStored": {
+    "state": "machine",
+    "src": "46aa2c86",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.close": {
+    "state": "machine",
+    "src": "bbfa773e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.fetch": {
+    "state": "machine",
+    "src": "d48aafe6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.fetching": {
+    "state": "machine",
+    "src": "2246be56",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.intro.cae": {
+    "state": "machine",
+    "src": "cb266bb8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.intro.fz": {
+    "state": "machine",
+    "src": "e3f7f227",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.sourceMirror": {
+    "state": "machine",
+    "src": "79aa2465",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.sourcePrimary": {
+    "state": "machine",
+    "src": "e3b7c980",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.validateSave": {
+    "state": "machine",
+    "src": "64af1c75",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.why": {
+    "state": "machine",
+    "src": "5c96b217",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.whyBody1": {
+    "state": "machine",
+    "src": "f9f0eeb1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.whyBody2": {
+    "state": "machine",
+    "src": "036e4808",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "history.age.days": {
     "state": "machine",
     "src": "bf321deb",
@@ -796,6 +1246,354 @@
     "src": "d493b68b",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "home.autoPdf.label": {
+    "state": "machine",
+    "src": "8b946478",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.autoPdf.title": {
+    "state": "machine",
+    "src": "915974e9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.autoSwitch.label": {
+    "state": "machine",
+    "src": "b9b693a4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.autoSwitch.title": {
+    "state": "machine",
+    "src": "b52b9279",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "home.banner.title": {
+    "state": "machine",
+    "src": "89c9da29",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.boardDrag": {
+    "state": "machine",
+    "src": "126a4adf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.boardScroll": {
+    "state": "machine",
+    "src": "a3ff0b9f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.clickToChange": {
+    "state": "machine",
+    "src": "31d9e947",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.dragHint": {
+    "state": "machine",
+    "src": "6da555ff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.leftDrag": {
+    "state": "machine",
+    "src": "f288ec55",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.pdfScroll": {
+    "state": "machine",
+    "src": "97b45154",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.resetPdf": {
+    "state": "machine",
+    "src": "4fc4d217",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.scrollHint": {
+    "state": "machine",
+    "src": "bd678970",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.setShiftPan": {
+    "state": "machine",
+    "src": "3161a872",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.bindings.shiftLeftDrag": {
+    "state": "machine",
+    "src": "d04c4fbe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.card.collapse": {
+    "state": "machine",
+    "src": "9cf188d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.card.collapseSection": {
+    "state": "machine",
+    "src": "10544603",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.card.expand": {
+    "state": "machine",
+    "src": "9869e506",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.card.expandSection": {
+    "state": "machine",
+    "src": "732f9a41",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.colour.accent": {
+    "state": "machine",
+    "src": "233064dd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.colour.background": {
+    "state": "machine",
+    "src": "64dd60fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.colour.chrome": {
+    "state": "machine",
+    "src": "218e75c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.colour.input": {
+    "state": "machine",
+    "src": "98276f82",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.colour.presets": {
+    "state": "machine",
+    "src": "c82f7c70",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.detected": {
+    "state": "machine",
+    "src": "8f798656",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.hint": {
+    "state": "machine",
+    "src": "e4da3acd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.intensity": {
+    "state": "machine",
+    "src": "e4da7588",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.mockHdr": {
+    "state": "machine",
+    "src": "0ce92088",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.mockNow": {
+    "state": "machine",
+    "src": "c9bc849a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.notDetected": {
+    "state": "machine",
+    "src": "3e960447",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.title": {
+    "state": "machine",
+    "src": "0559b7a6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.hdr.turnOn": {
+    "state": "machine",
+    "src": "26563efc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.lite.loading": {
+    "state": "machine",
+    "src": "33ce4174",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.lite.note": {
+    "state": "machine",
+    "src": "20fc7606",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.lite.open": {
+    "state": "machine",
+    "src": "bb7bc8ee",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "home.lite.sampleFailed": {
+    "state": "machine",
+    "src": "2fb30619",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.lite.trySample": {
+    "state": "machine",
+    "src": "a6e47c6e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "home.quick.behaviour": {
+    "state": "machine",
+    "src": "171ca038",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.bindings": {
+    "state": "machine",
+    "src": "b20413fc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.bindingsGroup": {
+    "state": "machine",
+    "src": "2ef534cb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.bindingsHint": {
+    "state": "machine",
+    "src": "0ec5bc75",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.gestureSetup": {
+    "state": "machine",
+    "src": "a94750b3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.gestureSetupTitle": {
+    "state": "machine",
+    "src": "9ebf17bb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.library": {
+    "state": "machine",
+    "src": "b8100f5b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.openSettings": {
+    "state": "machine",
+    "src": "c7568b89",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.pinchZooms": {
+    "state": "machine",
+    "src": "187251bc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.quick.title": {
+    "state": "machine",
+    "src": "701739e2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.shortcuts.title": {
+    "state": "machine",
+    "src": "26669547",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.backendUnreachable": {
+    "state": "machine",
+    "src": "4f3354b0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.chooseFolder": {
+    "state": "machine",
+    "src": "5b893feb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.noFolder": {
+    "state": "machine",
+    "src": "e296d4c2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.readingFolder": {
+    "state": "machine",
+    "src": "3785da05",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.runSetup": {
+    "state": "machine",
+    "src": "b15592c0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.scanning": {
+    "state": "machine",
+    "src": "8ce21452",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.theme.label": {
+    "state": "machine",
+    "src": "cb8c5136",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "home.theme.title": {
+    "state": "machine",
+    "src": "f620bfa5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.update.noInfo": {
+    "state": "machine",
+    "src": "792e7b9e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "home.update.title": {
+    "state": "machine",
+    "src": "749cd835",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "legend.close": {
     "state": "machine",
@@ -2399,11 +3197,59 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "load.pdfPhase.downloading": {
+    "state": "machine",
+    "src": "9b4592f9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "load.pdfPhase.failed": {
+    "state": "machine",
+    "src": "4e932858",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "load.s": {
     "state": "machine",
     "src": "a6fb5d1c",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "memory.approx": {
+    "state": "machine",
+    "src": "0b38cc20",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "memory.bucketizedTitle": {
+    "state": "machine",
+    "src": "98c0dcaa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "memory.pendingTitle": {
+    "state": "machine",
+    "src": "7d627661",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "memory.precise": {
+    "state": "machine",
+    "src": "2787dd8f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "memory.preciseTitle": {
+    "state": "machine",
+    "src": "0e6a131d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "memory.unavailableTitle": {
+    "state": "machine",
+    "src": "058805d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "menu.assistant.datasheet": {
     "state": "machine",
@@ -3371,6 +4217,108 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "pdfQuality.desc.high": {
+    "state": "machine",
+    "src": "9a1fabb8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.desc.low": {
+    "state": "machine",
+    "src": "46e0e557",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.desc.max": {
+    "state": "machine",
+    "src": "57005b1c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.desc.medium": {
+    "state": "machine",
+    "src": "ec8355ce",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.preset.high": {
+    "state": "machine",
+    "src": "03342dbb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.preset.low": {
+    "state": "machine",
+    "src": "4cb3bb0f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.preset.max": {
+    "state": "machine",
+    "src": "a60f2c73",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "pdfQuality.preset.medium": {
+    "state": "machine",
+    "src": "8db6a2f1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.balanced": {
+    "state": "machine",
+    "src": "03342dbb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.balancedHint": {
+    "state": "machine",
+    "src": "2e5a3e5a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.fast": {
+    "state": "machine",
+    "src": "8db6a2f1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.fastHint": {
+    "state": "machine",
+    "src": "85ca3ecb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.fastest": {
+    "state": "machine",
+    "src": "4cb3bb0f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.fastestHint": {
+    "state": "machine",
+    "src": "52cf8832",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.quality": {
+    "state": "machine",
+    "src": "a60f2c73",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.preset.qualityHint": {
+    "state": "machine",
+    "src": "6ef8acf7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "quality.readout.displayRate": {
+    "state": "machine",
+    "src": "0712ee48",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "rail.autoHide.label": {
     "state": "machine",
     "src": "e4e3274e",
@@ -3454,6 +4402,24 @@
     "src": "96543034",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "recognizer.device.pinch": {
+    "state": "machine",
+    "src": "826a26dc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "recognizer.device.swipe": {
+    "state": "machine",
+    "src": "3234a203",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "recognizer.device.wheel": {
+    "state": "machine",
+    "src": "00dd9b3e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
   },
   "resize.banner.done": {
     "state": "machine",
@@ -4697,6 +5663,420 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.autobind.enabled": {
+    "state": "machine",
+    "src": "52909099",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.autobind.enabledHint": {
+    "state": "machine",
+    "src": "1de77892",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.existing": {
+    "state": "machine",
+    "src": "2702819c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.linkNow": {
+    "state": "machine",
+    "src": "dd795925",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.linking": {
+    "state": "machine",
+    "src": "6f640897",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.preview": {
+    "state": "machine",
+    "src": "f1fbb2b4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.previewing": {
+    "state": "machine",
+    "src": "4fc2f2c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.remove": {
+    "state": "machine",
+    "src": "db998458",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.removeAll": {
+    "state": "machine",
+    "src": "658dba63",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.exact": {
+    "state": "machine",
+    "src": "bb054a2b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.exactHint": {
+    "state": "machine",
+    "src": "34af398d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.fuzzy": {
+    "state": "machine",
+    "src": "8de2f302",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.lone": {
+    "state": "machine",
+    "src": "a07afac7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.loneOneBoard": {
+    "state": "machine",
+    "src": "4a3d3ab2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.number": {
+    "state": "machine",
+    "src": "43ea5f54",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.numberHint": {
+    "state": "machine",
+    "src": "4bcbe5b4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rulesHint": {
+    "state": "machine",
+    "src": "5fcd354e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.title": {
+    "state": "machine",
+    "src": "66b6afc2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.unbound": {
+    "state": "machine",
+    "src": "c36ac8da",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.boardOverlay.netsOnSelect.title": {
+    "state": "machine",
+    "src": "6e1f464e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.boardOverlay.overlayPosition.title": {
+    "state": "machine",
+    "src": "a0a2016e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.boardOverlay.partsOnSelect.title": {
+    "state": "machine",
+    "src": "ca984899",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.boardOverlay.searchAutoDim.title": {
+    "state": "machine",
+    "src": "1a006ef0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.boardOverlay.selectionOverlay.title": {
+    "state": "machine",
+    "src": "870ee701",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.boardOverlay.title": {
+    "state": "machine",
+    "src": "cfa86657",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.dbinfo.bindings": {
+    "state": "machine",
+    "src": "967382f8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.boardFiles": {
+    "state": "machine",
+    "src": "1d1f2ced",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.dbinfo.compactedToast": {
+    "state": "machine",
+    "src": "aafe012a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.confirmResetAll": {
+    "state": "machine",
+    "src": "a6efb198",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.confirmResetPdf": {
+    "state": "machine",
+    "src": "f9c752e7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.currentFile": {
+    "state": "machine",
+    "src": "2c44db00",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.databaseSize": {
+    "state": "machine",
+    "src": "02b3304d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.duplicateContent": {
+    "state": "machine",
+    "src": "29822da2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.errCount": {
+    "state": "machine",
+    "src": "cadbf3ff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.findDuplicates.title": {
+    "state": "machine",
+    "src": "586f31c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.findDuplicatesTitle": {
+    "state": "machine",
+    "src": "d1600678",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.findingDuplicates": {
+    "state": "machine",
+    "src": "ceb0d0d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.idle": {
+    "state": "machine",
+    "src": "a726b91b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.indexing": {
+    "state": "machine",
+    "src": "37451579",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.lastFileScan": {
+    "state": "machine",
+    "src": "45cc2c0e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.openEditor.title": {
+    "state": "machine",
+    "src": "248723ec",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.openEditorTitle": {
+    "state": "machine",
+    "src": "077b5ede",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.optimize": {
+    "state": "machine",
+    "src": "27d3d2b8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.optimizeReclaim": {
+    "state": "machine",
+    "src": "7c51d9a8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.optimizeTitle": {
+    "state": "machine",
+    "src": "3c9cb858",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.optimizing": {
+    "state": "machine",
+    "src": "bc2ed242",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.pdfFiles": {
+    "state": "machine",
+    "src": "436c8c99",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.pdfIndexErrors": {
+    "state": "machine",
+    "src": "b4716c4b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.pdfIndexStatus": {
+    "state": "machine",
+    "src": "9dc55176",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.pdfPagesIndexed": {
+    "state": "machine",
+    "src": "9e08a8fb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.resetDatabase.title": {
+    "state": "machine",
+    "src": "9cf111cd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.resetDatabaseTitle": {
+    "state": "machine",
+    "src": "beab517f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.resetPdfText.title": {
+    "state": "machine",
+    "src": "9f378251",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.resetPdfTitle": {
+    "state": "machine",
+    "src": "d318ecb9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.stopDedupTitle": {
+    "state": "machine",
+    "src": "d720fff2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.threads": {
+    "state": "machine",
+    "src": "9ead9d96",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.title": {
+    "state": "machine",
+    "src": "b9bcf622",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.footer.apply": {
+    "state": "machine",
+    "src": "cfea419c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.footer.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.footer.preview": {
+    "state": "machine",
+    "src": "f1fbb2b4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.footer.previewTitle": {
+    "state": "machine",
+    "src": "458e69de",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.footer.stopPreview": {
+    "state": "machine",
+    "src": "e984397a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.footer.stopPreviewTitle": {
+    "state": "machine",
+    "src": "04b2961c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.integrations.copy": {
+    "state": "machine",
+    "src": "af74f7c5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.integrations.rotate": {
+    "state": "machine",
+    "src": "87b85dca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interactive.descOff": {
+    "state": "machine",
+    "src": "46d9e372",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interactive.descOn": {
+    "state": "machine",
+    "src": "f053109c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interactive.name": {
+    "state": "machine",
+    "src": "0d798c0b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interactive.title": {
+    "state": "machine",
+    "src": "f6b3f150",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "settings.interface.language": {
     "state": "machine",
     "src": "89b86ab0",
@@ -4714,6 +6094,3192 @@
     "src": "0e06dc45",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.scaleHint": {
+    "state": "machine",
+    "src": "08259567",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.interface.sidebar.autoHide": {
+    "state": "machine",
+    "src": "1324b5e5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.autoHideHint": {
+    "state": "machine",
+    "src": "cf04faf2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.interface.sidebar.captions": {
+    "state": "machine",
+    "src": "7f1ad57e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.left": {
+    "state": "machine",
+    "src": "8ae1c34b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.rail": {
+    "state": "machine",
+    "src": "ef900312",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.railHint": {
+    "state": "machine",
+    "src": "68d11779",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.right": {
+    "state": "machine",
+    "src": "954daa8b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.side": {
+    "state": "machine",
+    "src": "26528381",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.strip": {
+    "state": "machine",
+    "src": "8a3a2f4c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interface.sidebar.stripHint": {
+    "state": "machine",
+    "src": "d40e0a9f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.cancelSync": {
+    "state": "machine",
+    "src": "4120e874",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.clearPassword": {
+    "state": "machine",
+    "src": "76de5d28",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.enabled": {
+    "state": "machine",
+    "src": "df174a3f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.errors.onNas": {
+    "state": "machine",
+    "src": "888019ad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.errors.title": {
+    "state": "machine",
+    "src": "467cf163",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.errors.total": {
+    "state": "machine",
+    "src": "aeb6ea7a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.indexing.idle": {
+    "state": "machine",
+    "src": "65d401c5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.indexing.scanning": {
+    "state": "machine",
+    "src": "7c9f75d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.indexing.title": {
+    "state": "machine",
+    "src": "9951861c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.indexingStatus.title": {
+    "state": "machine",
+    "src": "e0069f6a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.needsBackend": {
+    "state": "machine",
+    "src": "62b2bd1e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.password": {
+    "state": "machine",
+    "src": "8be3c943",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.passwordStored": {
+    "state": "machine",
+    "src": "91e52ba4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.passwordUnset": {
+    "state": "machine",
+    "src": "7eae163c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.added": {
+    "state": "machine",
+    "src": "172415f0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.bytes": {
+    "state": "machine",
+    "src": "daf529a7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.current": {
+    "state": "machine",
+    "src": "405ab5d2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.description": {
+    "state": "machine",
+    "src": "cb329146",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.errors": {
+    "state": "machine",
+    "src": "57004359",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.files": {
+    "state": "machine",
+    "src": "a1f13b3b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.lastBytes": {
+    "state": "machine",
+    "src": "852dd5e7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.lastCompleted": {
+    "state": "machine",
+    "src": "04eb2960",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.lastExit": {
+    "state": "machine",
+    "src": "81cb7eba",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.lastFiles": {
+    "state": "machine",
+    "src": "8148b855",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.lastMessage": {
+    "state": "machine",
+    "src": "77e05c12",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.lastRun": {
+    "state": "machine",
+    "src": "8d083337",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.nextRun": {
+    "state": "machine",
+    "src": "69a40327",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.phase": {
+    "state": "machine",
+    "src": "fe77c82b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.started": {
+    "state": "machine",
+    "src": "da7153ee",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.row.updated": {
+    "state": "machine",
+    "src": "13a1891a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.save": {
+    "state": "machine",
+    "src": "efc007a3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.saved": {
+    "state": "machine",
+    "src": "c0ae8f6e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.saving": {
+    "state": "machine",
+    "src": "56a2285c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.schedule": {
+    "state": "machine",
+    "src": "0a8adac9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.schedule.daily": {
+    "state": "machine",
+    "src": "8ff4ac55",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.schedule.monthly": {
+    "state": "machine",
+    "src": "018673d8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.schedule.off": {
+    "state": "machine",
+    "src": "31f9874e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.schedule.weekly": {
+    "state": "machine",
+    "src": "28502366",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.state.cancelled": {
+    "state": "machine",
+    "src": "570d07a4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.state.done": {
+    "state": "machine",
+    "src": "f4dbde6e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.state.failed": {
+    "state": "machine",
+    "src": "65d595d5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.state.running": {
+    "state": "machine",
+    "src": "25bdfa40",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.strict": {
+    "state": "machine",
+    "src": "47711f9c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.strictOff": {
+    "state": "machine",
+    "src": "dcf978ac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.strictOn": {
+    "state": "machine",
+    "src": "15c7d89c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.summaryOff": {
+    "state": "machine",
+    "src": "da7a6873",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.syncConfig.title": {
+    "state": "machine",
+    "src": "cb4ad268",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.syncErrors.title": {
+    "state": "machine",
+    "src": "99ea74aa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.syncNow": {
+    "state": "machine",
+    "src": "2b7d938e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.syncProgress.title": {
+    "state": "machine",
+    "src": "dda5155b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.target": {
+    "state": "machine",
+    "src": "86187091",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.target.checking": {
+    "state": "machine",
+    "src": "820d6004",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.targetPlaceholder": {
+    "state": "machine",
+    "src": "5f020e93",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.testConnection": {
+    "state": "machine",
+    "src": "ccf66f07",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.testing": {
+    "state": "machine",
+    "src": "95c4564a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.title": {
+    "state": "machine",
+    "src": "1cc0c283",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.url": {
+    "state": "machine",
+    "src": "1d5d1eff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.user": {
+    "state": "machine",
+    "src": "84c29015",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.userPlaceholder": {
+    "state": "machine",
+    "src": "f1814add",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.mode.board": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.mode.boardTitle": {
+    "state": "machine",
+    "src": "43d91351",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.mode.global": {
+    "state": "machine",
+    "src": "5f1184f7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.mode.globalHint": {
+    "state": "machine",
+    "src": "f0582c55",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.mode.openBoard": {
+    "state": "machine",
+    "src": "4afb13db",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.mode.yellow": {
+    "state": "machine",
+    "src": "96de5543",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.click": {
+    "state": "machine",
+    "src": "79cbc5eb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.clickThreshold.hint": {
+    "state": "machine",
+    "src": "216b9940",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.clickThreshold.label": {
+    "state": "machine",
+    "src": "70b7660f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.disableInertia.hint": {
+    "state": "machine",
+    "src": "f0eeb0a3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.disableInertia.label": {
+    "state": "machine",
+    "src": "03de04b1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.dragBehavior.title": {
+    "state": "machine",
+    "src": "9f723685",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.dragHint": {
+    "state": "machine",
+    "src": "0319a01b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.fitPadding.hint": {
+    "state": "machine",
+    "src": "5ea4dcce",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.fitPadding.label": {
+    "state": "machine",
+    "src": "de569726",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.gestureSetup.title": {
+    "state": "machine",
+    "src": "ddf27680",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.interactiveGestureSetupHint": {
+    "state": "machine",
+    "src": "05e62188",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.keyboardPanFraction.hint": {
+    "state": "machine",
+    "src": "c12503ce",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.keyboardPanFraction.label": {
+    "state": "machine",
+    "src": "8ad7ba59",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.keyboardPanZoom.title": {
+    "state": "machine",
+    "src": "4c15d6a4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.keyboardZoomDelta.hint": {
+    "state": "machine",
+    "src": "7fcd0425",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.navigation.keyboardZoomDelta.label": {
+    "state": "machine",
+    "src": "edd42d01",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.leftDrag": {
+    "state": "machine",
+    "src": "f288ec55",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navTargetSize.hint": {
+    "state": "machine",
+    "src": "bc0766b5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.navigation.navTargetSize.label": {
+    "state": "machine",
+    "src": "a5db4d6c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.always": {
+    "state": "machine",
+    "src": "a91bcce8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.alwaysHint": {
+    "state": "machine",
+    "src": "e158c014",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.auto": {
+    "state": "machine",
+    "src": "c614ba7c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.autoHint": {
+    "state": "machine",
+    "src": "c059aca4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.hint": {
+    "state": "machine",
+    "src": "b837ecbe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.keep": {
+    "state": "machine",
+    "src": "466fc492",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.keepHint": {
+    "state": "machine",
+    "src": "d80db09c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navZoomMode.label": {
+    "state": "machine",
+    "src": "b2904d1a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.navigateTo": {
+    "state": "machine",
+    "src": "9868dba1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.pan": {
+    "state": "machine",
+    "src": "8c9ce331",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.rerunSetup": {
+    "state": "machine",
+    "src": "3648378a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.resetDefault": {
+    "state": "machine",
+    "src": "39c90eb7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.scrollHint": {
+    "state": "machine",
+    "src": "3fac198c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.scrollWheel.title": {
+    "state": "machine",
+    "src": "7606256c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.shiftLeftDrag": {
+    "state": "machine",
+    "src": "d04c4fbe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.title": {
+    "state": "machine",
+    "src": "cf03cf2e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.wheelDetection.hint": {
+    "state": "machine",
+    "src": "39b31e84",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.wheelDetection.label": {
+    "state": "machine",
+    "src": "0bb727e6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.wheelSmooth.hint": {
+    "state": "machine",
+    "src": "10084aa9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.wheelSmooth.label": {
+    "state": "machine",
+    "src": "3d8d620b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.zoom": {
+    "state": "machine",
+    "src": "9b3cbed5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.zoomAndRotation": {
+    "state": "machine",
+    "src": "9dbc046b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netColors.defaultPinColor.title": {
+    "state": "machine",
+    "src": "b94ab59a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netColors.noConnectPatterns.title": {
+    "state": "machine",
+    "src": "9f110643",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netColors.title": {
+    "state": "machine",
+    "src": "12ba6fc3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.adjacentColourTitle": {
+    "state": "machine",
+    "src": "29e948ee",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.netLines.lineColours.title": {
+    "state": "machine",
+    "src": "fe4c9917",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.lineColoursHint": {
+    "state": "machine",
+    "src": "d08b0e34",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.netLines.netLineAlpha.hint": {
+    "state": "machine",
+    "src": "6263caf2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.netLineAlpha.label": {
+    "state": "machine",
+    "src": "6426893a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.netLineDashLength.hint": {
+    "state": "machine",
+    "src": "85028394",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.netLines.netLineDashLength.label": {
+    "state": "machine",
+    "src": "7b0a09ba",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.netLineDashed.hint": {
+    "state": "machine",
+    "src": "5d828f86",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.netLineDashed.label": {
+    "state": "machine",
+    "src": "56eaf3f1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.netLinePulse.hint": {
+    "state": "machine",
+    "src": "6743153e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.netLines.netLinePulse.label": {
+    "state": "machine",
+    "src": "6284ab24",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.netLineWidth.hint": {
+    "state": "machine",
+    "src": "300de504",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.netLines.netLineWidth.label": {
+    "state": "machine",
+    "src": "f53081bf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netLines.primaryColourTitle": {
+    "state": "machine",
+    "src": "a9b1b516",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.netLines.title": {
+    "state": "machine",
+    "src": "b7e935af",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.obd.areYouSure": {
+    "state": "machine",
+    "src": "410bf23a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.deleteAll.title": {
+    "state": "machine",
+    "src": "db729550",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.downloadAll": {
+    "state": "machine",
+    "src": "8584db4a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.downloadAllTitle": {
+    "state": "machine",
+    "src": "88d4379c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.lastSynced": {
+    "state": "machine",
+    "src": "f0a9497a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.obd.licenceTerms": {
+    "state": "machine",
+    "src": "80f34320",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.neverSynced": {
+    "state": "machine",
+    "src": "8d5addc5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.stop": {
+    "state": "machine",
+    "src": "9e253470",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.syncFirst": {
+    "state": "machine",
+    "src": "db6bf639",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.syncIndex.title": {
+    "state": "machine",
+    "src": "f1e0604a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.syncing": {
+    "state": "machine",
+    "src": "221ca630",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.title": {
+    "state": "machine",
+    "src": "d132a507",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.yesDelete": {
+    "state": "machine",
+    "src": "ae8a5b19",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.boardFillAlpha.hint": {
+    "state": "machine",
+    "src": "8a29600b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.boardFillAlpha.label": {
+    "state": "machine",
+    "src": "6e3cc535",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.outlineAlpha.hint": {
+    "state": "machine",
+    "src": "cd571d07",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.outlineAlpha.label": {
+    "state": "machine",
+    "src": "eb29f67f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.outlineWidth.hint": {
+    "state": "machine",
+    "src": "55a9b292",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.outlineWidth.label": {
+    "state": "machine",
+    "src": "07d2ad4a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.title": {
+    "state": "machine",
+    "src": "7d1060b5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.useMetadataBoardColor.hint": {
+    "state": "machine",
+    "src": "9ecabc7a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.outline.useMetadataBoardColor.label": {
+    "state": "machine",
+    "src": "b17e3c02",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.aNet": {
+    "state": "machine",
+    "src": "2e76c5d4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.overlay.aPart": {
+    "state": "machine",
+    "src": "90b1a8d5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.addSeparator": {
+    "state": "machine",
+    "src": "bee5f55f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.addSeparatorHint": {
+    "state": "machine",
+    "src": "7007dee8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.dragToReorder": {
+    "state": "machine",
+    "src": "e7541faf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.floatingHint": {
+    "state": "machine",
+    "src": "612f9206",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.hiddenHint": {
+    "state": "machine",
+    "src": "e4570d11",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.hideSlot": {
+    "state": "machine",
+    "src": "79f8b020",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.listHint": {
+    "state": "machine",
+    "src": "2a2a8945",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.listTitle": {
+    "state": "machine",
+    "src": "93cbe7fc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.moveDown": {
+    "state": "machine",
+    "src": "4a4ff667",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.moveLeftHint": {
+    "state": "machine",
+    "src": "ec3b04d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.moveRightHint": {
+    "state": "machine",
+    "src": "6329846c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.moveUp": {
+    "state": "machine",
+    "src": "59749a1c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.onSelect.highlight": {
+    "state": "machine",
+    "src": "4b984efd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.onSelect.panIfOffscreen": {
+    "state": "machine",
+    "src": "a48ba5d2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.onSelect.panZoomFit": {
+    "state": "machine",
+    "src": "023f08f9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.onSelectNets": {
+    "state": "machine",
+    "src": "5150340e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.overlay.onSelectParts": {
+    "state": "machine",
+    "src": "1163e3a5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.onSelectTitle": {
+    "state": "machine",
+    "src": "9e871008",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.orientationGroup": {
+    "state": "machine",
+    "src": "c772a9f2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.positionGroup": {
+    "state": "machine",
+    "src": "a0a2016e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.removeSeparator": {
+    "state": "machine",
+    "src": "8580c68d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.removeSeparatorHint": {
+    "state": "machine",
+    "src": "2031c241",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.resetAllHint": {
+    "state": "machine",
+    "src": "a5b2d8ba",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.resetLayoutHint": {
+    "state": "machine",
+    "src": "b01ef056",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.searchAutoDim": {
+    "state": "machine",
+    "src": "e68c1909",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.overlay.selectionName": {
+    "state": "machine",
+    "src": "17b49132",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.showSlot": {
+    "state": "machine",
+    "src": "4a609e0d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.shownHint": {
+    "state": "machine",
+    "src": "2081a81a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.bridgeHint": {
+    "state": "machine",
+    "src": "1a5ff5f9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.partTypeOverrides.bridgeRowTitle": {
+    "state": "machine",
+    "src": "2cc6282c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.partTypeOverrides.bridgeTitle": {
+    "state": "machine",
+    "src": "dde1844c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.partTypeOverrides.colBody": {
+    "state": "machine",
+    "src": "718a7e8a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.colBridge": {
+    "state": "machine",
+    "src": "34214aaa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.colFill": {
+    "state": "machine",
+    "src": "7adb6736",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.colHide": {
+    "state": "machine",
+    "src": "34d8b60f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.colPads": {
+    "state": "machine",
+    "src": "da38faca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.colPrefixes": {
+    "state": "machine",
+    "src": "ad054850",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.colType": {
+    "state": "machine",
+    "src": "3deb7456",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.hierarchyDepth.hint": {
+    "state": "machine",
+    "src": "acec7cad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.partTypeOverrides.hierarchyDepth.label": {
+    "state": "machine",
+    "src": "a02bfbaa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.longestPrefixHint": {
+    "state": "machine",
+    "src": "fe8d888a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.prefixesTitle": {
+    "state": "machine",
+    "src": "7a2021ab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.title": {
+    "state": "machine",
+    "src": "04b792e7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.typeOverrides.title": {
+    "state": "machine",
+    "src": "81af3897",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.autoMarkMechanical.hint": {
+    "state": "machine",
+    "src": "cfb36eb5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.parts.autoMarkMechanical.label": {
+    "state": "machine",
+    "src": "283f91e4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.componentFillAlpha.hint": {
+    "state": "machine",
+    "src": "b70636df",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.componentFillAlpha.label": {
+    "state": "machine",
+    "src": "57e96152",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.labelMinSize.hint": {
+    "state": "machine",
+    "src": "d4d4dacc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.parts.labelMinSize.label": {
+    "state": "machine",
+    "src": "6864b8a0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partBorderAlpha.hint": {
+    "state": "machine",
+    "src": "a7951d30",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partBorderAlpha.label": {
+    "state": "machine",
+    "src": "5560a0af",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partBorderWidth.hint": {
+    "state": "machine",
+    "src": "ead7b421",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partBorderWidth.label": {
+    "state": "machine",
+    "src": "ea331861",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partLabelScale.hint": {
+    "state": "machine",
+    "src": "945deade",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partLabelScale.label": {
+    "state": "machine",
+    "src": "93bd9189",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partLabelShadow.hint": {
+    "state": "machine",
+    "src": "7200d54e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partLabelShadow.label": {
+    "state": "machine",
+    "src": "6153c1f4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partMinBodyRatio.hint": {
+    "state": "machine",
+    "src": "bd7d9aab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.parts.partMinBodyRatio.label": {
+    "state": "machine",
+    "src": "dacf95d8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partPadding.hint": {
+    "state": "machine",
+    "src": "dc1f4bfe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.partPadding.label": {
+    "state": "machine",
+    "src": "9c47ca55",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.pinLabelShadow.hint": {
+    "state": "machine",
+    "src": "c0923971",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.parts.pinLabelShadow.label": {
+    "state": "machine",
+    "src": "328f9a6f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.showComponentColors.hint": {
+    "state": "machine",
+    "src": "76e18858",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.showComponentColors.label": {
+    "state": "machine",
+    "src": "62a6795e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.showPartLabels.hint": {
+    "state": "machine",
+    "src": "5fc21486",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.parts.showPartLabels.label": {
+    "state": "machine",
+    "src": "309914e1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.parts.title": {
+    "state": "machine",
+    "src": "089efaad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.discardTitle": {
+    "state": "machine",
+    "src": "fa8fc043",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.dismiss": {
+    "state": "machine",
+    "src": "70afe9ef",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.dismissTitle": {
+    "state": "machine",
+    "src": "eabc536f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.inertia.hint": {
+    "state": "machine",
+    "src": "7b6bafa0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.inertia.label": {
+    "state": "machine",
+    "src": "03de04b1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.navigation": {
+    "state": "machine",
+    "src": "cf03cf2e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.navigation.title": {
+    "state": "machine",
+    "src": "a758fd2c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.noUnsaved": {
+    "state": "machine",
+    "src": "50532902",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.pdfEnableBoundaries.hint": {
+    "state": "machine",
+    "src": "4baa8cc7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.pdfEnableBoundaries.label": {
+    "state": "machine",
+    "src": "9d926036",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.pdfPageScrubber.hint": {
+    "state": "machine",
+    "src": "bc7d7f13",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.pdfPageScrubber.label": {
+    "state": "machine",
+    "src": "32986dad",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.qualityNote": {
+    "state": "machine",
+    "src": "5b0eee29",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.reindexFailedToast": {
+    "state": "machine",
+    "src": "7e94fcea",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.reindexPdfs": {
+    "state": "machine",
+    "src": "cd48dc64",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.reindexPrompt": {
+    "state": "machine",
+    "src": "a34e6366",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.reindexTitle": {
+    "state": "machine",
+    "src": "019825d7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.reindexToast": {
+    "state": "machine",
+    "src": "61b5f35f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderMode.title": {
+    "state": "machine",
+    "src": "a0e5ad86",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderModeOption.alwaysTile": {
+    "state": "machine",
+    "src": "603503d3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderModeOption.alwaysTileHint": {
+    "state": "machine",
+    "src": "beecb782",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderModeOption.auto": {
+    "state": "machine",
+    "src": "c614ba7c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderModeOption.autoHint": {
+    "state": "machine",
+    "src": "16043cdc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderModeOption.standard": {
+    "state": "machine",
+    "src": "2dfa6607",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderModeOption.standardHint": {
+    "state": "machine",
+    "src": "010e1b66",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.renderQuality.title": {
+    "state": "machine",
+    "src": "62b445bc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.revert": {
+    "state": "machine",
+    "src": "272607a7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.save": {
+    "state": "machine",
+    "src": "efc007a3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.saved": {
+    "state": "machine",
+    "src": "c0ae8f6e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.scrollHint": {
+    "state": "machine",
+    "src": "ca472326",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.scrollWheel.title": {
+    "state": "machine",
+    "src": "66df4a14",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.scrollWheelBehavior": {
+    "state": "machine",
+    "src": "7606256c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.shortcuts": {
+    "state": "machine",
+    "src": "debe49a6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.shortcuts.title": {
+    "state": "machine",
+    "src": "85a35e99",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.starting": {
+    "state": "machine",
+    "src": "e5f58095",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.title": {
+    "state": "machine",
+    "src": "70941407",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.watermarkFilter.title": {
+    "state": "machine",
+    "src": "ffb35d78",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.watermarkHint": {
+    "state": "machine",
+    "src": "de6d1893",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.watermarkPlaceholder": {
+    "state": "machine",
+    "src": "bd0dee61",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.watermarkSaveTitle": {
+    "state": "machine",
+    "src": "7539a13c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.board": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.boardAntialiasing.hint": {
+    "state": "machine",
+    "src": "9247d2d6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.performance.boardAntialiasing.label": {
+    "state": "machine",
+    "src": "384051a2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.boardResolutionCap.hint": {
+    "state": "machine",
+    "src": "41ebe381",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.boardResolutionCap.label": {
+    "state": "machine",
+    "src": "9c302f0a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.boardText": {
+    "state": "machine",
+    "src": "446844fd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.cap60Fps.hint": {
+    "state": "machine",
+    "src": "589a4cee",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.cap60Fps.label": {
+    "state": "machine",
+    "src": "4a4dc061",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.diagnostics": {
+    "state": "machine",
+    "src": "3af2279f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.fineTune": {
+    "state": "machine",
+    "src": "8a50b28b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.hideTextDuringZoom.hint": {
+    "state": "machine",
+    "src": "17497a7f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.hideTextDuringZoom.label": {
+    "state": "machine",
+    "src": "0e2b9f8d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.labelAtlasResolution.hint": {
+    "state": "machine",
+    "src": "7c799759",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.performance.labelAtlasResolution.label": {
+    "state": "machine",
+    "src": "25631473",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.pdf": {
+    "state": "machine",
+    "src": "d613d88c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.rotateSnapDeg.hint": {
+    "state": "machine",
+    "src": "e7666d3d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.rotateSnapDeg.label": {
+    "state": "machine",
+    "src": "ecc026f5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.rotateUnlockDeg.hint": {
+    "state": "machine",
+    "src": "7044fda2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.rotateUnlockDeg.label": {
+    "state": "machine",
+    "src": "b0ef5663",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.showPadVertices.hint": {
+    "state": "machine",
+    "src": "e453d914",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.showPadVertices.label": {
+    "state": "machine",
+    "src": "b2540784",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.showPerfOverlay.hint": {
+    "state": "machine",
+    "src": "e48ea8f3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.showPerfOverlay.label": {
+    "state": "machine",
+    "src": "78fe85b0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.showVertexNumbers.hint": {
+    "state": "machine",
+    "src": "46053d13",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.showVertexNumbers.label": {
+    "state": "machine",
+    "src": "ef442d5d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.smoothZoom.hint": {
+    "state": "machine",
+    "src": "fe057992",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.smoothZoom.label": {
+    "state": "machine",
+    "src": "426c418b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.textFastMode.hint": {
+    "state": "machine",
+    "src": "11ebd67b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.performance.textFastMode.label": {
+    "state": "machine",
+    "src": "80bd1609",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.title": {
+    "state": "machine",
+    "src": "e066e804",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.touchPerformanceMode.hint": {
+    "state": "machine",
+    "src": "55839e24",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.performance.touchPerformanceMode.label": {
+    "state": "machine",
+    "src": "dbe434ac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.traceCorners.hint": {
+    "state": "machine",
+    "src": "fbde87e5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.traceCorners.label": {
+    "state": "machine",
+    "src": "685ed651",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.performance.twoFingerRotate.hint": {
+    "state": "machine",
+    "src": "d4ea930e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.performance.twoFingerRotate.label": {
+    "state": "machine",
+    "src": "0f2770c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.bgaLabelGapFactor.hint": {
+    "state": "machine",
+    "src": "869d54bc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.bgaLabelGapFactor.label": {
+    "state": "machine",
+    "src": "df0a5e4e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.diodeValueScale.hint": {
+    "state": "machine",
+    "src": "98fd5014",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.diodeValueScale.label": {
+    "state": "machine",
+    "src": "43f79468",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.diodeValuesOnly.hint": {
+    "state": "machine",
+    "src": "2cf767c2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.diodeValuesOnly.label": {
+    "state": "machine",
+    "src": "281b1ee8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.netLabelScale.hint": {
+    "state": "machine",
+    "src": "8e4c960c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.netLabelScale.label": {
+    "state": "machine",
+    "src": "2ebf8f96",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.pinAlpha.hint": {
+    "state": "machine",
+    "src": "4f51f56e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinAlpha.label": {
+    "state": "machine",
+    "src": "4eff1f24",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinMaxRadius.hint": {
+    "state": "machine",
+    "src": "535731bf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.pinMaxRadius.label": {
+    "state": "machine",
+    "src": "22619171",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinMinRadius.hint": {
+    "state": "machine",
+    "src": "786bfdfe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinMinRadius.label": {
+    "state": "machine",
+    "src": "cc20a96f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinNetLabelBg.hint": {
+    "state": "machine",
+    "src": "84b4ad3f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.pinNetLabelBg.label": {
+    "state": "machine",
+    "src": "a4f73353",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinNumberScale.hint": {
+    "state": "machine",
+    "src": "b995b437",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinNumberScale.label": {
+    "state": "machine",
+    "src": "e968a7b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinScaleFactor.hint": {
+    "state": "machine",
+    "src": "33897b7a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.pinScaleFactor.label": {
+    "state": "machine",
+    "src": "fa98334f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.showDiodeValues.hint": {
+    "state": "machine",
+    "src": "04c93426",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.showDiodeValues.label": {
+    "state": "machine",
+    "src": "9d82aea6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.showNetNames.hint": {
+    "state": "machine",
+    "src": "a79c13b1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.showNetNames.label": {
+    "state": "machine",
+    "src": "2a9edcd7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.showPin1Marker.hint": {
+    "state": "machine",
+    "src": "1ba288e8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.showPin1Marker.label": {
+    "state": "machine",
+    "src": "d9c907bd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.showPinNumbers.hint": {
+    "state": "machine",
+    "src": "c7ac4a61",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.showPinNumbers.label": {
+    "state": "machine",
+    "src": "64fca7e1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.title": {
+    "state": "machine",
+    "src": "d975c854",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pins.twoPinNetLabelBg.hint": {
+    "state": "machine",
+    "src": "04ae6c47",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.pins.twoPinNetLabelBg.label": {
+    "state": "machine",
+    "src": "a018677f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.quality.custom": {
+    "state": "machine",
+    "src": "87738ca3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.quality.presetLabel": {
+    "state": "machine",
+    "src": "073fd632",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.quality.readoutHint": {
+    "state": "machine",
+    "src": "7a02ba1d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.quality.tabletTip": {
+    "state": "machine",
+    "src": "2cef0292",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.quality.title": {
+    "state": "machine",
+    "src": "9e295ef0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.reset.toDefaults": {
+    "state": "machine",
+    "src": "299ef4aa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.reset.toDefaultsTitle": {
+    "state": "machine",
+    "src": "a49522cd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.reset.toGlobal": {
+    "state": "machine",
+    "src": "7196297d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.reset.toGlobalTitle": {
+    "state": "machine",
+    "src": "92bc83c5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.search.clear": {
+    "state": "machine",
+    "src": "67300d0f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.search.clearTitle": {
+    "state": "machine",
+    "src": "4ac48388",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.search.label": {
+    "state": "machine",
+    "src": "9a6f37a7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.search.noMatches": {
+    "state": "machine",
+    "src": "9ecc9e39",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.search.noMatchesOnTab": {
+    "state": "machine",
+    "src": "745f2517",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.search.placeholder": {
+    "state": "machine",
+    "src": "d4434bb7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.ambientDim.hint": {
+    "state": "machine",
+    "src": "96602400",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.ambientDim.label": {
+    "state": "machine",
+    "src": "c08168fb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.dimOverlayAlpha.hint": {
+    "state": "machine",
+    "src": "24572b0f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.selection.dimOverlayAlpha.label": {
+    "state": "machine",
+    "src": "a8751e37",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.hdrGlowIntensity.hint": {
+    "state": "machine",
+    "src": "be0b9fc7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.hdrGlowIntensity.hintNoHdr": {
+    "state": "machine",
+    "src": "7c32be8c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.hdrGlowIntensity.label": {
+    "state": "machine",
+    "src": "f3151703",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelection.highlighter": {
+    "state": "machine",
+    "src": "8cb3f79b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelection.highlighterHint": {
+    "state": "machine",
+    "src": "f16d195d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelection.ink": {
+    "state": "machine",
+    "src": "e141725b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelection.inkHighlighter": {
+    "state": "machine",
+    "src": "5239be94",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelection.inkHighlighterHint": {
+    "state": "machine",
+    "src": "5b1de3fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelection.inkHint": {
+    "state": "machine",
+    "src": "c2f1878f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.lightSelectionStyle.hint": {
+    "state": "machine",
+    "src": "3431170a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.selection.lightSelectionStyle.label": {
+    "state": "machine",
+    "src": "c6870711",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.netHighlightAlpha.hint": {
+    "state": "machine",
+    "src": "6ac53dac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.selection.netHighlightAlpha.label": {
+    "state": "machine",
+    "src": "6d6dedac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.netHighlightGrow.hint": {
+    "state": "machine",
+    "src": "8beb5212",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.selection.netHighlightGrow.label": {
+    "state": "machine",
+    "src": "f2165635",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.selection.selectionFillAlpha.hint": {
+    "state": "machine",
+    "src": "a35c771f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionFillAlpha.label": {
+    "state": "machine",
+    "src": "69a72bc6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionMinScreenPx.hint": {
+    "state": "machine",
+    "src": "5a8172e9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionMinScreenPx.label": {
+    "state": "machine",
+    "src": "f46452b3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionPadding.hint": {
+    "state": "machine",
+    "src": "a8ea74af",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionPadding.label": {
+    "state": "machine",
+    "src": "e211ea86",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionWidth.hint": {
+    "state": "machine",
+    "src": "8382d08e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.selectionWidth.label": {
+    "state": "machine",
+    "src": "4665b94a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.showElevatedPartLabel.hint": {
+    "state": "machine",
+    "src": "095c708e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.showElevatedPartLabel.label": {
+    "state": "machine",
+    "src": "3b578f84",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.showElevatedPinLabel.hint": {
+    "state": "machine",
+    "src": "bc579c42",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.selection.showElevatedPinLabel.label": {
+    "state": "machine",
+    "src": "58a17745",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.selection.title": {
+    "state": "machine",
+    "src": "9bf49bfb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.autoLoadPdfs.title": {
+    "state": "machine",
+    "src": "d2c93775",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.autoPdf": {
+    "state": "machine",
+    "src": "0cf82f7c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.server.autoResume": {
+    "state": "machine",
+    "src": "d468ecdd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.autoResumeTitle": {
+    "state": "machine",
+    "src": "9c84a90a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.autoScan.title": {
+    "state": "machine",
+    "src": "39eea9a6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.backendUnavailable": {
+    "state": "machine",
+    "src": "7d4e5a5d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.bulkApi": {
+    "state": "machine",
+    "src": "b79c62c6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.clear": {
+    "state": "machine",
+    "src": "719ea396",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.clearRecentHistory.title": {
+    "state": "machine",
+    "src": "9d5486a5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.clickToEdit": {
+    "state": "machine",
+    "src": "25c26abe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.compact": {
+    "state": "machine",
+    "src": "1df39aa5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.compactLabel": {
+    "state": "machine",
+    "src": "574169ac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.compactTitle": {
+    "state": "machine",
+    "src": "a0ae1e72",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.compacting": {
+    "state": "machine",
+    "src": "399fec37",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.continue": {
+    "state": "machine",
+    "src": "2e026239",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.continueTitle": {
+    "state": "machine",
+    "src": "cc0e4f82",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.counting": {
+    "state": "machine",
+    "src": "ea64406c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.firstRunSetup": {
+    "state": "machine",
+    "src": "d961f983",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.forceBtn": {
+    "state": "machine",
+    "src": "c263ddf6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.forceLabel": {
+    "state": "machine",
+    "src": "0095fc9a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.forceTitle": {
+    "state": "machine",
+    "src": "b5518859",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.givenUpTitle": {
+    "state": "machine",
+    "src": "17dd3b3d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.indexAll": {
+    "state": "machine",
+    "src": "261dc74d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.indexAllTitle": {
+    "state": "machine",
+    "src": "97d8c65c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.library": {
+    "state": "machine",
+    "src": "b8100f5b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.libraryFolder.title": {
+    "state": "machine",
+    "src": "cb530352",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.loadMode": {
+    "state": "machine",
+    "src": "024ff8cf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.loadModeTitle": {
+    "state": "machine",
+    "src": "f9901eaa",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.notConfigured": {
+    "state": "machine",
+    "src": "811931bb",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.pdfIndexing": {
+    "state": "machine",
+    "src": "52c090f1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.recentHistoryDepth.title": {
+    "state": "machine",
+    "src": "d831f4b3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.restart": {
+    "state": "machine",
+    "src": "b134bd55",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.restartTitle": {
+    "state": "machine",
+    "src": "2be388f6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.save": {
+    "state": "machine",
+    "src": "efc007a3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.scanBoardsPdfs": {
+    "state": "machine",
+    "src": "253dd573",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.scanNow": {
+    "state": "machine",
+    "src": "aeb0ca15",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.showAgain": {
+    "state": "machine",
+    "src": "60174b87",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.stop": {
+    "state": "machine",
+    "src": "9e253470",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.stopIndexerTitle": {
+    "state": "machine",
+    "src": "5f0fa1cc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.stopScan": {
+    "state": "machine",
+    "src": "daa09910",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.streaming": {
+    "state": "machine",
+    "src": "1e832552",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.threads": {
+    "state": "machine",
+    "src": "9ead9d96",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.title": {
+    "state": "machine",
+    "src": "b513ca72",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.shortcuts.title": {
+    "state": "machine",
+    "src": "b465751c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.slider.resetHint": {
+    "state": "machine",
+    "src": "0d59f9d9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.board": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.input": {
+    "state": "machine",
+    "src": "b568d47f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.integrations": {
+    "state": "machine",
+    "src": "a7881cac",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.library": {
+    "state": "machine",
+    "src": "b8100f5b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.rendering": {
+    "state": "machine",
+    "src": "e066e804",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.system": {
+    "state": "machine",
+    "src": "bc0792d8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.tab.theme": {
+    "state": "machine",
+    "src": "a797e309",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.accent.title": {
+    "state": "machine",
+    "src": "233064dd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.addRule": {
+    "state": "machine",
+    "src": "9b16dc10",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.addRuleTitle": {
+    "state": "machine",
+    "src": "f19d5d52",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.background.title": {
+    "state": "machine",
+    "src": "64dd60fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.bgOpacity": {
+    "state": "machine",
+    "src": "36abda4a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.boardCanvas": {
+    "state": "machine",
+    "src": "71445a38",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.boardCanvasNote": {
+    "state": "machine",
+    "src": "2d5bc4d7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.theme.boardFill": {
+    "state": "machine",
+    "src": "86783b74",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.boardPinColours": {
+    "state": "machine",
+    "src": "75006944",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.boardPinColoursHint": {
+    "state": "machine",
+    "src": "b8a3df4d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.boardPinColoursPath": {
+    "state": "machine",
+    "src": "481f2847",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.boardTheme.title": {
+    "state": "machine",
+    "src": "cb8c5136",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.theme.boardThemeHint": {
+    "state": "machine",
+    "src": "fc97d84f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.bottomSide": {
+    "state": "machine",
+    "src": "0206ba8c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.butterfly": {
+    "state": "machine",
+    "src": "41a76f21",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.canvas": {
+    "state": "machine",
+    "src": "a3f80b87",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.chrome.title": {
+    "state": "machine",
+    "src": "218e75c7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.clearOverrideTitle": {
+    "state": "machine",
+    "src": "dc91f9e5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.componentFills": {
+    "state": "machine",
+    "src": "61813894",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.confirmDeleteCustom": {
+    "state": "machine",
+    "src": "d61f5a4a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.confirmFork": {
+    "state": "machine",
+    "src": "f393775d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.confirmForkOverwrite": {
+    "state": "machine",
+    "src": "97de8fd8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.customTheme": {
+    "state": "machine",
+    "src": "ce49566a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.defaultPinColour": {
+    "state": "machine",
+    "src": "d856ac69",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.deleteCustom": {
+    "state": "machine",
+    "src": "3767323b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.deleteCustomTitle": {
+    "state": "machine",
+    "src": "560f560a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.font": {
+    "state": "machine",
+    "src": "b97c4d4c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.interfaceColours.title": {
+    "state": "machine",
+    "src": "c7313f75",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.keywordsTitle": {
+    "state": "machine",
+    "src": "08d0d645",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.netLabelBg": {
+    "state": "machine",
+    "src": "64dd60fe",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.netLabels": {
+    "state": "machine",
+    "src": "b290110c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.theme.netLabelsNote": {
+    "state": "machine",
+    "src": "eeb73016",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.theme.outline": {
+    "state": "machine",
+    "src": "cdd6290b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.outlineOnly": {
+    "state": "machine",
+    "src": "dc04e98d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.outlineOnlyTitle": {
+    "state": "machine",
+    "src": "fb8ca87a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.partLabels": {
+    "state": "machine",
+    "src": "876ad70b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.pickColour": {
+    "state": "machine",
+    "src": "b6ba7e31",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.pickValue": {
+    "state": "machine",
+    "src": "dbf74012",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.pinColours": {
+    "state": "machine",
+    "src": "2b5fd63e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.theme.pinLabels": {
+    "state": "machine",
+    "src": "cc619b8c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.presets": {
+    "state": "machine",
+    "src": "15e0e887",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.removeRule": {
+    "state": "machine",
+    "src": "e0d4ffd0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.reset": {
+    "state": "machine",
+    "src": "44c57abd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.resetTitle": {
+    "state": "machine",
+    "src": "924a91e4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.selection": {
+    "state": "machine",
+    "src": "d1f8e5ea",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.sidebarNavigation.title": {
+    "state": "machine",
+    "src": "6d9a8299",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.title": {
+    "state": "machine",
+    "src": "a797e309",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.topSide": {
+    "state": "machine",
+    "src": "aa87a9ef",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.cache": {
+    "state": "machine",
+    "src": "50338b3b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.cacheLabel": {
+    "state": "machine",
+    "src": "8c27fbdc",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.clearing": {
+    "state": "machine",
+    "src": "bc7a2b58",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.localSettings": {
+    "state": "machine",
+    "src": "7c690298",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.localSettingsHint": {
+    "state": "machine",
+    "src": "38bf90ae",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.reparse": {
+    "state": "machine",
+    "src": "c2a1e7ff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.reparseTitle": {
+    "state": "machine",
+    "src": "f2014895",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.reparsing": {
+    "state": "machine",
+    "src": "c266af80",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.resetArmed": {
+    "state": "machine",
+    "src": "58f41401",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.resetBoards": {
+    "state": "machine",
+    "src": "7e5821f3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.resetBoardsTitle": {
+    "state": "machine",
+    "src": "bb0d97b0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.resetLocal": {
+    "state": "machine",
+    "src": "ebfb28b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.resetPdf": {
+    "state": "machine",
+    "src": "67dbb973",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.resetPdfTitle": {
+    "state": "machine",
+    "src": "d2eddaaf",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.troubleshooting.title": {
+    "state": "machine",
+    "src": "285ec850",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.availableDot": {
+    "state": "machine",
+    "src": "9743f059",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.checkNow": {
+    "state": "machine",
+    "src": "2ce5dd0d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.checking": {
+    "state": "machine",
+    "src": "820d6004",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.currentVersion": {
+    "state": "machine",
+    "src": "48542a29",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.error": {
+    "state": "machine",
+    "src": "11f9578d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.lastChecked": {
+    "state": "machine",
+    "src": "e6d23083",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.latestVersion": {
+    "state": "machine",
+    "src": "0d295be4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.upToDate": {
+    "state": "machine",
+    "src": "a4c09d05",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.updates.recovery.title": {
+    "state": "machine",
+    "src": "d5846ba4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.updates.title": {
+    "state": "machine",
+    "src": "c85f756a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.circleLabelMinScreenPx.hint": {
+    "state": "machine",
+    "src": "747d2600",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.circleLabelMinScreenPx.label": {
+    "state": "machine",
+    "src": "3debbdb4",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.intro": {
+    "state": "machine",
+    "src": "5bdd1a66",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelFadeRange.hint": {
+    "state": "machine",
+    "src": "39f9af7f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelFadeRange.label": {
+    "state": "machine",
+    "src": "cada5ac2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelFitToPitch.hint": {
+    "state": "machine",
+    "src": "92bf1a48",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.labelFitToPitch.label": {
+    "state": "machine",
+    "src": "abba7eb3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelHideThreshold.hint": {
+    "state": "machine",
+    "src": "9ecd20de",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelHideThreshold.label": {
+    "state": "machine",
+    "src": "8054d410",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelMinScreenPx.hint": {
+    "state": "machine",
+    "src": "4e5cf2b7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.labelMinScreenPx.label": {
+    "state": "machine",
+    "src": "373e1a17",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelZoomHide.hint": {
+    "state": "machine",
+    "src": "9bdde627",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.labelZoomHide.label": {
+    "state": "machine",
+    "src": "39264746",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.pinNumberMinScreenPx.hint": {
+    "state": "machine",
+    "src": "77949074",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.pinNumberMinScreenPx.label": {
+    "state": "machine",
+    "src": "ea9bafd6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.selectedLabelMinPx.hint": {
+    "state": "machine",
+    "src": "c54a5521",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.selectedLabelMinPx.label": {
+    "state": "machine",
+    "src": "04a8a897",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.selectedLabelOtherScale.hint": {
+    "state": "machine",
+    "src": "e1468ae3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.selectedLabelOtherScale.label": {
+    "state": "machine",
+    "src": "038f856c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.title": {
+    "state": "machine",
+    "src": "4d6f367f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.zoomLod.twoPinLabelMinScreenPx.hint": {
+    "state": "machine",
+    "src": "a5a3cf08",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.zoomLod.twoPinLabelMinScreenPx.label": {
+    "state": "machine",
+    "src": "f19fc37e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
   },
   "shortcut.category.file": {
     "state": "machine",
@@ -6695,6 +11261,24 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "theme.name.atari": {
+    "state": "machine",
+    "src": "30cf470c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "theme.name.dark": {
+    "state": "machine",
+    "src": "ae1ef014",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "theme.name.light": {
+    "state": "machine",
+    "src": "a36ef8ab",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "toast.asc.addSections": {
     "state": "machine",
     "src": "7e98728c",
@@ -7091,6 +11675,426 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "tools.capacitor.enterHint": {
+    "state": "machine",
+    "src": "357d93bd",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.capacitor.hint": {
+    "state": "machine",
+    "src": "48315b98",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.capacitor.title": {
+    "state": "machine",
+    "src": "1f0b945d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.capacitor.unitNf": {
+    "state": "machine",
+    "src": "53a345ff",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.capacitor.unitPf": {
+    "state": "machine",
+    "src": "3d2ce88f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.capacitor.unitUf": {
+    "state": "machine",
+    "src": "73d2c297",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.ambiguous": {
+    "state": "machine",
+    "src": "d267219e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.compare.componentPlaceholder": {
+    "state": "machine",
+    "src": "4d76a831",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.empty": {
+    "state": "machine",
+    "src": "18d2d200",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.highlight": {
+    "state": "machine",
+    "src": "9ab25807",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.compare.hint": {
+    "state": "machine",
+    "src": "4862e00a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.mode.auto": {
+    "state": "machine",
+    "src": "c614ba7c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.mode.geometry": {
+    "state": "machine",
+    "src": "9d122671",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.mode.name": {
+    "state": "machine",
+    "src": "a64e777c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.mode.number": {
+    "state": "machine",
+    "src": "e92b7087",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.mode.order": {
+    "state": "machine",
+    "src": "e6772265",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.modeTitle": {
+    "state": "machine",
+    "src": "257a7f85",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.noDifferences": {
+    "state": "machine",
+    "src": "d7c9fb3a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.notOnBoard": {
+    "state": "machine",
+    "src": "7b11d2d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.onlyDiffs": {
+    "state": "machine",
+    "src": "2358b62d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.pickBoard": {
+    "state": "machine",
+    "src": "ea042331",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.pickBoardFirst": {
+    "state": "machine",
+    "src": "71e5603a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.sizeMismatch": {
+    "state": "machine",
+    "src": "ae4cffd6",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.status.bulk": {
+    "state": "machine",
+    "src": "e5d4ac15",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.status.differs": {
+    "state": "machine",
+    "src": "2840ef3c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.compare.status.nc": {
+    "state": "machine",
+    "src": "09825d1f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.status.onlyA": {
+    "state": "machine",
+    "src": "dd3add8b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.status.onlyB": {
+    "state": "machine",
+    "src": "1e9cc713",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.status.partial": {
+    "state": "machine",
+    "src": "9c635c0a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.compare.status.renamed": {
+    "state": "machine",
+    "src": "b33d6024",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.status.same": {
+    "state": "machine",
+    "src": "8e72dfc0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.compare.status.similar": {
+    "state": "machine",
+    "src": "798c2f1c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.swap": {
+    "state": "machine",
+    "src": "d0436086",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.title": {
+    "state": "machine",
+    "src": "b7c91da3",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.dbEditor.title": {
+    "state": "machine",
+    "src": "652cbd2d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.group.calculators": {
+    "state": "machine",
+    "src": "1f7b9715",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.group.workbench": {
+    "state": "machine",
+    "src": "93ef7c63",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.opensPanel": {
+    "state": "machine",
+    "src": "d01074d0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.resistor.colour.yellow": {
+    "state": "machine",
+    "src": "96de5543",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.resistor.hint": {
+    "state": "machine",
+    "src": "4a845f25",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.resistor.title": {
+    "state": "machine",
+    "src": "4bfb0ce8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.smd.hint": {
+    "state": "machine",
+    "src": "82e97b02",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.smd.title": {
+    "state": "machine",
+    "src": "b1de47b7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.soon": {
+    "state": "machine",
+    "src": "3f934e4f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.wiki.title": {
+    "state": "machine",
+    "src": "4f983a66",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.copied": {
+    "state": "machine",
+    "src": "dd2ce2e2",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.copy": {
+    "state": "machine",
+    "src": "af74f7c5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.delete": {
+    "state": "machine",
+    "src": "f6fdbe48",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.duplicate": {
+    "state": "machine",
+    "src": "972d5737",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.duplicated": {
+    "state": "machine",
+    "src": "c1185b6e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.empty": {
+    "state": "machine",
+    "src": "70d27e93",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.fieldBoard": {
+    "state": "machine",
+    "src": "e879b0be",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.fieldName": {
+    "state": "machine",
+    "src": "709a2322",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.fieldTags": {
+    "state": "machine",
+    "src": "848eed0f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.heading": {
+    "state": "machine",
+    "src": "ebdfae37",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.hint": {
+    "state": "machine",
+    "src": "eed23036",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.imported": {
+    "state": "machine",
+    "src": "774b2097",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.loadInto": {
+    "state": "machine",
+    "src": "49758366",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.loadOn": {
+    "state": "machine",
+    "src": "d149f1f5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.new": {
+    "state": "machine",
+    "src": "6403f2b7",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.noBoardName": {
+    "state": "machine",
+    "src": "5b29a879",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.noRows": {
+    "state": "machine",
+    "src": "c1b5df8a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.worklists.noTabs": {
+    "state": "machine",
+    "src": "527bdcd8",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.openHere": {
+    "state": "machine",
+    "src": "dbff2952",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.worklists.paste": {
+    "state": "machine",
+    "src": "db248300",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.searchPlaceholder": {
+    "state": "machine",
+    "src": "89c698ca",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "tools.worklists.startedOn": {
+    "state": "machine",
+    "src": "b0d224b9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.tagsPlaceholder": {
+    "state": "machine",
+    "src": "fa006ced",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.title": {
+    "state": "machine",
+    "src": "e7ce0e04",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "tooltip.compare.bulk": {
     "state": "machine",
     "src": "d2be22ad",
@@ -7205,10 +12209,28 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "update.badge.downloading": {
+    "state": "machine",
+    "src": "8c890402",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "update.badge.important": {
     "state": "machine",
     "src": "afdb1b3e",
     "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.badge.ready": {
+    "state": "machine",
+    "src": "2399312a",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.badge.restart": {
+    "state": "machine",
+    "src": "b134bd55",
+    "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
   "update.badge.unverified": {
@@ -7229,10 +12251,40 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "update.bytesOf": {
+    "state": "machine",
+    "src": "577ed35c",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.checkAgain": {
+    "state": "machine",
+    "src": "e6a1ed95",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.checking": {
+    "state": "machine",
+    "src": "2817459e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "update.download": {
     "state": "machine",
     "src": "8dcc6473",
     "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.downloadInstall": {
+    "state": "machine",
+    "src": "ff0c1341",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.downloadingVersion": {
+    "state": "machine",
+    "src": "2c2609c8",
+    "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
   "update.fullReleaseNotes": {
@@ -7253,16 +12305,100 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "update.header.ready": {
+    "state": "machine",
+    "src": "1fd080d5",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.lastFailed": {
+    "state": "machine",
+    "src": "2c00a387",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "update.latest": {
     "state": "machine",
     "src": "78178fe4",
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "update.manualBody": {
+    "state": "machine",
+    "src": "478f6c4e",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.manualHint": {
+    "state": "machine",
+    "src": "e3f08d0d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.notes.showLess": {
+    "state": "machine",
+    "src": "4c852b26",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.progress.reloadNote": {
+    "state": "machine",
+    "src": "1666c0f0",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.progress.restarting": {
+    "state": "machine",
+    "src": "1f62ee3f",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.progress.title": {
+    "state": "machine",
+    "src": "16a6b15d",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.readyBody": {
+    "state": "machine",
+    "src": "c5f17106",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
   "update.releaseNotes": {
     "state": "machine",
     "src": "9386fcb3",
     "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.reload": {
+    "state": "machine",
+    "src": "cce71553",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.restartNow": {
+    "state": "machine",
+    "src": "84c07ca9",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.showDownload": {
+    "state": "machine",
+    "src": "ed7cd3d1",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.skipVersion": {
+    "state": "machine",
+    "src": "31996a8b",
+    "at": "2026-12-03",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.swReady": {
+    "state": "machine",
+    "src": "428572b3",
+    "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
   "update.unverified.body1": {
@@ -7305,6 +12441,12 @@
     "state": "machine",
     "src": "3ab0d731",
     "at": "2026-11-29",
+    "by": "fork:yueqihe@c192dd3"
+  },
+  "update.verifying": {
+    "state": "machine",
+    "src": "6c63741b",
+    "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
   "update.whatsNew": {

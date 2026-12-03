@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { fmtVersion } from '../store/update-store';
 import { ReleaseNotes } from './ReleaseNotes';
+import { useT, useLanguage } from '../i18n/react';
+import { fmtBytes } from '../i18n';
 
 /** The desktop app's version badge. Same look as the Docker build's
  *  UpdateBadge, but the state comes from the Electron main process
@@ -20,11 +22,9 @@ function useDesktopUpdateState(): DesktopUpdateState | null {
   return state;
 }
 
-function fmtMB(bytes: number): string {
-  return `${(bytes / 1048576).toFixed(1)} MB`;
-}
-
 export function DesktopUpdateBadge() {
+  const t = useT();
+  const lang = useLanguage();
   const state = useDesktopUpdateState();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -50,14 +50,14 @@ export function DesktopUpdateBadge() {
   const latestV = fmtVersion(latest?.version);
 
   const badgeText = busy
-    ? (phase === 'staging' ? 'Preparing…' : `${pct}%`)
-    : phase === 'ready' ? 'Restart' : null;
+    ? (phase === 'staging' ? /* i18n: narrow toolbar badge while the update is unpacked; one short word */ t('update.badge.preparing', 'Preparing…') : `${pct}%`)
+    : phase === 'ready' ? /* i18n: narrow toolbar badge: the update installs on restart; one short word */ t('update.badge.restart', 'Restart') : null;
 
   const title = phase === 'ready'
-    ? `${latestV} is ready — restart to install`
-    : busy ? `Downloading ${latestV}`
-    : highlight ? `Update available: ${latestV}`
-    : `${fmtVersion(state.current)} — click to check`;
+    ? t('update.badge.ready', '{version} is ready — restart to install', { version: latestV })
+    : busy ? t('update.badge.downloading', 'Downloading {version}', { version: latestV })
+    : highlight ? t('update.badge.available', 'Update available: {version}', { version: latestV })
+    : t('update.badge.current', '{version} — click to check', { version: fmtVersion(state.current) });
 
   return (
     <div className="update-badge-wrap" ref={ref}>
@@ -76,26 +76,26 @@ export function DesktopUpdateBadge() {
           : highlight
             ? (
               <span className="update-badge-swap" aria-hidden="true">
-                <span className="swap-version">{latestV}</span>
-                <span className="swap-word">Update</span>
+                <span className="swap-version" translate="no">{latestV}</span>
+                <span className="swap-word">{t('update.badge.word', 'Update')}</span>
               </span>
             )
-            : <span>{fmtVersion(state.current)}</span>}
+            : <span translate="no">{fmtVersion(state.current)}</span>}
       </button>
 
       {open && (
         <div className="update-dropdown" data-testid="update-dropdown">
           <div className="update-dropdown-header">
             <div className="update-dropdown-header-main">
-              <span>{offered ? (phase === 'ready' ? 'Update ready' : 'Update available') : fmtVersion(state.current)}</span>
-              {offered && <span className="update-dropdown-version-tag">{latestV}</span>}
+              <span>{offered ? (phase === 'ready' ? t('update.header.ready', 'Update ready') : t('update.header.available', 'Update available')) : fmtVersion(state.current)}</span>
+              {offered && <span className="update-dropdown-version-tag" translate="no">{latestV}</span>}
             </div>
             <button className="update-dropdown-close" onClick={() => setOpen(false)}>x</button>
           </div>
 
           {offered && latest?.notes && (
             <details className="update-dropdown-notes" data-testid="update-whats-new">
-              <summary>{`What's new in ${latestV}`}</summary>
+              <summary>{t('update.whatsNew', 'What\'s new in {version}', { version: latestV })}</summary>
               <div className="update-dropdown-body">
                 <ReleaseNotes notes={latest.notes} />
               </div>
@@ -103,57 +103,57 @@ export function DesktopUpdateBadge() {
           )}
 
           {phase === 'checking' && (
-            <div className="update-dropdown-body"><p>Checking for updates…</p></div>
+            <div className="update-dropdown-body"><p>{t('update.checking', 'Checking for updates…')}</p></div>
           )}
           {phase === 'idle' && (
-            <div className="update-dropdown-body"><p>You are on the latest version.</p></div>
+            <div className="update-dropdown-body"><p>{t('update.latest', 'You are on the latest version.')}</p></div>
           )}
           {phase === 'error' && (
             <div className="update-dropdown-body" data-testid="update-error">
-              <p>The last update attempt failed.</p>
-              <p className="update-progress-error">{state.error}</p>
+              <p>{t('update.lastFailed', 'The last update attempt failed.')}</p>
+              <p className="update-progress-error" translate="no">{state.error}</p>
             </div>
           )}
           {busy && (
             <div className="update-dropdown-body" data-testid="update-progress">
-              <p>{phase === 'staging' ? 'Verifying and unpacking…' : `Downloading ${latestV}…`}</p>
+              <p>{phase === 'staging' ? t('update.verifying', 'Verifying and unpacking…') : t('update.downloadingVersion', 'Downloading {version}…', { version: latestV })}</p>
               <div className="update-dropdown-meter"><div style={{ width: `${phase === 'staging' ? 100 : pct}%` }} /></div>
               {progress && phase === 'downloading' && (
-                <p className="update-dropdown-version">{`${fmtMB(progress.received)} of ${fmtMB(progress.total)}`}</p>
+                <p className="update-dropdown-version">{/* i18n: download progress, e.g. "12.3 MB of 48.0 MB" */ t('update.bytesOf', '{received} of {total}', { received: fmtBytes(progress.received, lang), total: fmtBytes(progress.total, lang) })}</p>
               )}
             </div>
           )}
           {phase === 'ready' && (
             <div className="update-dropdown-body">
-              <p>Downloaded and verified. It installs when BoardRipper quits; restart now to use it.</p>
+              <p>{t('update.readyBody', 'Downloaded and verified. It installs when BoardRipper quits; restart now to use it.')}</p>
             </div>
           )}
           {phase === 'manual' && (
             <div className="update-dropdown-body" data-testid="update-manual">
-              <p>{`Downloaded and verified, but it cannot be installed automatically because ${state.manualReason}.`}</p>
-              <p>Replace the app with the one in the downloaded zip.</p>
+              <p>{/* i18n: {reason} is an English phrase from the updater, e.g. "this is a development run" */ t('update.manualBody', 'Downloaded and verified, but it cannot be installed automatically because {reason}.', { reason: state.manualReason })}</p>
+              <p>{t('update.manualHint', 'Replace the app with the one in the downloaded zip.')}</p>
             </div>
           )}
 
           <div className="update-dropdown-actions">
             {phase === 'available' && (
               <button className="update-dropdown-btn" data-testid="update-install" onClick={() => void api.install()}>
-                Download &amp; Install
+                {t('update.downloadInstall', 'Download & Install')}
               </button>
             )}
             {phase === 'ready' && (
               <button className="update-dropdown-btn" data-testid="update-restart" onClick={() => void api.restart()}>
-                Restart Now
+                {t('update.restartNow', 'Restart Now')}
               </button>
             )}
             {phase === 'manual' && (
               <button className="update-dropdown-btn" onClick={() => void api.reveal()}>
-                Show Download
+                {/* i18n: button: reveal the downloaded zip in the file manager */ t('update.showDownload', 'Show Download')}
               </button>
             )}
             {phase === 'error' && (
               <button className="update-dropdown-btn" onClick={() => void api.check()}>
-                Check Again
+                {t('update.checkAgain', 'Check Again')}
               </button>
             )}
             <div className="update-dropdown-actions-right">
@@ -163,7 +163,7 @@ export function DesktopUpdateBadge() {
                   href={latest.notes_url}
                   onClick={(e) => { e.preventDefault(); void api.openNotes(); }}
                 >
-                  Release notes ↗
+                  {t('update.releaseNotes', 'Release notes ↗')}
                 </a>
               )}
               {phase === 'available' && state.skipped !== latest?.version && (
@@ -173,10 +173,10 @@ export function DesktopUpdateBadge() {
                   data-testid="update-skip"
                   onClick={(e) => { e.preventDefault(); void api.skip(); }}
                 >
-                  Skip this version
+                  {t('update.skipVersion', 'Skip this version')}
                 </a>
               )}
-              <span className="update-dropdown-version">
+              <span className="update-dropdown-version" translate="no">
                 {offered ? `${fmtVersion(state.current)} \u2192 ${latestV}` : fmtVersion(state.current)}
               </span>
             </div>

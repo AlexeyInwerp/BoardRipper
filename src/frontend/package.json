@@ -31,7 +31,8 @@
     "i18n:vet": "node scripts/i18n/vet.mjs",
     "i18n:report": "node scripts/i18n/report.mjs",
     "i18n:apply-vetting": "node scripts/i18n/apply-vetting.mjs",
-    "i18n:pull-vetting": "node scripts/i18n/pull-vetting.mjs"
+    "i18n:pull-vetting": "node scripts/i18n/pull-vetting.mjs",
+    "i18n:resolve-merge": "node scripts/i18n/resolve-merge.mjs"
   },
   "dependencies": {
     "@pixi/react": "^8.0.5",

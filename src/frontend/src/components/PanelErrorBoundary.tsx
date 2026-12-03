@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { log } from '../store/log-store';
+import { useT } from '../i18n/react';
 
 interface PanelErrorBoundaryProps {
   /** Human label used in the fallback + the log line (e.g. the panel name). */
@@ -45,18 +46,27 @@ export class PanelErrorBoundary extends Component<
 
   render(): ReactNode {
     if (this.state.error) {
-      return (
-        <div className="panel-error-boundary" data-testid="panel-error-boundary">
-          <div className="panel-error-title">This panel crashed</div>
-          <div className="panel-error-message">
-            {`${this.props.label ? `${this.props.label}: ` : ''}${this.state.error.message || 'An unexpected error occurred while rendering this panel.'}`}
-          </div>
-          <button className="panel-error-reset" onClick={this.reset}>
-            Reload panel
-          </button>
-        </div>
-      );
+      return <PanelErrorFallback label={this.props.label} error={this.state.error} onReset={this.reset} />;
     }
     return this.props.children;
   }
+}
+
+/** The fallback is a function component so it can take `useT()`; a class
+ *  boundary cannot call hooks. */
+// eslint-disable-next-line react-refresh/only-export-components -- the boundary class is this file's export; the fallback is private
+function PanelErrorFallback({ label, error, onReset }: { label?: string; error: Error; onReset: () => void }) {
+  const t = useT();
+  const message = error.message || t('error.panel.generic', 'An unexpected error occurred while rendering this panel.');
+  return (
+    <div className="panel-error-boundary" data-testid="panel-error-boundary">
+      <div className="panel-error-title">{t('error.panel.title', 'This panel crashed')}</div>
+      <div className="panel-error-message">
+        {label ? t('error.panel.message', '{panel}: {message}', { panel: label, message }) : message}
+      </div>
+      <button className="panel-error-reset" onClick={onReset}>
+        {t('error.panel.reload', 'Reload panel')}
+      </button>
+    </div>
+  );
 }

@@ -2,6 +2,7 @@
 import { Emitter } from './emitter';
 import { log } from './log-store';
 import { isLiteBuild } from './build-mode';
+import { t } from '../i18n';
 
 // Update-in-progress persistence. When the orchestrator stops the running
 // container, the SSE stream dies; the page may also be refreshed before the
@@ -488,8 +489,8 @@ class UpdateStore extends Emitter {
           // the board store.
           const { boardStore } = await import('./board-store');
           boardStore.addToast(
-            `Update rolled back — still on ${fmtVersion(flag.fromVersion)}. The new version never answered its health check. ` +
-            `Details: update-orchestrator.log in the data folder, plus the container kept as "<name>-failed".`,
+            // i18n: update-orchestrator.log and "<name>-failed" are file / container names — keep them
+            t('toast.update.rolledBack', 'Update rolled back — still on {version}. The new version never answered its health check. Details: update-orchestrator.log in the data folder, plus the container kept as "<name>-failed".', { version: fmtVersion(flag.fromVersion) }),
             'error', undefined, 15000,
           );
         }

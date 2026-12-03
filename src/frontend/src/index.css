@@ -10655,3 +10655,5 @@ button.wl-tag:hover { color: var(--text-primary); }
 html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", system-ui, sans-serif; line-height: 1.5; }
 .language-select-row { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .language-select { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: inherit; max-width: 220px; }
+
+.release-notes-lang { font-size: 11px; color: var(--text-secondary); margin: 0 0 6px; }

@@ -12,6 +12,7 @@
  *
  */
 import { Application, Graphics, Container, BitmapText, Text, RenderLayer, extensions, CullerPlugin, Sprite, Texture } from 'pixi.js';
+import { reasonMessage } from '../store/part-compare';
 import { Viewport } from 'pixi-viewport';
 import type { BoardData, Point, Part } from '../parsers';
 import { pinDisplayId } from '../parsers/types';
@@ -94,6 +95,13 @@ const COMPARE_PARTIAL_COLOR = 0xffcc00;
 /** Notes for the statuses topology settled, where the two names alone say
  *  nothing about why. Everything else carries its own reason or needs none. */
 /** Tooltip note per compare status, resolved with `t(ref)` when the tooltip is written. */
+/** The compare kernel's fixed English reason, shown in the interface language. */
+function reasonText(reason: string | undefined): string {
+  if (!reason) return '';
+  const r = reasonMessage(reason);
+  return r ? t(r.ref, r.params) : reason;
+}
+
 const STATUS_NOTE: Partial<Record<PinDiffStatus, MessageRef>> = {
   // i18n: hover tooltip, cross-board compare — the pin's net was renamed but connects the same
   renamed: msg('tooltip.compare.renamed', 'renamed, same connections'),
@@ -7675,14 +7683,14 @@ export class BoardRenderer {
     switch (info.status) {
       case 'only-a':
       case 'only-b': return t('tooltip.compare.noSuchPin', '↔ {board}: no such pin', { board: where });
-      case 'nc':     return t('tooltip.compare.note', '↔ {board}: {note}', { board: where, note: info.reason || t('tooltip.compare.unconnectedBoth', 'unconnected on both') });
+      case 'nc':     return t('tooltip.compare.note', '↔ {board}: {note}', { board: where, note: reasonText(info.reason) || t('tooltip.compare.unconnectedBoth', 'unconnected on both') });
       case 'same':   return t('tooltip.compare.sameNet', '↔ {board}: same net', { board: where });
       default: {
         // The other board's net is the answer. A note is added only where the
         // two names alone do not show why the row reads as it does — never to
         // restate the colour.
         const noteRef = STATUS_NOTE[info.status];
-        const note = info.reason || (noteRef ? t(noteRef) : '');
+        const note = reasonText(info.reason) || (noteRef ? t(noteRef) : '');
         return note
           // i18n: hover tooltip, cross-board compare — {net} is the other board's net for this pin, {note} why it differs
           ? t('tooltip.compare.netNote', '↔ {board}: {net} — {note}', { board: where, net, note })

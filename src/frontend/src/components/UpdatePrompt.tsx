@@ -3,6 +3,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { boardStore } from '../store/board-store';
 import { log } from '../store/log-store';
 import { scheduleSwUpdateChecks } from '../store/sw-update-checks';
+import { useT } from '../i18n/react';
 
 /**
  * Lite (hosted PWA) build only: turns the service worker's "new version is
@@ -18,6 +19,7 @@ import { scheduleSwUpdateChecks } from '../store/sw-update-checks';
  * outside lite), but there is nothing to register elsewhere.
  */
 export function UpdatePrompt() {
+  const t = useT();
   const stopChecksRef = useRef<(() => void) | null>(null);
   const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW({
     onRegisteredSW(url, registration) {
@@ -43,13 +45,13 @@ export function UpdatePrompt() {
     // No auto-dismiss: the toast IS the update notice. It goes away with the
     // reload, or when the user taps it.
     boardStore.addToast(
-      'A new BoardRipper version is ready.',
+      t('update.swReady', 'A new BoardRipper version is ready.'),
       'info',
-      { label: 'Reload', run: () => { void updateServiceWorker(true); } },
+      { label: t('update.reload', 'Reload'), run: () => { void updateServiceWorker(true); } },
       24 * 60 * 60 * 1000,
     );
     setNeedRefresh(false);
-  }, [needRefresh, setNeedRefresh, updateServiceWorker]);
+  }, [needRefresh, setNeedRefresh, updateServiceWorker, t]);
 
   return null;
 }

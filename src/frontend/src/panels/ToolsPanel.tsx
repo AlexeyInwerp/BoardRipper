@@ -1,4 +1,6 @@
 import { useDatabank } from '../hooks/useDatabank';
+import { useT } from '../i18n/react';
+import { msg, type MessageRef } from '../i18n';
 import { ensureDatabaseEditorPanel } from '../store/dockview-api';
 import { ResistorColorTool } from './tools/ResistorColorTool';
 import { SmdResistorTool } from './tools/SmdResistorTool';
@@ -9,22 +11,25 @@ import { PartCompareTool } from './tools/PartCompareTool';
 // navigate straight to Part comparison. See `tools/tools-nav.ts`.
 import { setActiveTool, useActiveTool, type ToolId } from './tools/tools-nav';
 
-const CALCULATORS: { id: ToolId; name: string; hint: string }[] = [
-  { id: 'resistor', name: 'Resistor color-band', hint: '4 / 5 / 6-band to ohms' },
-  { id: 'smd', name: 'SMD resistor code', hint: '103, 4R7, 01C to ohms' },
-  { id: 'capacitor', name: 'Capacitor converter', hint: 'convert pF / nF / µF' },
-];
-
-/** Title shown in the back link for tools that are not calculators. */
-const TOOL_TITLES: Record<ToolId, string> = {
-  resistor: 'Resistor color-band',
-  smd: 'SMD resistor code',
-  capacitor: 'Capacitor converter',
-  worklists: 'Worklists',
-  partcompare: 'Part comparison',
+/** Title of each tool: the Tools list entry and the back link above an open tool. */
+const TOOL_TITLES: Record<ToolId, MessageRef> = {
+  resistor: msg('tools.resistor.title', 'Resistor color-band'),
+  smd: msg('tools.smd.title', 'SMD resistor code'),
+  capacitor: msg('tools.capacitor.title', 'Capacitor converter'),
+  worklists: msg('tools.worklists.title', 'Worklists'),
+  partcompare: msg('tools.compare.title', 'Part comparison'),
 };
 
+const CALCULATORS: { id: ToolId; hint: MessageRef }[] = [
+  // i18n: one-line hint under the calculator's name; "4 / 5 / 6-band" are resistor colour-band counts
+  { id: 'resistor', hint: msg('tools.resistor.hint', '4 / 5 / 6-band to ohms') },
+  // i18n: "103, 4R7, 01C" are example SMD resistor codes — keep them
+  { id: 'smd', hint: msg('tools.smd.hint', '103, 4R7, 01C to ohms') },
+  { id: 'capacitor', hint: msg('tools.capacitor.hint', 'convert pF / nF / µF') },
+];
+
 export function ToolsPanel() {
+  const t = useT();
   const activeTool = useActiveTool();
   const { backendAvailable } = useDatabank();
 
@@ -36,7 +41,7 @@ export function ToolsPanel() {
           data-testid="tools-back"
           onClick={() => setActiveTool(null)}
         >
-          ← Tools / {TOOL_TITLES[activeTool]}
+          {/* i18n: back link above an open tool; {tool} is the tool's name */ t('tools.back', '← Tools / {tool}', { tool: t(TOOL_TITLES[activeTool]) })}
         </button>
         <div className="tools-tool-body">
           {activeTool === 'resistor' && <ResistorColorTool />}
@@ -51,7 +56,7 @@ export function ToolsPanel() {
 
   return (
     <div className="tools-panel" data-testid="tools-panel">
-      <div className="tools-group-label">Calculators</div>
+      <div className="tools-group-label">{t('tools.group.calculators', 'Calculators')}</div>
       {CALCULATORS.map(c => (
         <button
           key={c.id}
@@ -60,21 +65,21 @@ export function ToolsPanel() {
           onClick={() => setActiveTool(c.id)}
         >
           <span className="tools-entry-text">
-            {c.name}
-            <small>{c.hint}</small>
+            {t(TOOL_TITLES[c.id])}
+            <small>{t(c.hint)}</small>
           </span>
         </button>
       ))}
 
-      <div className="tools-group-label">Workbench</div>
+      <div className="tools-group-label">{/* i18n: group heading for the non-calculator tools */ t('tools.group.workbench', 'Workbench')}</div>
       <button
         className="tools-entry"
         data-testid="tools-entry-partcompare"
         onClick={() => setActiveTool('partcompare')}
       >
         <span className="tools-entry-text">
-          Part comparison
-          <small>one component&apos;s pinout across two open boards</small>
+          {t(TOOL_TITLES.partcompare)}
+          <small>{t('tools.compare.hint', 'one component\'s pinout across two open boards')}</small>
         </span>
       </button>
       <button
@@ -83,8 +88,8 @@ export function ToolsPanel() {
         onClick={() => setActiveTool('worklists')}
       >
         <span className="tools-entry-text">
-          Worklists
-          <small>every worklist stored on this device</small>
+          {t(TOOL_TITLES.worklists)}
+          <small>{t('tools.worklists.hint', 'every worklist stored on this device')}</small>
         </span>
       </button>
       {backendAvailable && (
@@ -93,13 +98,13 @@ export function ToolsPanel() {
           data-testid="tools-entry-dbeditor"
           onClick={ensureDatabaseEditorPanel}
         >
-          <span className="tools-entry-text">Database Editor</span>
-          <span className="tools-entry-status">opens panel</span>
+          <span className="tools-entry-text">{t('tools.dbEditor.title', 'Database Editor')}</span>
+          <span className="tools-entry-status">{/* i18n: status tag beside a tool that opens as its own panel instead of inline */ t('tools.opensPanel', 'opens panel')}</span>
         </button>
       )}
       <div className="tools-entry tools-entry-soon" aria-disabled="true">
-        <span className="tools-entry-text">Wiki</span>
-        <span className="tools-entry-status">soon</span>
+        <span className="tools-entry-text">{t('tools.wiki.title', 'Wiki')}</span>
+        <span className="tools-entry-status">{/* i18n: status tag: this tool is not available yet */ t('tools.soon', 'soon')}</span>
       </div>
     </div>
   );

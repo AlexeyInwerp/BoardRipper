@@ -9,6 +9,7 @@
  * are the same thing, and the readout is how a user can tell.
  */
 import { useSyncExternalStore } from 'react';
+import { useT } from '../i18n/react';
 import { renderSettingsStore } from '../store/render-settings';
 import {
   QUALITY_PRESETS, applyQualityPreset, effectiveBoardRender, matchQualityPreset, isTouchPrimary,
@@ -22,21 +23,22 @@ function useGlobalSettings() {
 }
 
 export function QualityPresetCard() {
+  const t = useT();
   const s = useGlobalSettings();
   const current = matchQualityPreset(s);
   const eff = effectiveBoardRender(s);
   const preset = QUALITY_PRESETS.find((p) => p.id === current);
-  const readout = `${eff.resolution}× · ${eff.fps}${s.boardAntialiasing ? '' : ' · no MSAA'}`;
+  const readout = `${eff.resolution}× · ${eff.fps}${s.boardAntialiasing ? '' : ` · ${t('quality.readout.noMsaa', 'no MSAA')}`}`;
 
   return (
     <div className="ui-scale-full home-quality-card" data-testid="quality-preset-card">
       <div className="ui-scale-full-label">
-        <span>Board quality</span>
-        <span className="ui-scale-full-readout" translate="no" title="Board render resolution and frame-rate cap on this device">
+        <span>{t('settings.quality.title', 'Board quality')}</span>
+        <span className="ui-scale-full-readout" translate="no" title={t('settings.quality.readoutHint', 'Board render resolution and frame-rate cap on this device')}>
           {readout}
         </span>
       </div>
-      <div className="home-quality-buttons" role="radiogroup" aria-label="Board quality preset">
+      <div className="home-quality-buttons" role="radiogroup" aria-label={t('settings.quality.presetLabel', 'Board quality preset')}>
         {QUALITY_PRESETS.map((p) => (
           <button
             key={p.id}
@@ -46,16 +48,16 @@ export function QualityPresetCard() {
             className={`home-quality-btn${current === p.id ? ' active' : ''}`}
             data-testid={`quality-preset-${p.id}`}
             onClick={() => applyQualityPreset(p.id)}
-            title={p.hint}
+            title={t(p.hint)}
           >
-            {p.label}
+            {t(p.label)}
           </button>
         ))}
       </div>
       <div className="ui-scale-full-hint">
-        <span>{preset ? preset.hint : 'Custom — settings were changed by hand in Settings ▸ Rendering.'}</span>
+        <span>{preset ? t(preset.hint) : t('settings.quality.custom', 'Custom — settings were changed by hand in Settings ▸ Rendering.')}</span>
         {isTouchPrimary() && current !== 'fast' && current !== 'fastest' && (
-          <span> If boards stutter on this tablet, try Fast.</span>
+          <span> {t('settings.quality.tabletTip', 'If boards stutter on this tablet, try Fast.')}</span>
         )}
       </div>
     </div>

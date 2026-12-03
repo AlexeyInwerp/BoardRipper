@@ -24,16 +24,18 @@
  *  - `neighbourFarTier`: the cap for a neighbour further away than that.
  */
 import { isTouchPrimary } from '../device-profile';
+import { msg, t, type MessageRef } from '../i18n';
 
 export type PdfRenderQuality = 'max' | 'high' | 'medium' | 'low';
 export const PDF_RENDER_QUALITY_OPTIONS: PdfRenderQuality[] = ['max', 'high', 'medium', 'low'];
 
-/** The names shown for the stored ids — the board presets' names. */
-export const PDF_QUALITY_LABELS: Record<PdfRenderQuality, string> = {
-  max: 'Quality',
-  high: 'Balanced',
-  medium: 'Fast',
-  low: 'Fastest',
+/** The names shown for the stored ids — the board presets' names. Resolve with `t(ref)`. */
+export const PDF_QUALITY_LABELS: Record<PdfRenderQuality, MessageRef> = {
+  // i18n: PDF render-quality preset names, one word each on four buttons
+  max: msg('pdfQuality.preset.max', 'Quality'),
+  high: msg('pdfQuality.preset.high', 'Balanced'),
+  medium: msg('pdfQuality.preset.medium', 'Fast'),
+  low: msg('pdfQuality.preset.low', 'Fastest'),
 };
 
 export interface PdfQualityConfig {
@@ -120,13 +122,14 @@ export function getPdfQualityConfig(q: PdfRenderQuality): PdfQualityConfig {
   return applyDeviceMemoryScaling(QUALITY_CONFIGS[q]);
 }
 
-/** One sentence per preset, derived from the numbers so the copy cannot drift. */
+/** One sentence per preset, derived from the numbers so the copy cannot drift.
+ *  Resolved at call time — call it from a render (the component's `useT()` re-renders it on a switch). */
 export function pdfQualityDescription(q: PdfRenderQuality): string {
   const c = QUALITY_CONFIGS[q];
   switch (q) {
-    case 'max':    return `Sharpest while moving (page up to ${c.maxCanvasDim} px) and neighbouring pages kept sharp. Most memory. Every preset is sharp once the view stops.`;
-    case 'high':   return `Sharp while moving up to about ${Math.round(c.maxCanvasDim / 2000)}× zoom; a neighbouring page sharpens as it comes into view. Sharp at any zoom once the view stops.`;
-    case 'medium': return `Lighter while moving; neighbouring pages lighter. Sharp at any zoom once the view stops. For tablets and integrated GPUs.`;
-    case 'low':    return `Lightest while moving; least memory and battery. Sharp at any zoom once the view stops.`;
+    case 'max':    return t('pdfQuality.desc.max', 'Sharpest while moving (page up to {px} px) and neighbouring pages kept sharp. Most memory. Every preset is sharp once the view stops.', { px: c.maxCanvasDim });
+    case 'high':   return t('pdfQuality.desc.high', 'Sharp while moving up to about {zoom}× zoom; a neighbouring page sharpens as it comes into view. Sharp at any zoom once the view stops.', { zoom: Math.round(c.maxCanvasDim / 2000) });
+    case 'medium': return t('pdfQuality.desc.medium', 'Lighter while moving; neighbouring pages lighter. Sharp at any zoom once the view stops. For tablets and integrated GPUs.');
+    case 'low':    return t('pdfQuality.desc.low', 'Lightest while moving; least memory and battery. Sharp at any zoom once the view stops.');
   }
 }

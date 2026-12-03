@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useT, useLanguage } from '../i18n/react';
+import { fmtBytes } from '../i18n';
 
 /**
  * Live memory usage for the status bar.
@@ -31,15 +33,17 @@ interface UAMemoryResult {
 }
 type MeasureFn = () => Promise<UAMemoryResult>;
 
-function fmt(bytes: number): string {
-  const mb = bytes / 1048576;
-  return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(0)} MB`;
-}
-
 export function useMemoryStat(): MemoryStat | null {
+  const t = useT();
+  const lang = useLanguage();
   const [stat, setStat] = useState<MemoryStat | null>(null);
 
+  // Re-run on a language switch: the readout is rebuilt by the timers below,
+  // and restarting them is cheaper than threading the language into each.
   useEffect(() => {
+    const fmt = (bytes: number) => fmtBytes(bytes, lang);
+    // i18n: status-bar readout; "Mem" = memory, ≈ marks an approximate value; keep it short
+    const approx = (bytes: number) => t('memory.approx', 'Mem ≈ {size}', { size: fmt(bytes) });
     const perf = performance as unknown as {
       measureUserAgentSpecificMemory?: MeasureFn;
       memory?: { usedJSHeapSize: number; totalJSHeapSize: number };
@@ -54,8 +58,8 @@ export function useMemoryStat(): MemoryStat | null {
       // immediately so the bar isn't blank, then upgrade in place.
       if (perf.memory) {
         setStat({
-          label: `Mem ≈ ${fmt(perf.memory.usedJSHeapSize)}`,
-          title: 'Approximate JS heap — precise measurement pending (resolves at the next GC).',
+          label: approx(perf.memory.usedJSHeapSize),
+          title: t('memory.pendingTitle', 'Approximate JS heap — precise measurement pending (resolves at the next GC).'),
         });
       }
       const fallbackToHeapPolling = () => {
@@ -65,8 +69,8 @@ export function useMemoryStat(): MemoryStat | null {
         timer = null;
         if (!perf.memory) return;
         const read = () => setStat({
-          label: `Mem ≈ ${fmt(perf.memory!.usedJSHeapSize)}`,
-          title: 'Approximate JS heap (performance.memory) — precise measurement unavailable in this browser build.',
+          label: approx(perf.memory!.usedJSHeapSize),
+          title: t('memory.unavailableTitle', 'Approximate JS heap (performance.memory) — precise measurement unavailable in this browser build.'),
         });
         read();
         timer = setInterval(read, 5_000);
@@ -77,11 +81,12 @@ export function useMemoryStat(): MemoryStat | null {
           if (cancelled) return;
           let workers = 0;
           for (const e of res.breakdown) {
-            if (e.types.some(t => t.includes('Worker'))) workers += e.bytes;
+            if (e.types.some(ty => ty.includes('Worker'))) workers += e.bytes;
           }
           setStat({
-            label: `Mem: ${fmt(res.bytes)}`,
-            title: `JS memory, precise (cross-origin isolated)\nTotal: ${fmt(res.bytes)}\nWorkers (incl. parse worker): ${fmt(workers)}\nUpdates every ~20 s`,
+            // i18n: status-bar readout; "Mem" = memory, keep it short
+            label: t('memory.precise', 'Mem: {size}', { size: fmt(res.bytes) }),
+            title: t('memory.preciseTitle', 'JS memory, precise (cross-origin isolated)\nTotal: {total}\nWorkers (incl. parse worker): {workers}\nUpdates every ~20 s', { total: fmt(res.bytes), workers: fmt(workers) }),
           });
         } catch (e) {
           if (!cancelled && e instanceof DOMException && e.name === 'SecurityError') fallbackToHeapPolling();
@@ -97,8 +102,8 @@ export function useMemoryStat(): MemoryStat | null {
       const read = () => {
         const m = perf.memory!;
         setStat({
-          label: `Mem ≈ ${fmt(m.usedJSHeapSize)}`,
-          title: 'Approximate JS heap (performance.memory).\nWithout cross-origin isolation the browser bucketizes this value and refreshes it only every ~20 minutes — treat as a rough indicator.',
+          label: approx(m.usedJSHeapSize),
+          title: t('memory.bucketizedTitle', 'Approximate JS heap (performance.memory).\nWithout cross-origin isolation the browser bucketizes this value and refreshes it only every ~20 minutes — treat as a rough indicator.'),
         });
       };
       read();
@@ -109,7 +114,7 @@ export function useMemoryStat(): MemoryStat | null {
       cancelled = true;
       if (timer) clearInterval(timer);
     };
-  }, []);
+  }, [t, lang]);
 
   return stat;
 }

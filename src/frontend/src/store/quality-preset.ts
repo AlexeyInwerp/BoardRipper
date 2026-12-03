@@ -19,6 +19,7 @@
  */
 import { renderSettingsStore, type RenderSettings } from './render-settings';
 import { boardPixelRatio, boardMaxFps, isTouchPrimary } from '../device-profile';
+import { msg, t, type MessageRef } from '../i18n';
 
 export type QualityPresetId = 'quality' | 'balanced' | 'fast' | 'fastest';
 
@@ -28,9 +29,9 @@ type PresetKey =
 
 export interface QualityPreset {
   id: QualityPresetId;
-  label: string;
+  label: MessageRef;
   /** One line under the buttons: what this preset trades. */
-  hint: string;
+  hint: MessageRef;
   values: Pick<RenderSettings, PresetKey>;
 }
 
@@ -39,8 +40,9 @@ const LABELS_DEFAULT = { labelMinScreenPx: 3, circleLabelMinScreenPx: 8, twoPinL
 export const QUALITY_PRESETS: readonly QualityPreset[] = [
   {
     id: 'quality',
-    label: 'Quality',
-    hint: 'Full resolution and the display\'s full refresh rate, on a tablet too.',
+    // i18n: board render-quality preset names, one word each on four buttons
+    label: msg('quality.preset.quality', 'Quality'),
+    hint: msg('quality.preset.qualityHint', "Full resolution and the display's full refresh rate, on a tablet too."),
     values: {
       touchPerformanceMode: false, boardResolutionCap: 0, boardAntialiasing: true, cap60Fps: false,
       traceCorners: 'round', ...LABELS_DEFAULT,
@@ -48,8 +50,8 @@ export const QUALITY_PRESETS: readonly QualityPreset[] = [
   },
   {
     id: 'balanced',
-    label: 'Balanced',
-    hint: 'The default. On a tablet: 60 fps and 1.5× resolution; elsewhere the same as Quality.',
+    label: msg('quality.preset.balanced', 'Balanced'),
+    hint: msg('quality.preset.balancedHint', 'The default. On a tablet: 60 fps and 1.5× resolution; elsewhere the same as Quality.'),
     values: {
       touchPerformanceMode: true, boardResolutionCap: 0, boardAntialiasing: true, cap60Fps: false,
       traceCorners: 'round', ...LABELS_DEFAULT,
@@ -57,8 +59,8 @@ export const QUALITY_PRESETS: readonly QualityPreset[] = [
   },
   {
     id: 'fast',
-    label: 'Fast',
-    hint: 'For older tablets and laptops: 1× resolution, 60 fps, simpler trace corners, fewer tiny labels.',
+    label: msg('quality.preset.fast', 'Fast'),
+    hint: msg('quality.preset.fastHint', 'For older tablets and laptops: 1× resolution, 60 fps, simpler trace corners, fewer tiny labels.'),
     values: {
       touchPerformanceMode: true, boardResolutionCap: 1, boardAntialiasing: true, cap60Fps: true,
       traceCorners: 'simple', labelMinScreenPx: 5, circleLabelMinScreenPx: 9, twoPinLabelMinScreenPx: 8,
@@ -66,8 +68,8 @@ export const QUALITY_PRESETS: readonly QualityPreset[] = [
   },
   {
     id: 'fastest',
-    label: 'Fastest',
-    hint: 'Fast, plus no edge smoothing and only larger labels. Thin lines look jagged.',
+    label: msg('quality.preset.fastest', 'Fastest'),
+    hint: msg('quality.preset.fastestHint', 'Fast, plus no edge smoothing and only larger labels. Thin lines look jagged.'),
     values: {
       touchPerformanceMode: true, boardResolutionCap: 1, boardAntialiasing: false, cap60Fps: true,
       traceCorners: 'simple', labelMinScreenPx: 7, circleLabelMinScreenPx: 11, twoPinLabelMinScreenPx: 10,
@@ -96,11 +98,12 @@ export function applyQualityPreset(id: QualityPresetId): void {
   renderSettingsStore.applyGlobal(snap);
 }
 
-/** What the settings come to on this machine, for the readout. */
+/** What the settings come to on this machine, for the readout. Called at render time (the card re-renders on a language switch). */
 export function effectiveBoardRender(s: Pick<RenderSettings, PresetKey>): { resolution: number; fps: string } {
   const res = boardPixelRatio(s.touchPerformanceMode, s.boardResolutionCap);
   const max = boardMaxFps(s.cap60Fps, s.touchPerformanceMode);
-  return { resolution: Math.round(res * 100) / 100, fps: max > 0 ? `${max} fps` : 'display rate' };
+  // i18n: frame-rate readout: "60 fps" or the display's own refresh rate
+  return { resolution: Math.round(res * 100) / 100, fps: max > 0 ? t('quality.readout.fps', '{n} fps', { n: max }) : t('quality.readout.displayRate', 'display rate') };
 }
 
 export { isTouchPrimary };

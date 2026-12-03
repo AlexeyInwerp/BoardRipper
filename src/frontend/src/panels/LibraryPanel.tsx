@@ -2264,7 +2264,7 @@ function BindingRow({ row, isBoard, onOpen, onUpdateBinding, onDeleteBinding }: 
         <span className="library-binding-auto"
           // i18n: {rule} is the auto-bind rule that made the link (lower-case phrase) or empty
           title={t('library.binding.autoLinked', 'Linked automatically{rule, select, none {} other { — {rule}}}', {
-            rule: row.source === 'binding' && row.rule ? (AUTOBIND_RULE_LABEL[row.rule] ?? row.rule) : 'none',
+            rule: row.source === 'binding' && row.rule ? (AUTOBIND_RULE_LABEL[row.rule] ? t(AUTOBIND_RULE_LABEL[row.rule]) : row.rule) : 'none',
           })}>A</span>
       )}
       <button

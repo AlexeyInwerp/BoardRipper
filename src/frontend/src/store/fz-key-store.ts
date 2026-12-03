@@ -17,6 +17,7 @@
 import { Emitter } from './emitter';
 import { validateFZKey } from '../parsers/fz-parser';
 import { log } from './log-store';
+import { t } from '../i18n';
 
 const STORAGE_KEY = 'boardripper-fz-key';
 const STORAGE_KEY_CAE = 'boardripper-cae-key';
@@ -66,8 +67,8 @@ export function parseFzKeyText(text: string): Uint32Array | null {
   // the canonical block (which is the first 44 in every known mirror).
   const out = new Uint32Array(44);
   for (let i = 0; i < 44; i++) {
-    const t = tokens[i].toLowerCase().startsWith('0x') ? tokens[i].slice(2) : tokens[i];
-    out[i] = parseInt(t, 16) >>> 0;
+    const tok = tokens[i].toLowerCase().startsWith('0x') ? tokens[i].slice(2) : tokens[i];
+    out[i] = parseInt(tok, 16) >>> 0;
   }
   return out;
 }
@@ -182,11 +183,11 @@ class FZKeyStore extends Emitter {
    */
   setKeyFromText(text: string, kind: FzKeyKind = 'fz'): string | null {
     const parsed = parseFzKeyText(text);
-    if (!parsed) return 'Could not find 44 hex words in the input.';
+    if (!parsed) return t('fzKey.error.noWords', 'Could not find 44 hex words in the input.');
     if (kind === 'fz') {
       // The FZ key has a published parity fingerprint, so a wrong paste can be
       // rejected up front rather than at the next file open.
-      if (!validateFZKey(parsed)) return 'Parity check failed — the bytes are not a valid FZ key.';
+      if (!validateFZKey(parsed)) return t('fzKey.error.parity', 'Parity check failed — the bytes are not a valid FZ key.');
       this.key = parsed;
       saveToStorage(parsed);
     } else {
@@ -234,7 +235,7 @@ class FZKeyStore extends Emitter {
       if (!err) return null; // success
       errors.push(`${src.label}: ${err}`);
     }
-    return `All mirrors failed:\n${errors.join('\n')}`;
+    return t('fzKey.error.allMirrors', 'All mirrors failed:\n{errors}', { errors: errors.join('\n') });
   }
 
   /** Open the dialog. Idempotent. */
