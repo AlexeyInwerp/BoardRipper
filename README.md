@@ -239,6 +239,22 @@ These appear as top-level folders in the Library panel. Use `:ro` for read-only 
    ```
 4. Open `http://your-nas-ip:8090`
 
+## Deep links
+
+A server install opens a library board straight from a URL, so a chat message, a
+wiki page or a note can point at one net or pin:
+
+```
+http://<host>:1336/?board=820-02016&net=PP3V3_S5_AON
+http://<host>:1336/?board=820-02016&part=U7800&pin=B12&side=bottom
+http://<host>:1336/?file=1482&net=GND
+```
+
+`board` is the library folder name or board number (`file` is the exact library
+id when a key matches several files); `net`, `part`, `pin` and `side` are
+optional and matched without regard to case or `_`/`-`. Details:
+[docs/specs/2026-12-03-deep-link.md](docs/specs/2026-12-03-deep-link.md).
+
 ## Self-update
 
 BoardRipper can update itself when running in Docker:
