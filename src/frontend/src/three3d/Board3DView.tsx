@@ -12,20 +12,34 @@ import { uiZoom } from '../store/ui-zoom';
 import { buildBoard3DModel, estimateParts, type Board3DModel } from './board3d-model';
 import { contextMenuStore } from '../store/context-menu-store';
 import { pinDisplayId } from '../parsers/types';
-import { Board3DRenderer } from './Board3DRenderer';
+import { Board3DRenderer, type Board3DStage } from './Board3DRenderer';
+import { msg, type MessageRef } from '../i18n';
+import { useT } from '../i18n/react';
 import { useRenderSettings } from '../hooks/useRenderSettings';
 import { resolvePartType } from '../store/render-settings';
 
-const EVIDENCE: Record<string, string> = { package: 'from the package name', geometry: 'estimated from the pins', fallback: 'size unknown — body from the pins' };
+// i18n: why a 3D part body has its size — follows the dimensions in the part's hover tooltip
+const EVIDENCE: Record<string, MessageRef> = { package: msg('view3d.evidence.package', 'from the package name'), geometry: msg('view3d.evidence.geometry', 'estimated from the pins'), fallback: msg('view3d.evidence.fallback', 'size unknown — body from the pins') };
+/** The build stages shown in the progress card while the 3D scene is built. */
+const STAGES: Record<Board3DStage | 'estimating', MessageRef> = {
+  estimating: msg('view3d.stage.estimating', 'Estimating parts'),
+  boardFaces: msg('view3d.stage.boardFaces', 'Board faces'),
+  copperLayers: msg('view3d.stage.copperLayers', 'Copper layers'),
+  parts: msg('view3d.stage.parts', 'Parts'),
+  picking: msg('view3d.stage.picking', 'Picking'),
+  labels: msg('view3d.stage.labels', 'Labels'),
+  ready: msg('view3d.stage.ready', 'Ready'),
+};
 
 export default function Board3DView({ tabId }: { tabId: number }) {
+  const t = useT();
   const wrapRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const rRef = useRef<Board3DRenderer | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const { tabs } = useBoardStore();
-  const tab = tabs.find(t => t.id === tabId);
+  const tab = tabs.find(tb => tb.id === tabId);
   const board = tab?.board ? boardStore.viewBoardFor(tabId) : null;
   const overrides = tab?.partOverrides; // a new Map on every hide / unhide
   // what the 2D view leaves out, the 3D view leaves out too: parts hidden by hand (right-click) and every part of a
@@ -35,11 +49,11 @@ export default function Board3DView({ tabId }: { tabId: number }) {
   const hiddenKey = useMemo(() => {
     if (!board) return '';
     const types = { partTypes } as Parameters<typeof resolvePartType>[1], out: string[] = [];
-    for (const pt of board.parts) if (overrides?.get(pt.name)?.hidden || (partTypes.some(t => t.hidden) && resolvePartType(pt.name, types)?.hidden)) out.push(pt.name);
+    for (const pt of board.parts) if (overrides?.get(pt.name)?.hidden || (partTypes.some(pt2 => pt2.hidden) && resolvePartType(pt.name, types)?.hidden)) out.push(pt.name);
     return out.sort().join('\n');
   }, [board, overrides, partTypes]);
   const [model, setModel] = useState<Board3DModel | null>(null);
-  const [progress, setProgress] = useState<{ stage: string; pct: number } | null>(null);
+  const [progress, setProgress] = useState<{ stage: Board3DStage | 'estimating'; pct: number } | null>(null);
   const sel = tab?.selection;
   const [tip, setTip] = useState<{ x: number; y: number; title: string; body: string } | null>(null);
   useSyncExternalStore(c => view3dStore.subscribe(c), () => view3dStore.snapshot());
@@ -60,12 +74,12 @@ export default function Board3DView({ tabId }: { tabId: number }) {
   useEffect(() => {
     if (!ready || !board) return; const r = rRef.current!; let live = true;
     const paint = () => new Promise<void>(res => requestAnimationFrame(() => setTimeout(res, 0)));
-    const step = async (stage: string, pct: number) => { if (!live) throw new Error('cancelled'); setProgress({ stage, pct }); await paint(); };
+    const step = async (stage: Board3DStage | 'estimating', pct: number) => { if (!live) throw new Error('cancelled'); setProgress({ stage, pct }); await paint(); };
     (async () => {
       try {
-        await step('Estimating parts', 0);
+        await step('estimating', 0);
         const hidden = new Set(hiddenKey ? hiddenKey.split('\n') : []);
-        const estimates = await estimateParts(board, (d, t) => step('Estimating parts', 0.5 * d / t));
+        const estimates = await estimateParts(board, (d, total) => step('estimating', 0.5 * d / total));
         const m = buildBoard3DModel(board, { hidden, estimates }); if (!live) return; setModel(m);
         await r.setModelStaged(m, (stage, i, n) => step(stage, 0.5 + 0.5 * i / n));
         if (!live) return; setProgress(null);
@@ -127,14 +141,14 @@ export default function Board3DView({ tabId }: { tabId: number }) {
       const z0 = uiZoom(), rect0 = wrap.getBoundingClientRect();
       if (!part && hit.part != null && hit.pin != null) { // a land with no body: a test point, an exposed pad
         const pin = board?.parts[hit.part]?.pins[hit.pin];
-        setTip({ x: (clientX - rect0.left) / z0 + 14, y: (clientY - rect0.top) / z0 + 14, title: `${board?.parts[hit.part]?.name ?? ''} · pin ${pin?.number ?? ''}`, body: `net ${pin?.net || '—'}` }); return;
+        setTip({ x: (clientX - rect0.left) / z0 + 14, y: (clientY - rect0.top) / z0 + 14, title: t('view3d.tip.landTitle', '{part} · pin {pin}', { part: board?.parts[hit.part]?.name ?? '', pin: pin?.number ?? '' }), body: t('view3d.tip.landBody', 'net {net}', { net: pin?.net || '—' }) }); return;
       }
-      if (!part && hit.net) { setTip({ x: (clientX - rect0.left) / z0 + 14, y: (clientY - rect0.top) / z0 + 14, title: `Trace · ${hit.net}`, body: 'click to light the net' }); return; }
+      if (!part && hit.net) { setTip({ x: (clientX - rect0.left) / z0 + 14, y: (clientY - rect0.top) / z0 + 14, title: t('view3d.tip.trace', 'Trace · {net}', { net: hit.net }), body: t('view3d.tip.traceBody', 'click to light the net') }); return; }
       if (!part) { setTip(null); return; }
-      const pinNote = hit.pin != null ? (() => { const pin = board?.parts[hit.part!]?.pins[hit.pin]; return ` · pin ${pin?.number ?? ''} → ${pin?.net || '—'}`; })() : '';
+      const pinNote = hit.pin != null ? (() => { const pin = board?.parts[hit.part!]?.pins[hit.pin]; return t('view3d.tip.pinNote', ' · pin {pin} → {net}', { pin: pin?.number ?? '', net: pin?.net || '—' }); })() : '';
       const e2 = part.est, z = uiZoom(), rect = wrap.getBoundingClientRect();
       const what = `${e2.family}${e2.size ? ' ' + e2.size : ''}${e2.kind && e2.kind !== 'chip' && e2.family === 'chip' ? ' · ' + e2.kind : ''}`;
-      setTip({ x: (clientX - rect.left) / z + 14, y: (clientY - rect.top) / z + 14, title: `${part.name} · ${what}${pinNote}`, body: `${e2.L.toFixed(2)} × ${e2.W.toFixed(2)} × ${e2.H.toFixed(2)} mm — ${EVIDENCE[e2.evidence]}: ${e2.why}` });
+      setTip({ x: (clientX - rect.left) / z + 14, y: (clientY - rect.top) / z + 14, title: `${part.name} · ${what}${pinNote}`, body: t('view3d.tip.partBody', '{l} × {w} × {h} mm — {evidence}: {why}', { l: e2.L.toFixed(2), w: e2.W.toFixed(2), h: e2.H.toFixed(2), evidence: EVIDENCE[e2.evidence] ? t(EVIDENCE[e2.evidence]) : e2.evidence, why: e2.why }) });
     });
   };
   const PAN = 120; // px per arrow press
@@ -166,12 +180,12 @@ export default function Board3DView({ tabId }: { tabId: number }) {
         tabIndex={0}
       />
       {failed && (
-        <div className="board-3d-loading" data-testid="board-3d-failed">The 3D view needs WebGL 2, which this browser could not provide.</div>
+        <div className="board-3d-loading" data-testid="board-3d-failed">{t('view3d.failed', 'The 3D view needs WebGL 2, which this browser could not provide.')}</div>
       )}
       {progress && !failed && (
         <div className="board-3d-loading board-3d-progress" data-testid="board-3d-progress" aria-live="polite">
           <div className="board-3d-progress-card">
-            <div className="board-3d-progress-stage">{progress.stage}…</div>
+            <div className="board-3d-progress-stage">{t('view3d.stage.line', '{stage}…', { stage: t(STAGES[progress.stage]) })}</div>
             <div className="board-3d-progress-bar"><i style={{ width: `${Math.round(progress.pct * 100)}%` }} /></div>
           </div>
         </div>

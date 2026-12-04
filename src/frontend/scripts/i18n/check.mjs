@@ -12,6 +12,29 @@ for (const f of componentFilesWithoutUseT) problems.push(`${f} imports t but nev
 
 for (const site of shadowedT) problems.push(`${site} declares another \`t\` in a file that binds t = useT() — it shadows the translator; rename it`);
 
+// A `//` or `/* … */` written among JSX children is not a comment there, it is
+// visible text — a translator note placed that way showed up in the 3D ribbon
+// (2026-12-04). Every .tsx is parsed and such text nodes fail the check.
+{
+  const tsMod = (await import('typescript')).default;
+  const fsMod = (await import('node:fs')).default;
+  const pathMod = (await import('node:path')).default;
+  const { listSourceFiles: lsf, FRONTEND: FE } = await import('./lib.mjs');
+  for (const f of lsf()) {
+    if (!f.endsWith('.tsx')) continue;
+    const src = fsMod.readFileSync(f, 'utf8');
+    if (!/\/\/|\/\*/.test(src)) continue;
+    const sf = tsMod.createSourceFile(f, src, tsMod.ScriptTarget.Latest, true, tsMod.ScriptKind.TSX);
+    const visit = node => {
+      if (tsMod.isJsxText(node) && /(^|\s)(\/\/|\/\*)|i18n:/.test(node.text)) {
+        problems.push(`${pathMod.relative(FE, f)}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1} JSX text looks like a comment ("${node.text.trim().slice(0, 50)}") — it renders as visible text; write {/* … */}`);
+      }
+      tsMod.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+}
+
 const fresh = englishFromScan(messages);
 const en = readJson(EN_PATH);
 const drift = Object.keys(fresh).filter(k => fresh[k] !== en[k]).length + Object.keys(en).filter(k => !(k in fresh)).length;

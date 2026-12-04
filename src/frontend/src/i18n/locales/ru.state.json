@@ -14801,6 +14801,30 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "view3d.evidence.fallback": {
+    "state": "machine",
+    "src": "484c5aa9",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.evidence.geometry": {
+    "state": "machine",
+    "src": "d969b077",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.evidence.package": {
+    "state": "machine",
+    "src": "f8f0dc2c",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.failed": {
+    "state": "machine",
+    "src": "e82fe00f",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
   "view3d.look.edges": {
     "state": "machine",
     "src": "dffa33ca",
@@ -14866,6 +14890,90 @@
     "src": "a7b22f13",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "view3d.stage.boardFaces": {
+    "state": "machine",
+    "src": "92281fd0",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.copperLayers": {
+    "state": "machine",
+    "src": "152279c5",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.estimating": {
+    "state": "machine",
+    "src": "6e4b9b52",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.labels": {
+    "state": "machine",
+    "src": "22289854",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.line": {
+    "state": "machine",
+    "src": "f2652fc3",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.parts": {
+    "state": "machine",
+    "src": "e3742809",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.picking": {
+    "state": "machine",
+    "src": "7c3a00cd",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.stage.ready": {
+    "state": "machine",
+    "src": "20c7c552",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.tip.landBody": {
+    "state": "machine",
+    "src": "a51d3380",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.tip.landTitle": {
+    "state": "machine",
+    "src": "4f256000",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.tip.partBody": {
+    "state": "machine",
+    "src": "1834b3f6",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.tip.pinNote": {
+    "state": "machine",
+    "src": "1ed96fb3",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.tip.trace": {
+    "state": "machine",
+    "src": "1e27ef90",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "view3d.tip.traceBody": {
+    "state": "machine",
+    "src": "164a3aca",
+    "at": "2026-12-04",
+    "by": "manual:claude-opus-5.5-session"
   },
   "welcome.detected": {
     "state": "machine",

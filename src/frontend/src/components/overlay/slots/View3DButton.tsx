@@ -131,7 +131,7 @@ export function View3DSideSwitch({ ctx }: { ctx: SlotCtx }) {
   );
   return (
     <div className="overlay-seg" role="group" aria-label={/* i18n: menu header for the camera presets */ t('ribbon.view3d.camera', '3D camera')} data-testid="side-switch-3d">
-      // i18n: camera preset: looking at the board from an angle, not straight down
+      {/* i18n: camera preset: looking at the board from an angle, not straight down */}
       {btn('iso', t('ribbon.view3d.angled', 'Angled'), IconView360, t('ribbon.view3d.angledTitle', 'Angled view'))}
       {btn('top', t('ribbon.side.top', 'Top'), IconStackFront, t('ribbon.view3d.lookTop', 'Look at the top side'))}
       {btn('bottom', t('ribbon.side.bottom', 'Bottom'), IconStackBack, t('ribbon.view3d.lookBottom', 'Look at the bottom side'))}

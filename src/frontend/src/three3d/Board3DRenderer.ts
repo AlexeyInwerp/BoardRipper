@@ -24,6 +24,9 @@ import { renderSettingsStore, isGroundNet } from '../store/render-settings';
 export type View3DPreset = 'iso' | 'top' | 'bottom';
 const T = 1.6, TOP = T / 2;
 
+/** Build stage ids; the view shows them in the interface language. */
+export type Board3DStage = 'boardFaces' | 'copperLayers' | 'parts' | 'picking' | 'labels' | 'ready';
+
 export class Board3DRenderer {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -175,21 +178,21 @@ export class Board3DRenderer {
   /** The scene build in stages — board faces, layer stack, parts, pick grids, labels — with `onStage` awaited between
    *  them, so a progress indicator can paint: on a 7,900-part board the whole build blocks the thread for seconds
    *  (a minute on a slow machine), and before this nothing on screen said so. */
-  async setModelStaged(model: Board3DModel, onStage?: (stage: string, done: number, total: number) => Promise<void>): Promise<void> {
+  async setModelStaged(model: Board3DModel, onStage?: (stage: Board3DStage, done: number, total: number) => Promise<void>): Promise<void> {
     const t0 = performance.now(); const gen = ++this.buildGen; this.building = true;
     this.model = model;
     for (const root of [this.boardRoot, this.stackRoot, this.partsRoot, this.pickRoot, this.hlRoot, this.labelRoot]) disposeTree(root);
     this.pickBoxes = []; this.partByIndex.clear(); this.stack = null; this.padMeshes = []; this.sideOffset = 0; this.netIds = new Map();
-    const stages: [string, () => void][] = [
-      ['Board faces', () => this.buildBoard(model)], ['Copper layers', () => this.buildStack(model)],
-      ['Parts', () => { this.buildParts(model); if (this.settings.parts !== 'solid') this.applyPartsMode(); }],
-      ['Picking', () => this.buildPickGrids(model)], ['Labels', () => this.buildLabels(model)],
+    const stages: [Board3DStage, () => void][] = [
+      ['boardFaces', () => this.buildBoard(model)], ['copperLayers', () => this.buildStack(model)],
+      ['parts', () => { this.buildParts(model); if (this.settings.parts !== 'solid') this.applyPartsMode(); }],
+      ['picking', () => this.buildPickGrids(model)], ['labels', () => this.buildLabels(model)],
     ];
     for (let i = 0; i < stages.length; i++) {
       if (onStage) { await onStage(stages[i][0], i, stages.length); if (this.disposed || gen !== this.buildGen) return; }
       stages[i][1]();
     }
-    if (onStage) await onStage('Ready', stages.length, stages.length);
+    if (onStage) await onStage('ready', stages.length, stages.length);
     if (this.disposed || gen !== this.buildGen) return;
     this.building = false;
     const span = Math.max(model.width, model.height);
