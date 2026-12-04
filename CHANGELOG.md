@@ -1,6 +1,16 @@
 # BoardRipper changelog
 
-## v0.54.0 — unreleased
+## v0.54.1 — 2026-12-04
+
+### Fixed
+
+- **A developer note showed in the 3D view's ribbon.** "// i18n: camera
+  preset: …" appeared in front of the Angled / Top / Bottom buttons in every
+  language. It is gone, and the translation check now refuses any such text.
+- **The 3D view is translated too.** Its loading steps, the WebGL message and
+  the hover tooltips follow the interface language.
+
+## v0.54.0 — 2026-12-04
 
 ### Added
 
