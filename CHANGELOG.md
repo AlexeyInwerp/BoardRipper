@@ -9,9 +9,9 @@
   ribbon, the app bar, the board sidebar (Info, Layers, Search, Revisions,
   Notes), the PDF viewer with its menus, the worklist, the Library and
   History panels, the first-run setup, the legend, the minimap, slide mode,
-  the context menus and the toasts are translated. Settings, the start page,
-  Tools and Debug are wired for it; their German and Russian text is still
-  being filled and shows English until then. Every translation is machine-made and tagged
+  the context menus and the toasts, Settings, the start page, Tools, Debug,
+  the assistant and the update dialogs are translated — every one of the
+  2,617 interface strings. Every translation is machine-made and tagged
   so; the vocabulary follows what repair technicians use (点位图, 信号,
   二极体值; Messpunkt, Durchkontaktierung; бордвью, диодная прозвонка).
   Native speakers review on ripperdoc.de/boardripper/vet — ask for a link.

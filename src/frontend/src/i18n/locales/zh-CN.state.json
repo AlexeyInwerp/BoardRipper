@@ -47,11 +47,173 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "assistant.approve.aPart": {
+    "state": "machine",
+    "src": "d7624a3a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.allow": {
+    "state": "machine",
+    "src": "3ad0e369",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.always": {
+    "state": "machine",
+    "src": "18658c3c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.alwaysTitle": {
+    "state": "machine",
+    "src": "b9c8eed0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.clearHighlight": {
+    "state": "machine",
+    "src": "14d0f8b7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.deny": {
+    "state": "machine",
+    "src": "9c51b336",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.highlightNet": {
+    "state": "machine",
+    "src": "2e016086",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.label": {
+    "state": "machine",
+    "src": "6e842bf1",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.listNote": {
+    "state": "machine",
+    "src": "c0e9acaf",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.measurement": {
+    "state": "machine",
+    "src": "58cb4de0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.openFile": {
+    "state": "machine",
+    "src": "e9f0fd14",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.pdfGoto": {
+    "state": "machine",
+    "src": "3a789de1",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.runTool": {
+    "state": "machine",
+    "src": "c14c31ed",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.selectPart": {
+    "state": "machine",
+    "src": "762bb5e4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.setSide": {
+    "state": "machine",
+    "src": "cec26010",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.switchTab": {
+    "state": "machine",
+    "src": "7eff4808",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.approve.worklistRow": {
+    "state": "machine",
+    "src": "174465ff",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.emptyHint": {
+    "state": "machine",
+    "src": "83a33e9d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.error.connectionLost": {
+    "state": "machine",
+    "src": "0a350e6d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.error.generic": {
+    "state": "machine",
+    "src": "bee54c9c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.error.unavailable": {
+    "state": "machine",
+    "src": "ff5a8e78",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.error.unreachable": {
+    "state": "machine",
+    "src": "25b36587",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "assistant.loading": {
     "state": "machine",
     "src": "33ce4174",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.newChat": {
+    "state": "machine",
+    "src": "009bf6b9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.noBackend.electron": {
+    "state": "machine",
+    "src": "942fd585",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.noBackend.intro": {
+    "state": "machine",
+    "src": "84a51229",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.noBackend.lite": {
+    "state": "machine",
+    "src": "5fd3ad43",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.placeholder": {
+    "state": "machine",
+    "src": "7d08057a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "assistant.send": {
     "state": "machine",
@@ -59,11 +221,143 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "assistant.sendEnter": {
+    "state": "machine",
+    "src": "e8c0ddbe",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.serverOff": {
+    "state": "machine",
+    "src": "ae0f84e6",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.serverOff.electron": {
+    "state": "machine",
+    "src": "e0e7f4f8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.serverOff.turnOn": {
+    "state": "machine",
+    "src": "cc4d3c36",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.settings": {
+    "state": "machine",
+    "src": "ef389dba",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.address": {
+    "state": "machine",
+    "src": "d70f93df",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.addressNote": {
+    "state": "machine",
+    "src": "4919b738",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.apiKey": {
+    "state": "machine",
+    "src": "cf678cab",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.backToChat": {
+    "state": "machine",
+    "src": "7f79a5c2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.getKey": {
+    "state": "machine",
+    "src": "e27c8e41",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.integrationsLink": {
+    "state": "machine",
+    "src": "78601e76",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.intro": {
+    "state": "machine",
+    "src": "c3b3848c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.keySaved": {
+    "state": "machine",
+    "src": "ee91b86c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.keySavedHint": {
+    "state": "machine",
+    "src": "899fb526",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.keyStored": {
+    "state": "machine",
+    "src": "930a0e64",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.local": {
+    "state": "machine",
+    "src": "a09ce2b7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "assistant.setup.model": {
     "state": "machine",
     "src": "68c2cc7f",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.setup.modelId": {
+    "state": "machine",
+    "src": "c874a8d9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.ownKey": {
+    "state": "machine",
+    "src": "5eb31530",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.pasteKey": {
+    "state": "machine",
+    "src": "355f3c7c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.provider": {
+    "state": "machine",
+    "src": "a98fe960",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.removeKey": {
+    "state": "machine",
+    "src": "f4150d30",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.save": {
+    "state": "machine",
+    "src": "dd8b341c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "assistant.setup.saving": {
     "state": "machine",
@@ -71,11 +365,53 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "assistant.setup.subscriptions": {
+    "state": "machine",
+    "src": "97d8fa2d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.setup.webSearch": {
+    "state": "machine",
+    "src": "6c8c9b6c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "assistant.stop": {
     "state": "machine",
     "src": "9e253470",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "assistant.suggest.powerRail": {
+    "state": "machine",
+    "src": "7b34e89c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.suggest.selectedPart": {
+    "state": "machine",
+    "src": "deecac1c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.suggest.summary": {
+    "state": "machine",
+    "src": "4cf291f2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.title": {
+    "state": "machine",
+    "src": "8010d1f4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "assistant.working": {
+    "state": "machine",
+    "src": "13b7bfca",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "autobind.radius.grandparent": {
     "state": "machine",
@@ -299,11 +635,107 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "compare.reason.samePrefix": {
+    "state": "machine",
+    "src": "dbdc87cf",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.reason.sameSignalMarked": {
+    "state": "machine",
+    "src": "1c4a5cc8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.reason.sameSignalUnusedBoth": {
+    "state": "machine",
+    "src": "117870ad",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.reason.unusedBoth": {
+    "state": "machine",
+    "src": "79cc25ff",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.reason.unusedBothNamed": {
+    "state": "machine",
+    "src": "fb3ca451",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.reason.unusedOneBoard": {
+    "state": "machine",
+    "src": "95cc654d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.text.diodeA": {
+    "state": "machine",
+    "src": "ba221f1d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.text.diodeB": {
+    "state": "machine",
+    "src": "8dab5a1f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.text.net": {
+    "state": "machine",
+    "src": "9213a833",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.text.pinA": {
+    "state": "machine",
+    "src": "a2b6b7f8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "compare.text.pinB": {
+    "state": "machine",
+    "src": "5b3c21fd",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "dbEditor.aliases": {
+    "state": "machine",
+    "src": "45dcf2c7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "dbEditor.badge.brand": {
+    "state": "machine",
+    "src": "c09b2133",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "dbEditor.badge.family": {
+    "state": "machine",
+    "src": "915fcdf2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "dbEditor.badge.model": {
+    "state": "machine",
+    "src": "3c2857b7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "dbEditor.empty": {
     "state": "machine",
     "src": "0a36f4a2",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "dbEditor.error": {
+    "state": "machine",
+    "src": "ac58c1d6",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "dbEditor.field.boardName": {
     "state": "machine",
@@ -371,6 +803,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "dbEditor.kind": {
+    "state": "machine",
+    "src": "6b1468ea",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "dbEditor.loading": {
     "state": "machine",
     "src": "33ce4174",
@@ -412,6 +850,12 @@
     "src": "3fc9c386",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.entries": {
+    "state": "machine",
+    "src": "ca9cbb55",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "debug.entriesOf": {
     "state": "machine",
@@ -461,6 +905,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "debug.gesture.lowConfidence": {
+    "state": "machine",
+    "src": "3276414a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "debug.gesture.momentumNo": {
     "state": "machine",
     "src": "dc8d1016",
@@ -490,6 +940,12 @@
     "src": "d613d88c",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "debug.gesture.prompt": {
+    "state": "machine",
+    "src": "bb8554d4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "debug.gesture.promptHint": {
     "state": "machine",
@@ -592,6 +1048,54 @@
     "src": "9aaa0db7",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "drop.overlay.hint": {
+    "state": "machine",
+    "src": "51b075c2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "drop.overlay.title": {
+    "state": "machine",
+    "src": "6f068260",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "drop.zone.library": {
+    "state": "machine",
+    "src": "21873e04",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "drop.zone.libraryHint": {
+    "state": "machine",
+    "src": "16d8e26d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "drop.zone.open": {
+    "state": "machine",
+    "src": "cf9b7706",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "drop.zone.openHint": {
+    "state": "machine",
+    "src": "b11f88ed",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "error.panel.generic": {
+    "state": "machine",
+    "src": "4b5c1bbe",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "error.panel.message": {
+    "state": "machine",
+    "src": "086f79ae",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "error.panel.reload": {
     "state": "machine",
@@ -899,6 +1403,12 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "fzKey.alreadyStored": {
+    "state": "machine",
+    "src": "0d4117f1",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "fzKey.cancel": {
     "state": "machine",
     "src": "77dfd213",
@@ -911,11 +1421,35 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "fzKey.cleared": {
+    "state": "machine",
+    "src": "c75bc858",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "fzKey.close": {
     "state": "machine",
     "src": "bbfa773e",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.error.allMirrors": {
+    "state": "machine",
+    "src": "67717870",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "fzKey.error.noWords": {
+    "state": "machine",
+    "src": "90a66a5f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "fzKey.error.parity": {
+    "state": "machine",
+    "src": "b3682b49",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "fzKey.fetch": {
     "state": "machine",
@@ -923,11 +1457,29 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "fzKey.fetchFrom": {
+    "state": "machine",
+    "src": "246e051f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "fzKey.fetched": {
+    "state": "machine",
+    "src": "1f3ad90f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "fzKey.fetching": {
     "state": "machine",
     "src": "2246be56",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.intro": {
+    "state": "machine",
+    "src": "1c56640c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "fzKey.intro.cae": {
     "state": "machine",
@@ -941,6 +1493,30 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "fzKey.orPaste": {
+    "state": "machine",
+    "src": "37042a55",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "fzKey.paste": {
+    "state": "machine",
+    "src": "04c27596",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "fzKey.placeholder": {
+    "state": "machine",
+    "src": "7fa9c9e3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "fzKey.saved": {
+    "state": "machine",
+    "src": "29cc3b3f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "fzKey.sourceMirror": {
     "state": "machine",
     "src": "79aa2465",
@@ -952,6 +1528,12 @@
     "src": "e3b7c980",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "fzKey.title": {
+    "state": "machine",
+    "src": "0d10481b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "fzKey.validateSave": {
     "state": "machine",
@@ -1367,17 +1949,53 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.colour.accentReset": {
+    "state": "machine",
+    "src": "e1ed8f01",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.colour.accentTip": {
+    "state": "machine",
+    "src": "1689d4be",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "home.colour.background": {
     "state": "machine",
     "src": "64dd60fe",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.colour.backgroundReset": {
+    "state": "machine",
+    "src": "d15b7561",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.colour.backgroundTip": {
+    "state": "machine",
+    "src": "3d9740a8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "home.colour.chrome": {
     "state": "machine",
     "src": "218e75c7",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "home.colour.chromeReset": {
+    "state": "machine",
+    "src": "d2fa23ee",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.colour.chromeTip": {
+    "state": "machine",
+    "src": "50ed26e4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "home.colour.input": {
     "state": "machine",
@@ -1529,6 +2147,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.quick.trackpad": {
+    "state": "machine",
+    "src": "a627a28e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.shortcuts.hint": {
+    "state": "machine",
+    "src": "1f6429e5",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "home.shortcuts.title": {
     "state": "machine",
     "src": "26669547",
@@ -1541,17 +2171,71 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.stats.bindings": {
+    "state": "machine",
+    "src": "21e82e8f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.stats.boards": {
+    "state": "machine",
+    "src": "af64f5ff",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "home.stats.chooseFolder": {
     "state": "machine",
     "src": "5b893feb",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.stats.folder": {
+    "state": "machine",
+    "src": "ad8e11ad",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.stats.indexOnly": {
+    "state": "machine",
+    "src": "f0dbeee5",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.stats.mountedAt": {
+    "state": "machine",
+    "src": "95905812",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.stats.needsPermission": {
+    "state": "machine",
+    "src": "40f00f74",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "home.stats.noFolder": {
     "state": "machine",
     "src": "e296d4c2",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "home.stats.notIndexed": {
+    "state": "machine",
+    "src": "e5dedf40",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.stats.pdfPages": {
+    "state": "machine",
+    "src": "64858b51",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "home.stats.pdfs": {
+    "state": "machine",
+    "src": "49229b31",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "home.stats.readingFolder": {
     "state": "machine",
@@ -3209,6 +3893,24 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "load.pdfPhase.parsing": {
+    "state": "machine",
+    "src": "56e44065",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "load.pdfPhase.reading": {
+    "state": "machine",
+    "src": "5b2febec",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "load.pdfPhase.rendering": {
+    "state": "machine",
+    "src": "5949bc3b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "load.s": {
     "state": "machine",
     "src": "a6fb5d1c",
@@ -3713,11 +4415,29 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "panel.activityRail.title": {
+    "state": "machine",
+    "src": "6d8ed6c6",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "panel.boardViewer.title": {
+    "state": "machine",
+    "src": "1e9ef785",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "panel.databaseEditor.title": {
     "state": "machine",
     "src": "652cbd2d",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "panel.pdfViewer.title": {
+    "state": "machine",
+    "src": "70941407",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "panel.worklist.title": {
     "state": "machine",
@@ -4343,6 +5063,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "quality.readout.fps": {
+    "state": "machine",
+    "src": "5a6446ac",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "quality.readout.noMsaa": {
+    "state": "machine",
+    "src": "860769aa",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "rail.autoHide.label": {
     "state": "machine",
     "src": "e4e3274e",
@@ -4427,6 +5159,48 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "recognizer.board.bareScroll": {
+    "state": "machine",
+    "src": "09593ea5",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.board.ctrlScroll": {
+    "state": "machine",
+    "src": "913290d9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.board.dragPans": {
+    "state": "machine",
+    "src": "7aac98d9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.board.dragZooms": {
+    "state": "machine",
+    "src": "7a359f6a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.board.metaScroll": {
+    "state": "machine",
+    "src": "434720a4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.board.pinchZooms": {
+    "state": "machine",
+    "src": "08b4642e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.board.shiftScroll": {
+    "state": "machine",
+    "src": "39855c57",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "recognizer.device.pinch": {
     "state": "machine",
     "src": "826a26dc",
@@ -4444,6 +5218,102 @@
     "src": "00dd9b3e",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "recognizer.drag.left": {
+    "state": "machine",
+    "src": "c8905755",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.drag.middle": {
+    "state": "machine",
+    "src": "e7865ae8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.drag.other": {
+    "state": "machine",
+    "src": "84a49999",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.drag.right": {
+    "state": "machine",
+    "src": "adeded79",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.gesture.ctrl": {
+    "state": "machine",
+    "src": "ce03bddd",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.gesture.meta": {
+    "state": "machine",
+    "src": "eb20b6eb",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.gesture.shift": {
+    "state": "machine",
+    "src": "5ec13858",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.inertia.board": {
+    "state": "machine",
+    "src": "95e7a73a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.inertia.none": {
+    "state": "machine",
+    "src": "d87a018d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.inertia.pdf": {
+    "state": "machine",
+    "src": "2e006c44",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.pdf.dragPans": {
+    "state": "machine",
+    "src": "0726e920",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.pdf.noDragZoom": {
+    "state": "machine",
+    "src": "fa02b075",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.pdf.pinchZooms": {
+    "state": "machine",
+    "src": "76423b81",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.pdf.scroll": {
+    "state": "machine",
+    "src": "ae636340",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.pdf.unsupportedModifier": {
+    "state": "machine",
+    "src": "1e248659",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "recognizer.pinchIsZoom": {
+    "state": "machine",
+    "src": "00463c62",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "resize.banner.done": {
     "state": "machine",
@@ -5591,6 +6461,18 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "scroll.shiftNote.ctrl": {
+    "state": "machine",
+    "src": "aa77f3e9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "scroll.shiftNote.mac": {
+    "state": "machine",
+    "src": "801b4290",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "scroll.slot.bare": {
     "state": "machine",
     "src": "090a3c80",
@@ -5687,6 +6569,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.autobind.confirmRemoveAll": {
+    "state": "machine",
+    "src": "c936d80a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.autobind.confirmRemoveRule": {
+    "state": "machine",
+    "src": "a4b132cc",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.autobind.enabled": {
     "state": "machine",
     "src": "52909099",
@@ -5705,11 +6599,29 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.autobind.linkFailed": {
+    "state": "machine",
+    "src": "24740ae9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.autobind.linkNow": {
     "state": "machine",
     "src": "dd795925",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.linkedNote": {
+    "state": "machine",
+    "src": "f7588081",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.autobind.linkedToast": {
+    "state": "machine",
+    "src": "be8989e8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.autobind.linking": {
     "state": "machine",
@@ -5722,6 +6634,12 @@
     "src": "f1fbb2b4",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.previewFailed": {
+    "state": "machine",
+    "src": "b0fdbcb8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.autobind.previewing": {
     "state": "machine",
@@ -5741,6 +6659,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.autobind.removeTitle": {
+    "state": "machine",
+    "src": "33f5aaa1",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.autobind.removedNote": {
+    "state": "machine",
+    "src": "def14921",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.autobind.rule.exact": {
     "state": "machine",
     "src": "bb054a2b",
@@ -5759,11 +6689,23 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.autobind.rule.fuzzyHint": {
+    "state": "machine",
+    "src": "7445ac16",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.autobind.rule.lone": {
     "state": "machine",
     "src": "a07afac7",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.autobind.rule.loneHint": {
+    "state": "machine",
+    "src": "fdcb70d2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.autobind.rule.loneOneBoard": {
     "state": "machine",
@@ -5789,6 +6731,24 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.autobind.samples": {
+    "state": "machine",
+    "src": "e94c106e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.autobind.score": {
+    "state": "machine",
+    "src": "ee4fb33f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.autobind.scoreShares": {
+    "state": "machine",
+    "src": "63a31ef0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.autobind.title": {
     "state": "machine",
     "src": "66b6afc2",
@@ -5800,6 +6760,12 @@
     "src": "c36ac8da",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3 + trade terms"
+  },
+  "settings.autobind.wouldLink": {
+    "state": "machine",
+    "src": "882c64d3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.boardOverlay.netsOnSelect.title": {
     "state": "machine",
@@ -5921,6 +6887,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.dbinfo.dedupSummary": {
+    "state": "machine",
+    "src": "0eccc0b3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.dbinfo.duplicateContent": {
     "state": "machine",
     "src": "29822da2",
@@ -5968,6 +6940,12 @@
     "src": "45cc2c0e",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.never": {
+    "state": "machine",
+    "src": "80c3052d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.dbinfo.openEditor.title": {
     "state": "machine",
@@ -6029,6 +7007,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.dbinfo.reclaimable": {
+    "state": "machine",
+    "src": "cb0889b5",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.dbinfo.resetDatabase.title": {
     "state": "machine",
     "src": "9cf111cd",
@@ -6052,6 +7036,12 @@
     "src": "d318ecb9",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.dbinfo.stopDedup": {
+    "state": "machine",
+    "src": "4607ec6b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.dbinfo.stopDedupTitle": {
     "state": "machine",
@@ -6107,17 +7097,419 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.integrations.address": {
+    "state": "machine",
+    "src": "47eeadcd",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.advanced": {
+    "state": "machine",
+    "src": "4d064726",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.agentUpdateFailed": {
+    "state": "machine",
+    "src": "314c86d7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.agentsNone": {
+    "state": "machine",
+    "src": "4bb1c1ff",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.agentsTitle": {
+    "state": "machine",
+    "src": "aa26b8f2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.ago.days": {
+    "state": "machine",
+    "src": "1de6bbf7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.ago.hours": {
+    "state": "machine",
+    "src": "9e8bf7e2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.ago.minutes": {
+    "state": "machine",
+    "src": "fb5f8807",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.ago.never": {
+    "state": "machine",
+    "src": "85777c03",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.ago.seconds": {
+    "state": "machine",
+    "src": "6a2168b4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.allowAgain": {
+    "state": "machine",
+    "src": "a840706c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.browserName": {
+    "state": "machine",
+    "src": "19d8e907",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.browserNameHint": {
+    "state": "machine",
+    "src": "53e88fc9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.browsersConnected": {
+    "state": "machine",
+    "src": "851ee41c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.calls": {
+    "state": "machine",
+    "src": "e5dc4213",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.connected": {
+    "state": "machine",
+    "src": "8817f318",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.connectedDot": {
+    "state": "machine",
+    "src": "c5e23457",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.copied": {
+    "state": "machine",
+    "src": "8e3df45a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.integrations.copy": {
     "state": "machine",
     "src": "af74f7c5",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.integrations.copyFailed": {
+    "state": "machine",
+    "src": "cfc27610",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.cred.assistant": {
+    "state": "machine",
+    "src": "85581189",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.cred.oauth": {
+    "state": "machine",
+    "src": "5770b025",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.cred.otherBrowser": {
+    "state": "machine",
+    "src": "62c521a8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.cred.shared": {
+    "state": "machine",
+    "src": "61d447ec",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.cred.thisBrowser": {
+    "state": "machine",
+    "src": "a1cac7d8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.disconnect": {
+    "state": "machine",
+    "src": "ed28e068",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.disconnected": {
+    "state": "machine",
+    "src": "e6cb995c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.drive.defaultOff": {
+    "state": "machine",
+    "src": "bd72e8f3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.drive.defaultOn": {
+    "state": "machine",
+    "src": "2a43bea3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.drive.off": {
+    "state": "machine",
+    "src": "7631a26d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.drive.on": {
+    "state": "machine",
+    "src": "98cd170c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.driveDefault": {
+    "state": "machine",
+    "src": "0ae13523",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.driveDefaultHint": {
+    "state": "machine",
+    "src": "41474e56",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.driveFor": {
+    "state": "machine",
+    "src": "8e9684d7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.fewerTools": {
+    "state": "machine",
+    "src": "7b61f02b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.forget": {
+    "state": "machine",
+    "src": "5c7a1636",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.forgetHint": {
+    "state": "machine",
+    "src": "d38cef39",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.group.cloud": {
+    "state": "machine",
+    "src": "7b0731f3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.group.desktop": {
+    "state": "machine",
+    "src": "73c7347a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.group.editor": {
+    "state": "machine",
+    "src": "0d394bd0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.intro": {
+    "state": "machine",
+    "src": "8c01b063",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.lastRequest": {
+    "state": "machine",
+    "src": "b0e0c572",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.noAnswer": {
+    "state": "machine",
+    "src": "bfca15c2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.oauth": {
+    "state": "machine",
+    "src": "0bb60971",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.oauthHint": {
+    "state": "machine",
+    "src": "a9fd813e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.oauthNone": {
+    "state": "machine",
+    "src": "226b7e7e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.oauthSignOutAll": {
+    "state": "machine",
+    "src": "6b88c1bb",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.oauthSignedOut": {
+    "state": "machine",
+    "src": "ed5cbdb6",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.orPaste": {
+    "state": "machine",
+    "src": "f476e235",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.pairFailed": {
+    "state": "machine",
+    "src": "2a78444a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.pairUnreachable": {
+    "state": "machine",
+    "src": "c2555482",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.queryHint": {
+    "state": "machine",
+    "src": "e5eda23d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.integrations.rotate": {
     "state": "machine",
     "src": "87b85dca",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.integrations.rotateHint": {
+    "state": "machine",
+    "src": "1aa683ad",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.scope.browser": {
+    "state": "machine",
+    "src": "4fcd1549",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.scope.oauth": {
+    "state": "machine",
+    "src": "c0f81b83",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.scope.shared": {
+    "state": "machine",
+    "src": "99715651",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.selfTest": {
+    "state": "machine",
+    "src": "435a8c01",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.serverOff": {
+    "state": "machine",
+    "src": "bc2918e4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.serverOn": {
+    "state": "machine",
+    "src": "0c3faeca",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.shared": {
+    "state": "machine",
+    "src": "405c9961",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.sharedHint": {
+    "state": "machine",
+    "src": "7027c10c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.sharedTokenFailed": {
+    "state": "machine",
+    "src": "f5ce885f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.testFailed": {
+    "state": "machine",
+    "src": "dcdab00e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.testOk": {
+    "state": "machine",
+    "src": "1c377aaf",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.title": {
+    "state": "machine",
+    "src": "64390be9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.turnOnToSee": {
+    "state": "machine",
+    "src": "211ad685",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.unreachable": {
+    "state": "machine",
+    "src": "25b36587",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.waiting": {
+    "state": "machine",
+    "src": "c5c981f0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.interactive.descOff": {
     "state": "machine",
@@ -6136,6 +7528,12 @@
     "src": "0d798c0b",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.interactive.nameOn": {
+    "state": "machine",
+    "src": "db03c7f4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.interactive.title": {
     "state": "machine",
@@ -6245,11 +7643,23 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.librarySync.errors.earlier": {
+    "state": "machine",
+    "src": "4f1df4ae",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.librarySync.errors.onNas": {
     "state": "machine",
     "src": "888019ad",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.errors.showing": {
+    "state": "machine",
+    "src": "df198af2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.librarySync.errors.title": {
     "state": "machine",
@@ -6286,6 +7696,12 @@
     "src": "e0069f6a",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.intro": {
+    "state": "machine",
+    "src": "15075576",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.librarySync.needsBackend": {
     "state": "machine",
@@ -6503,6 +7919,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.librarySync.summaryOn": {
+    "state": "machine",
+    "src": "6798827e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.librarySync.syncConfig.title": {
     "state": "machine",
     "src": "cb4ad268",
@@ -6539,6 +7961,36 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.librarySync.target.empty": {
+    "state": "machine",
+    "src": "41ceae6a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.librarySync.target.isFile": {
+    "state": "machine",
+    "src": "936a8a57",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.librarySync.target.missing": {
+    "state": "machine",
+    "src": "e20b5659",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.librarySync.target.readOnly": {
+    "state": "machine",
+    "src": "e427d7c7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.librarySync.target.writable": {
+    "state": "machine",
+    "src": "eb7d62d7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.librarySync.targetPlaceholder": {
     "state": "machine",
     "src": "5f020e93",
@@ -6550,6 +8002,18 @@
     "src": "ccf66f07",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.librarySync.testFailed": {
+    "state": "machine",
+    "src": "3a588e17",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.librarySync.testOk": {
+    "state": "machine",
+    "src": "6caa5cc5",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.librarySync.testing": {
     "state": "machine",
@@ -6611,11 +8075,29 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.mode.overridesFor": {
+    "state": "machine",
+    "src": "a07a88ca",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.mode.yellow": {
     "state": "machine",
     "src": "96de5543",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.navigation.bottomFlip.hint": {
+    "state": "machine",
+    "src": "e74375d2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.navigation.bottomFlip.label": {
+    "state": "machine",
+    "src": "36192150",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.navigation.click": {
     "state": "machine",
@@ -6803,6 +8285,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.navigation.routingFollowsSide.hint": {
+    "state": "machine",
+    "src": "400c5bdd",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.navigation.routingFollowsSide.label": {
+    "state": "machine",
+    "src": "7174dd27",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.navigation.scrollHint": {
     "state": "machine",
     "src": "3fac198c",
@@ -6874,6 +8368,12 @@
     "src": "9f110643",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.netColors.themeNote": {
+    "state": "machine",
+    "src": "1d1f06c7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.netColors.title": {
     "state": "machine",
@@ -6965,6 +8465,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3 + trade terms"
   },
+  "settings.netLines.schemeNote": {
+    "state": "machine",
+    "src": "44db522e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.netLines.title": {
     "state": "machine",
     "src": "b7e935af",
@@ -6976,6 +8482,12 @@
     "src": "410bf23a",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.cached": {
+    "state": "machine",
+    "src": "07ac25c8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.obd.cancel": {
     "state": "machine",
@@ -7001,6 +8513,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.obd.intro": {
+    "state": "machine",
+    "src": "159d3e6d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.obd.lastRun": {
+    "state": "machine",
+    "src": "8b2c2a0b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.obd.lastSynced": {
     "state": "machine",
     "src": "f0a9497a",
@@ -7018,6 +8542,18 @@
     "src": "8d5addc5",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.obd.progress": {
+    "state": "machine",
+    "src": "c1fb456b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.obd.progressFailed": {
+    "state": "machine",
+    "src": "65595c9f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.obd.stop": {
     "state": "machine",
@@ -7139,6 +8675,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.overlay.floating": {
+    "state": "machine",
+    "src": "ab224b51",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.overlay.floatingHint": {
     "state": "machine",
     "src": "612f9206",
@@ -7168,6 +8710,12 @@
     "src": "93cbe7fc",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.listTitleHidden": {
+    "state": "machine",
+    "src": "f014569b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.overlay.moveDown": {
     "state": "machine",
@@ -7253,11 +8801,23 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.overlay.resetAll": {
+    "state": "machine",
+    "src": "8746a50f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.overlay.resetAllHint": {
     "state": "machine",
     "src": "a5b2d8ba",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.overlay.resetLayout": {
+    "state": "machine",
+    "src": "c906218d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.overlay.resetLayoutHint": {
     "state": "machine",
@@ -7372,6 +8932,12 @@
     "src": "7a2021ab",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.partTypeOverrides.themeNote": {
+    "state": "machine",
+    "src": "bda759de",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.partTypeOverrides.title": {
     "state": "machine",
@@ -8255,6 +9821,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.search.count": {
+    "state": "machine",
+    "src": "051a298b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.search.countOnTab": {
+    "state": "machine",
+    "src": "247fb160",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.search.label": {
     "state": "machine",
     "src": "9a6f37a7",
@@ -8543,11 +10121,29 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.compactDone": {
+    "state": "machine",
+    "src": "276c1d6d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.server.compactFailed": {
+    "state": "machine",
+    "src": "c4a27a13",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.compactLabel": {
     "state": "machine",
     "src": "574169ac",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.compactRunning": {
+    "state": "machine",
+    "src": "aa450cf8",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.server.compactTitle": {
     "state": "machine",
@@ -8561,6 +10157,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.confirmForce": {
+    "state": "machine",
+    "src": "c83cf42c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.continue": {
     "state": "machine",
     "src": "2e026239",
@@ -8573,11 +10175,29 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.couldNotStart": {
+    "state": "machine",
+    "src": "5fb1a2ff",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.counting": {
     "state": "machine",
     "src": "ea64406c",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.errCount": {
+    "state": "machine",
+    "src": "46b8dbb0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.server.failed": {
+    "state": "machine",
+    "src": "65595c9f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.server.firstRunSetup": {
     "state": "machine",
@@ -8603,6 +10223,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.gb": {
+    "state": "machine",
+    "src": "55f13c54",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.server.givenUp": {
+    "state": "machine",
+    "src": "82be3951",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.givenUpTitle": {
     "state": "machine",
     "src": "17dd3b3d",
@@ -8621,6 +10253,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.indexed": {
+    "state": "machine",
+    "src": "004dcf8c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.library": {
     "state": "machine",
     "src": "b8100f5b",
@@ -8632,6 +10270,12 @@
     "src": "cb530352",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.libraryFolderHint": {
+    "state": "machine",
+    "src": "79fe578b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.server.loadMode": {
     "state": "machine",
@@ -8645,17 +10289,47 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.notAvailable": {
+    "state": "machine",
+    "src": "071337fe",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.notConfigured": {
     "state": "machine",
     "src": "811931bb",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.server.pages": {
+    "state": "machine",
+    "src": "615dda01",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.server.pdfIndexing": {
     "state": "machine",
     "src": "52c090f1",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.server.pending": {
+    "state": "machine",
+    "src": "3be91eaa",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.server.progress": {
+    "state": "machine",
+    "src": "81f7779a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.server.recentHistory": {
+    "state": "machine",
+    "src": "3a97ff5d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.server.recentHistoryDepth.title": {
     "state": "machine",
@@ -8747,6 +10421,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.slider.resetHintDefault": {
+    "state": "machine",
+    "src": "cae58f75",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "settings.slider.toggleHint": {
+    "state": "machine",
+    "src": "64fb8c3a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.tab.board": {
     "state": "machine",
     "src": "e879b0be",
@@ -8795,6 +10481,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.theme.accentHint": {
+    "state": "machine",
+    "src": "9acce713",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.theme.addRule": {
     "state": "machine",
     "src": "9b16dc10",
@@ -8812,6 +10504,12 @@
     "src": "64dd60fe",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.backgroundHint": {
+    "state": "machine",
+    "src": "db2421f0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.theme.bgOpacity": {
     "state": "machine",
@@ -8891,6 +10589,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.theme.chromeHint": {
+    "state": "machine",
+    "src": "a2bac314",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.theme.clearOverrideTitle": {
     "state": "machine",
     "src": "dc91f9e5",
@@ -8927,6 +10631,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.theme.customThemeActive": {
+    "state": "machine",
+    "src": "67354ea1",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.theme.defaultPinColour": {
     "state": "machine",
     "src": "d856ac69",
@@ -8962,6 +10672,12 @@
     "src": "08d0d645",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.language.title": {
+    "state": "machine",
+    "src": "89b86ab0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.theme.netLabelBg": {
     "state": "machine",
@@ -9023,6 +10739,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3 + trade terms"
   },
+  "settings.theme.pinColoursHint": {
+    "state": "machine",
+    "src": "735460ba",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.theme.pinLabels": {
     "state": "machine",
     "src": "cc619b8c",
@@ -9064,6 +10786,12 @@
     "src": "6d9a8299",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.theme.themeDefault": {
+    "state": "machine",
+    "src": "8afcd7f9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.theme.title": {
     "state": "machine",
@@ -9167,6 +10895,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.update.available": {
+    "state": "machine",
+    "src": "f587fcd7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "settings.update.availableDot": {
     "state": "machine",
     "src": "9743f059",
@@ -9208,6 +10942,12 @@
     "src": "0d295be4",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.update.recovery": {
+    "state": "machine",
+    "src": "42de9c7b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "settings.update.upToDate": {
     "state": "machine",
@@ -11117,6 +12857,12 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "sidebar.show": {
+    "state": "machine",
+    "src": "5982a293",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "sidebar.tab.assistant": {
     "state": "machine",
     "src": "8010d1f4",
@@ -11507,6 +13253,78 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "toast.agent.clearedHighlight": {
+    "state": "machine",
+    "src": "15c3d8ec",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.highlightedNet": {
+    "state": "machine",
+    "src": "a674a130",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.measurementNet": {
+    "state": "machine",
+    "src": "39718b42",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.measurementRelay": {
+    "state": "machine",
+    "src": "06275a02",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.opened": {
+    "state": "machine",
+    "src": "09f4f3cf",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.pdfGoto": {
+    "state": "machine",
+    "src": "29aa5387",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.selected": {
+    "state": "machine",
+    "src": "8fbe6f23",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.setSide": {
+    "state": "machine",
+    "src": "e90c2cb0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.switchedTab": {
+    "state": "machine",
+    "src": "82139565",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.worklistMessage": {
+    "state": "machine",
+    "src": "156e7cb1",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.worklistNote": {
+    "state": "machine",
+    "src": "35e75126",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.agent.worklistRow": {
+    "state": "machine",
+    "src": "7433e5d7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "toast.asc.addSections": {
     "state": "machine",
     "src": "7e98728c",
@@ -11530,6 +13348,42 @@
     "src": "096888eb",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "toast.cloud.generic": {
+    "state": "machine",
+    "src": "eb6c20c9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.cloud.incomplete": {
+    "state": "machine",
+    "src": "e5a0f6f7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.cloud.placeholder": {
+    "state": "machine",
+    "src": "e0988ad2",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.cloud.placeholderReason": {
+    "state": "machine",
+    "src": "c74794b4",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.cloud.readError": {
+    "state": "machine",
+    "src": "77a4c983",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "toast.cloud.unknownError": {
+    "state": "machine",
+    "src": "af6321ca",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "toast.copied": {
     "state": "machine",
@@ -11753,6 +13607,12 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "toast.update.rolledBack": {
+    "state": "machine",
+    "src": "faea3640",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "toast.watermark.added": {
     "state": "machine",
     "src": "9394de45",
@@ -11915,6 +13775,12 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
   },
+  "tools.back": {
+    "state": "machine",
+    "src": "315efc43",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.capacitor.enterHint": {
     "state": "machine",
     "src": "357d93bd",
@@ -11957,11 +13823,65 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3 + trade terms"
   },
+  "tools.compare.bits.differ": {
+    "state": "machine",
+    "src": "6503f51e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.bits.onlyA": {
+    "state": "machine",
+    "src": "7c9e4b09",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.bits.onlyB": {
+    "state": "machine",
+    "src": "0a0abce7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.bits.partial": {
+    "state": "machine",
+    "src": "b145f298",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.bits.renamed": {
+    "state": "machine",
+    "src": "4397367c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.bits.similar": {
+    "state": "machine",
+    "src": "45bab2a7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.capped": {
+    "state": "machine",
+    "src": "47245754",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.compare.componentPlaceholder": {
     "state": "machine",
     "src": "4d76a831",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.copy": {
+    "state": "machine",
+    "src": "7a9f4316",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.differences": {
+    "state": "machine",
+    "src": "c08e92df",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "tools.compare.empty": {
     "state": "machine",
@@ -11969,17 +13889,35 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "tools.compare.evidence": {
+    "state": "machine",
+    "src": "b538d5fc",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.compare.highlight": {
     "state": "machine",
     "src": "9ab25807",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3 + trade terms"
   },
+  "tools.compare.highlightTitle": {
+    "state": "machine",
+    "src": "b7e01672",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.compare.hint": {
     "state": "machine",
     "src": "4862e00a",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.matchedVia": {
+    "state": "machine",
+    "src": "6c90bd8b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "tools.compare.mode.auto": {
     "state": "machine",
@@ -12017,6 +13955,18 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "tools.compare.modeUnavailable": {
+    "state": "machine",
+    "src": "28971995",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.nc": {
+    "state": "machine",
+    "src": "2541a891",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.compare.noDifferences": {
     "state": "machine",
     "src": "d7c9fb3a",
@@ -12046,6 +13996,18 @@
     "src": "71e5603a",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.compare.pinCount": {
+    "state": "machine",
+    "src": "846e0c6c",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.compare.sharedNeighbours": {
+    "state": "machine",
+    "src": "1d00f46f",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "tools.compare.sizeMismatch": {
     "state": "machine",
@@ -12143,6 +14105,84 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "tools.resistor.bands": {
+    "state": "machine",
+    "src": "f4e59041",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.black": {
+    "state": "machine",
+    "src": "466bc8ce",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.blue": {
+    "state": "machine",
+    "src": "4c9a82ce",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.brown": {
+    "state": "machine",
+    "src": "9166eeff",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.gold": {
+    "state": "machine",
+    "src": "09feb137",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.green": {
+    "state": "machine",
+    "src": "bc74f4f0",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.grey": {
+    "state": "machine",
+    "src": "7d1f8f91",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.none": {
+    "state": "machine",
+    "src": "71f8e797",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.orange": {
+    "state": "machine",
+    "src": "ef0ebbb7",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.red": {
+    "state": "machine",
+    "src": "78988010",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.silver": {
+    "state": "machine",
+    "src": "f8248e12",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.violet": {
+    "state": "machine",
+    "src": "13818a56",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "tools.resistor.colour.white": {
+    "state": "machine",
+    "src": "528cef87",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.resistor.colour.yellow": {
     "state": "machine",
     "src": "96de5543",
@@ -12166,6 +14206,12 @@
     "src": "82e97b02",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.smd.placeholder": {
+    "state": "machine",
+    "src": "9d5ae24e",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "tools.smd.title": {
     "state": "machine",
@@ -12203,11 +14249,23 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "tools.worklists.counts": {
+    "state": "machine",
+    "src": "de91a137",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "tools.worklists.delete": {
     "state": "machine",
     "src": "f6fdbe48",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "tools.worklists.deleteConfirm": {
+    "state": "machine",
+    "src": "a8f88972",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "tools.worklists.duplicate": {
     "state": "machine",
@@ -12461,6 +14519,12 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "update.badge.preparing": {
+    "state": "machine",
+    "src": "0b1d6c0b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "update.badge.ready": {
     "state": "machine",
     "src": "2399312a",
@@ -12575,11 +14639,47 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "update.notes.showAll": {
+    "state": "machine",
+    "src": "b7883ee9",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "update.notes.showLess": {
     "state": "machine",
     "src": "4c852b26",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "update.notesEnglish": {
+    "state": "machine",
+    "src": "f5453134",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "update.progress.elapsed": {
+    "state": "machine",
+    "src": "15f45024",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "update.progress.from": {
+    "state": "machine",
+    "src": "9d403173",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "update.progress.log": {
+    "state": "machine",
+    "src": "143c43d3",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "update.progress.logTail": {
+    "state": "machine",
+    "src": "1557a92a",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "update.progress.reloadNote": {
     "state": "machine",
@@ -13171,15 +15271,21 @@
   },
   "worklist.list.empty": {
     "state": "machine",
-    "src": "42988ce5",
-    "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+    "src": "43a01c8d",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "worklist.list.nets": {
     "state": "machine",
     "src": "35191ef1",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+  },
+  "worklist.list.spots": {
+    "state": "machine",
+    "src": "bd6cb76b",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "worklist.mark.cleaned": {
     "state": "machine",
@@ -13415,6 +15521,12 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "worklist.row.missingSpot": {
+    "state": "machine",
+    "src": "5963a261",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
   "worklist.row.notePlaceholder": {
     "state": "machine",
     "src": "244257d0",
@@ -13450,6 +15562,18 @@
     "src": "ef0dc2ad",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "worklist.spot.netTitle": {
+    "state": "machine",
+    "src": "b81c3f50",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
+  },
+  "worklist.spot.placeTitle": {
+    "state": "machine",
+    "src": "756917da",
+    "at": "2026-12-04",
+    "by": "manual:claude-fable-5.1"
   },
   "worklist.step.first": {
     "state": "machine",
