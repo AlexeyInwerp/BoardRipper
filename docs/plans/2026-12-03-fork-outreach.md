@@ -11,12 +11,12 @@ gh issue create --repo AlexeyInwerp/BoardRipper \
   --body-file docs/plans/2026-12-03-fork-outreach.md
 ```
 
-(the body is everything below the rule; replace vX.Y.Z)
+(the body is everything below the rule; replace v0.54.0)
 
 ---
 
 @IvanLev, @rilya888, @ampereFX — your branches were found in a survey of all
-BoardRipper forks, reviewed, and landed in **vX.Y.Z**:
+BoardRipper forks, reviewed, and landed in **v0.54.0**:
 
 - **@IvanLev** (`claude/altium-component-comment-wvcq27`): the Altium Regions6
   fix and the paste/mask pads rule cherry-picked as they were; the
