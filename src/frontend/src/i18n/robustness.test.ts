@@ -11,6 +11,7 @@ import en from './locales/en.json';
 import de from './locales/de.json';
 import zhCN from './locales/zh-CN.json';
 import ru from './locales/ru.json';
+import es from './locales/es.json';
 
 const HOSTILE = [
   '{', '}', '{{', '{n', '{n,', '{n, plural', '{n, plural,', '{n, plural, one', '{n, plural, one {', '{n, plural, one {x}',
@@ -49,7 +50,7 @@ describe('formatter never throws', () => {
 });
 
 describe('scripts/i18n/lib.mjs placeholders agrees with format.ts', () => {
-  const corpus = [...HOSTILE, ...Object.values(en), ...Object.values(de), ...Object.values(zhCN), ...Object.values(ru)];
+  const corpus = [...HOSTILE, ...Object.values(en), ...Object.values(de), ...Object.values(zhCN), ...Object.values(ru), ...(Object.values(es) as string[])];
   it(`on ${corpus.length} strings`, () => {
     for (const text of corpus) expect(scriptPlaceholders(text), text).toEqual(placeholdersOf(text));
   });

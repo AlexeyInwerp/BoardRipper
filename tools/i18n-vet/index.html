@@ -132,7 +132,7 @@
 </div>
 <script>
 (() => {
-  const LANGS = [['de', 'Deutsch'], ['zh-CN', '简体中文'], ['ru', 'Русский']];
+  const LANGS = [['de', 'Deutsch'], ['zh-CN', '简体中文'], ['ru', 'Русский'], ['es', 'Español']];
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const state = { lang: null, en: {}, src: {}, notes: {}, cat: {}, st: {}, sug: new Map(), canWrite: null, editing: new Set(), meta: null };

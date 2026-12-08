@@ -21,7 +21,7 @@ const PRIVATE_DIR = __DIR__ . '/private';
 const MAX_BODY = 16 * 1024;
 const MAX_TEXT = 4000;
 const MAX_DOCS = 20000;
-const LANGS = ['de', 'zh-CN', 'ru'];
+const LANGS = ['de', 'zh-CN', 'ru', 'es'];
 
 function fail(int $code, string $msg): never {
   http_response_code($code);

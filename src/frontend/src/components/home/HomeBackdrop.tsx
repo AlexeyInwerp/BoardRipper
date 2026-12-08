@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useT, useLanguage } from '../../i18n/react';
-import { msg, fmtRelative, fmtNumber, type MessageRef } from '../../i18n';
+import { msg, fmtRelative, fmtNumber, type MessageRef, LANGUAGES, setLanguage } from '../../i18n';
 import { useDatabank } from '../../hooks/useDatabank';
 import { databankStore } from '../../store/databank-store';
 import { isLiteBuild } from '../../store/build-mode';
@@ -1182,6 +1182,32 @@ function Footer() {
 const subscribeBoardTabs = (cb: () => void) => boardStore.subscribe(cb);
 const getBoardTabCount = () => boardStore.tabs.length;
 
+/**
+ * Language chooser at the top of the start page — the one place every user sees
+ * first. Native names on buttons, so a user in the wrong language still finds
+ * theirs; outside English it says how to send corrections.
+ */
+function HomeLanguageCard() {
+  const t = useT();
+  const lang = useLanguage();
+  return (
+    <section className="home-lang-card" data-testid="home-language-card" aria-label={t('home.language.label', 'Language')}>
+      <span className="home-lang-title">{/* i18n: start page — label before the language buttons */ t('home.language.title', 'Language')}</span>
+      <div className="home-lang-buttons" role="radiogroup">
+        {LANGUAGES.map(l => (
+          <button key={l.id} type="button" role="radio" aria-checked={lang === l.id} translate="no"
+            className={`home-lang-btn${lang === l.id ? ' on' : ''}`} data-testid={`home-lang-${l.id}`} onClick={() => setLanguage(l.id)}>
+            {l.name}
+          </button>
+        ))}
+      </div>
+      {lang !== 'en' && (
+        <p className="home-lang-note">{t('home.language.note', 'New: help make BoardRipper read well in your language. Open a board, right-click any text that reads wrong and choose “Correct this translation”.')}</p>
+      )}
+    </section>
+  );
+}
+
 export function HomeBackdrop() {
   // The tab count only — not the whole board snapshot, which re-rendered
   // this hidden page (and re-parsed its Markdown) on every board change.
@@ -1195,6 +1221,7 @@ export function HomeBackdrop() {
       <div className="home-backdrop-scroll">
         <div className="home-backdrop-inner">
           <Banner />
+          <HomeLanguageCard />
           <div className="home-ui-scale-row">
             <InterfaceScaleSlider />
             <QualityPresetCard />

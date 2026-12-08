@@ -701,6 +701,126 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "correct.back": {
+    "state": "machine",
+    "src": "b52b36b7",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.better": {
+    "state": "machine",
+    "src": "63f858e8",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.current": {
+    "state": "machine",
+    "src": "2d495a50",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.english": {
+    "state": "machine",
+    "src": "2308a601",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.failed": {
+    "state": "machine",
+    "src": "80da1b2e",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.menuItem": {
+    "state": "machine",
+    "src": "fcd4414a",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.menuLabel": {
+    "state": "machine",
+    "src": "ac26a7a9",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.menuSearch": {
+    "state": "machine",
+    "src": "dca1fdc1",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.name": {
+    "state": "machine",
+    "src": "9c995cb0",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.noHits": {
+    "state": "machine",
+    "src": "20e5294f",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.privacy": {
+    "state": "machine",
+    "src": "cec78a89",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.problem.link": {
+    "state": "machine",
+    "src": "f7c76c90",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.problem.placeholders": {
+    "state": "machine",
+    "src": "6c5b5c0c",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.searchHint": {
+    "state": "machine",
+    "src": "942e5cf0",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.searchPlaceholder": {
+    "state": "machine",
+    "src": "91052f52",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.send": {
+    "state": "machine",
+    "src": "e6331494",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.sending": {
+    "state": "machine",
+    "src": "cf765512",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.title": {
+    "state": "machine",
+    "src": "2d4b0932",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.toast.queued": {
+    "state": "machine",
+    "src": "5af94988",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "correct.toast.sent": {
+    "state": "machine",
+    "src": "84c04936",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
   "dbEditor.aliases": {
     "state": "machine",
     "src": "45dcf2c7",
@@ -2056,6 +2176,24 @@
     "src": "26563efc",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "home.language.label": {
+    "state": "machine",
+    "src": "89b86ab0",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "home.language.note": {
+    "state": "machine",
+    "src": "400ea0ea",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "home.language.title": {
+    "state": "machine",
+    "src": "89b86ab0",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
   },
   "home.lite.loading": {
     "state": "machine",
@@ -7541,17 +7679,23 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "settings.interface.correctButton": {
+    "state": "machine",
+    "src": "d78c2858",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
+  },
   "settings.interface.language": {
     "state": "machine",
     "src": "89b86ab0",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
-  "settings.interface.languageNote": {
+  "settings.interface.languageNoteContribute": {
     "state": "machine",
-    "src": "37ba5f6f",
-    "at": "2026-11-30",
-    "by": "manual:claude-fable-5.1-session"
+    "src": "9c4b2929",
+    "at": "2026-12-08",
+    "by": "manual:claude-opus-5.5-session"
   },
   "settings.interface.scale": {
     "state": "machine",

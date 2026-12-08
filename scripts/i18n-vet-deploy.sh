@@ -20,7 +20,7 @@ LOCALES="$HERE/src/frontend/src/i18n/locales"
 KEYS="$HOME/.config/boardripper/vet-keys.json"
 REMOTE_DIR="/public_html/boardripper/vet"
 URL="https://www.ripperdoc.de/boardripper/vet/"
-LANGS=(de zh-CN ru)
+LANGS=(de zh-CN ru es)
 
 mkdir -p "$(dirname "$KEYS")"
 [ -f "$KEYS" ] || echo '{}' > "$KEYS"
@@ -32,14 +32,15 @@ python3 - "$KEYS" "$rotate" "${LANGS[@]}" <<'EOF'
 import json, secrets, sys
 path, rotate, *langs = sys.argv[1:]
 k = json.load(open(path))
-for l in langs:
+for l in langs + ['maintainer']:
     if l not in k or l == rotate: k[l] = secrets.token_urlsafe(18)
 json.dump(k, open(path, 'w'), indent=2)
 EOF
 links() { python3 - "$KEYS" "$URL" <<'EOF'
 import json, sys, urllib.parse
 k = json.load(open(sys.argv[1])); url = sys.argv[2]
-for l, key in k.items(): print(f"  {l:6} {url}?lang={l}&key={urllib.parse.quote(key)}")
+for l, key in k.items():
+    if l != 'maintainer': print(f"  {l:6} {url}?lang={l}&key={urllib.parse.quote(key)}")
 EOF
 }
 if [ "${1:-}" = "--links" ]; then links; exit 0; fi
@@ -51,7 +52,7 @@ command -v lftp >/dev/null || { echo "lftp not installed (brew install lftp)" >&
 
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/catalog" "$STAGE/private"
-cp "$SRC/index.html" "$SRC/api.php" "$STAGE/"
+cp "$SRC/index.html" "$SRC/api.php" "$SRC/contribute.php" "$STAGE/"
 cp "$SRC/private/.htaccess" "$STAGE/private/"
 cp "$KEYS" "$STAGE/private/keys.json"
 for l in en "${LANGS[@]}"; do cp "$LOCALES/$l.json" "$STAGE/catalog/"; done
@@ -62,7 +63,7 @@ import json, hashlib, sys, datetime
 en_path, out, sha, ver = sys.argv[1:]
 en = json.load(open(en_path))
 json.dump({k: hashlib.sha1(v.encode()).hexdigest()[:8] for k, v in en.items()}, open(f'{out}/en.src.json', 'w'))
-json.dump({"generated": datetime.date.today().isoformat(), "commit": sha, "version": "v" + ver, "keys": len(en), "languages": ["de", "zh-CN", "ru"]}, open(f'{out}/meta.json', 'w'))
+json.dump({"generated": datetime.date.today().isoformat(), "commit": sha, "version": "v" + ver, "keys": len(en), "languages": ["de", "zh-CN", "ru", "es"]}, open(f'{out}/meta.json', 'w'))
 EOF
 
 FTP_HOST="${FTP_ADDRESS#ftp://}"; FTP_HOST="${FTP_HOST%%/*}"
@@ -80,6 +81,7 @@ mkdir -p $REMOTE_DIR/catalog
 mkdir -p $REMOTE_DIR/private
 put -O $REMOTE_DIR $STAGE/index.html
 put -O $REMOTE_DIR $STAGE/api.php
+put -O $REMOTE_DIR $STAGE/contribute.php
 put -O $REMOTE_DIR/private $STAGE/private/.htaccess
 put -O $REMOTE_DIR/private $STAGE/private/keys.json
 mirror --reverse --delete $STAGE/catalog $REMOTE_DIR/catalog

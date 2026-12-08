@@ -10715,3 +10715,38 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .language-select { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: inherit; max-width: 220px; }
 
 .release-notes-lang { font-size: 11px; color: var(--text-secondary); margin: 0 0 6px; }
+
+/* ── Start page language chooser ─────────────────────────────────────────── */
+.home-lang-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 8%, var(--bg-secondary)); }
+.home-lang-title { font-weight: 600; color: var(--text-primary); }
+.home-lang-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.home-lang-btn { font: inherit; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
+.home-lang-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+.home-lang-note { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
+
+/* ── Correct a translation ───────────────────────────────────────────────── */
+.tc-backdrop { position: fixed; inset: 0; z-index: 9000; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.tc-dialog { width: min(560px, 100%); max-height: 90vh; overflow: auto; background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); }
+.tc-head { display: flex; align-items: center; justify-content: space-between; }
+.tc-head h2 { font-size: 15px; margin: 0; }
+.tc-close { background: none; border: none; color: var(--text-secondary); font-size: 16px; cursor: pointer; }
+.tc-hint, .tc-note, .tc-privacy { font-size: 12px; color: var(--text-secondary); margin: 0; }
+.tc-note { font-style: italic; }
+.tc-field { display: flex; flex-direction: column; gap: 4px; }
+.tc-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); }
+.tc-en, .tc-current { padding: 6px 8px; border-radius: 6px; background: var(--bg-primary); white-space: pre-wrap; }
+.tc-en { color: var(--text-secondary); }
+.tc-dialog textarea, .tc-dialog input, .tc-search { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); width: 100%; box-sizing: border-box; }
+.tc-problem { margin: 0; font-size: 12px; color: var(--danger, #e5484d); }
+.tc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tc-privacy { flex: 1 1 240px; }
+.tc-primary, .tc-secondary { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); }
+.tc-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+.tc-primary:disabled { opacity: 0.5; cursor: default; }
+.tc-secondary { background: var(--bg-primary); color: var(--text-primary); }
+.tc-hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow: auto; }
+.tc-hits button { width: 100%; text-align: left; background: none; border: none; color: inherit; padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font: inherit; }
+.tc-hits button:hover { background: var(--bg-primary); }
+.tc-hit-en { font-size: 11px; color: var(--text-secondary); }
+.tc-none { font-size: 12px; color: var(--text-secondary); padding: 6px 8px; }
+.link-button { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }

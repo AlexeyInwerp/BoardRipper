@@ -20,6 +20,7 @@
  * This module imports nothing from the stores, so every store may import it.
  */
 import de from './locales/de.json' with { type: 'json' };
+import es from './locales/es.json' with { type: 'json' };
 import zhCN from './locales/zh-CN.json' with { type: 'json' };
 import ru from './locales/ru.json' with { type: 'json' };
 import { formatMessage, mapLiterals, type Params } from './format';
@@ -32,6 +33,7 @@ export const LANGUAGES = [
   { id: 'de', name: 'Deutsch' },
   { id: 'zh-CN', name: '简体中文' },
   { id: 'ru', name: 'Русский' },
+  { id: 'es', name: 'Español' },
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]['id'];
@@ -41,7 +43,7 @@ export type UiLang = Lang | 'pseudo';
 export const LANGUAGE_STORAGE_KEY = 'boardripper-language';
 
 type Catalog = Readonly<Record<string, string>>;
-const CATALOGS: Record<Exclude<Lang, 'en'>, Catalog> = { de, 'zh-CN': zhCN, ru };
+const CATALOGS: Record<Exclude<Lang, 'en'>, Catalog> = { de, 'zh-CN': zhCN, ru, es };
 
 export interface MessageRef {
   readonly key: string;
@@ -134,6 +136,7 @@ export function setLanguage(next: UiLang): void {
   if (next === current) return;
   if (next === 'pseudo' ? !DEV : !isLang(next)) return; // an unknown id would make every t() fall back silently; refuse it
   current = next;
+  rendered.clear();
   try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* storage blocked: the choice lasts this page */ }
   applyDocumentLanguage();
   listeners.forEach(cb => cb());
@@ -169,8 +172,41 @@ export function t(a: string | MessageRef, b?: string | Params, c?: Params): stri
   let key: string, en: string, params: Params | undefined;
   if (typeof a === 'string') { key = a; en = b as string; params = c; }
   else { key = a.key; en = a.en; params = b as Params | undefined; }
-  return formatMessage(lookup(key, en), params, current);
+  const out = formatMessage(lookup(key, en), params, current);
+  if (current !== 'en' && current !== 'pseudo') remember(out, key, en);
+  return out;
 }
+
+// ── what is on screen, for "correct this translation" ────────────────────────
+// In a translated interface every string t() returns is remembered with its key,
+// so a right-click can tell which message the clicked text came from. Bounded:
+// the oldest entries go first; a re-render refreshes an entry.
+export interface RenderedMessage { key: string; en: string; text: string }
+const rendered = new Map<string, RenderedMessage>();
+const RENDERED_MAX = 6000;
+function remember(text: string, key: string, en: string): void {
+  const s = text.trim();
+  if (s.length < 2) return;
+  if (rendered.has(s)) rendered.delete(s);
+  rendered.set(s, { key, en, text: s });
+  if (rendered.size > RENDERED_MAX) rendered.delete(rendered.keys().next().value as string);
+}
+/** The message a piece of on-screen text came from: an exact match, else the longest message it contains. */
+export function messageForText(shown: string): RenderedMessage | null {
+  const s = shown.replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  const exact = rendered.get(s) ?? rendered.get(shown.trim());
+  if (exact) return exact;
+  let best: RenderedMessage | null = null;
+  for (const m of rendered.values()) {
+    if (m.text.length >= 3 && m.text.length > (best?.text.length ?? 0) && s.includes(m.text.replace(/\s+/g, ' '))) best = m;
+  }
+  return best;
+}
+/** Every remembered message, newest first — the correction dialog's search. */
+export function renderedMessages(): RenderedMessage[] { return [...rendered.values()].reverse(); }
+/** The current catalog text for a key (the translation, or the English when none). */
+export function catalogText(key: string, en: string): string { return lookup(key, en); }
 
 // ── pseudo-locale ─────────────────────────────────────────────────────────────
 

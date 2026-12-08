@@ -14,6 +14,7 @@ import { consumeTextFastGraduationNotice } from './store/render-settings';
 import { StatusBar } from './components/StatusBar';
 import { ContextMenu } from './components/ContextMenu';
 import { ShortcutsOverlay } from './components/ShortcutsOverlay';
+import { TranslationCorrection } from './components/TranslationCorrection';
 import { Sidebar } from './components/Sidebar';
 import { cycleSidebar, showSidebarTab } from './components/Sidebar.utils';
 import { useSidebarState } from './hooks/useSidebarState';
@@ -455,6 +456,7 @@ function App() {
           you pressed a handle in the first. */}
       <ResizePopup />
       <ShortcutsOverlay />
+      <TranslationCorrection />
       {isLiteBuild() && !isOfflineBuild() && <UpdatePrompt />}
       {toasts.length > 0 && (
         <div className="toast-container">

@@ -1,5 +1,20 @@
 # BoardRipper changelog
 
+## v0.55.0 — unreleased
+
+### Added
+
+- **Spanish.** The whole interface in Spanish, with the vocabulary repair
+  technicians use (placa, pista, red, modo diodo). Machine-made like the
+  other languages, open for review.
+- **Choose the language on the start page.** A language row at the top of
+  the start page, with every language under its own name.
+- **Correct a translation from inside the app.** In any language but
+  English, right-click a text that reads wrong and choose *Correct this
+  translation* (once a board or PDF has been opened), or use Settings ▸
+  Language ▸ *Correct a translation…*. Corrections go to the maintainer for
+  review; your name goes into the credits if you give one.
+
 ## v0.54.1 — 2026-12-04
 
 ### Fixed

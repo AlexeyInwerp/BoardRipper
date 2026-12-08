@@ -1,5 +1,6 @@
 import { LANGUAGES, setLanguage, type UiLang } from '../i18n';
 import { useLanguage, useT } from '../i18n/react';
+import { openCorrectionSearch } from './TranslationCorrection';
 
 /**
  * Settings ▸ Interface ▸ Language. Native names, never translated — a user
@@ -23,7 +24,9 @@ export function LanguageSelect() {
     </select>
     {lang !== 'en' && (
       <div className="settings-hint" data-testid="language-note">
-        {t('settings.interface.languageNote', 'Translation in progress: parts of the interface are still in English, and most texts are machine-translated and not yet checked by a person. Corrections are welcome on GitHub.')}
+        {t('settings.interface.languageNoteContribute', 'Translation test phase: most texts are machine-translated and not yet checked by a person. If something reads wrong, right-click it and choose “Correct this translation” — available once a board or PDF has been opened.')}
+        {' '}
+        <button type="button" className="link-button" onClick={openCorrectionSearch} data-testid="language-correct-btn">{t('settings.interface.correctButton', 'Correct a translation…')}</button>
       </div>
     )}
     </div>

@@ -102,6 +102,7 @@
   "home.hdr.mockNow": "caption under the miniature board drawn the ordinary (SDR) way; one short word",
   "home.hdr.notDetected": "readout: this screen has an HDR display",
   "home.hdr.turnOn": "checkbox label that switches the HDR outline on",
+  "home.language.title": "start page — label before the language buttons",
   "home.quick.behaviour": "section heading: behaviour toggles (auto-switch, auto-open, theme)",
   "home.quick.library": "section heading: the board/PDF library's statistics",
   "home.stats.needsPermission": "follows \"folder <name>\"; the browser revoked access to it",

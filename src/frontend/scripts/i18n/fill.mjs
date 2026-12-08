@@ -23,8 +23,8 @@ if (!engine) engine = from ? 'manual' : secret('ANTHROPIC_API_KEY') ? 'anthropic
 if (!engine) { console.error('i18n:fill — no engine: set ANTHROPIC_API_KEY or DEEPSEEK_API_KEY, or use --engine manual --from file.json'); process.exit(2); }
 if (engine === 'manual' && (!from || langs.length !== 1)) { console.error('i18n:fill — manual needs --from <file.json> and exactly one --langs'); process.exit(2); }
 
-const LANG_NAMES = { de: 'German', 'zh-CN': 'Simplified Chinese', ru: 'Russian' };
-const PLURALS = { de: 'one, other', 'zh-CN': 'other only', ru: 'one, few, many, other' };
+const LANG_NAMES = { de: 'German', 'zh-CN': 'Simplified Chinese', ru: 'Russian', es: 'Spanish (neutral Latin American)' };
+const PLURALS = { de: 'one, other', 'zh-CN': 'other only', ru: 'one, few, many, other', es: 'one, many, other' };
 const en = readJson(EN_PATH);
 const notes = readJson(NOTES_PATH);
 const glossary = fs.existsSync(GLOSSARY_PATH) ? fs.readFileSync(GLOSSARY_PATH, 'utf8') : '';

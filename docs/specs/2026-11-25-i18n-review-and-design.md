@@ -368,6 +368,31 @@ permission to edit", with garbage filtered by the maintainer):
 4. Who: anyone Alexey sends a link to. Chinese: yueqihe (the fork's author) and a native
    technician are the obvious first asks.
 
+**Corrections from the app** (2026-12-08, test phase). While the interface is not English
+and the session has had a board or PDF open (`sessionStorage`, a cheap sign of a real user),
+a right-click on translated text offers *Correct this translation*. The runtime remembers
+every string `t()` returned with its key (`messageForText`, 6,000 entries, cleared on a
+switch), so the clicked element's own text, title, aria-label or placeholder finds its
+message; Settings ▸ Language has *Correct a translation…* with a search over everything on
+screen, for elements whose right-click belongs to another menu (the app blocks the browser
+menu everywhere, so the correction menu waits one frame and opens only if no app menu did).
+The dialog shows the translator note, the English, the current text; refuses a dropped
+placeholder or a link; takes an optional name for the credits; and posts to
+`tools/i18n-vet/contribute.php` (public, CORS `*`, `text/plain` so no preflight). The server
+cleans the text (no markup, no control or bidi characters, no links, length cap), requires a
+key that exists in the published catalog and identical placeholders, rate-limits per IP hash
+(40/h) and overall (3,000/day), drops duplicates, and appends `private/contrib-<lang>.jsonl`.
+A failed send waits in `localStorage` and goes with the next one. `?op=stats` is public
+(thank-you numbers, rejected entries excluded); `?op=list` needs the language's review key or
+the maintainer key; `?op=status` the maintainer key. Review: `npm run i18n:contributions`
+lists pending entries, `--accept id,…` merges them through `apply-vetting.mjs` (vetted, credited
+as "name (app)") and marks them accepted, `--reject id,…` hides them. E2E
+`tests/i18n-correct.spec.ts` (endpoint intercepted).
+
+**Spanish** (2026-12-08): neutral Latin American Spanish, glossary column from pcbcool.com/es
+and Spanish-language repair guides (ProZ refuses automated reading). 2,659 keys written by four
+agents in parallel, all `machine`.
+
 ## 6. Seeding Chinese from the fork
 
 `import-fork.mjs <path to fork clone>`: for each of our keys, normalise the English
