@@ -124,7 +124,7 @@ export function SettingsSearchBar() {
         ref={inputRef}
         type="text"
         className="settings-search-input"
-        placeholder={t('settings.search.placeholder', 'Search settings  ( / to focus )')}
+        placeholder={/* i18n: placeholder of the settings search; the sidebar is narrow, keep it as short as the English */ t('settings.search.placeholder', 'Search settings  ( / to focus )')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={onKey}

@@ -6,6 +6,7 @@ import { useUpdateStore } from './useUpdateStore';
 import { useLibrarySync } from './useLibrarySync';
 import { useSidebarState } from './useSidebarState';
 import type { SidebarTab } from '../components/Sidebar.utils';
+import { useT } from '../i18n/react';
 
 export interface RailBadge {
   kind: 'err' | 'warn' | 'info';
@@ -88,6 +89,7 @@ const readUnseen = () => unseenErrors.count;
  * showSidebarTab — nothing may take canvas width away from the user.
  */
 export function useRailBadges(): RailBadges {
+  const t = useT();
   const { activeTab, stage } = useSidebarState();
   const update = useUpdateStore();
   const sync = useLibrarySync();
@@ -106,24 +108,24 @@ export function useRailBadges(): RailBadges {
   if (update.state.has_update) {
     const v = fmtVersion(update.state.latest_version);
     badges.settings = update.state.manifest?.important === true
-      ? { kind: 'err', title: `Important update: ${v}`.trim() }
-      : { kind: 'info', title: `Update available: ${v}`.trim() };
+      ? { kind: 'err', title: t('rail.badge.importantUpdate', 'Important update: {version}', { version: v }).trim() }
+      : { kind: 'info', title: t('rail.badge.updateAvailable', 'Update available: {version}', { version: v }).trim() };
   }
 
   if (count > 0 && !debugVisible) {
     badges.debug = {
       kind: 'warn',
       count,
-      title: count === 1 ? '1 new error in the log' : `${count} new errors in the log`,
+      title: t('rail.badge.newErrors', '{n, plural, one {# new error in the log} other {# new errors in the log}}', { n: count }),
     };
   }
 
   if (sync.backendAvailable && sync.configLoaded && sync.config.enabled) {
     const s = sync.status;
     if (s.phase === 'error') {
-      badges.library = { kind: 'err', title: 'Library sync failed' };
+      badges.library = { kind: 'err', title: t('rail.badge.syncFailed', 'Library sync failed') };
     } else if (s.errors > 0) {
-      badges.library = { kind: 'err', title: s.errors === 1 ? '1 file failed to sync' : `${s.errors} files failed to sync` };
+      badges.library = { kind: 'err', title: t('rail.badge.syncFileErrors', '{n, plural, one {# file failed to sync} other {# files failed to sync}}', { n: s.errors }) };
     }
   }
 

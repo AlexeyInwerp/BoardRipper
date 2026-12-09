@@ -1142,7 +1142,7 @@ class BoardStore extends Emitter {
 
       try {
         loadProgressStore.start(file.name, file.size);
-        loadProgressStore.setPhase('Cache lookup', 'Checking IndexedDB for previously-parsed board');
+        loadProgressStore.setPhase(t('load.phase.cacheLookup', 'Cache lookup'), t('load.phase.cacheLookupDetail', 'Checking the local cache for a previously parsed board'));
         this._openFiles.set(file.name, file);
         const cached = await boardCache.get(file.name, file.size, file.lastModified);
         if (cached) {
@@ -1158,7 +1158,7 @@ class BoardStore extends Emitter {
           // runs inside BoardRenderer.activateScene which is what the user
           // is actually waiting on, especially on cold-cache opens of large
           // boards like NM-G611. Renderer calls finishIfMatching when done.
-          loadProgressStore.setPhase('Building scene', 'Renderer mounting + buildBoardScene + first frame');
+          loadProgressStore.setPhase(t('load.phase.buildingScene', 'Building scene'), t('load.phase.buildingSceneDetail', 'Preparing the renderer and drawing the first frame'));
           this.markSceneBuilding(id, file.name);
           this.onTabCreated?.(id, file.name);
           this.notify();
@@ -1166,12 +1166,12 @@ class BoardStore extends Emitter {
         }
 
         log.parser.log(`Parsing: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`);
-        loadProgressStore.setPhase('Reading file bytes', `${(file.size / 1024 / 1024).toFixed(2)} MB`);
+        loadProgressStore.setPhase(t('load.phase.readingBytes', 'Reading file bytes'), `${(file.size / 1024 / 1024).toFixed(2)} MB`);
         this._openFiles.set(file.name, file);
         const t0 = performance.now();
         const buffer = await file.arrayBuffer();
         loadProgressStore.pushLog(`Read ${buffer.byteLength.toLocaleString()} bytes into memory`);
-        loadProgressStore.setPhase('Parsing', `${file.name.split('.').pop()?.toUpperCase()} format`);
+        loadProgressStore.setPhase(t('load.phase.parsing', 'Parsing'), t('load.phase.parsingDetail', '{format} format', { format: file.name.split('.').pop()?.toUpperCase() ?? '' }));
         let board;
         try {
           board = await parseBoardFileInWorker(buffer, file.name);
@@ -1214,7 +1214,7 @@ class BoardStore extends Emitter {
           (fmt?.swapSides ? ', swapSides=ON' : ''),
         );
 
-        loadProgressStore.setPhase('Post-process', 'Mechanical-part detection, derived-view, filters');
+        loadProgressStore.setPhase(t('load.phase.postProcess', 'Post-process'), t('load.phase.postProcessDetail', 'Mechanical-part detection, view and filters'));
         const tPost = performance.now();
         flagMechanicalParts(board.parts);
         tab.board = board;
@@ -1275,7 +1275,7 @@ class BoardStore extends Emitter {
 
       // Create panel AFTER board + rotation are ready so the renderer sees correct state.
       // Renderer closes the overlay once activateScene finishes — see above.
-      loadProgressStore.setPhase('Building scene', 'Renderer mounting + buildBoardScene + first frame');
+      loadProgressStore.setPhase(t('load.phase.buildingScene', 'Building scene'), t('load.phase.buildingSceneDetail', 'Preparing the renderer and drawing the first frame'));
       this.markSceneBuilding(id, file.name);
       this.onTabCreated?.(id, file.name);
       this.notify();

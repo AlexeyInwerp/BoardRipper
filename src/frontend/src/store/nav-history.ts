@@ -23,6 +23,8 @@
  * state and the camera providers, `nav-history-actions.ts` the restore.
  */
 
+import { t } from '../i18n';
+
 export type NavCause = 'click' | 'lookup' | 'search' | 'view';
 
 export const NAV_CAUSES: readonly NavCause[] = ['click', 'lookup', 'search', 'view'];
@@ -114,11 +116,13 @@ export type NavVisit = Omit<NavEntry, 'id' | 'at' | 'label' | 'revisit'> & { at?
 export function placeLabel(place: NavPlace | null): string {
   if (!place) return '';
   if (place.kind === 'pdf') {
-    return `p.${place.page}`;
+    // i18n: short page reference in a history row, e.g. "p.12"
+    return t('history.label.page', 'p.{page}', { page: place.page });
   }
   const bits: string[] = [];
   if (place.part) bits.push(place.part);
-  if (place.pin) bits.push(`pin ${place.pin}`);
+  // i18n: a pin reference in a history row, e.g. "pin A7"
+  if (place.pin) bits.push(t('history.label.pin', 'pin {pin}', { pin: place.pin }));
   if (place.net) bits.push(place.net);
   return bits.join(' · ');
 }

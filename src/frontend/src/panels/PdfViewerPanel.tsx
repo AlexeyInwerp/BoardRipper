@@ -4047,7 +4047,7 @@ export function PdfViewerPanel(props: IDockviewPanelProps<{ pdfFileName?: string
                 type="text"
                 className="pdf-search-input"
                 data-pdf-file={pdfFileName}
-                placeholder={/* i18n: the example is a search for two terms near each other; keep it */ t('pdf.search.placeholder', 'Search (multi-term: 10UF 25V)')}
+                placeholder={/* i18n: the example is a search for two terms near each other; keep it. The field is narrow: no longer than the English */ t('pdf.search.placeholder', 'Search (multi-term: 10UF 25V)')}
                 title={t('pdf.search.keysHint', 'Enter / ↓ / Cmd+F — next match. Shift+Enter / ↑ / Shift+Cmd+F — previous match.')}
                 defaultValue={searchQuery}
                 // On focus the whole list shows whatever the field holds (Preview's

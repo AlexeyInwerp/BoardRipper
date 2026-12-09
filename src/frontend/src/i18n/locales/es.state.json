@@ -599,6 +599,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "board.perfOverlay.toggle": {
+    "state": "machine",
+    "src": "61996f92",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "board.sidebar.hide": {
     "state": "machine",
     "src": "870facca",
@@ -1163,6 +1169,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "drop.dockerTarball": {
+    "state": "machine",
+    "src": "cf0ad607",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "drop.ignoredUnsupported": {
     "state": "machine",
     "src": "9aaa0db7",
@@ -1180,6 +1192,12 @@
     "src": "6f068260",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "drop.updateBundleConfirm": {
+    "state": "machine",
+    "src": "205460f6",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "drop.zone.library": {
     "state": "machine",
@@ -1804,6 +1822,24 @@
     "src": "8e79da7d",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "history.label.fitBoard": {
+    "state": "machine",
+    "src": "9326f859",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "history.label.page": {
+    "state": "machine",
+    "src": "11363749",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "history.label.pin": {
+    "state": "machine",
+    "src": "a11fd28e",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "history.layer.click": {
     "state": "machine",
@@ -3275,17 +3311,35 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "library.load.bulk": {
+    "state": "machine",
+    "src": "78df555a",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "library.load.cache": {
     "state": "machine",
     "src": "7c899ec0",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "library.load.checkingCache": {
+    "state": "machine",
+    "src": "7e4885a7",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "library.load.connecting": {
     "state": "machine",
     "src": "c1f3b71f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "library.load.desktopScan": {
+    "state": "machine",
+    "src": "a3a2a79e",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "library.load.error": {
     "state": "machine",
@@ -3311,17 +3365,41 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "library.load.indexing": {
+    "state": "machine",
+    "src": "1fd80945",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "library.load.reload": {
     "state": "machine",
     "src": "cce71553",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "library.load.restoringCache": {
+    "state": "machine",
+    "src": "6e452218",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "library.load.retry": {
     "state": "machine",
     "src": "9f5cd8a2",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "library.load.retryingBulk": {
+    "state": "machine",
+    "src": "b4c56281",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "library.load.stats": {
+    "state": "machine",
+    "src": "79eaecde",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "library.load.streamStopped": {
     "state": "machine",
@@ -3334,6 +3412,12 @@
     "src": "badaa5e7",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "library.load.streamingFiles": {
+    "state": "machine",
+    "src": "a4a96569",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "library.notice.backendDown": {
     "state": "machine",
@@ -4049,11 +4133,269 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "load.phase.buildingScene": {
+    "state": "machine",
+    "src": "74dfc010",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.buildingSceneDetail": {
+    "state": "machine",
+    "src": "4b6f44f5",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.cacheLookup": {
+    "state": "machine",
+    "src": "7c8906dc",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.cacheLookupDetail": {
+    "state": "machine",
+    "src": "52b2f0b8",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.downloading": {
+    "state": "machine",
+    "src": "9b4592f9",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.downloadingDesktop": {
+    "state": "machine",
+    "src": "ffaba2dd",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.downloadingServer": {
+    "state": "machine",
+    "src": "41be374c",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.parsing": {
+    "state": "machine",
+    "src": "7294d337",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.parsingDetail": {
+    "state": "machine",
+    "src": "db2e7bdd",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.postProcess": {
+    "state": "machine",
+    "src": "58dd49da",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.postProcessDetail": {
+    "state": "machine",
+    "src": "5b792c1c",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.reading": {
+    "state": "machine",
+    "src": "cffa2af0",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.readingBytes": {
+    "state": "machine",
+    "src": "f212c869",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "load.phase.readingFolder": {
+    "state": "machine",
+    "src": "d0d50d28",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "load.s": {
     "state": "machine",
     "src": "a6fb5d1c",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "mcpClients.action.addTo": {
+    "state": "machine",
+    "src": "a7c12b48",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.action.copy": {
+    "state": "machine",
+    "src": "af74f7c5",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.action.copyCommand": {
+    "state": "machine",
+    "src": "a8e10478",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.action.copyCommands": {
+    "state": "machine",
+    "src": "4080d7dd",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.all": {
+    "state": "machine",
+    "src": "ac3c3b62",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.chatgpt": {
+    "state": "machine",
+    "src": "615d5d41",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.claudeAi": {
+    "state": "machine",
+    "src": "33c6f008",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.claudeCode": {
+    "state": "machine",
+    "src": "12df07c9",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.claudeDesktop": {
+    "state": "machine",
+    "src": "3698f563",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.codex": {
+    "state": "machine",
+    "src": "31804be6",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.cursor": {
+    "state": "machine",
+    "src": "edd565ba",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.gemini": {
+    "state": "machine",
+    "src": "29c2da91",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.lmstudio": {
+    "state": "machine",
+    "src": "344f9d9b",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.other": {
+    "state": "machine",
+    "src": "8a88a163",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.vscode": {
+    "state": "machine",
+    "src": "43b54407",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.windsurf": {
+    "state": "machine",
+    "src": "40599817",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.how.zed": {
+    "state": "machine",
+    "src": "1cba34f8",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.label.all": {
+    "state": "machine",
+    "src": "c9f1a44b",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.label.other": {
+    "state": "machine",
+    "src": "6e6a6f20",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.cliAndIde": {
+    "state": "machine",
+    "src": "20cb2a43",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.configFile": {
+    "state": "machine",
+    "src": "cba3f812",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.copilotOneClick": {
+    "state": "machine",
+    "src": "63cfb18c",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.needsNodeJs": {
+    "state": "machine",
+    "src": "1e6f07c5",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.oneClick": {
+    "state": "machine",
+    "src": "9ae64c45",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.oneClickLocalModels": {
+    "state": "machine",
+    "src": "14ac0145",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.remoteAccess": {
+    "state": "machine",
+    "src": "6db1379b",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.terminal": {
+    "state": "machine",
+    "src": "46d551da",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.urlHeader": {
+    "state": "machine",
+    "src": "ab52b559",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "mcpClients.sub.webAndMobile": {
+    "state": "machine",
+    "src": "f6a290df",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "memory.approx": {
     "state": "machine",
@@ -4553,6 +4895,42 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "notes.source.file": {
+    "state": "machine",
+    "src": "d99938d5",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "notes.source.xzzFile": {
+    "state": "machine",
+    "src": "8f2e2300",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "obd.error.clear": {
+    "state": "machine",
+    "src": "514513a9",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "obd.error.download": {
+    "state": "machine",
+    "src": "1652ce34",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "obd.error.fetch": {
+    "state": "machine",
+    "src": "7a834297",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "obd.error.sync": {
+    "state": "machine",
+    "src": "b0047828",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "panel.activityRail.title": {
     "state": "machine",
     "src": "6d8ed6c6",
@@ -4582,6 +4960,72 @@
     "src": "f5baa810",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "partType.capacitor": {
+    "state": "machine",
+    "src": "7477cd38",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.connector": {
+    "state": "machine",
+    "src": "ba358306",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.crystal": {
+    "state": "machine",
+    "src": "4d67d97c",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.diode": {
+    "state": "machine",
+    "src": "b6d832a2",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.fuse": {
+    "state": "machine",
+    "src": "cdc25e51",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.ic": {
+    "state": "machine",
+    "src": "94ce9e96",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.inductor": {
+    "state": "machine",
+    "src": "df585ff3",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.resistor": {
+    "state": "machine",
+    "src": "cdf8b7eb",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.shield": {
+    "state": "machine",
+    "src": "08271419",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.testpoint": {
+    "state": "machine",
+    "src": "839b0cac",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "partType.transistor": {
+    "state": "machine",
+    "src": "cd8d2adc",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "pdf.filter.addTerm": {
     "state": "machine",
@@ -5230,6 +5674,36 @@
     "src": "e6f27d23",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "rail.badge.importantUpdate": {
+    "state": "machine",
+    "src": "afdb1b3e",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "rail.badge.newErrors": {
+    "state": "machine",
+    "src": "a937e821",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "rail.badge.syncFailed": {
+    "state": "machine",
+    "src": "fa02c078",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "rail.badge.syncFileErrors": {
+    "state": "machine",
+    "src": "418431ee",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "rail.badge.updateAvailable": {
+    "state": "machine",
+    "src": "d0d22dc6",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "rail.item.clickToHide": {
     "state": "machine",
@@ -11711,6 +12185,36 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "sidebar.info.meta.description": {
+    "state": "machine",
+    "src": "55f8ebc8",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "sidebar.info.meta.height": {
+    "state": "machine",
+    "src": "3f608b49",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "sidebar.info.meta.rotation": {
+    "state": "machine",
+    "src": "906fe506",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "sidebar.info.meta.sheet": {
+    "state": "machine",
+    "src": "53bc47a7",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "sidebar.info.meta.type": {
+    "state": "machine",
+    "src": "3deb7456",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "sidebar.info.moreFromFile": {
     "state": "machine",
     "src": "808ae21f",
@@ -13475,6 +13979,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "toast.asc.merged": {
+    "state": "machine",
+    "src": "daf6df5f",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "toast.asc.section": {
     "state": "machine",
     "src": "845f88f3",
@@ -13541,6 +14051,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "toast.folderUnreadable": {
+    "state": "machine",
+    "src": "c1491e94",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "toast.history.fileClosed": {
     "state": "machine",
     "src": "ff97628c",
@@ -13600,6 +14116,12 @@
     "src": "609cc33f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "toast.library.archiveSummary": {
+    "state": "machine",
+    "src": "fbeb73c0",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "toast.library.archivesCount": {
     "state": "machine",
@@ -13661,11 +14183,83 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "toast.libraryFolder": {
+    "state": "machine",
+    "src": "d4611fdb",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.netAmbiguous": {
+    "state": "machine",
+    "src": "db9b8723",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.netMissing": {
+    "state": "machine",
+    "src": "8fa038ab",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.noBoardData": {
+    "state": "machine",
+    "src": "f908cd15",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.noFile": {
+    "state": "machine",
+    "src": "5551cf9b",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.openFailed": {
+    "state": "machine",
+    "src": "961c8066",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.partAmbiguous": {
+    "state": "machine",
+    "src": "9026e96f",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.partMissing": {
+    "state": "machine",
+    "src": "099c378e",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.pinMissing": {
+    "state": "machine",
+    "src": "c55dbf96",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.several": {
+    "state": "machine",
+    "src": "cd626c9a",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.link.unreachable": {
+    "state": "machine",
+    "src": "5dfd4bc9",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "toast.loadFailed": {
     "state": "machine",
     "src": "77405bb0",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "toast.openSettings": {
+    "state": "machine",
+    "src": "134635e9",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "toast.part.hidden": {
     "state": "machine",
@@ -13697,6 +14291,18 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "toast.popup.pdfBlocked": {
+    "state": "machine",
+    "src": "6b050115",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.popup.twoWindowBlocked": {
+    "state": "machine",
+    "src": "ac01f96c",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "toast.reparse.done": {
     "state": "machine",
     "src": "de528007",
@@ -13714,6 +14320,18 @@
     "src": "4ef0a8f0",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "toast.rotation.locked": {
+    "state": "machine",
+    "src": "c7a1ff4f",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.rotation.unlocked": {
+    "state": "machine",
+    "src": "122a0fdf",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "toast.session.reopened": {
     "state": "machine",
@@ -13738,6 +14356,24 @@
     "src": "4983d3be",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "toast.staleBuild": {
+    "state": "machine",
+    "src": "4e53bb96",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.staleBuild.reload": {
+    "state": "machine",
+    "src": "cce71553",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
+  "toast.textFastGraduated": {
+    "state": "machine",
+    "src": "5a1acaa9",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "toast.touchMenuHint": {
     "state": "machine",
@@ -14374,6 +15010,12 @@
     "src": "4f983a66",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "tools.worklists.boardPlaceholder": {
+    "state": "machine",
+    "src": "e5749d9b",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "tools.worklists.cancel": {
     "state": "machine",

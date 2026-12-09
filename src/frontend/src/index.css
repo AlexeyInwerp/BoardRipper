@@ -2067,6 +2067,7 @@ body {
 
 .search-section-count {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: 0.8em;
   font-weight: 400;
   color: var(--text-secondary);
@@ -2097,15 +2098,17 @@ body {
 /* Sort / group pills in the Components section header (Search tab). The
    header is a div so the pills can be real buttons inside it; the text is the
    current choice, the group pill lights while a grouping is on. */
-.search-order-pills { display: inline-flex; gap: 4px; margin-left: 6px; min-width: 0; }
+.search-order-pills { display: inline-flex; gap: 4px; margin-left: 6px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .search-order-pill {
   display: inline-flex; align-items: center; gap: 3px;
   height: 18px; padding: 0 7px; border-radius: 9px;
   border: 1px solid var(--border); background: var(--bg-tertiary);
   color: var(--text-secondary); font: inherit; font-size: 0.9em; font-weight: 400;
   white-space: nowrap; cursor: pointer; max-width: 120px;
+  min-width: 0; flex: 0 1 auto; /* a long label (ru, de) ellipsises instead of running under the count */
 }
-.search-order-pill > span { overflow: hidden; text-overflow: ellipsis; }
+.search-order-pill > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.search-order-pill > svg { flex-shrink: 0; }
 .search-order-pill:hover { color: var(--text-primary); border-color: color-mix(in srgb, var(--text-secondary) 40%, transparent); }
 .search-order-pill.on {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
@@ -2239,6 +2242,8 @@ body {
   font-size: 0.77em;
   color: var(--text-secondary);
   margin-left: auto;
+  white-space: nowrap; /* "2 вывода" broke onto two lines */
+  flex-shrink: 0;
 }
 
 /* Settings Panel */
@@ -4258,7 +4263,8 @@ body {
    visible regardless of where the pill is positioned (left or center). */
 .board-selection-overlay {
   position: absolute;
-  top: calc(var(--overlay-row-height, 36px) + 12px);
+  /* below a centred minimap when one is showing (BoardMinimap sets the variable) */
+  top: max(calc(var(--overlay-row-height, 36px) + 12px), calc(var(--minimap-centre-bottom, 0px) + 8px));
   left: 50%;
   transform: translateX(-50%);
   font-family: monospace;
@@ -10721,7 +10727,7 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .home-lang-title { font-weight: 600; color: var(--text-primary); }
 .home-lang-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .home-lang-btn { font: inherit; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
-.home-lang-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+.home-lang-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .home-lang-note { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
 
 /* ── Correct a translation ───────────────────────────────────────────────── */
@@ -10741,7 +10747,7 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .tc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tc-privacy { flex: 1 1 240px; }
 .tc-primary, .tc-secondary { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); }
-.tc-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+.tc-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .tc-primary:disabled { opacity: 0.5; cursor: default; }
 .tc-secondary { background: var(--bg-primary); color: var(--text-primary); }
 .tc-hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow: auto; }
@@ -10750,3 +10756,4 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .tc-hit-en { font-size: 11px; color: var(--text-secondary); }
 .tc-none { font-size: 12px; color: var(--text-secondary); padding: 6px 8px; }
 .link-button { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.search-section-title { flex-shrink: 0; white-space: nowrap; }

@@ -19,7 +19,7 @@ import { copyText } from '../../clipboard';
 import { isElectron, hasBackend } from '../../store/databank-store';
 import { startMcpBridge, stopMcpBridge, getMcpClientIdentity, setMcpClientLabel } from '../../store/mcp-bridge';
 import { boardStore } from '../../store/board-store';
-import { CLIENT_RECIPES, renderRecipe, type ClientRecipe } from '../../store/mcp-clients';
+import { CLIENT_RECIPES, renderRecipe, recipeLabel, type ClientRecipe } from '../../store/mcp-clients';
 
 interface McpActivity { last_tool: string; last_tool_at_ms: number; total_calls: number; }
 interface McpStatus { enabled: boolean; drive_ui: boolean; clients: number; activity?: McpActivity; auth_mode?: string; }
@@ -202,7 +202,7 @@ export function IntegrationsSection() {
   const recipe = CLIENT_RECIPES.find(r => r.id === clientId) ?? CLIENT_RECIPES[0];
   const baseUrl = `${location.protocol}//${location.host}/api/mcp`;
   const token = useShared ? sharedToken : pairToken;
-  const out = useMemo(() => renderRecipe(recipe, { baseUrl, token, oauthMode }), [recipe, baseUrl, token, oauthMode]);
+  const out = useMemo(() => renderRecipe(recipe, { baseUrl, token, oauthMode }), [recipe, baseUrl, token, oauthMode, t]); // t: the action label follows a language switch
 
   // The first call after the user picked a tile, from this browser's token
   // (or any token, when the shared one is in use).
@@ -211,7 +211,7 @@ export function IntegrationsSection() {
     : undefined;
   const connectedIds = new Set(agents.filter(a => a.browser_id === me && !a.blocked).map(a => a.client_name.toLowerCase()));
   const tileConnected = (r: ClientRecipe) =>
-    [...connectedIds].some(n => n.includes(r.id.replace('-', ' ')) || n.includes(r.id) || n.includes(r.label.toLowerCase()));
+    [...connectedIds].some(n => n.includes(r.id.replace('-', ' ')) || n.includes(r.id) || n.includes((typeof r.label === 'string' ? r.label : r.label.en).toLowerCase()));
 
   const credentialText = (a: AgentRow) => {
     // i18n: how an assistant authenticated, shown in a row "… · last request 3 s ago"
@@ -248,9 +248,9 @@ export function IntegrationsSection() {
                     data-ai-client={r.id} onClick={() => pick(r)}>
                     <span className="ai-tile-name" translate="no">
                       {tileConnected(r) && <span className="ai-dot" aria-label={t('settings.integrations.connectedDot', 'connected')} />}
-                      {r.label}
+                      {recipeLabel(r)}
                     </span>
-                    <span className="ai-tile-sub">{r.sub}</span>
+                    <span className="ai-tile-sub">{t(r.sub)}</span>
                   </button>
                 ))}
               </div>
@@ -259,8 +259,8 @@ export function IntegrationsSection() {
         </div>
 
         <div className="ai-detail" data-testid="ai-client-detail">
-          <div className="ai-detail-name" translate="no">{recipe.label}</div>
-          <p className="settings-hint">{recipe.how}</p>
+          <div className="ai-detail-name" translate="no">{recipeLabel(recipe)}</div>
+          <p className="settings-hint">{t(recipe.how)}</p>
           {recipe.method !== 'remote' && !enabled && !isElectron() && (
             <p className="settings-hint">{t('settings.integrations.serverOff', 'The AI server is off. Picking an assistant turns it on.')}</p>
           )}
@@ -280,7 +280,7 @@ export function IntegrationsSection() {
               )}
               {fresh
                 ? <div className="ai-status ai-status-ok" data-testid="ai-connected">{t('settings.integrations.connected', '✓ {name} is connected.', { name: fresh.name })}</div>
-                : pickedAt > 0 && <div className="ai-status" data-testid="ai-waiting"><span className="ai-pulse" />{t('settings.integrations.waiting', 'Waiting for the first call from {name}…', { name: recipe.label })}</div>}
+                : pickedAt > 0 && <div className="ai-status" data-testid="ai-waiting"><span className="ai-pulse" />{t('settings.integrations.waiting', 'Waiting for the first call from {name}…', { name: recipeLabel(recipe) })}</div>}
               <p className="settings-hint">
                 {useShared
                   ? t('settings.integrations.scope.shared', 'Uses the shared token: the assistant can see and control every browser’s boards on this server.')

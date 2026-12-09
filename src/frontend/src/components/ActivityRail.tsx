@@ -31,6 +31,7 @@ import {
 import { useT } from '../i18n/react';
 import { useSidebarState } from '../hooks/useSidebarState';
 import { useRailBadges, type RailBadge } from '../hooks/useRailBadges';
+import { FitText } from './FitText';
 import { QuickMenu } from './QuickMenu';
 
 interface MenuPos { x: number; y: number }
@@ -104,7 +105,7 @@ export function ActivityRail() {
             </span>
           )}
         </span>
-        {captions && <span className="activity-rail-cap">{label}</span>}
+        {captions && <FitText className="activity-rail-cap" text={label} />}
       </button>
     );
   };

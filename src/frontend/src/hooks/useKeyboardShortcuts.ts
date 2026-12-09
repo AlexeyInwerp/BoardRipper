@@ -16,6 +16,7 @@ import { renderSettingsStore, minimapMode } from '../store/render-settings';
 import { focusRibbonFind } from '../components/overlay/ribbon-find';
 import { log } from '../store/log-store';
 import { stepBoardResult } from '../store/search-step-actions';
+import { t } from '../i18n';
 
 /**
  * Global keyboard shortcut handler — attach once in App.
@@ -528,9 +529,9 @@ export function useKeyboardShortcuts() {
             if (!text) return;
             e.preventDefault();
             copyText(text).then(
-              () => boardStore.addToast(`Copied '${text}'`, 'info'),
+              () => boardStore.addToast(t('toast.copied', "Copied '{value}'", { value: text }), 'info'),
               (err) => boardStore.addToast(
-                `Copy failed: ${err instanceof Error ? err.message : String(err)}`, 'error'),
+                t('toast.copyFailed', 'Copy failed: {error}', { error: err instanceof Error ? err.message : String(err) }), 'error'),
             );
             return;
           }
@@ -560,8 +561,8 @@ export function useKeyboardShortcuts() {
     // strip or any other chrome showed it (2026-10-22). Text fields keep it:
     // paste and spell-check live there.
     const blockNativeContextMenu = (e: MouseEvent) => {
-      const t = e.target as Element | null;
-      if (t?.closest?.('input, textarea, [contenteditable="true"], [data-native-menu]')) return;
+      const target = e.target as Element | null;
+      if (target?.closest?.('input, textarea, [contenteditable="true"], [data-native-menu]')) return;
       e.preventDefault();
     };
     const blockKeyboardZoom = (e: KeyboardEvent) => {

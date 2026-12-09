@@ -199,7 +199,8 @@ export async function unpackDroppedArchives(files: File[]): Promise<void> {
       if (existing > 0) parts.push(t('toast.library.archiveExisting', '{n} already in the library', { n: existing }));
       // i18n: archive entries that are neither boardviews nor PDFs and stayed in the archive
       if (body.skipped > 0) parts.push(t('toast.library.archiveSkipped', '{n, plural, one {# other file} other {# other files}} left out', { n: body.skipped }));
-      boardStore.addToast(`${file.name}: ${parts.join('; ')}`, 'info');
+      // i18n: {summary} is the list of results above, joined by semicolons
+      boardStore.addToast(t('toast.library.archiveSummary', '{file}: {summary}', { file: file.name, summary: parts.join('; ') }), 'info');
       if (body.warning) boardStore.addToast(t('toast.library.archiveStoppedEarly', '{file}: stopped early — {warning}', { file: file.name, warning: body.warning }), 'error');
     } catch (err) {
       boardStore.addToast(t('toast.library.unpackError', "Couldn't unpack {file}: {error}", { file: file.name, error: err instanceof Error ? err.message : String(err) }), 'error');

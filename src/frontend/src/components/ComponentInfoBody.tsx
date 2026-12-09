@@ -44,7 +44,7 @@ import { DiagnosisNotes } from './DiagnosisNotes';
 import { NetBranchSection } from './NetBranchSection';
 import { ObdCell } from './ObdCell';
 import { orderPins, PIN_FILTER_MIN_PINS, type PinSortCol } from './pin-order';
-import { splitPartMeta } from './part-meta-rows';
+import { splitPartMeta, META_LABELS } from './part-meta-rows';
 import { useT } from '../i18n/react';
 
 type TFn = ReturnType<typeof useT>;
@@ -236,7 +236,7 @@ export function ComponentInfoBody({
             <table className="part-meta-table">
               <tbody>
                 {metaRows.map(([k, v]) => (
-                  <tr key={k}><th>{k}</th><td>{v}</td></tr>
+                  <tr key={k}><th>{META_LABELS[k] ? t(META_LABELS[k]) : k}</th><td>{v}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -254,7 +254,7 @@ export function ComponentInfoBody({
               <table className="part-meta-table">
                 <tbody>
                   {moreRows.map(([k, v]) => (
-                    <tr key={k}><th>{k}</th><td>{v}</td></tr>
+                    <tr key={k}><th>{META_LABELS[k] ? t(META_LABELS[k]) : k}</th><td>{v}</td></tr>
                   ))}
                 </tbody>
               </table>

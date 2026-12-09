@@ -20,6 +20,7 @@ import { uiZoom } from '../store/ui-zoom';
 import { IconGripVertical, IconX } from '@tabler/icons-react';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useRenderSettings } from '../hooks/useRenderSettings';
+import { partTypeDisplayName } from '../store/render-settings';
 import { themeStore } from '../store/themes';
 import { boardLegendStore, useBoardLegend } from '../store/board-legend-store';
 import {
@@ -122,7 +123,7 @@ export function BoardLegend({ tabId, sidebarOpen, rootRef }: {
         {types.map(ty => (
           <Row key={ty.id} testId={`legend-part-${ty.id}`}
             swatch={<Swatch color={ty.color} shape="box" />}
-            name={ty.label}
+            name={(() => { const ref = partTypeDisplayName(ty); return ref ? t(ref) : ty.label; })()}
             sub={<span className="lg-mono" translate="no">{ty.hidden ? /* i18n: {prefixes} are the designator prefixes of a part type that is hidden on the board */ t('legend.parts.prefixesHidden', '{prefixes} · hidden', { prefixes: ty.prefixes.join(' ') }) : ty.prefixes.join(' ')}</span>}
             count={parts.get(ty.id) ?? 0} />
         ))}

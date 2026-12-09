@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useT, useLanguage } from '../../i18n/react';
 import { msg, fmtRelative, fmtNumber, type MessageRef, LANGUAGES, setLanguage } from '../../i18n';
 import { useDatabank } from '../../hooks/useDatabank';
@@ -10,7 +10,7 @@ import { IconUpload } from '@tabler/icons-react';
 import { pdfStore } from '../../store/pdf-store';
 import { updateStore } from '../../store/update-store';
 import { renderSettingsStore, type RenderSettings } from '../../store/render-settings';
-import { themeStore, ACCENT_PRESETS } from '../../store/themes';
+import { themeStore, ACCENT_PRESETS, themeDisplayName } from '../../store/themes';
 import { isHdrCapable, onHdrCapabilityChange, rungForIntensity } from '../../renderer/hdr-selection-outline';
 import { InterfaceScaleSlider } from '../InterfaceScaleSlider';
 import { QualityPresetCard } from '../QualityPresetCard';
@@ -253,14 +253,19 @@ function Banner() {
 // only make sense with a backend (Docker setup, the Library). The lite build
 // drops them — it was opening on "Run it in Docker (recommended)" with no
 // Docker to run — and every other build just drops the fence lines.
-const INSTRUCTIONS_BODY = instructionsMd
-  .replace(/^#\s+.*(?:\r?\n)?/, '')
-  .replace(/<!-- docker-only -->[\s\S]*?<!-- \/docker-only -->\r?\n?/g, m => (isLiteBuild() ? '' : m))
-  .replace(/^<!-- \/?docker-only -->\r?\n?/gm, '');
-const INSTRUCTIONS_TITLE = (() => {
-  const m = instructionsMd.match(/^#\s+(.+)/);
-  return m ? m[1].trim() : 'Getting started';
-})();
+// Translations sit beside it as instructions.<lang>.md; their first line
+// names the hash of the English they were made from (i18n:check warns when
+// the English moved on). A language without a file shows the English.
+const TRANSLATED_INSTRUCTIONS = import.meta.glob('./instructions.*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+function instructionsFor(lang: string): { title: string; body: string } {
+  const md = (TRANSLATED_INSTRUCTIONS[`./instructions.${lang}.md`] ?? instructionsMd).replace(/^<!-- i18n:.*-->\r?\n(\r?\n)?/, '');
+  const body = md
+    .replace(/^#\s+.*(?:\r?\n)?/, '')
+    .replace(/<!-- docker-only -->[\s\S]*?<!-- \/docker-only -->\r?\n?/g, m => (isLiteBuild() ? '' : m))
+    .replace(/^<!-- \/?docker-only -->\r?\n?/gm, '');
+  const m = md.match(/^#\s+(.+)/);
+  return { title: m ? m[1].trim() : 'Getting started', body };
+}
 
 // ─────────────────────────────────────────────────────────────
 // Lite build: the open-a-file card. There is no Library and, on a tablet, no
@@ -313,9 +318,11 @@ function LiteOpenCard() {
 }
 
 function Instructions() {
+  const lang = useLanguage();
+  const { title, body } = useMemo(() => instructionsFor(lang), [lang]);
   return (
-    <CollapsibleCard id="instructions" title={INSTRUCTIONS_TITLE} className="home-instructions">
-      {renderMarkdown(INSTRUCTIONS_BODY)}
+    <CollapsibleCard id="instructions" title={title} className="home-instructions">
+      {renderMarkdown(body)}
     </CollapsibleCard>
   );
 }
@@ -825,7 +832,7 @@ function ThemeSelect() {
       >
         {list.map((th) => (
           <option key={th.id} value={th.id}>
-            {th.label}
+            {(() => { const ref = themeDisplayName(th); return ref ? t(ref) : th.label; })()}
           </option>
         ))}
       </select>

@@ -1,11 +1,11 @@
 import { useState, useCallback, useRef, useMemo, useEffect, useSyncExternalStore, createContext, useContext } from 'react';
 import { setWatermarkTerms } from '../store/pdf-filter-actions';
 import { IconPalette, IconLayoutBoardSplit, IconKeyboard, IconBooks, IconSettings, IconPlug, IconClick, IconGauge } from '@tabler/icons-react';
-import { themeStore, THEMES, ACCENT_PRESETS } from '../store/themes';
+import { themeStore, THEMES, ACCENT_PRESETS, themeDisplayName } from '../store/themes';
 import { isHdrCapable, onHdrCapabilityChange } from '../renderer/hdr-selection-outline';
 import { resizeModeStore } from '../store/resize-mode-store';
 import type { Theme } from '../store/themes';
-import { renderSettingsStore, DEFAULTS, computeOverrides } from '../store/render-settings';
+import { renderSettingsStore, DEFAULTS, computeOverrides, partTypeDisplayName } from '../store/render-settings';
 import { colorToHex, hexToColor } from '../store/layer-store';
 import { StandaloneCollapsibleSection } from './settings/StandaloneCollapsibleSection';
 import {
@@ -360,7 +360,7 @@ function PartTypeRow({ type: pt, actions, hideShapes }: { type: PartType; action
 
   return (
     <div className="part-type-row">
-      <span className="pt-label" title={pt.id} translate="no">{pt.label}</span>
+      {(() => { const ref = partTypeDisplayName(pt); return ref ? <span className="pt-label" title={pt.id}>{t(ref)}</span> : <span className="pt-label" title={pt.id} translate="no">{pt.label}</span>; })()}
       <input
         className="pt-prefixes-input"
         value={editPrefixes}
@@ -2198,7 +2198,7 @@ export function SettingsPanel() {
         </div>
         {themeStore.activeTheme().palette && (
           <p className="settings-hint">
-            {/* i18n: {scheme} is a colour-scheme name (Light, Atari…); "BoardRipper Default" is the default scheme's name */ t('settings.netLines.schemeNote', 'The {scheme} scheme sets the line colours; these apply on BoardRipper Default.', { scheme: themeStore.activeTheme().label })}
+            {/* i18n: {scheme} is a colour-scheme name (Light, Atari…); "BoardRipper Default" is the default scheme's name */ t('settings.netLines.schemeNote', 'The {scheme} scheme sets the line colours; these apply on BoardRipper Default.', { scheme: (() => { const th = themeStore.activeTheme(); const ref = themeDisplayName(th); return ref ? t(ref) : th.label; })() })}
           </p>
         )}
         <Slider label={t('settings.netLines.netLineWidth.label', 'Line Width')} value={draft.netLineWidth} min={0.5} max={5} step={0.5} field="netLineWidth" onUpdate={updateDraft}
@@ -2900,7 +2900,7 @@ function ThemeTab() {
                 checked={activeId === it.id}
                 onChange={() => themeStore.setTheme(it.id)}
               />
-              <span translate="no">{it.label}</span>
+              {(() => { const ref = themeDisplayName(it); return ref ? <span>{t(ref)}</span> : <span translate="no">{it.label}</span>; })()}
               <span
                 style={{
                   marginLeft: 'auto',

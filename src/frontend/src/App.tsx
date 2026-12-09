@@ -185,13 +185,13 @@ function App() {
   useEffect(() => {
     if (consumeTextFastGraduationNotice()) {
       boardStore.addToast(
-        'Board text rendering was updated — the new fast mode is now on. The previous renderer is available under Settings › Performance & Debug › "Text fast mode".',
+        t('toast.textFastGraduated', 'Board text rendering was updated — board text is now drawn on an overlay. The previous renderer is available under Settings ▸ Rendering ▸ “Board text on an overlay”.'),
         'info',
-        { label: 'Open Settings', run: () => showSidebarTab('settings') },
+        { label: t('toast.openSettings', 'Open Settings'), run: () => showSidebarTab('settings') },
         20_000,
       );
     }
-  }, []);
+  },[t]);
 
   const { side: sidebarSide, rail: sidebarRail, stage: sidebarStage, statusHidden: statusBarHidden } = useSidebarState();
   // The edge arrow is the way back when nothing of the sidebar area is on
@@ -255,9 +255,9 @@ function App() {
       const ok = await databankStore.adoptDroppedFolder(droppedFolder);
       if (ok) {
         showSidebarTab('library');
-        boardStore.addToast(`Library folder: ${databankStore.libraryPath}`, 'info');
+        boardStore.addToast(t('toast.libraryFolder', 'Library folder: {path}', { path: databankStore.libraryPath }), 'info');
       } else {
-        boardStore.addToast('Could not read that folder.', 'error');
+        boardStore.addToast(t('toast.folderUnreadable', 'Could not read that folder.'), 'error');
       }
       return;
     }
@@ -270,13 +270,7 @@ function App() {
     for (const file of files) {
       if (!isElectron() && !isLiteBuild() && isUpdateBundle(file.name)) {
         const sizeMiB = (file.size / (1024 * 1024)).toFixed(1);
-        const ok = window.confirm(
-          `Install update bundle?\n\n` +
-          `File: ${file.name}\n` +
-          `Size: ${sizeMiB} MiB\n\n` +
-          `The container will verify the bundle's signature, ` +
-          `apply the update, and restart. The browser will reload after ~30 s.`
-        );
+        const ok = window.confirm(t('drop.updateBundleConfirm', "Install update bundle?\n\nFile: {file}\nSize: {size} MiB\n\nThe container will verify the bundle's signature, apply the update, and restart. The browser will reload after ~30 s.", { file: file.name, size: sizeMiB }));
         if (ok) await updateStore.applyBundle(file);
         return;
       }
@@ -284,9 +278,7 @@ function App() {
         // Friendly redirect — same directory ships both files and the
         // alphabetised listing puts the image first.
         boardStore.addToast(
-          `'${file.name}' is the Docker image tarball, not the drop-to-update bundle. ` +
-          `Download 'boardripper-update-v*.tar' (or the 'latest-update.tar' alias) from the ` +
-          `releases directory and drop that instead.`,
+          t('drop.dockerTarball', "'{file}' is the Docker image tarball, not the drop-to-update bundle. Download 'boardripper-update-v*.tar' (or the 'latest-update.tar' alias) from the releases directory and drop that instead.", { file: file.name }),
           'error',
         );
         return;

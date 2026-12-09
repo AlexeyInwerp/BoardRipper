@@ -161,7 +161,7 @@ function WorklistEditor({ id, onGone }: { id: string; onGone: () => void }) {
       </label>
       <label className="wlnav-field">
         <span>{/* i18n: field label: the board this worklist belongs to */ t('tools.worklists.fieldBoard', 'Board')}</span>
-        <input data-testid="wlnav-board" value={board} placeholder="e.g. 820-02016" translate="no"
+        <input data-testid="wlnav-board" value={board} placeholder={/* i18n: example board number; keep the number */ t('tools.worklists.boardPlaceholder', 'e.g. 820-02016')} translate="no"
           onChange={e => setBoard(e.target.value)}
           onBlur={() => worklistStore.setBoardName(id, board)}
           onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />

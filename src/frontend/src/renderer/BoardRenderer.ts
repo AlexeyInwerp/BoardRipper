@@ -2568,7 +2568,7 @@ export class BoardRenderer {
     this.perfToggleBtn = document.createElement('button');
     this.perfToggleBtn.className = 'board-perf-toggle';
     this.perfToggleBtn.textContent = 'i';
-    this.perfToggleBtn.title = 'Toggle performance overlay';
+    this.perfToggleBtn.title = t('board.perfOverlay.toggle', 'Toggle performance overlay');
     this.perfToggleBtnHandler = () => {
       // Write to the shared setting — settings subscriber syncs perfVisible on
       // every BoardRenderer so the canvas "i" button and the
@@ -4324,7 +4324,8 @@ export class BoardRenderer {
     const tab = boardStore.tabs.find(t => t.id === this.tabId);
     if (!tab) return;
     navHistoryStore.record({
-      cause: 'view', label: 'Fit board',
+      // i18n: History row for a press of the Fit button
+      cause: 'view', label: t('history.label.fitBoard', 'Fit board'),
       place: { kind: 'board', tabId: tab.id, fileKey: tab.cacheKey, fileId: tab.fileId, fileName: tab.fileName,
         side: tab.butterfly || (tab.showTop && tab.showBottom) ? 'both' : tab.showTop ? 'top' : 'bottom', camera: this.navCamera.get() },
     });
@@ -4794,7 +4795,7 @@ export class BoardRenderer {
         // unlock gesture, not rotation the board should catch up on.
         rotationLockStore.setLocked(false);
         lr.baseRad = targetRad;
-        boardStore.addToast('Rotation unlocked — turn two fingers to rotate; double-tap with two fingers to lock again.', 'info');
+        boardStore.addToast(t('toast.rotation.unlocked', 'Rotation unlocked — turn two fingers to rotate; double-tap with two fingers to lock again.'), 'info');
         log.ui.log('touch: rotation unlocked by a two-finger turn');
       } else if (turnedDeg < BoardRenderer.ROTATE_DEAD_ZONE_DEG) {
         return;
@@ -4830,14 +4831,14 @@ export class BoardRenderer {
   private toggleRotationLock(): void {
     if (rotationLockStore.locked) {
       rotationLockStore.setLocked(false);
-      boardStore.addToast('Rotation unlocked — turn two fingers to rotate; double-tap with two fingers to lock again.', 'info');
+      boardStore.addToast(t('toast.rotation.unlocked', 'Rotation unlocked — turn two fingers to rotate; double-tap with two fingers to lock again.'), 'info');
       log.ui.log('touch: rotation unlocked by a two-finger double-tap');
       return;
     }
     rotationLockStore.setLocked(true);
     const nearest = (Math.round(boardStore.rotation / 90) * 90) % 360;
     boardStore.setRotation(nearest);
-    boardStore.addToast(`Rotation locked at ${nearest}°.`, 'info');
+    boardStore.addToast(t('toast.rotation.locked', 'Rotation locked at {deg}°.', { deg: nearest }), 'info');
     log.ui.log(`touch: rotation locked by a two-finger double-tap, snapped to ${nearest}°`);
   }
 
@@ -8122,12 +8123,13 @@ export class BoardRenderer {
     const wl = this.tabWorklist();
     if (wl && wl.entries.some(e => e.refdes === refdes)) {
       worklistStore.removeEntry(wl.id, refdes);
-      boardStore.addToast(`Removed '${refdes}' from ${wl.name}`, 'info');
+      boardStore.addToast(t('toast.worklist.removed', "Removed '{name}' from {list}", { name: refdes, list: wl.name }), 'info');
     } else {
       const firstUse = !wl;
       worklistStore.pushRefdesToActive(refdes);
-      const name = this.tabWorklist()?.name ?? 'worklist';
-      boardStore.addToast(`Added '${refdes}' to ${name}`, 'info');
+      // i18n: fallback name of a worklist that has no name, inserted into the other worklist toasts
+      const name = this.tabWorklist()?.name ?? t('toast.worklist.unnamed', 'worklist');
+      boardStore.addToast(t('toast.worklist.added', "Added '{name}' to {list}", { name: refdes, list: name }), 'info');
       if (firstUse) openBoardSidebarTab('worklist');
     }
   }

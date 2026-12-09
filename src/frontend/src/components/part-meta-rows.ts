@@ -1,4 +1,20 @@
 import type { Part } from '../parsers/types';
+import { msg, type MessageRef } from '../i18n';
+
+/** Display names of the row labels; the rows keep the English label as their id. */
+export const META_LABELS: Readonly<Record<string, MessageRef>> = {
+  Value: msg('sidebar.search.sort.value', 'Value'),
+  'Part number': msg('sidebar.search.sort.partNumber', 'Part number'),
+  Description: msg('sidebar.info.meta.description', 'Description'),
+  Package: msg('sidebar.search.sort.package', 'Package'),
+  // i18n: row in a part's metadata: the component type the file gives (e.g. "Capacitor")
+  Type: msg('sidebar.info.meta.type', 'Type'),
+  // i18n: row in a part's metadata: the schematic sheet the part is on
+  Sheet: msg('sidebar.info.meta.sheet', 'Sheet'),
+  // i18n: row in a part's metadata: the component's height above the board
+  Height: msg('sidebar.info.meta.height', 'Height'),
+  Rotation: msg('sidebar.info.meta.rotation', 'Rotation'),
+};
 
 export type MetaRow = [label: string, value: string];
 

@@ -3,7 +3,10 @@
 // that imports t without useT, a key missing in a language, an unused key, a
 // placeholder mismatch, a key without a state entry. Does NOT fail on
 // machine or stale translations — those are reported, and ship tagged.
-import { scanMessages, englishFromScan, readJson, EN_PATH, languages, catalogPath, statePath, hashOf, placeholders } from './lib.mjs';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scanMessages, englishFromScan, readJson, EN_PATH, SRC, languages, catalogPath, statePath, hashOf, placeholders } from './lib.mjs';
 
 const problems = [];
 const { messages, errors, componentFilesWithoutUseT, shadowedT } = scanMessages();
@@ -60,6 +63,24 @@ for (const lang of languages()) {
   if (missing.length > 15) problems.push(`${lang}: … ${missing.length - 15} more missing — run npm run i18n:fill`);
   for (const k of unused) problems.push(`${lang}: ${k} is not in the code any more — remove it from ${lang}.json and ${lang}.state.json`);
   rows.push({ lang, keys: Object.keys(fresh).length, translated: Object.keys(cat).length - unused.length, missing: missing.length, stale, machine, vetted });
+}
+
+// Translated documents (components/home/instructions.md → instructions.<lang>.md):
+// each translation's first line names the sha1 of the English it came from.
+// Missing or behind → reported like stale strings, never a failure.
+{
+  const docs = [path.join(SRC, 'components', 'home', 'instructions.md')];
+  for (const doc of docs) {
+    const hash = crypto.createHash('sha1').update(fs.readFileSync(doc)).digest('hex').slice(0, 12);
+    for (const lang of languages()) {
+      const tr = doc.replace(/\.md$/, `.${lang}.md`);
+      const rel = path.relative(SRC, tr);
+      if (!fs.existsSync(tr)) { console.log(`note: ${rel} missing — the ${lang} start page shows the English instructions`); continue; }
+      const m = fs.readFileSync(tr, 'utf8').match(/^<!-- i18n: translated from \S+ @([0-9a-f]{12})/);
+      if (!m) problems.push(`${rel}: first line must be <!-- i18n: translated from ${path.basename(doc)} @<sha1-12>; … -->`);
+      else if (m[1] !== hash) console.log(`stale: ${rel} was translated from an older ${path.basename(doc)} (@${m[1]}, now @${hash}) — update it and the hash`);
+    }
+  }
 }
 
 console.log('lang    keys  translated  missing  stale  machine  vetted');

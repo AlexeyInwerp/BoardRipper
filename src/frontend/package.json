@@ -33,7 +33,8 @@
     "i18n:apply-vetting": "node scripts/i18n/apply-vetting.mjs",
     "i18n:pull-vetting": "node scripts/i18n/pull-vetting.mjs",
     "i18n:resolve-merge": "node scripts/i18n/resolve-merge.mjs",
-    "i18n:contributions": "node scripts/i18n/contributions.mjs"
+    "i18n:contributions": "node scripts/i18n/contributions.mjs",
+    "i18n:layout": "I18N_LAYOUT=1 playwright test tests/i18n-layout-review.spec.ts --workers=3 --reporter=line; node scripts/i18n/layout-report.mjs"
   },
   "dependencies": {
     "@pixi/react": "^8.0.5",

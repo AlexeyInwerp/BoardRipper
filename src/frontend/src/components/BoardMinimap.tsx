@@ -698,6 +698,20 @@ export function BoardMinimap({ renderer, tabId = null, mode }: { renderer: Board
     window.addEventListener('pointercancel', up, true);
   }, []);
 
+  // A part's name label sits top-centre under the ribbon, exactly where a
+  // centred map is; publish the map's bottom edge so the label moves below it.
+  const centred = visible && position === 'center' && placing === null && mode !== 'off' && !!renderer;
+  useEffect(() => {
+    const el = rootRef.current;
+    const host = el?.parentElement;
+    if (!host) return;
+    if (!centred || !el) { host.style.removeProperty('--minimap-centre-bottom'); return; }
+    const z = uiZoom() || 1;
+    const bottom = (el.getBoundingClientRect().bottom - host.getBoundingClientRect().top) / z;
+    host.style.setProperty('--minimap-centre-bottom', `${Math.round(bottom)}px`);
+    return () => host.style.removeProperty('--minimap-centre-bottom');
+  }, [centred, size.w, size.h]);
+
   if (mode === 'off' || !renderer) return null;
 
   const at = placing ?? (position === 'floating' ? { x: settings.minimapFloatX, y: settings.minimapFloatY } : null);

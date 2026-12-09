@@ -183,7 +183,7 @@ export function Sidebar() {
             <button
               className="sidebar-tab sidebar-action-btn"
               onClick={toggleSidebar}
-              title="Hide sidebar"
+              title={t('sidebar.hide', 'Hide sidebar')}
             >◀</button>
           </div>
         )}
@@ -197,12 +197,12 @@ export function Sidebar() {
           <LibraryPanel />
         </div>
         <div style={{ display: activeTab === 'history' ? 'flex' : 'none', flex: 1, minHeight: 0, flexDirection: 'column' }}>
-          <PanelErrorBoundary label="History">
+          <PanelErrorBoundary label={t('sidebar.tab.history', 'History')}>
             <HistoryPanel />
           </PanelErrorBoundary>
         </div>
         <div style={{ display: activeTab === 'tools' ? 'flex' : 'none', flex: 1, minHeight: 0, flexDirection: 'column' }}>
-          <PanelErrorBoundary label="Tools">
+          <PanelErrorBoundary label={t('sidebar.tab.tools', 'Tools')}>
             <ToolsPanel />
           </PanelErrorBoundary>
         </div>
@@ -210,7 +210,7 @@ export function Sidebar() {
           // Mounted only while open: it loads its settings on mount, and the
           // chat itself lives in assistant-store, so nothing is lost on close.
           <div style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: 'column' }}>
-            <PanelErrorBoundary label="Assistant">
+            <PanelErrorBoundary label={t('sidebar.tab.assistant', 'Assistant')}>
               <AssistantPanel />
             </PanelErrorBoundary>
           </div>

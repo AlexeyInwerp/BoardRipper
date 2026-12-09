@@ -11,7 +11,8 @@
  * choosing a row folds it back. The typed text survives a close so
  * refocusing restores the last search with the chosen row highlighted.
  */
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
+import { fitPlaceholder } from '../../FitText';
 import { IconSearch, IconCpu, IconHierarchy } from '@tabler/icons-react';
 import { boardStore } from '../../../store/board-store';
 import { navHistoryStore } from '../../../store/nav-history-store';
@@ -52,6 +53,9 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
   const [highlight, setHighlight] = useState(0);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const placeholderText = t(META[kind].placeholder);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => fitPlaceholder(inputRef.current), [placeholderText, inputRef.current]);
   const { tabs } = useBoardStore();
   const settings = useRenderSettings();
   const tab = tabs.find(tb => tb.id === ctx.tabId);
@@ -95,7 +99,7 @@ export function FilterDropdown({ ctx, kind }: { ctx: SlotCtx; kind: Kind }) {
       <div className="overlay-dropdown-wrap">
         {collapsible
           ? <button type="button" className="board-netlines-toggle" disabled title={t('ribbon.find.noBoard', 'No board loaded')} data-testid={m.buttonId}><SearchGlyph Inner={m.Inner} /></button>
-          : <input className="overlay-filter-input board-netlines-toggle" type="text" placeholder={t(m.placeholder)} disabled title={t('ribbon.find.noBoard', 'No board loaded')} data-testid={m.inputId} />}
+          : <input ref={fitPlaceholder} className="overlay-filter-input board-netlines-toggle" type="text" placeholder={t(m.placeholder)} disabled title={t('ribbon.find.noBoard', 'No board loaded')} data-testid={m.inputId} />}
       </div>
     );
   }

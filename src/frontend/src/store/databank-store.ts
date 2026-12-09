@@ -1199,7 +1199,7 @@ class DatabankStore extends Emitter {
     this.notify();
 
     if (!hasBackend()) {
-      libraryLoadStore.begin('Electron scan');
+      libraryLoadStore.begin(t('library.load.desktopScan', 'Scanning the library folder…'));
       libraryLoadStore.setPhase('streaming');
       await this._electronScan();
       libraryLoadStore.advance(this._files.length, this._files.length);
@@ -1209,7 +1209,7 @@ class DatabankStore extends Emitter {
       return;
     }
 
-    libraryLoadStore.begin('Reading library stats…');
+    libraryLoadStore.begin(t('library.load.stats', 'Reading library stats…'));
     libraryLoadStore.setPhase('connecting');
 
     // Fire stats + IDB meta in parallel — both add 50–300 ms; their results
@@ -1238,13 +1238,13 @@ class DatabankStore extends Emitter {
     // _appendFiles, yielding the main thread between batches so the search
     // input remains responsive.
     if (signature) {
-      libraryLoadStore.setPhase('cache', 'Checking local cache…');
+      libraryLoadStore.setPhase('cache', t('library.load.checkingCache', 'Checking local cache…'));
       const meta = cachedMeta;
       if (meta && meta.signature === signature) {
         log.scan.log(`Library cache hit (${meta.total} files, sig ${signature}, chunked)`);
         this._resetFilesForStream();
         libraryLoadStore.advance(0, meta.total);
-        libraryLoadStore.setPhase('streaming', 'Restoring from cache…');
+        libraryLoadStore.setPhase('streaming', t('library.load.restoringCache', 'Restoring from cache…'));
         // SYNC callback only — see streamChunks doc-comment. The whole walk
         // runs inside one IDB tx; any await here would auto-commit it and
         // silently truncate the cache restore at chunkSize files. The
@@ -1282,7 +1282,7 @@ class DatabankStore extends Emitter {
       const ok = await this._streamFilesFromNetwork(signature, t0);
       if (!ok) {
         log.scan.warn('library load: stream path failed — falling back to bulk API (GET /api/databank/files)');
-        libraryLoadStore.setPhase('streaming', 'Retrying via bulk API…');
+        libraryLoadStore.setPhase('streaming', t('library.load.retryingBulk', 'Retrying with a single request…'));
         await this._fetchFilesBulk(signature, t0);
       }
     }
@@ -1297,7 +1297,7 @@ class DatabankStore extends Emitter {
    *  stream on slow links, and the auto-fallback when the stream fails. */
   private async _fetchFilesBulk(signature: string | null, startedAt: number): Promise<void> {
     this._resetFilesForStream();
-    libraryLoadStore.setPhase('streaming', 'Loading library (bulk API)…');
+    libraryLoadStore.setPhase('streaming', t('library.load.bulk', 'Loading library…'));
     try {
       const res = await fetch('/api/databank/files');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1328,7 +1328,7 @@ class DatabankStore extends Emitter {
    *  wall-clock, logged verbosely for the Debug panel. */
   private async _streamFilesFromNetwork(signature: string | null, startedAt: number): Promise<boolean> {
     this._resetFilesForStream();
-    libraryLoadStore.setPhase('streaming', 'Streaming files…');
+    libraryLoadStore.setPhase('streaming', t('library.load.streamingFiles', 'Streaming files…'));
 
     let total = 0;
     let bytes = 0;
@@ -1401,7 +1401,7 @@ class DatabankStore extends Emitter {
       return false;
     }
 
-    libraryLoadStore.setPhase('finalizing', 'Indexing…');
+    libraryLoadStore.setPhase('finalizing', t('library.load.indexing', 'Indexing…'));
     this._finalizeFiles(serverSig);
     libraryLoadStore.advance(this._files.length, this._files.length);
     libraryLoadStore.finish();
@@ -2485,12 +2485,12 @@ class DatabankStore extends Emitter {
     const trackProgress = file.file_type === 'board' && !opts?.quiet;
     if (trackProgress) {
       loadProgressStore.start(file.filename, file.size);
-      loadProgressStore.setPhase('Downloading', hasBackend()
-        ? `Backend → browser via /api/files/path (${(file.size / 1024 / 1024).toFixed(2)} MB)`
-        : 'Reading from local library mount (Electron IPC)');
+      loadProgressStore.setPhase(t('load.phase.downloading', 'Downloading'), hasBackend()
+        ? t('load.phase.downloadingServer', 'From the library server ({size} MB)', { size: (file.size / 1024 / 1024).toFixed(2) })
+        : t('load.phase.downloadingDesktop', 'Reading from the local library folder'));
     }
     if (this.folderMode) {
-      if (trackProgress) loadProgressStore.setPhase('Reading', `Local folder "${this._folderState.kind === 'none' ? '' : this._folderState.rootName}"`);
+      if (trackProgress) loadProgressStore.setPhase(t('load.phase.reading', 'Reading'), t('load.phase.readingFolder', 'Local folder “{folder}”', { folder: this._folderState.kind === 'none' ? '' : this._folderState.rootName }));
       // A reload keeps the index but not the access, and which kind of
       // access is missing depends on how the folder arrived:
       //

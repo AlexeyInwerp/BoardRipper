@@ -13,6 +13,7 @@
 import { groupAscSiblings, ascSectionFromName } from '../parsers/asc-siblings';
 import { boardStore } from './board-store';
 import { log } from './log-store';
+import { t } from '../i18n';
 
 export interface AscFolderSource {
   /** Every file name sitting in the same folder as the clicked file. */
@@ -66,7 +67,7 @@ export async function loadBoardWithAscSiblings(clicked: File, src: AscFolderSour
   await boardStore.loadFiles(files);
   if (files.length > 1) {
     boardStore.addToast(
-      `Opened ${files.length} .asc sections as one board: ${files.map(f => f.name).join(', ')}`,
+      t('toast.asc.merged', 'Opened {n} .asc sections as one board: {files}', { n: files.length, files: files.map(f => f.name).join(', ') }),
       'info',
     );
   }

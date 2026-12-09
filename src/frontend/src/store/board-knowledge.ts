@@ -11,6 +11,7 @@
 // Design: docs/specs/2026-09-29-board-knowledge-layer-review.md.
 
 import type { AnnotationTable, BoardData } from '../parsers/types';
+import { t } from '../i18n';
 
 export type KnowledgeSourceKind = 'file';
 
@@ -37,12 +38,12 @@ const cache = new WeakMap<BoardData, BoardKnowledge>();
 
 function fromFile(board: BoardData): KnowledgeSource | null {
   const tables = board.annotations?.tables ?? [];
-  const notes = (board.annotations?.notes ?? []).map(n => n.text).filter(t => t.trim() !== '');
+  const notes = (board.annotations?.notes ?? []).map(n => n.text).filter(text => text.trim() !== '');
   const netNotes = board.netDescriptions ?? new Map<string, string>();
   if (tables.length === 0 && notes.length === 0 && netNotes.size === 0) return null;
   return {
     kind: 'file',
-    label: board.format === 'XZZ' ? 'From the XZZ board file' : 'From the board file',
+    label: board.format === 'XZZ' ? t('notes.source.xzzFile', 'From the XZZ board file') : t('notes.source.file', 'From the board file'),
     tables,
     notes,
     netNotes,

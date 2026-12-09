@@ -5,6 +5,7 @@ import { updateStore } from './update-store';
 import { isLiteBuild } from './build-mode';
 import { databankStore } from './databank-store';
 import { extractBoardNumberFromFilename } from './board-number';
+import { t } from '../i18n';
 
 // Re-exported for the existing callers; the implementation lives in a leaf
 // module so the local-folder library can share it without an import cycle.
@@ -225,7 +226,7 @@ class ObdStore extends Emitter {
       if (!res.ok) {
         const body = await res.text();
         log.obd.error('fetch failed', res.status, body);
-        this._error = `Fetch failed: ${body || res.statusText}`;
+        this._error = t('obd.error.fetch', 'Fetch failed: {reason}', { reason: body || res.statusText });
         return null;
       }
       const data = await res.json() as ObdData;
@@ -254,7 +255,7 @@ class ObdStore extends Emitter {
       const res = await fetch('/api/obd/index/sync', { method: 'POST' });
       if (!res.ok) {
         const body = await res.text();
-        this._error = `Sync failed: ${body || res.statusText}`;
+        this._error = t('obd.error.sync', 'Sync failed: {reason}', { reason: body || res.statusText });
         return;
       }
       const json = await res.json() as { synced_at: string; board_count: number };
@@ -276,7 +277,7 @@ class ObdStore extends Emitter {
     this._error = null;
     const res = await fetch('/api/obd/fetch-all', { method: 'POST' });
     if (!res.ok) {
-      this._error = `Download failed: ${(await res.text()) || res.statusText}`;
+      this._error = t('obd.error.download', 'Download failed: {reason}', { reason: (await res.text()) || res.statusText });
       this._bump();
       return;
     }
@@ -336,7 +337,7 @@ class ObdStore extends Emitter {
     if (isLiteBuild()) return;
     const res = await fetch('/api/obd/cache', { method: 'DELETE' });
     if (!res.ok) {
-      this._error = `Clear failed: ${res.statusText}`;
+      this._error = t('obd.error.clear', 'Clear failed: {reason}', { reason: res.statusText });
     } else {
       this._matchesByBn.clear();
       this._data.clear();

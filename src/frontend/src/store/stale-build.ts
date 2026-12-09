@@ -9,6 +9,7 @@
  *  cause, already explained. */
 import { boardStore } from './board-store';
 import { log } from './log-store';
+import { t } from '../i18n';
 
 export function installStaleBuildGuard() {
   let told = false;
@@ -17,9 +18,10 @@ export function installStaleBuildGuard() {
     if (told) return;
     told = true;
     boardStore.addToast(
-      'BoardRipper was updated on the server while this tab was open. Reload to continue.',
+      t('toast.staleBuild', 'BoardRipper was updated on the server while this tab was open. Reload to continue.'),
       'error',
-      { label: 'Reload', run: () => location.reload() },
+      // i18n: toast button that reloads the page
+      { label: t('toast.staleBuild.reload', 'Reload'), run: () => location.reload() },
       600_000,
     );
   });

@@ -8,6 +8,7 @@ import { boardCache } from './board-cache';
 import { folderLibrary } from './folder-library';
 import { pinDisplayId } from '../parsers/types';
 import { hasHttpBackend } from './build-mode';
+import { t } from '../i18n';
 
 /**
  * Open a local-folder file from what is already in the browser, without
@@ -304,6 +305,8 @@ export async function openDeepLink(search: string): Promise<void> {
   }
   consumeDeepLinkParams();
   const what = link.file !== undefined ? `file ${link.file}` : `board "${link.board}"`;
+  // The same target as message params: `{kind, select, …}` names it in the toast.
+  const target = { kind: link.file !== undefined ? 'file' : 'board', id: link.file !== undefined ? String(link.file) : (link.board ?? '') };
 
   let fileId: number;
   if (link.file !== undefined) {
@@ -311,16 +314,16 @@ export async function openDeepLink(search: string): Promise<void> {
   } else {
     const files = await databankStore.filesByBoardKey(link.board!);
     if (files === null) {
-      boardStore.addToast(`Link: could not reach the library to resolve ${what}.`);
+      boardStore.addToast(t('toast.link.unreachable', 'Link: could not reach the library to resolve {kind, select, file {file {id}} other {board “{id}”}}.', target));
       return;
     }
     if (files.length === 0) {
-      boardStore.addToast(`Link: no board file found for ${what}.`);
+      boardStore.addToast(t('toast.link.noFile', 'Link: no board file found for {kind, select, file {file {id}} other {board “{id}”}}.', target));
       return;
     }
     if (files.length > 1) {
       const names = files.map((f) => f.filename).join(', ');
-      boardStore.addToast(`Link: ${what} has ${files.length} boardview files (${names}) — pick one in the Library, or link its file id.`);
+      boardStore.addToast(t('toast.link.several', 'Link: {kind, select, file {file {id}} other {board “{id}”}} has {n} boardview files ({names}) — pick one in the Library, or link its file id.', { ...target, n: files.length, names }));
       return;
     }
     fileId = files[0].id;
@@ -331,7 +334,7 @@ export async function openDeepLink(search: string): Promise<void> {
     opened = await openLibraryFileById(fileId);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    boardStore.addToast(`Link: failed to open ${what}: ${msg}`);
+    boardStore.addToast(t('toast.link.openFailed', 'Link: failed to open {kind, select, file {file {id}} other {board “{id}”}}: {error}', { ...target, error: msg }));
     return;
   }
   if (opened.file_type !== 'board') return;
@@ -344,7 +347,7 @@ export async function openDeepLink(search: string): Promise<void> {
 
   const board = boardStore.activeTab?.board;
   if (!board) {
-    boardStore.addToast(`Link: ${what} opened as "${opened.name}" but has no board data to light.`);
+    boardStore.addToast(t('toast.link.noBoardData', 'Link: {kind, select, file {file {id}} other {board “{id}”}} opened as “{file}” but has no board data to light.', { ...target, file: opened.name }));
     return;
   }
 
@@ -352,8 +355,8 @@ export async function openDeepLink(search: string): Promise<void> {
     const r = resolveName(board.parts.map(p => p.name), link.part);
     if (!r.ok) {
       boardStore.addToast(r.reason === 'ambiguous'
-        ? `Link: part "${link.part}" is ambiguous on ${opened.name} — matches ${r.candidates.join(', ')}.`
-        : `Link: part "${link.part}" not found on ${opened.name}.`);
+        ? t('toast.link.partAmbiguous', 'Link: part “{part}” is ambiguous on {file} — matches {candidates}.', { part: link.part, file: opened.name, candidates: r.candidates.join(', ') })
+        : t('toast.link.partMissing', 'Link: part “{part}” not found on {file}.', { part: link.part, file: opened.name }));
     } else {
       const partIndex = board.parts.findIndex(p => p.name === r.name);
       const part = board.parts[partIndex];
@@ -361,7 +364,7 @@ export async function openDeepLink(search: string): Promise<void> {
       if (link.pin) {
         const want = normalizeKey(link.pin);
         pinIndex = part.pins.findIndex((pin, i) => normalizeKey(pinDisplayId(pin, i)) === want || normalizeKey(pin.number ?? '') === want);
-        if (pinIndex < 0) boardStore.addToast(`Link: pin "${link.pin}" not found on ${part.name}.`);
+        if (pinIndex < 0) boardStore.addToast(t('toast.link.pinMissing', 'Link: pin “{pin}” not found on {part}.', { pin: link.pin, part: part.name }));
       }
       if (pinIndex >= 0) {
         boardStore.focusPart(part.name, { cause: 'lookup' });
@@ -377,8 +380,8 @@ export async function openDeepLink(search: string): Promise<void> {
     const r = resolveName(board.nets.keys(), link.net);
     if (!r.ok) {
       boardStore.addToast(r.reason === 'ambiguous'
-        ? `Link: net "${link.net}" is ambiguous on ${opened.name} — matches ${r.candidates.join(', ')}.`
-        : `Link: net "${link.net}" not found on ${opened.name}.`);
+        ? t('toast.link.netAmbiguous', 'Link: net “{net}” is ambiguous on {file} — matches {candidates}.', { net: link.net, file: opened.name, candidates: r.candidates.join(', ') })
+        : t('toast.link.netMissing', 'Link: net “{net}” not found on {file}.', { net: link.net, file: opened.name }));
       return;
     }
     if (link.part) boardStore.highlightNet(r.name, { cause: 'lookup' });

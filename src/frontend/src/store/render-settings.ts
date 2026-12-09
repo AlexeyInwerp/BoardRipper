@@ -1,3 +1,4 @@
+import { msg, type MessageRef } from '../i18n';
 import { log } from './log-store';
 import { Emitter } from './emitter';
 import {
@@ -874,6 +875,33 @@ export const DEFAULTS: RenderSettings = {
 const FONT_SIZE_STEPS = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
 
 /** Snap a continuous font size to the nearest discrete step */
+/**
+ * Display names of the built-in part types. `PartTypeRule.label` stays the
+ * user's string (it is editable and persisted); while it still reads the
+ * built-in English name, it is shown in the interface language.
+ */
+export const PART_TYPE_NAMES: Readonly<Record<string, MessageRef>> = {
+  resistor: msg('partType.resistor', 'Resistor'),
+  capacitor: msg('partType.capacitor', 'Capacitor'),
+  inductor: msg('partType.inductor', 'Inductor'),
+  diode: msg('partType.diode', 'Diode'),
+  // i18n: part type: quartz crystal / resonator
+  crystal: msg('partType.crystal', 'Crystal'),
+  transistor: msg('partType.transistor', 'Transistor'),
+  // i18n: part type: integrated circuit (chip)
+  ic: msg('partType.ic', 'IC'),
+  connector: msg('partType.connector', 'Connector'),
+  fuse: msg('partType.fuse', 'Fuse'),
+  testpoint: msg('partType.testpoint', 'Test Point'),
+  // i18n: part type: an RF / EMI shield can soldered over components
+  shield: msg('partType.shield', 'Shield'),
+};
+/** The ref to translate a part type's name with, or null when the user renamed it. */
+export function partTypeDisplayName(pt: { id: string; label: string }): MessageRef | null {
+  const ref = PART_TYPE_NAMES[pt.id];
+  return ref && ref.en === pt.label ? ref : null;
+}
+
 export function quantizeFontSize(size: number): number {
   if (size <= FONT_SIZE_STEPS[0]) return FONT_SIZE_STEPS[0];
   for (let i = 1; i < FONT_SIZE_STEPS.length; i++) {

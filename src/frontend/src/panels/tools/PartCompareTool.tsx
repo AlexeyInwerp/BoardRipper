@@ -156,7 +156,7 @@ function PartPicker({ which }: { which: 'a' | 'b' }) {
         ref={inputRef}
         className="part-compare-input"
         data-testid={`compare-part-${which}`}
-        placeholder={resolved ? /* i18n: placeholder of the component (refdes) field */ t('tools.compare.componentPlaceholder', 'Component…') : t('tools.compare.pickBoardFirst', 'Pick a board first')}
+        placeholder={resolved ? /* i18n: placeholder of the component (refdes) field */ t('tools.compare.componentPlaceholder', 'Component…') : /* i18n: placeholder in a narrow field; keep as short as the English */ t('tools.compare.pickBoardFirst', 'Pick a board first')}
         disabled={!resolved}
         value={value}
         onChange={e => { setQuery(e.target.value); setOpen(true); }}

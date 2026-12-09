@@ -236,7 +236,7 @@ async function migrateOpenPdfsToPopout(): Promise<void> {
     log.twoWindow.warn('addPopoutGroup blocked or failed — reverting mode');
     _modeListenerSuppressed = true;
     try { setTwoWindowMode(false); } finally { _modeListenerSuppressed = false; }
-    boardStore.addToast('Popup blocked — 2-window mode disabled. Allow popups for this site and try again.', 'info');
+    boardStore.addToast(t('toast.popup.twoWindowBlocked', 'Popup blocked — 2-window mode disabled. Allow popups for this site and try again.'), 'info');
     return;
   }
   const popout = findPopoutPdfGroup();
@@ -386,7 +386,7 @@ export function ensurePdfPanel(fileName: string): void {
         });
         if (!ok) {
           log.twoWindow.warn('popup blocked — PDF left in main grid:', fileName);
-          boardStore.addToast('Popup blocked — PDF opened in main window. Click the 2-window button to retry.', 'info');
+          boardStore.addToast(t('toast.popup.pdfBlocked', 'Popup blocked — PDF opened in main window. Click the 2-window button to retry.'), 'info');
         }
         return;
       }
