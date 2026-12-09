@@ -705,11 +705,11 @@ export function BoardMinimap({ renderer, tabId = null, mode }: { renderer: Board
     const el = rootRef.current;
     const host = el?.parentElement;
     if (!host) return;
-    if (!centred || !el) { host.style.removeProperty('--minimap-centre-bottom'); return; }
+    if (!centred || !el) { host.style.removeProperty('--minimap-centre-bottom'); return undefined; }
     const z = uiZoom() || 1;
     const bottom = (el.getBoundingClientRect().bottom - host.getBoundingClientRect().top) / z;
     host.style.setProperty('--minimap-centre-bottom', `${Math.round(bottom)}px`);
-    return () => host.style.removeProperty('--minimap-centre-bottom');
+    return () => { host.style.removeProperty('--minimap-centre-bottom'); };
   }, [centred, size.w, size.h]);
 
   if (mode === 'off' || !renderer) return null;
