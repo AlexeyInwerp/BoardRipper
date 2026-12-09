@@ -362,7 +362,7 @@ function SyncProgressCard() {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12, padding: '1px 0' }}>
-      <span style={{ color: '#888', minWidth: 110, textTransform: 'lowercase' }}>{label}</span>
+      <span style={{ color: 'var(--text-secondary)', minWidth: 110 }}>{label}</span>
       <span style={{ fontFamily: 'var(--font-mono, monospace)', wordBreak: 'break-all' }}>{value}</span>
     </div>
   );

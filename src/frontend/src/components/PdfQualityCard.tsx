@@ -4,6 +4,7 @@
  * card; Settings ▸ Rendering has the same choice. Kept in step with every other
  * control through the `pdf-quality-changed` event the panels already obey.
  */
+import { FitText } from './FitText';
 import { useEffect, useState } from 'react';
 import {
   PDF_QUALITY_LABELS, PDF_RENDER_QUALITY_OPTIONS, getPdfQualityConfig, loadPdfQuality,
@@ -47,7 +48,7 @@ export function PdfQualityCard() {
             onClick={() => setPdfQuality(id)}
             title={pdfQualityDescription(id)}
           >
-            {t(PDF_QUALITY_LABELS[id])}
+            <FitText slack={10} text={t(PDF_QUALITY_LABELS[id])} />
           </button>
         ))}
       </div>

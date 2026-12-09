@@ -1151,7 +1151,7 @@ function PdfQualitySelector() {
       </div>
       <p className="settings-hint">{pdfQualityDescription(quality)}</p>
       <div className="pdf-quality-details" translate="no">
-        <span translate="no">{`Page up to ${cfg.maxMainTier}× · neighbours ${cfg.maxAdjTier}× near, ${cfg.neighbourFarTier}× far · cache ${cfg.cacheMaxEntries} pages / ${Math.round(cfg.cacheMaxPixels / 1_000_000)} MP`}</span>
+        <span>{/* i18n: technical readout under the PDF quality preset: render scale of the page and its neighbours, and the page cache size; "MP" = megapixels */ t('settings.pdf.presetDetail', 'Page up to {main}× · neighbours {near}× near, {far}× far · cache {pages} pages / {mp} MP', { main: cfg.maxMainTier, near: cfg.maxAdjTier, far: cfg.neighbourFarTier, pages: cfg.cacheMaxEntries, mp: Math.round(cfg.cacheMaxPixels / 1_000_000) })}</span>
       </div>
     </div>
   );

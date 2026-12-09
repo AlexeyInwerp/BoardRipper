@@ -5619,9 +5619,10 @@ body {
   font-size: 10px;
   color: var(--text-secondary);
 }
-.library-loadstrip-phase { font-weight: 600; color: var(--text-primary, var(--text-secondary)); }
-.library-loadstrip-counter { opacity: 0.85; }
-.library-loadstrip-note { opacity: 0.65; font-style: italic; }
+.library-loadstrip-phase { font-weight: 600; color: var(--text-primary, var(--text-secondary)); white-space: nowrap; flex-shrink: 0; }
+.library-loadstrip-counter { opacity: 0.85; white-space: nowrap; flex-shrink: 0; }
+.library-loadstrip-note { opacity: 0.65; font-style: italic; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-loadstrip-text .library-scan-btn { margin-left: auto !important; flex-shrink: 0; white-space: nowrap; }
 .library-loadstrip.error .library-loadstrip-phase { color: var(--danger, #e55); }
 
 /* Floating hint shown while Space is held past the tap-vs-hold threshold
@@ -7956,9 +7957,14 @@ body {
 }
 /* Board quality preset card — same shell as the Interface scale and HDR
    cards beside it; four equal buttons, the matching preset lit. */
-.home-quality-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.home-quality-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+/* the language card: one button per language, same cell as the presets */
+.home-language-buttons { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.ui-scale-full-readout.home-language-readout { color: var(--text-secondary); font-weight: 400; }
 .home-quality-btn {
   padding: 5px 4px;
+  white-space: nowrap; /* long names condense (FitText) instead of wrapping */
+  overflow: hidden;
   font-size: 0.82rem;
   background: var(--bg-tertiary);
   color: var(--text-primary);
@@ -10723,12 +10729,6 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .release-notes-lang { font-size: 11px; color: var(--text-secondary); margin: 0 0 6px; }
 
 /* ── Start page language chooser ─────────────────────────────────────────── */
-.home-lang-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 8%, var(--bg-secondary)); }
-.home-lang-title { font-weight: 600; color: var(--text-primary); }
-.home-lang-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-.home-lang-btn { font: inherit; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
-.home-lang-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.home-lang-note { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
 
 /* ── Correct a translation ───────────────────────────────────────────────── */
 .tc-backdrop { position: fixed; inset: 0; z-index: 9000; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }

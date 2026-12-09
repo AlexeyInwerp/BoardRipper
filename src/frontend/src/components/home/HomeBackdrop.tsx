@@ -1198,20 +1198,29 @@ function HomeLanguageCard() {
   const t = useT();
   const lang = useLanguage();
   return (
-    <section className="home-lang-card" data-testid="home-language-card" aria-label={t('home.language.label', 'Language')}>
-      <span className="home-lang-title">{/* i18n: start page — label before the language buttons */ t('home.language.title', 'Language')}</span>
-      <div className="home-lang-buttons" role="radiogroup">
+    <div className="ui-scale-full home-quality-card home-language-card" data-testid="home-language-card">
+      <div className="ui-scale-full-label">
+        <span>{/* i18n: start page card title */ t('home.language.title', 'Language')}</span>
+        {lang !== 'en' && (
+          <span className="ui-scale-full-readout home-language-readout">
+            {/* i18n: readout on the language card: the translation was made by machine and is being reviewed */ t('home.language.machine', 'machine translation')}
+          </span>
+        )}
+      </div>
+      <div className="home-quality-buttons home-language-buttons" role="radiogroup" aria-label={t('home.language.label', 'Language')}>
         {LANGUAGES.map(l => (
           <button key={l.id} type="button" role="radio" aria-checked={lang === l.id} translate="no"
-            className={`home-lang-btn${lang === l.id ? ' on' : ''}`} data-testid={`home-lang-${l.id}`} onClick={() => setLanguage(l.id)}>
+            className={`home-quality-btn${lang === l.id ? ' active' : ''}`} data-testid={`home-lang-${l.id}`} onClick={() => setLanguage(l.id)}>
             {l.name}
           </button>
         ))}
       </div>
-      {lang !== 'en' && (
-        <p className="home-lang-note">{t('home.language.note', 'New: help make BoardRipper read well in your language. Open a board, right-click any text that reads wrong and choose “Correct this translation”.')}</p>
-      )}
-    </section>
+      <div className="ui-scale-full-hint">
+        {lang === 'en'
+          ? t('home.language.hintEn', 'The interface language. Part, net and file names stay as they are in the board file.')
+          : t('home.language.note', 'New: help make BoardRipper read well in your language. Open a board, right-click any text that reads wrong and choose “Correct this translation”.')}
+      </div>
+    </div>
   );
 }
 
@@ -1228,8 +1237,8 @@ export function HomeBackdrop() {
       <div className="home-backdrop-scroll">
         <div className="home-backdrop-inner">
           <Banner />
-          <HomeLanguageCard />
           <div className="home-ui-scale-row">
+            <HomeLanguageCard />
             <InterfaceScaleSlider />
             <QualityPresetCard />
             <PdfQualityCard />

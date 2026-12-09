@@ -8,6 +8,7 @@
  * the settings come to on this machine — on a desktop, Quality and Balanced
  * are the same thing, and the readout is how a user can tell.
  */
+import { FitText } from './FitText';
 import { useSyncExternalStore } from 'react';
 import { useT } from '../i18n/react';
 import { renderSettingsStore } from '../store/render-settings';
@@ -50,7 +51,7 @@ export function QualityPresetCard() {
             onClick={() => applyQualityPreset(p.id)}
             title={t(p.hint)}
           >
-            {t(p.label)}
+            <FitText slack={10} text={t(p.label)} />
           </button>
         ))}
       </div>

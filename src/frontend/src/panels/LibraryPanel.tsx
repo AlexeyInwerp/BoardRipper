@@ -841,7 +841,8 @@ export function LibraryPanel() {
         ) : libraryLoad.done > 0 ? (
           <span className="library-loadstrip-counter">{t('library.load.filesSoFar', '{n, plural, one {# file} other {# files}}', { n: libraryLoad.done })}</span>
         ) : null}
-        {libraryLoad.note && (
+        {/* a failed load's note is the step it was on, not what is happening now */}
+        {libraryLoad.note && libraryLoad.phase !== 'error' && (
           <span className="library-loadstrip-note">{libraryLoad.note}</span>
         )}
         {libraryLoad.phase === 'error' && libraryLoad.error && (

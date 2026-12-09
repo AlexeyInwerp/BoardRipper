@@ -2213,11 +2213,23 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.language.hintEn": {
+    "state": "machine",
+    "src": "12e46024",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
+  },
   "home.language.label": {
     "state": "machine",
     "src": "89b86ab0",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "home.language.machine": {
+    "state": "machine",
+    "src": "19bd5c2a",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "home.language.note": {
     "state": "machine",
@@ -9790,6 +9802,12 @@
     "src": "32986dad",
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
+  },
+  "settings.pdf.presetDetail": {
+    "state": "machine",
+    "src": "136b1aa0",
+    "at": "2026-12-09",
+    "by": "manual:unknown"
   },
   "settings.pdf.qualityNote": {
     "state": "machine",
