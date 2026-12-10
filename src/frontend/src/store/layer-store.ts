@@ -114,3 +114,47 @@ export function outerCopperLayers(layerNames: readonly string[]): { top: number;
   if (bottom < 0 || bottom === top) bottom = n - 1;
   return { top, bottom };
 }
+
+export type LayersOnOpen = 'auto' | 'all' | 'outer' | 'none';
+
+/** Layer states for a board that opens with nothing saved for it. `auto` is
+ *  what every board did before the setting existed: every layer on, inner
+ *  ones off while routing follows the side (formats without their own layer
+ *  navigation only — TVW keeps every layer). */
+export function initialLayerStates(
+  layerNames: string[],
+  mode: LayersOnOpen,
+  routingFollowsSide: boolean,
+  formatHasLayers: boolean,
+): LayerState[] {
+  if (mode === 'all') return createLayerStates(layerNames, undefined, true);
+  if (mode === 'outer') return createLayerStates(layerNames, undefined, true, true);
+  if (mode === 'none') return createLayerStates(layerNames, undefined, true).map(l => ({ ...l, visible: false }));
+  return createLayerStates(layerNames, undefined, true, routingFollowsSide && !formatHasLayers);
+}
+
+/** One layer as kept in a file's view prefs. `color` only when the user
+ *  picked one, so a scheme switch still moves the rest. */
+export interface SavedLayer { name: string; visible: boolean; color?: number }
+
+export function layersToSave(states: readonly LayerState[]): SavedLayer[] {
+  return states.map((l, i) => {
+    const saved: SavedLayer = { name: l.name, visible: l.visible };
+    if (l.color !== defaultLayerColor(l.name, i)) saved.color = l.color;
+    return saved;
+  });
+}
+
+/** Saved switches over fresh states. Matched by position when the layer
+ *  list is the same, otherwise by name (a re-parse may have added or
+ *  renamed layers); a layer with no saved entry keeps its fresh state. */
+export function applySavedLayers(states: readonly LayerState[], saved: readonly SavedLayer[]): LayerState[] {
+  const sameList = saved.length === states.length && saved.every((s, i) => s.name === states[i].name);
+  const byName = new Map<string, SavedLayer>();
+  if (!sameList) for (const s of saved) if (!byName.has(s.name)) byName.set(s.name, s);
+  return states.map((l, i) => {
+    const s = sameList ? saved[i] : byName.get(l.name);
+    if (!s) return l;
+    return { ...l, visible: s.visible, color: s.color ?? l.color };
+  });
+}

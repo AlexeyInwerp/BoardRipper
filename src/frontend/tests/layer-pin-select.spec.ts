@@ -32,6 +32,8 @@ const layerVisible = (page: import('@playwright/test').Page, i: number) =>
 
 async function loadMultilayer(page: import('@playwright/test').Page) {
   await page.goto('/');
+  // Every layer on at open — what these assertions assume (the default now starts inner layers off).
+  await page.evaluate(() => { const rs = (window as unknown as { __renderSettings: { globalSnapshot(): object; applyGlobal(s: object): void } }).__renderSettings; rs.applyGlobal({ ...rs.globalSnapshot(), layersOnOpen: 'all' }); });
   await page.getByTestId('file-input').setInputFiles(BOARD);
   await expect(page.locator('.dv-tab', { hasText: 'multilayer-test.cad' })).toBeVisible({ timeout: 15000 });
   // The sidebar auto-opens to the Layers tab on multilayer load, but that can

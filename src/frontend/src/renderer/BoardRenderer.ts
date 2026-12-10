@@ -5165,7 +5165,7 @@ export class BoardRenderer {
         'pdfPageScrubber',
         // Read when a board opens (bottomFlip) or by applyLayerVisibility
         // (routingFollowsSide, re-applied in the fast path below).
-        'bottomFlip', 'routingFollowsSide',
+        'bottomFlip', 'routingFollowsSide', 'layersOnOpen', 'rememberLayers',
       ]);
       if (prev) {
         let visualChanged = false;

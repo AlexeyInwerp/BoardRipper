@@ -18,6 +18,8 @@ async function open3D(page: Page, file: string) {
   await page.goto('/'); await page.waitForLoadState('networkidle');
   await page.evaluate(() => localStorage.setItem('boardripper-view3d', JSON.stringify({ copperLayers: true })));
   await page.reload(); await page.waitForLoadState('networkidle');
+  // Every layer on at open — what these assertions assume (the default now starts inner layers off).
+  await page.evaluate(() => { const rs = (window as unknown as { __renderSettings: { globalSnapshot(): object; applyGlobal(s: object): void } }).__renderSettings; rs.applyGlobal({ ...rs.globalSnapshot(), layersOnOpen: 'all' }); });
   await page.setInputFiles('[data-testid="file-input"]', file);
   await page.waitForFunction(() => (window as unknown as W).__boardStore?.board, null, { timeout: 240000 });
   await page.getByTestId('view3d-btn').click();

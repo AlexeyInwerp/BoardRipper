@@ -24,6 +24,8 @@
  *   boolean   → user-set mirror state; overrides auto-mirror
  */
 
+import type { SavedLayer } from './layer-store';
+
 const DB_NAME = 'boardripper-file-view-prefs';
 const STORE_NAME = 'prefs';
 const DB_VERSION = 1;
@@ -45,6 +47,10 @@ export interface FileViewPrefs {
   /** Boards of a multi-board pack the user flipped top ↔ bottom (indices
    *  into `BoardData.boards`). Empty / absent = trust the parser. */
   swappedBoards?: number[];
+  /** Copper layer switches and hand-picked colours (Layers tab), saved
+   *  while `renderSettings.rememberLayers` is on. Absent = the board opens
+   *  with the `layersOnOpen` default. */
+  layers?: SavedLayer[];
   /** Wall-clock ms of last update — for debugging / future cleanup. */
   updatedAt: number;
 }
@@ -55,6 +61,9 @@ function makeFileKey(name: string, size: number, modified: number): string {
 
 class FileViewPrefsStore {
   private dbPromise: Promise<IDBDatabase> | null = null;
+  /** Writes run one at a time: each is read-merge-write, and two in flight
+   *  (a layer click while a rotation saves) would drop one of them. */
+  private writes: Promise<void> = Promise.resolve();
 
   private openDb(): Promise<IDBDatabase> {
     if (this.dbPromise) return this.dbPromise;
@@ -94,7 +103,17 @@ class FileViewPrefsStore {
   /** Upsert overrides. Pass `undefined` for any field the caller doesn't
    *  want to change; the existing value (if any) is preserved by being
    *  re-read from disk first. Resolves silently on IDB failure. */
-  async put(
+  put(
+    name: string,
+    size: number,
+    modified: number,
+    patch: Partial<Omit<FileViewPrefs, 'fileKey' | 'updatedAt'>>,
+  ): Promise<void> {
+    this.writes = this.writes.then(() => this.putNow(name, size, modified, patch));
+    return this.writes;
+  }
+
+  private async putNow(
     name: string,
     size: number,
     modified: number,

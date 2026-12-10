@@ -4069,6 +4069,36 @@ body {
   color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px;
 }
 
+/* Layer defaults — folded block under the layer list */
+.layer-defaults {
+  margin: 4px 0 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.layer-defaults > summary {
+  padding: 6px 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.layer-defaults > summary:hover { color: var(--text-primary); }
+.layer-defaults-row,
+.layer-defaults-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  min-width: 0;
+}
+.layer-defaults-row > span { flex-shrink: 0; }
+.layer-defaults-row > select { flex: 1; min-width: 0; font-size: 11px; }
+.layer-defaults-check > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-defaults-reset {
+  margin: 4px 12px 2px;
+  font-size: 11px;
+}
+.layer-defaults-reset:disabled { opacity: 0.45; cursor: default; }
+
 .layer-item.layer-hidden {
   opacity: 0.4;
 }

@@ -435,6 +435,13 @@ export interface RenderSettings {
    *  layers start hidden and are switched on in the Layers tab. Off: every
    *  layer's routing shows on both sides, as before. */
   routingFollowsSide: boolean;
+  /** Which copper layers are on when a layered board opens with no saved
+   *  layer state: 'auto' = every layer, inner ones off while routing follows
+   *  the side; 'all'; 'outer' = top and bottom copper only; 'none'. */
+  layersOnOpen: 'auto' | 'all' | 'outer' | 'none';
+  /** Keep each board's layer switches and colours (per file, with its
+   *  rotation and mirror) and restore them when it opens again. */
+  rememberLayers: boolean;
   /** While rotation is locked, the fingers must turn this many degrees
    *  before it unlocks (every pinch turns a little). */
   rotateUnlockDeg: number;
@@ -820,6 +827,8 @@ export const DEFAULTS: RenderSettings = {
   twoFingerRotate: true,
   bottomFlip: 'vertical',   // today's behaviour; 'horizontal' turns the board over like a page (IvanLev's fork default)
   routingFollowsSide: true,
+  layersOnOpen: 'auto',
+  rememberLayers: true,
   rotateUnlockDeg: 24,   // was 12 — zooming pinches unlocked too easily (iPad, 2026-10-07)
   rotateSnapDeg: 10,
   wheelShiftAction: 'pan',

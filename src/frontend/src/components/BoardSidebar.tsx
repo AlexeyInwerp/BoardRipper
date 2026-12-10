@@ -732,7 +732,70 @@ function LayersTab({ tabId }: { tabId: number }) {
           );
         })}
       </div>
+      {layerStates.length > 0 && <LayerDefaults layersSaved={tab?.layersSaved ?? false} />}
     </div>
+  );
+}
+
+const LAYER_DEFAULTS_OPEN_KEY = 'boardripper-layer-defaults-open';
+
+/** Folded block under the layer list: what a layered board shows when it
+ *  opens, whether each board keeps its own switches, and a reset for this
+ *  board's saved ones. The settings are global (also in Settings ▸ Input ▸
+ *  Navigation ▸ Board side). */
+function LayerDefaults({ layersSaved }: { layersSaved: boolean }) {
+  const t = useT();
+  const rs = useRenderSettings();
+  const [open, setOpen] = useState(() => {
+    try { return localStorage.getItem(LAYER_DEFAULTS_OPEN_KEY) === '1'; } catch { return false; }
+  });
+  const set = (patch: Partial<typeof rs>) => renderSettingsStore.applyGlobal({ ...renderSettingsStore.globalSnapshot(), ...patch });
+  return (
+    <details
+      className="layer-defaults"
+      data-testid="layer-defaults"
+      open={open}
+      onToggle={(e) => {
+        const next = e.currentTarget.open;
+        setOpen(next);
+        try { localStorage.setItem(LAYER_DEFAULTS_OPEN_KEY, next ? '1' : '0'); } catch { /* private mode */ }
+      }}
+    >
+      <summary>{/* i18n: folded block under the Layers list, settings for which layers show when a board opens */ t('sidebar.layers.defaults', 'Layer defaults')}</summary>
+      <label className="layer-defaults-row">
+        <span>{/* i18n: label of a dropdown: which copper layers are on when a board opens; narrow sidebar */ t('sidebar.layers.onOpen', 'On open')}</span>
+        <select
+          data-testid="layers-on-open"
+          value={rs.layersOnOpen}
+          onChange={(e) => set({ layersOnOpen: e.target.value as typeof rs.layersOnOpen })}
+        >
+          <option value="auto">{/* i18n: layers-on-open choice: every layer, inner layers off while routing follows the side */ t('sidebar.layers.onOpenAuto', 'Automatic')}</option>
+          <option value="all">{t('sidebar.layers.onOpenAll', 'All layers')}</option>
+          <option value="outer">{/* i18n: layers-on-open choice: top and bottom copper only */ t('sidebar.layers.onOpenOuter', 'Outer layers only')}</option>
+          <option value="none">{/* i18n: layers-on-open choice: no copper layer is shown */ t('sidebar.layers.onOpenNone', 'No layers')}</option>
+        </select>
+      </label>
+      <label className="layer-defaults-check">
+        <input type="checkbox" data-testid="layers-remember" checked={rs.rememberLayers} onChange={(e) => set({ rememberLayers: e.target.checked })} />
+        <span>{t('sidebar.layers.remember', 'Remember layers per board')}</span>
+      </label>
+      <label className="layer-defaults-check">
+        <input type="checkbox" checked={rs.routingFollowsSide} onChange={(e) => set({ routingFollowsSide: e.target.checked })} />
+        <span>{t('settings.routingFollowsSide.label', 'Routing follows the side')}</span>
+      </label>
+      <button
+        type="button"
+        className="layer-defaults-reset"
+        data-testid="layers-reset"
+        disabled={!layersSaved}
+        onClick={() => boardStore.resetLayers()}
+        title={layersSaved
+          ? t('sidebar.layers.resetTitle', "Forget this board's saved layers and show the default ones")
+          : t('sidebar.layers.resetNone', 'Nothing saved for this board')}
+      >
+        {t('sidebar.layers.reset', "Reset this board's layers")}
+      </button>
+    </details>
   );
 }
 

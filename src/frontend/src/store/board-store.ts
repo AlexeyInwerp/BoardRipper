@@ -13,7 +13,7 @@ import { renderSettingsStore, partBridgesHierarchy } from './render-settings';
 import { log } from './log-store';
 import { loadProgressStore } from './load-progress-store';
 import { fileViewPrefsStore } from './file-view-prefs-store';
-import { createLayerStates, defaultLayerColor } from './layer-store';
+import { defaultLayerColor, initialLayerStates, layersToSave, applySavedLayers } from './layer-store';
 import { themeStore, type Theme } from './themes';
 import type { LayerState } from './layer-store';
 import { deriveBoardView } from './derive-board-view';
@@ -107,6 +107,9 @@ export interface BoardTab {
   ghostMode: GhostMode;
   /** Per-layer visibility and color state (multi-layer boards only) */
   layerStates: LayerState[];
+  /** The layer states came from (or were written to) this file's saved view
+   *  prefs — the Layers tab offers to reset them only then. */
+  layersSaved: boolean;
   /** Layer whose traces are bumped to the top of the z-stack while nothing is
    *  pinned (transient — set by clicking a layer row). null = none. */
   selectedLayerIndex: number | null;
@@ -745,19 +748,27 @@ class BoardStore extends Emitter {
    *  cacheKey (`${fileName}:${size}:${lastModified}`). */
   openBoardEntries(): { fileName: string; fileSize: number; fileLastModified: number; fileId?: number; active: boolean }[] {
     return this._tabs.map(t => {
-      const f = this._openFiles.get(t.fileName);
-      let size = f?.size ?? 0;
-      let modified = f?.lastModified ?? 0;
-      if ((!size || !modified) && t.cacheKey) {
-        const lastColon = t.cacheKey.lastIndexOf(':');
-        const prevColon = t.cacheKey.lastIndexOf(':', lastColon - 1);
-        if (lastColon > 0 && prevColon > 0) {
-          size = size || Number(t.cacheKey.slice(prevColon + 1, lastColon)) || 0;
-          modified = modified || Number(t.cacheKey.slice(lastColon + 1)) || 0;
-        }
-      }
-      return { fileName: t.fileName, fileSize: size, fileLastModified: modified, fileId: t.fileId, active: t.id === this._activeTabId };
+      const { size, lastModified } = this.fileIdentity(t);
+      return { fileName: t.fileName, fileSize: size, fileLastModified: lastModified, fileId: t.fileId, active: t.id === this._activeTabId };
     });
+  }
+
+  /** A tab's file identity (the key of the board cache and the per-file view
+   *  prefs): from the in-memory File when present, else from the cacheKey —
+   *  a tab restored from the cache has no File. */
+  private fileIdentity(t: BoardTab): { name: string; size: number; lastModified: number } {
+    const f = this._openFiles.get(t.fileName);
+    let size = f?.size ?? 0;
+    let modified = f?.lastModified ?? 0;
+    if ((!size || !modified) && t.cacheKey) {
+      const lastColon = t.cacheKey.lastIndexOf(':');
+      const prevColon = t.cacheKey.lastIndexOf(':', lastColon - 1);
+      if (lastColon > 0 && prevColon > 0) {
+        size = size || Number(t.cacheKey.slice(prevColon + 1, lastColon)) || 0;
+        modified = modified || Number(t.cacheKey.slice(lastColon + 1)) || 0;
+      }
+    }
+    return { name: t.fileName, size, lastModified: modified };
   }
 
   /** Tag an open board tab with its databank file id (after a drop is ingested
@@ -1047,6 +1058,7 @@ class BoardStore extends Emitter {
       showLabels: true,
       ghostMode: 'ghosts',
       layerStates: [],
+      layersSaved: false,
       selectedLayerIndex: null,
       fixatedLayerIndex: null,
       pdfFileNames: [],
@@ -1097,7 +1109,11 @@ class BoardStore extends Emitter {
     // visible so the side toggle alone gates trace visibility. Butterfly
     // formats (TVW) keep the primary-only default.
     if (cached.layerNames) {
-      tab.layerStates = createLayerStates(cached.layerNames, undefined, true, renderSettingsStore.settings.routingFollowsSide && !cachedFmt?.hasLayers); // every layer on, whatever the format (2026-11-16: TVW used to start on its top layer alone); inner layers off while routing follows the side
+      // Settings ▸ layersOnOpen; 'auto' = every layer on, whatever the format
+      // (2026-11-16: TVW used to start on its top layer alone), inner layers
+      // off while routing follows the side. A saved per-file state wins
+      // (applySavedViewPrefs).
+      tab.layerStates = initialLayerStates(cached.layerNames, renderSettingsStore.settings.layersOnOpen, renderSettingsStore.settings.routingFollowsSide, !!cachedFmt?.hasLayers);
     }
     const vp = loadViewPrefs();
     if (vp.defaultButterfly) {
@@ -1236,7 +1252,7 @@ class BoardStore extends Emitter {
         // See the cached-path comment above: hasLayers=false formats (Altium)
         // default every layer visible so the side toggle is the only gate.
         if (board.layerNames) {
-          tab.layerStates = createLayerStates(board.layerNames, undefined, true, renderSettingsStore.settings.routingFollowsSide && !fmt?.hasLayers);
+          tab.layerStates = initialLayerStates(board.layerNames, renderSettingsStore.settings.layersOnOpen, renderSettingsStore.settings.routingFollowsSide, !!fmt?.hasLayers);
         }
         const vp = loadViewPrefs();
         if (vp.defaultButterfly) {
@@ -1295,6 +1311,9 @@ class BoardStore extends Emitter {
     if (!cached) return false;
     const tab = this.makeTab(fileName);
     this.applyCachedBoard(tab, cached, fileName, fileSize, lastModified);
+    // Session restore comes through here: the file's saved rotation, mirror
+    // and layer switches must come back with it.
+    void this.applySavedViewPrefs(tab, { name: fileName, size: fileSize, lastModified });
     this.markSceneBuilding(tab.id, fileName);
     this.onTabCreated?.(tab.id, fileName);
     this.notify();
@@ -1409,6 +1428,7 @@ class BoardStore extends Emitter {
       showLabels: true,
       ghostMode: 'ghosts',
       layerStates: [],
+      layersSaved: false,
       selectedLayerIndex: null,
       fixatedLayerIndex: null,
       pdfFileNames: [],
@@ -1689,7 +1709,7 @@ class BoardStore extends Emitter {
    *  mirror override for this file, apply it on top of the auto-detected
    *  values. Called from both the cache-hit and fresh-parse branches of
    *  loadFile; no-op when no record exists. */
-  private async applySavedViewPrefs(tab: BoardTab, file: File): Promise<void> {
+  private async applySavedViewPrefs(tab: BoardTab, file: { name: string; size: number; lastModified: number }): Promise<void> {
     const prefs = await fileViewPrefsStore.get(file.name, file.size, file.lastModified);
     if (!prefs) return;
     // Tab may have been closed mid-fetch — drop silently.
@@ -1716,6 +1736,11 @@ class BoardStore extends Emitter {
       invalidateDerivedBoard(tab);
       changed = true;
     }
+    if (prefs.layers?.length && tab.layerStates.length && renderSettingsStore.settings.rememberLayers) {
+      tab.layerStates = applySavedLayers(tab.layerStates, prefs.layers);
+      tab.layersSaved = true;
+      changed = true;
+    }
     if (changed) {
       log.cache.log(`Applied saved view prefs for ${file.name}: rotation=${prefs.rotation} mirrorX=${prefs.mirrorX} mirrorY=${prefs.mirrorY} flipAxis=${prefs.flipAxis}`);
       this.notify();
@@ -1729,8 +1754,8 @@ class BoardStore extends Emitter {
    *  which saves GLOBAL prefs (netLineMode, dimMode, etc.); this one
    *  saves per-file overrides keyed on file identity. */
   private saveFileViewPrefs(tab: BoardTab): void {
-    const file = this._openFiles.get(tab.fileName);
-    if (!file) return;
+    const file = this.fileIdentity(tab);
+    if (!file.size && !file.lastModified) return;
     void fileViewPrefsStore.put(file.name, file.size, file.lastModified, {
       rotation: tab.rotation,
       mirrorX: tab.mirrorX,
@@ -2282,6 +2307,7 @@ class BoardStore extends Emitter {
     const states = [...tab.layerStates];
     states[layerIndex] = { ...states[layerIndex], visible: !states[layerIndex].visible };
     this.updateActiveTab({ layerStates: states });
+    this.saveLayerPrefs(tab);
     this.notify();
   }
 
@@ -2292,6 +2318,7 @@ class BoardStore extends Emitter {
     const anyVisible = tab.layerStates.some(l => l.visible);
     const states = tab.layerStates.map(l => ({ ...l, visible: !anyVisible }));
     this.updateActiveTab({ layerStates: states });
+    this.saveLayerPrefs(tab);
     this.notify();
   }
 
@@ -2301,6 +2328,31 @@ class BoardStore extends Emitter {
     const states = [...tab.layerStates];
     states[layerIndex] = { ...states[layerIndex], color };
     this.updateActiveTab({ layerStates: states });
+    this.saveLayerPrefs(tab);
+    this.notify();
+  }
+
+  /** Save the tab's layer switches and colours for its file (Settings ▸
+   *  rememberLayers). Called by every user action on the Layers tab. */
+  private saveLayerPrefs(tab: BoardTab): void {
+    if (!renderSettingsStore.settings.rememberLayers || tab.layerStates.length === 0) return;
+    const file = this.fileIdentity(tab);
+    if (!file.size && !file.lastModified) return;
+    tab.layersSaved = true;
+    void fileViewPrefsStore.put(file.name, file.size, file.lastModified, { layers: layersToSave(tab.layerStates) });
+  }
+
+  /** Forget the active board's saved layers and put them back to the
+   *  `layersOnOpen` default. */
+  resetLayers(): void {
+    const tab = this.activeTab;
+    const names = tab?.board?.layerNames;
+    if (!tab || !names?.length) return;
+    const rs = renderSettingsStore.settings;
+    tab.layerStates = initialLayerStates(names, rs.layersOnOpen, rs.routingFollowsSide, !!getFormat(tab.board!.format)?.hasLayers);
+    tab.layersSaved = false;
+    const file = this.fileIdentity(tab);
+    if (file.size || file.lastModified) void fileViewPrefsStore.put(file.name, file.size, file.lastModified, { layers: undefined });
     this.notify();
   }
 
@@ -2340,7 +2392,10 @@ class BoardStore extends Emitter {
     const valid = layerIndex != null && layerIndex >= 0 && layerIndex < tab.layerStates.length;
     const next = valid && tab.fixatedLayerIndex !== layerIndex ? layerIndex : null;
     tab.fixatedLayerIndex = next;
-    if (next != null) this._revealLayer(next);
+    if (next != null && !tab.layerStates[next].visible) {
+      this._revealLayer(next);
+      this.saveLayerPrefs(tab);
+    }
     this.notify();
   }
 

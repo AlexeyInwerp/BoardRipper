@@ -8249,6 +8249,66 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "settings.layersOnOpen.all": {
+    "state": "machine",
+    "src": "6a720856",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.allTitle": {
+    "state": "machine",
+    "src": "e3527d52",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.auto": {
+    "state": "machine",
+    "src": "c614ba7c",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.autoTitle": {
+    "state": "machine",
+    "src": "a2302ad0",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.label": {
+    "state": "machine",
+    "src": "cc7e5eb7",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.none": {
+    "state": "machine",
+    "src": "6eef6648",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.noneTitle": {
+    "state": "machine",
+    "src": "853c245a",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.outer": {
+    "state": "machine",
+    "src": "c119b7bd",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.outerTitle": {
+    "state": "machine",
+    "src": "c2fa82f6",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "settings.layersOnOpen.title": {
+    "state": "machine",
+    "src": "875cd6b4",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
   "settings.librarySync.cancelSync": {
     "state": "machine",
     "src": "4120e874",
@@ -8819,6 +8879,12 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "settings.navigation.layersOnOpen.hint": {
+    "state": "machine",
+    "src": "a6f6243e",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
   "settings.navigation.leftDrag": {
     "state": "machine",
     "src": "f288ec55",
@@ -8896,6 +8962,12 @@
     "src": "8c9ce331",
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
+  },
+  "settings.navigation.rememberLayers.hint": {
+    "state": "machine",
+    "src": "4bce7330",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
   },
   "settings.navigation.rerunSetup": {
     "state": "machine",
@@ -10402,6 +10474,12 @@
     "src": "9e295ef0",
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
+  },
+  "settings.rememberLayers.title": {
+    "state": "machine",
+    "src": "e55aeaef",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
   },
   "settings.reset.toDefaults": {
     "state": "machine",
@@ -12389,6 +12467,12 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "sidebar.layers.defaults": {
+    "state": "machine",
+    "src": "adbc95de",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
   "sidebar.layers.dimsMils": {
     "state": "machine",
     "src": "2eb766d7",
@@ -12533,6 +12617,36 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "sidebar.layers.onOpen": {
+    "state": "machine",
+    "src": "441065bd",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.onOpenAll": {
+    "state": "machine",
+    "src": "152d422f",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.onOpenAuto": {
+    "state": "machine",
+    "src": "ac9041e7",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.onOpenNone": {
+    "state": "machine",
+    "src": "76933b11",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.onOpenOuter": {
+    "state": "machine",
+    "src": "9fcbe652",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
   "sidebar.layers.outlineGroups": {
     "state": "machine",
     "src": "212588dd",
@@ -12610,6 +12724,30 @@
     "src": "15c6ccb0",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.layers.remember": {
+    "state": "machine",
+    "src": "66438f3b",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.reset": {
+    "state": "machine",
+    "src": "f8a16b3a",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.resetNone": {
+    "state": "machine",
+    "src": "19b5b927",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
+  "sidebar.layers.resetTitle": {
+    "state": "machine",
+    "src": "391b0f6c",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
   },
   "sidebar.layers.restoreAll": {
     "state": "machine",

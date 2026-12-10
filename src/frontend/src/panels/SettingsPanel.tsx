@@ -1195,6 +1195,35 @@ function LightSelectionStyleRow({ value, onUpdate }: { value: LightSelectionStyl
 
 /** Bottom-side flip: which way a board turns over (after IvanLev/BoardRipper
  *  36aef600; the default stays top–bottom, what every install had). */
+function LayersOnOpenRow({ value, onUpdate }: { value: 'auto' | 'all' | 'outer' | 'none'; onUpdate: DraftUpdater }) {
+  const t = useT();
+  useEffect(() => { recordRenderedField('layersOnOpen'); }, []);
+  const { hidden, matched } = useFieldSearchState('layersOnOpen');
+  if (hidden) return null;
+  const options: { id: 'auto' | 'all' | 'outer' | 'none'; label: string; title: string }[] = [
+    { id: 'auto', label: t('settings.layersOnOpen.auto', 'Auto'), title: t('settings.layersOnOpen.autoTitle', 'Every layer; inner layers off while routing follows the side') },
+    { id: 'all', label: t('settings.layersOnOpen.all', 'All'), title: t('settings.layersOnOpen.allTitle', 'Every copper layer on') },
+    { id: 'outer', label: t('settings.layersOnOpen.outer', 'Outer'), title: t('settings.layersOnOpen.outerTitle', 'Top and bottom copper only') },
+    { id: 'none', label: t('settings.layersOnOpen.none', 'None'), title: t('settings.layersOnOpen.noneTitle', 'No copper layer; switch them on in the Layers tab') },
+  ];
+  return (
+    <div className={`settings-row${matched ? ' settings-search-match' : ''}`}
+      title={t('settings.layersOnOpen.title', 'Which copper layers show when a layered board opens. A board whose layers you switched keeps its own while "Remember layers per board" is on.')}>
+      <label className="settings-label">{t('settings.layersOnOpen.label', 'Layers on open')}</label>
+      <div className="settings-btn-group">
+        {options.map(o => (
+          <button key={o.id} type="button" title={o.title}
+            className={`settings-btn-option${value === o.id ? ' active' : ''}`}
+            data-testid={`settings-layers-on-open-${o.id}`}
+            onClick={() => onUpdate({ layersOnOpen: o.id })}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function BottomFlipRow({ value, onUpdate }: { value: 'horizontal' | 'vertical'; onUpdate: DraftUpdater }) {
   const t = useT();
   useEffect(() => { recordRenderedField('bottomFlip'); }, []);
@@ -2079,6 +2108,9 @@ export function SettingsPanel() {
         <BottomFlipRow value={draft.bottomFlip} onUpdate={updateGlobal} />
         <Toggle label={t('settings.routingFollowsSide.label', 'Routing follows the side')} value={draft.routingFollowsSide} field="routingFollowsSide" onUpdate={updateGlobal}
           title={t('settings.routingFollowsSide.title', "On layered boards (Altium, KiCad, EAGLE, Allegro), show only the traces and pours of the side you are viewing: top layer on Top, bottom layer on Bottom. Inner layers start hidden; switch them on in the Layers tab. Off: every layer's routing shows on both sides.")} />
+        <LayersOnOpenRow value={draft.layersOnOpen} onUpdate={updateGlobal} />
+        <Toggle label={t('sidebar.layers.remember', 'Remember layers per board')} value={draft.rememberLayers} field="rememberLayers" onUpdate={updateGlobal}
+          title={t('settings.rememberLayers.title', "Keep each board's layer switches and colours and restore them when it opens again, after a reload too. Reset one board from the Layers tab.")} />
         <div className="settings-subsection-label">{/* i18n: subsection heading of the click settings */ t('settings.navigation.click', 'Click')}</div>
         <Slider label={t('settings.navigation.clickThreshold.label', 'Pin Click Radius')} value={draft.clickThreshold} min={5} max={100} step={5} field="clickThreshold" onUpdate={updateGlobal}
           title={t('settings.navigation.clickThreshold.hint', 'Maximum distance (screen pixels) from a pin center that counts as a click on that pin. Larger = easier to click small or densely packed pins')} />
