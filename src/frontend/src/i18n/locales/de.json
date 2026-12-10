@@ -334,7 +334,6 @@
   "home.autoPdf.title": "Jeden PDF-Schaltplan, der mit einer Platine verknüpft ist, automatisch öffnen, wenn die Platine geöffnet wird.",
   "home.autoSwitch.label": "Verknüpftes Platinen- ↔ PDF-Panel automatisch wechseln",
   "home.autoSwitch.title": "Wenn Sie einen Platinen-Tab aktivieren, wird auch sein verknüpfter PDF-Tab aktiviert (und umgekehrt).",
-  "home.banner.title": "***WILLKOMMEN SIE BEI BOARDRIPPER***",
   "home.bindings.boardDrag": "Platine: Ziehen",
   "home.bindings.boardScroll": "Platine: Scrollen",
   "home.bindings.clickToChange": "Klicken zum Ändern",

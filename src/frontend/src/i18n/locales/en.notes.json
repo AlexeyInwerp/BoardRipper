@@ -90,7 +90,6 @@
   "history.scope.all": "history filter — list visits on every open file; one word",
   "history.scope.board": "history filter — only visits on the active board and its PDFs; two words",
   "history.scope.label": "accessible name of the Everything / This board filter",
-  "home.banner.title": "start-page banner; the odd grammar and the asterisks are on purpose (a retro BBS greeting) — keep the tone",
   "home.bindings.boardDrag": "row label in the pan/zoom matrix: the board's mouse-drag bindings",
   "home.bindings.boardScroll": "row label in the pan/zoom matrix: the board's mouse-wheel bindings",
   "home.bindings.leftDrag": "the plain left mouse button drag on the board, no modifier key",

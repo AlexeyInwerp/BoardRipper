@@ -334,7 +334,6 @@
   "home.autoPdf.title": "Автоматически открывать схему в PDF, привязанную к плате, когда открывается плата.",
   "home.autoSwitch.label": "Автопереключение связанных панелей платы ↔ PDF",
   "home.autoSwitch.title": "При активации вкладки платы активируется и связанная с ней вкладка PDF (и наоборот).",
-  "home.banner.title": "***ДОБРО ПОЖАЛОВАТЬ ВАС В BOARDRIPPER***",
   "home.bindings.boardDrag": "Плата: перетаскивание",
   "home.bindings.boardScroll": "Плата: прокрутка",
   "home.bindings.clickToChange": "Щёлкните, чтобы изменить",

@@ -238,7 +238,8 @@ function Banner() {
   const t = useT();
   return (
     <header className="home-banner">
-      <h1 className="home-banner-title">{/* i18n: start-page banner; the odd grammar and the asterisks are on purpose (a retro BBS greeting) — keep the tone */ t('home.banner.title', '***WELCOME YOU TO BOARDRIPPER***')}</h1>
+      {/* The retro BBS greeting stays English in every language, odd grammar included. */}
+      <h1 className="home-banner-title" translate="no">{'***WELCOME YOU TO BOARDRIPPER***'}</h1>
       <p className="home-banner-rant">{sessionRant}</p>
     </header>
   );

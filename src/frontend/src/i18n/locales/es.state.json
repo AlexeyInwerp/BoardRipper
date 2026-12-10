@@ -2009,12 +2009,6 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
-  "home.banner.title": {
-    "state": "machine",
-    "src": "89c9da29",
-    "at": "2026-12-08",
-    "by": "manual:claude-opus-5.5-session"
-  },
   "home.bindings.boardDrag": {
     "state": "machine",
     "src": "126a4adf",

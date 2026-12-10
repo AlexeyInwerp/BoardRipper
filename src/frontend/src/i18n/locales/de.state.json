@@ -2009,12 +2009,6 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
-  "home.banner.title": {
-    "state": "machine",
-    "src": "89c9da29",
-    "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
-  },
   "home.bindings.boardDrag": {
     "state": "machine",
     "src": "126a4adf",

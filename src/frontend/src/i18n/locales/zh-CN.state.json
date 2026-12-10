@@ -2009,12 +2009,6 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3 + trade terms"
   },
-  "home.banner.title": {
-    "state": "machine",
-    "src": "89c9da29",
-    "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
-  },
   "home.bindings.boardDrag": {
     "state": "machine",
     "src": "126a4adf",

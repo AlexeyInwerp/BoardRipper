@@ -334,7 +334,6 @@
   "home.autoPdf.title": "当电路板打开时，自动打开任何已绑定到电路板的 PDF 原理图。",
   "home.autoSwitch.label": "自动切换链接板 ↔ PDF 面板",
   "home.autoSwitch.title": "当您激活点位图选项卡时，其链接的 PDF 选项卡也会被激活（反之亦然）。",
-  "home.banner.title": "欢迎使用 BoardRipper",
   "home.bindings.boardDrag": "板：拖动",
   "home.bindings.boardScroll": "板：滚动",
   "home.bindings.clickToChange": "点击更改",

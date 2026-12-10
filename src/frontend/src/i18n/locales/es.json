@@ -334,7 +334,6 @@
   "home.autoPdf.title": "Al abrir una placa, abre automáticamente cualquier esquemático PDF vinculado a ella.",
   "home.autoSwitch.label": "Alternar automáticamente placa ↔ panel PDF vinculados",
   "home.autoSwitch.title": "Al activar una pestaña de placa, también se activa su pestaña PDF vinculada (y viceversa).",
-  "home.banner.title": "***BIENVENIDO USTED A BOARDRIPPER***",
   "home.bindings.boardDrag": "Placa: arrastrar",
   "home.bindings.boardScroll": "Placa: rueda",
   "home.bindings.clickToChange": "Clic para cambiar",

@@ -334,7 +334,6 @@
   "home.autoPdf.title": "Open any PDF schematic that's been bound to a board automatically when the board opens.",
   "home.autoSwitch.label": "Auto-switch linked board ↔ PDF panel",
   "home.autoSwitch.title": "When you activate a board tab, its linked PDF tab is also activated (and vice versa).",
-  "home.banner.title": "***WELCOME YOU TO BOARDRIPPER***",
   "home.bindings.boardDrag": "Board: Drag",
   "home.bindings.boardScroll": "Board: Scroll",
   "home.bindings.clickToChange": "Click to change",
