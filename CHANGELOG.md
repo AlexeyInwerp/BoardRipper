@@ -14,6 +14,24 @@
   translation* (once a board or PDF has been opened), or use Settings ▸
   Language ▸ *Correct a translation…*. Corrections go to the maintainer for
   review; your name goes into the credits if you give one.
+- **Each board keeps its layers.** The layers you switch on or off in the
+  Layers tab, the colours you pick for them, and the tab's other switches
+  (traces, vias, pads, silkscreen, pours, labels and the rest) are kept per
+  board and come back when it opens again, after a reload too. A folded
+  *Layer defaults* block at the foot of the Layers tab sets which layers a
+  board opens with (automatic, all, outer only, none), turns remembering
+  off, and resets one board. The same two settings are in Settings ▸ Input
+  ▸ Navigation ▸ Board side.
+
+### Fixed
+
+- **A board reopened after a reload forgot its orientation.** Rotation,
+  mirror and *Swap sides* set for a file came back when the file was opened
+  again, but not when the session was restored after a reload. They do now.
+- **Text in other languages fits.** Labels, buttons and fields that clipped
+  or overlapped in German, Russian and Spanish were shortened or made to
+  fit; toasts, loading steps and library notes that stayed English are
+  translated, and so are the start page's *Getting started* notes.
 
 ## v0.54.1 — 2026-12-04
 
