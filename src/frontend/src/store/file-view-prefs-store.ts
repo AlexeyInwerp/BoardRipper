@@ -51,6 +51,9 @@ export interface FileViewPrefs {
    *  while `renderSettings.rememberLayers` is on. Absent = the board opens
    *  with the `layersOnOpen` default. */
   layers?: SavedLayer[];
+  /** The Layers tab's content switches (showTraces, showVias, showPads …),
+   *  saved with `layers`. Keys not listed keep the board's default. */
+  visibility?: Partial<Record<string, boolean>>;
   /** Wall-clock ms of last update — for debugging / future cleanup. */
   updatedAt: number;
 }

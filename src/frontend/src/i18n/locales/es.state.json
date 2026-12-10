@@ -8965,7 +8965,7 @@
   },
   "settings.navigation.rememberLayers.hint": {
     "state": "machine",
-    "src": "4bce7330",
+    "src": "b5a7a337",
     "at": "2026-12-10",
     "by": "manual:unknown"
   },
@@ -10477,7 +10477,7 @@
   },
   "settings.rememberLayers.title": {
     "state": "machine",
-    "src": "e55aeaef",
+    "src": "6c88040c",
     "at": "2026-12-10",
     "by": "manual:unknown"
   },
@@ -12731,6 +12731,12 @@
     "at": "2026-12-10",
     "by": "manual:unknown"
   },
+  "sidebar.layers.rememberTitle": {
+    "state": "machine",
+    "src": "0413c4d8",
+    "at": "2026-12-10",
+    "by": "manual:unknown"
+  },
   "sidebar.layers.reset": {
     "state": "machine",
     "src": "f8a16b3a",
@@ -12745,7 +12751,7 @@
   },
   "sidebar.layers.resetTitle": {
     "state": "machine",
-    "src": "391b0f6c",
+    "src": "95d84612",
     "at": "2026-12-10",
     "by": "manual:unknown"
   },

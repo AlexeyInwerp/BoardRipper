@@ -15,7 +15,8 @@ const BOARD = path.resolve(HERE, '../../../samples/kicad/tomu-fpga.kicad_pcb');
 
 type W = {
   __boardStore: {
-    activeTab: { layerStates: { visible: boolean; color: number }[]; layersSaved: boolean } | null;
+    activeTab: { layerStates: { visible: boolean; color: number }[]; layersSaved: boolean; showVias: boolean; showLabels: boolean; showTraces: boolean } | null;
+    toggleVias(): void; toggleLabels(): void;
     toggleLayer(i: number): void; setLayerColor(i: number, c: number): void; resetLayers(): void;
   };
   __renderSettings: { globalSnapshot(): object; applyGlobal(s: object): void; settings: Record<string, unknown> };
@@ -41,19 +42,19 @@ async function open(page: Page, settings: Record<string, unknown> = {}) {
 
 const layers = (page: Page) => page.evaluate(() => {
   const t = (window as unknown as W).__boardStore.activeTab!;
-  return { visible: t.layerStates.map(l => l.visible), colors: t.layerStates.map(l => l.color), saved: t.layersSaved };
+  return { visible: t.layerStates.map(l => l.visible), colors: t.layerStates.map(l => l.color), saved: t.layersSaved, vias: t.showVias, labels: t.showLabels, traces: t.showTraces };
 });
 
 /** The saved record in IndexedDB, so a reload does not race the write. */
-const savedLayers = (page: Page) => page.evaluate(() => new Promise<unknown>((resolve) => {
+const savedLayers = (page: Page, field: 'layers' | 'visibility' = 'layers') => page.evaluate((field) => new Promise<unknown>((resolve) => {
   const req = indexedDB.open('boardripper-file-view-prefs');
   req.onsuccess = () => {
     const all = req.result.transaction('prefs', 'readonly').objectStore('prefs').getAll();
-    all.onsuccess = () => resolve((all.result as { fileKey: string; layers?: unknown }[]).find(r => r.fileKey.startsWith('tomu-fpga'))?.layers ?? null);
+    all.onsuccess = () => resolve((all.result as ({ fileKey: string } & Record<string, unknown>)[]).find(r => r.fileKey.startsWith('tomu-fpga'))?.[field] ?? null);
     all.onerror = () => resolve(null);
   };
   req.onerror = () => resolve(null);
-}));
+}), field);
 
 async function reloadAndReopen(page: Page) {
   await page.reload();
@@ -120,4 +121,19 @@ test('the Layers tab edits the defaults and resets the board', async ({ page }) 
 
   await page.getByTestId('layers-remember').uncheck();
   expect(await page.evaluate(() => (window as unknown as W).__renderSettings.settings.rememberLayers)).toBe(false);
+});
+
+test('content switches (vias, labels …) survive a reload and reset with the layers', async ({ page }) => {
+  await open(page);
+  expect(await layers(page)).toMatchObject({ vias: false, labels: true, traces: true });
+  await page.evaluate(() => { const s = (window as unknown as W).__boardStore; s.toggleVias(); s.toggleLabels(); });
+  await expect.poll(async () => ((await savedLayers(page, 'visibility')) as Record<string, boolean> | null)?.showVias).toBe(true);
+
+  await reloadAndReopen(page);
+  await expect.poll(async () => (await layers(page)).vias).toBe(true);
+  expect(await layers(page)).toMatchObject({ labels: false, traces: true, saved: true });
+
+  await page.evaluate(() => (window as unknown as W).__boardStore.resetLayers());
+  expect(await layers(page)).toMatchObject({ vias: false, labels: true, saved: false });
+  await expect.poll(() => savedLayers(page, 'visibility')).toBeNull();
 });

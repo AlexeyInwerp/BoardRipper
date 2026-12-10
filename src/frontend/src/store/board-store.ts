@@ -107,8 +107,8 @@ export interface BoardTab {
   ghostMode: GhostMode;
   /** Per-layer visibility and color state (multi-layer boards only) */
   layerStates: LayerState[];
-  /** The layer states came from (or were written to) this file's saved view
-   *  prefs — the Layers tab offers to reset them only then. */
+  /** The layer states or content switches came from (or were written to)
+   *  this file's saved view prefs — the Layers tab offers a reset only then. */
   layersSaved: boolean;
   /** Layer whose traces are bumped to the top of the z-stack while nothing is
    *  pinned (transient — set by clicking a layer row). null = none. */
@@ -540,6 +540,14 @@ function syntheticRevisionFromBoard(b: BoardData): BoardRevision {
     bomClusters: b.bomClusters,
   };
 }
+
+/** The Layers tab's content switches, saved per board with its layers. */
+export const VISIBILITY_KEYS = ['showTraces', 'showComponents', 'showVias', 'showSilkscreen', 'showPads', 'showCopperDrops', 'showSurfaces', 'showPins', 'showOutlines', 'showLabels'] as const;
+export type VisibilityKey = typeof VISIBILITY_KEYS[number];
+const DEFAULT_VISIBILITY: Record<VisibilityKey, boolean> = {
+  showTraces: true, showComponents: true, showVias: false, showSilkscreen: true, showPads: true,
+  showCopperDrops: false, showSurfaces: false, showPins: true, showOutlines: true, showLabels: true,
+};
 
 function loadViewPrefs(): ViewPrefs {
   try {
@@ -1046,16 +1054,7 @@ class BoardStore extends Emitter {
       dimMode: vp.dimMode,
       showHoverInfo: vp.showHoverInfo,
       followPdf: vp.followPdf,
-      showTraces: true,
-      showComponents: true,
-      showVias: false,
-      showSilkscreen: true,
-      showPads: true,
-      showCopperDrops: false,
-      showSurfaces: false,
-      showPins: true,
-      showOutlines: true,
-      showLabels: true,
+      ...DEFAULT_VISIBILITY,
       ghostMode: 'ghosts',
       layerStates: [],
       layersSaved: false,
@@ -1416,16 +1415,7 @@ class BoardStore extends Emitter {
       dimMode: vp.dimMode,
       showHoverInfo: vp.showHoverInfo,
       followPdf: vp.followPdf,
-      showTraces: true,
-      showComponents: true,
-      showVias: false,
-      showSilkscreen: true,
-      showPads: true,
-      showCopperDrops: false,
-      showSurfaces: false,
-      showPins: true,
-      showOutlines: true,
-      showLabels: true,
+      ...DEFAULT_VISIBILITY,
       ghostMode: 'ghosts',
       layerStates: [],
       layersSaved: false,
@@ -1736,10 +1726,20 @@ class BoardStore extends Emitter {
       invalidateDerivedBoard(tab);
       changed = true;
     }
-    if (prefs.layers?.length && tab.layerStates.length && renderSettingsStore.settings.rememberLayers) {
-      tab.layerStates = applySavedLayers(tab.layerStates, prefs.layers);
-      tab.layersSaved = true;
-      changed = true;
+    if (renderSettingsStore.settings.rememberLayers) {
+      if (prefs.layers?.length && tab.layerStates.length) {
+        tab.layerStates = applySavedLayers(tab.layerStates, prefs.layers);
+        tab.layersSaved = true;
+        changed = true;
+      }
+      if (prefs.visibility) {
+        for (const k of VISIBILITY_KEYS) {
+          const v = prefs.visibility[k];
+          if (typeof v === 'boolean') tab[k] = v;
+        }
+        tab.layersSaved = true;
+        changed = true;
+      }
     }
     if (changed) {
       log.cache.log(`Applied saved view prefs for ${file.name}: rotation=${prefs.rotation} mirrorX=${prefs.mirrorX} mirrorY=${prefs.mirrorY} flipAxis=${prefs.flipAxis}`);
@@ -2220,75 +2220,35 @@ class BoardStore extends Emitter {
     this.notify();
   }
 
-  toggleTraces() {
+  /** One of the Layers tab's content switches; saved with the board's
+   *  layers (rememberLayers). */
+  private toggleVisibility(key: VisibilityKey) {
     const tab = this.activeTab;
     if (!tab) return;
-    this.updateActiveTab({ showTraces: !tab.showTraces });
+    tab[key] = !tab[key];
+    this.saveLayerPrefs(tab);
     this.notify();
   }
 
-  toggleComponents() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showComponents: !tab.showComponents });
-    this.notify();
-  }
+  toggleTraces() { this.toggleVisibility('showTraces'); }
 
-  toggleVias() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showVias: !tab.showVias });
-    this.notify();
-  }
+  toggleComponents() { this.toggleVisibility('showComponents'); }
 
-  toggleSilkscreen() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showSilkscreen: !tab.showSilkscreen });
-    this.notify();
-  }
+  toggleVias() { this.toggleVisibility('showVias'); }
 
-  togglePads() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showPads: !tab.showPads });
-    this.notify();
-  }
+  toggleSilkscreen() { this.toggleVisibility('showSilkscreen'); }
 
-  toggleCopperDrops() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showCopperDrops: !tab.showCopperDrops });
-    this.notify();
-  }
+  togglePads() { this.toggleVisibility('showPads'); }
 
-  toggleSurfaces() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showSurfaces: !tab.showSurfaces });
-    this.notify();
-  }
+  toggleCopperDrops() { this.toggleVisibility('showCopperDrops'); }
 
-  togglePins() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showPins: !tab.showPins });
-    this.notify();
-  }
+  toggleSurfaces() { this.toggleVisibility('showSurfaces'); }
 
-  toggleOutlines() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showOutlines: !tab.showOutlines });
-    this.notify();
-  }
+  togglePins() { this.toggleVisibility('showPins'); }
 
-  toggleLabels() {
-    const tab = this.activeTab;
-    if (!tab) return;
-    this.updateActiveTab({ showLabels: !tab.showLabels });
-    this.notify();
-  }
+  toggleOutlines() { this.toggleVisibility('showOutlines'); }
+
+  toggleLabels() { this.toggleVisibility('showLabels'); }
 
   /** Cycle off → ghosts → disco → off. */
   cycleGhostMode() {
@@ -2332,27 +2292,33 @@ class BoardStore extends Emitter {
     this.notify();
   }
 
-  /** Save the tab's layer switches and colours for its file (Settings ▸
-   *  rememberLayers). Called by every user action on the Layers tab. */
+  /** Save the tab's layer switches and colours, and its content switches
+   *  (traces, vias, pads …), for its file (Settings ▸ rememberLayers).
+   *  Called by every user action on the Layers tab. */
   private saveLayerPrefs(tab: BoardTab): void {
-    if (!renderSettingsStore.settings.rememberLayers || tab.layerStates.length === 0) return;
+    if (!renderSettingsStore.settings.rememberLayers) return;
     const file = this.fileIdentity(tab);
     if (!file.size && !file.lastModified) return;
     tab.layersSaved = true;
-    void fileViewPrefsStore.put(file.name, file.size, file.lastModified, { layers: layersToSave(tab.layerStates) });
+    const visibility = Object.fromEntries(VISIBILITY_KEYS.map(k => [k, tab[k]])) as Record<VisibilityKey, boolean>;
+    void fileViewPrefsStore.put(file.name, file.size, file.lastModified, {
+      layers: tab.layerStates.length ? layersToSave(tab.layerStates) : undefined,
+      visibility,
+    });
   }
 
-  /** Forget the active board's saved layers and put them back to the
-   *  `layersOnOpen` default. */
+  /** Forget the active board's saved layers and content switches and put
+   *  them back to the defaults (`layersOnOpen` for the layers). */
   resetLayers(): void {
     const tab = this.activeTab;
-    const names = tab?.board?.layerNames;
-    if (!tab || !names?.length) return;
+    if (!tab?.board) return;
+    const names = tab.board.layerNames;
     const rs = renderSettingsStore.settings;
-    tab.layerStates = initialLayerStates(names, rs.layersOnOpen, rs.routingFollowsSide, !!getFormat(tab.board!.format)?.hasLayers);
+    if (names?.length) tab.layerStates = initialLayerStates(names, rs.layersOnOpen, rs.routingFollowsSide, !!getFormat(tab.board.format)?.hasLayers);
+    Object.assign(tab, DEFAULT_VISIBILITY);
     tab.layersSaved = false;
     const file = this.fileIdentity(tab);
-    if (file.size || file.lastModified) void fileViewPrefsStore.put(file.name, file.size, file.lastModified, { layers: undefined });
+    if (file.size || file.lastModified) void fileViewPrefsStore.put(file.name, file.size, file.lastModified, { layers: undefined, visibility: undefined });
     this.notify();
   }
 

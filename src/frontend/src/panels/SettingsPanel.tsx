@@ -2110,7 +2110,7 @@ export function SettingsPanel() {
           title={t('settings.routingFollowsSide.title', "On layered boards (Altium, KiCad, EAGLE, Allegro), show only the traces and pours of the side you are viewing: top layer on Top, bottom layer on Bottom. Inner layers start hidden; switch them on in the Layers tab. Off: every layer's routing shows on both sides.")} />
         <LayersOnOpenRow value={draft.layersOnOpen} onUpdate={updateGlobal} />
         <Toggle label={t('sidebar.layers.remember', 'Remember layers per board')} value={draft.rememberLayers} field="rememberLayers" onUpdate={updateGlobal}
-          title={t('settings.rememberLayers.title', "Keep each board's layer switches and colours and restore them when it opens again, after a reload too. Reset one board from the Layers tab.")} />
+          title={t('settings.rememberLayers.title', "Keep each board's Layers-tab switches — layers and their colours, traces, vias, pads, labels and the rest — and restore them when it opens again, after a reload too. Reset one board from the Layers tab.")} />
         <div className="settings-subsection-label">{/* i18n: subsection heading of the click settings */ t('settings.navigation.click', 'Click')}</div>
         <Slider label={t('settings.navigation.clickThreshold.label', 'Pin Click Radius')} value={draft.clickThreshold} min={5} max={100} step={5} field="clickThreshold" onUpdate={updateGlobal}
           title={t('settings.navigation.clickThreshold.hint', 'Maximum distance (screen pixels) from a pin center that counts as a click on that pin. Larger = easier to click small or densely packed pins')} />
