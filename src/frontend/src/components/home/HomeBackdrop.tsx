@@ -235,7 +235,6 @@ function CollapsibleCard({
 // ─────────────────────────────────────────────────────────────
 
 function Banner() {
-  const t = useT();
   return (
     <header className="home-banner">
       {/* The retro BBS greeting stays English in every language, odd grammar included. */}
