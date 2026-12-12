@@ -2169,6 +2169,15 @@ class BoardStore extends Emitter {
     this.notify();
   }
 
+  /** Both mirrors off — the 3D ribbon's Mirror toggle, which shows either axis as one state. */
+  clearMirror() {
+    const tab = this.activeTab;
+    if (!tab || (!tab.mirrorX && !tab.mirrorY)) return;
+    this.updateActiveTab({ mirrorX: false, mirrorY: false });
+    this.saveFileViewPrefs(tab);
+    this.notify();
+  }
+
   flipVertical() {
     const tab = this.activeTab;
     if (!tab) return;

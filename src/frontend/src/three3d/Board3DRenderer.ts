@@ -375,12 +375,14 @@ export class Board3DRenderer {
   // full width, 2 its bright core inside — two unions, so the edge runs round the whole line, never across it.
   private static copperMaterial(pass: 0 | 1 | 2, layer: number): THREE.ShaderMaterial {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color(0x3fa65b) }, uAlpha: { value: 1 }, uLit: { value: 0 }, uLitColor: { value: new THREE.Color(0x19e6ff) }, uMode: { value: 0 }, uPass: { value: pass } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `attribute vec2 aP1; attribute vec2 aP2; attribute float aW; attribute float aNet; uniform float uLit; uniform float uMode; uniform float uPass; varying vec2 vLoc; varying float vHalf; varying float vLen;
+      uniforms: { uColor: { value: new THREE.Color(0x3fa65b) }, uAlpha: { value: 1 }, uLit: { value: 0 }, uLitColor: { value: new THREE.Color(0x19e6ff) }, uMode: { value: 0 }, uPass: { value: pass }, uViewportH: { value: 1000 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `attribute vec2 aP1; attribute vec2 aP2; attribute float aW; attribute float aNet; uniform float uLit; uniform float uMode; uniform float uPass; uniform float uViewportH; varying vec2 vLoc; varying float vHalf; varying float vLen;
         void main() { float lit = (uLit > 0.5 && abs(aNet - uLit) < 0.5) ? 1.0 : 0.0;
           bool keep = uPass < 0.5 ? (lit < 0.5 && uMode < 0.5) : (lit > 0.5);
           if (!keep) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-          float w = aW * (lit > 0.5 ? 1.6 : 1.0) * (uPass > 1.5 ? 0.6 : 1.0); vec2 d = aP2 - aP1; float len = length(d); vec2 dir = len > 1e-6 ? d / len : vec2(1.0, 0.0); vec2 perp = vec2(-dir.y, dir.x); float half_ = w * 0.5;
+          float w = aW * (lit > 0.5 ? 1.6 : 1.0);
+          if (lit > 0.5) { vec4 mc = modelViewMatrix * vec4(0.5 * (aP1.x + aP2.x), 0.0, 0.5 * (aP1.y + aP2.y), 1.0); w = max(w, 3.0 * max(-mc.z, 1e-3) / (projectionMatrix[1][1] * 0.5 * uViewportH)); }
+          w *= uPass > 1.5 ? 0.6 : 1.0; vec2 d = aP2 - aP1; float len = length(d); vec2 dir = len > 1e-6 ? d / len : vec2(1.0, 0.0); vec2 perp = vec2(-dir.y, dir.x); float half_ = w * 0.5;
           float u = position.x + 0.5, v = position.y * 2.0; float s = u * (len + w) - half_; vec2 p = aP1 + dir * s + perp * (v * half_);
           vLoc = vec2(s, v * half_); vHalf = half_; vLen = len; gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, lit > 0.5 ? 0.02 : 0.0, p.y, 1.0); }`,
       fragmentShader: `uniform vec3 uColor; uniform float uAlpha; uniform float uLit; uniform float uPass; varying vec2 vLoc; varying float vHalf; varying float vLen;
@@ -412,7 +414,9 @@ export class Board3DRenderer {
     st.layers.forEach((L, i) => {
       if (!L.copper) return;
       for (const mat of Board3DRenderer.copperMats(L)) { const u = mat.uniforms; u.uLit.value = id; (u.uLitColor.value as THREE.Color).set(this.colour('netColour')); u.uMode.value = litOnly ? 1 : 0; }
-      if (litOnly) { const state = this.layerStates[i]; L.group.visible = id > 0 && (state?.visible ?? true); if (L.pour) L.pour.visible = false; }
+      // lit-only: the net on every layer it uses, whatever the Layers tab hides ("routing follows the side" hides the
+      // inner layers by default, and a route that dives through them read as disconnected pieces, 2026-12-12)
+      if (litOnly) { L.group.visible = id > 0; if (L.pour) L.pour.visible = false; }
       else if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = (id > 0 ? 0.08 : 0.35) * (this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2); }
     });
     this.dirty = true;
@@ -433,7 +437,9 @@ export class Board3DRenderer {
       for (const mat of Board3DRenderer.copperMats(L)) { (mat.uniforms.uColor.value as THREE.Color).set(color); mat.uniforms.uAlpha.value = alpha; }
       if (L.pour) { const mat = L.pour.material as THREE.MeshBasicMaterial; mat.color.set(color); mat.opacity = 0.35 * alpha; }
     });
-    const xray = s.xray || s.copperLayers; // showing the copper layers is showing the inside: the board goes see-through with them
+    // showing the copper layers is showing the inside: the board goes see-through with them; so does Route only with a
+    // net lit, whose route runs mostly on inner layers that an opaque board hides
+    const xray = s.xray || s.copperLayers || (this.traceSolo && !!this.sel.net);
     // the dielectric while see-through, by the chosen look (2026-11-17: the tan read as dull; the look is a setting)
     const look = s.boardLook, faceOpacity = !xray ? 1 : look === 'tan' ? 0.45 : look === 'edges' ? 0.12 : 0.25;
     st.slices.forEach((sl, i) => {
@@ -452,7 +458,9 @@ export class Board3DRenderer {
       v.forEach((q, k) => {
         const y0 = this.layerY(q.l0, n) * scale, y1 = this.layerY(q.l1, n) * scale, r = this.barrelRadius(q.r);
         mtx.makeScale(r, Math.max(0.05, y0 - y1 + 0.03), r); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.vias!.setMatrixAt(k, mtx);
-        if (litId && this.netId(q.net) === litId) { mtx.makeScale(r * 1.3, Math.max(0.05, y0 - y1 + 0.06), r * 1.3); st.litVias!.setMatrixAt(k2++, mtx); }
+        // makeScale resets the translation: set the position again, or every lit via lands on the board's centre (they all
+        // did, until 2026-12-12 — the lit net's vias never showed on its route)
+        if (litId && this.netId(q.net) === litId) { const lr = Math.max(r * 1.3, this.litViaMin); mtx.makeScale(lr, Math.max(0.05, y0 - y1 + 0.06), lr); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.litVias!.setMatrixAt(k2++, mtx); }
       });
       st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = s.copperLayers && !(this.traceSolo && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
       if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
@@ -1196,12 +1204,23 @@ export class Board3DRenderer {
   private pixelScale = 1;
   private setPixelUniforms(w: number, h: number): void {
     for (const lm of this.labelMats) lm.uniforms.viewportH.value = h;
+    if (this.stack) for (const L of this.stack.layers) for (const mat of Board3DRenderer.copperMats(L)) mat.uniforms.uViewportH.value = h;
     if (this.padShader) this.padShader.uniforms.uViewportH.value = h;
     for (const lm of this.lineMats) lm.resolution.set(w, h);
     const scale = h / this.renderer.domElement.height; // 1 at full resolution, 0.5 in the moving target at 2×
     if (scale !== this.pixelScale) { for (const mk of this.markers) { const mat = (mk as THREE.Points).material as THREE.PointsMaterial; if (mat?.size !== undefined) mat.size = mat.size / this.pixelScale * scale; } this.pixelScale = scale; }
   }
+  /** The lit net's vias are at least a few pixels across at the current zoom (XZZ via pads are 0.13 mm): re-sized when
+   *  the camera distance moves by a fifth. */
+  private litViaMin = 0;
+  private sizeLitVias(): void {
+    if (!this.stack?.litVias?.visible) return;
+    const h = Math.max(1, this.renderer.domElement.height); // device pixels; no layout read per frame
+    const want = 5 * (window.devicePixelRatio || 1) * this.camera.position.distanceTo(this.target) * Math.tan(this.camera.fov * Math.PI / 360) / h;
+    if (Math.abs(want - this.litViaMin) > this.litViaMin * 0.2) { this.litViaMin = want; this.applyStack(); }
+  }
   private tick(): void {
+    this.sizeLitVias();
     if (this.anim) {
       const k = Math.min(1, (performance.now() - this.anim.t0) / 450), e = 1 - Math.pow(1 - k, 3);
       this.camera.position.lerpVectors(this.anim.from, this.anim.to, e); this.target.lerpVectors(this.anim.tf, this.anim.tt, e);

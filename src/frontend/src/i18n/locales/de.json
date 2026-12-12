@@ -1148,6 +1148,8 @@
   "ribbon.view3d.lookBottom": "Auf die Unterseite schauen",
   "ribbon.view3d.lookTop": "Auf die Oberseite schauen",
   "ribbon.view3d.markerSize": "Markergröße",
+  "ribbon.view3d.mirrorOff": "Platine links-rechts spiegeln ({key})",
+  "ribbon.view3d.mirrorOn": "Gespiegelt · Klick: Platine wieder wie gefertigt",
   "ribbon.view3d.netNames": "Netznamen an den Pins (nah dran)",
   "ribbon.view3d.off": "3D-Ansicht: Bauteile aus der Datei geschätzt",
   "ribbon.view3d.on": "3D-Ansicht: an — zurück zu 2D",

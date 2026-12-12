@@ -1148,6 +1148,8 @@
   "ribbon.view3d.lookBottom": "看底层",
   "ribbon.view3d.lookTop": "看顶层",
   "ribbon.view3d.markerSize": "标记大小",
+  "ribbon.view3d.mirrorOff": "左右镜像电路板（{key}）",
+  "ribbon.view3d.mirrorOn": "已镜像 · 点击：恢复原样",
   "ribbon.view3d.netNames": "引脚上显示信号名（近距离）",
   "ribbon.view3d.off": "3D 视图：元件外形由文件推算",
   "ribbon.view3d.on": "3D 视图：开 — 返回 2D",

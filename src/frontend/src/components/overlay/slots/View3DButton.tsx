@@ -1,8 +1,10 @@
 import { useState, useSyncExternalStore } from 'react';
-import { IconAdjustments, IconCube, IconCpu, IconCpuOff, IconFocusCentered, IconHandStop, IconRotate360, IconStackBack, IconStackFront, IconZoomIn, IconZoomOut, IconView360 } from '@tabler/icons-react';
+import { IconAdjustments, IconCube, IconCpu, IconCpuOff, IconFlipVertical, IconFocusCentered, IconHandStop, IconRotate360, IconStackBack, IconStackFront, IconZoomIn, IconZoomOut, IconView360 } from '@tabler/icons-react';
 import { view3dStore, QUALITY_PRESETS, SEL_COLOURS, BOARD_LOOKS, type BoardLook, type SelColour, type View3DQuality, type View3DSettings } from '../../../store/view3d-store';
 import { QuickMenu, type QuickMenuItem } from '../../QuickMenu';
 import type { SlotCtx } from '../slot-ctx';
+import { boardStore } from '../../../store/board-store';
+import { formatShortcut } from '../../../store/keyboard-shortcuts';
 import { msg, type MessageRef } from '../../../i18n';
 import { useT } from '../../../i18n/react';
 
@@ -48,6 +50,16 @@ export function View3DButton({ ctx }: { ctx: SlotCtx }) {
             title={s3.parts === 'solid' ? t('ribbon.view3d.partsSolid', 'Parts solid · click: ghost them') : s3.parts === 'ghost' ? t('ribbon.view3d.partsGhost', 'Parts ghosted · click: hide them') : t('ribbon.view3d.partsHidden', 'Parts hidden · click: show them')}
           >
             {s3.parts === 'off' ? <IconCpuOff size={16} /> : <IconCpu size={16} style={s3.parts === 'ghost' ? { opacity: 0.45 } : undefined} />}
+          </button>
+          {/* the 2D ⋯ menu's Mirror — that menu is hidden in 3D, and the 3D view follows the tab's mirror */}
+          <button
+            className={`board-netlines-toggle ${ctx.thisTab.mirrored ? 'active' : ''}`}
+            data-testid="board-3d-mirror"
+            aria-pressed={ctx.thisTab.mirrored}
+            onClick={() => { if (ctx.thisTab.mirrored) boardStore.clearMirror(); else boardStore.flipHorizontal(); }}
+            title={ctx.thisTab.mirrored ? t('ribbon.view3d.mirrorOn', 'Mirrored · click: back to the board as made') : t('ribbon.view3d.mirrorOff', 'Mirror the board left to right ({key})', { key: formatShortcut('mirrorBoard') })}
+          >
+            <IconFlipVertical size={16} />
           </button>
           <button
             className={`board-netlines-toggle ${menu ? 'active' : ''}`}

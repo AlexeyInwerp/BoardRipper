@@ -40,3 +40,30 @@ test('Mirror applies in the 3D view', async ({ page }) => {
   await page.evaluate(() => (window as unknown as { __boardStore: { flipHorizontal(): void } }).__boardStore.flipHorizontal());
   await expect.poll(async () => (await centreX(page, idx)) ?? NaN, { timeout: 30000 }).toBeCloseTo(before, 0);
 });
+
+test('a lit net\'s vias sit on the net\'s vias, not at the board centre', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await page.setInputFiles('[data-testid="file-input"]', FIXTURE);
+  await page.waitForFunction(() => (window as unknown as { __boardStore?: { board: unknown } }).__boardStore?.board, null, { timeout: 60000 });
+  await page.getByTestId('view3d-btn').click();
+  await page.waitForFunction(() => ((window as unknown as { __board3d?: { renderer: { drawnParts: number } } }).__board3d?.renderer.drawnParts ?? 0) > 0, null, { timeout: 60000 });
+  type R = { model: { vias: { x: number; z: number; net: string }[] }; stack: { litVias: { count: number; instanceMatrix: { array: Float32Array } } } };
+  const net = await page.evaluate(() => {
+    const w = window as unknown as { __board3d: { renderer: R }; __boardStore: { highlightNet(n: string): void } };
+    const v = w.__board3d.renderer.model.vias.find(q => q.net);
+    w.__boardStore.highlightNet(v!.net);
+    return v!.net;
+  });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __board3d: { renderer: R } }).__board3d.renderer.stack.litVias.count), { timeout: 20000 }).toBeGreaterThan(0);
+  const r = await page.evaluate((net) => {
+    const R = (window as unknown as { __board3d: { renderer: R } }).__board3d.renderer;
+    const a = R.stack.litVias.instanceMatrix.array, n = R.stack.litVias.count;
+    const want = R.model.vias.filter(q => q.net === net);
+    let matched = 0;
+    for (let k = 0; k < n; k++) { const x = a[k * 16 + 12], z = a[k * 16 + 14]; if (want.some(q => Math.hypot(q.x - x, q.z - z) < 1e-3)) matched++; }
+    return { n, matched };
+  }, net);
+  expect(r.matched).toBe(r.n);
+});

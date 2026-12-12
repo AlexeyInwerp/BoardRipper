@@ -1148,6 +1148,8 @@
   "ribbon.view3d.lookBottom": "Смотреть на нижнюю сторону",
   "ribbon.view3d.lookTop": "Смотреть на верхнюю сторону",
   "ribbon.view3d.markerSize": "Размер маркера",
+  "ribbon.view3d.mirrorOff": "Отразить плату слева направо ({key})",
+  "ribbon.view3d.mirrorOn": "Отражено · нажмите: вернуть плату как есть",
   "ribbon.view3d.netNames": "Имена цепей на выводах (вблизи)",
   "ribbon.view3d.off": "3D-вид: компоненты оценены по файлу",
   "ribbon.view3d.on": "3D-вид: вкл — назад к 2D",

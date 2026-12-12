@@ -331,6 +331,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
       hasTraces: tabFmt?.hasTraces ?? false,
       hasCopper: (thisTab?.board?.traces?.length ?? 0) > 0,
       traceSolo: thisTab?.traceSolo ?? false,
+      mirrored: !!(thisTab?.mirrorX || thisTab?.mirrorY),
     },
     rendererRef,
     bareAction,

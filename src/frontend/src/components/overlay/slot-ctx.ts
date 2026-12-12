@@ -32,6 +32,8 @@ export interface SlotCtx {
     /** This board carries trace segments (any format). */
     hasCopper: boolean;
     traceSolo: boolean;
+    /** The tab's Mirror (either axis), shown as a toggle in the 3D ribbon. */
+    mirrored: boolean;
   };
   rendererRef: React.RefObject<BoardRenderer | null>;
   /** This tab shows the 3D view: slots with a 3D meaning switch to it, 2D-only slots hide. */

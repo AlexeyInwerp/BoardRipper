@@ -1148,6 +1148,8 @@
   "ribbon.view3d.lookBottom": "Look at the bottom side",
   "ribbon.view3d.lookTop": "Look at the top side",
   "ribbon.view3d.markerSize": "Marker size",
+  "ribbon.view3d.mirrorOff": "Mirror the board left to right ({key})",
+  "ribbon.view3d.mirrorOn": "Mirrored · click: back to the board as made",
   "ribbon.view3d.netNames": "Net names on pins (close up)",
   "ribbon.view3d.off": "3D view: parts estimated from the file",
   "ribbon.view3d.on": "3D view: on — back to 2D",
