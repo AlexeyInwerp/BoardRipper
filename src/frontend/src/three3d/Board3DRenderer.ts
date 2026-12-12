@@ -165,6 +165,9 @@ export class Board3DRenderer {
   /** The ribbon's net-lines mode (shared with 2D): off / star / chain / chain-adjacent. */
   setNetLineMode(mode: NetLineMode): void { if (mode === this.netLineMode) return; this.netLineMode = mode; this.setSelection(this.sel.part, this.sel.net, this.sel.pin); }
   /** The ribbon's hidden-side ghosts (shared with 2D): parts on the lit net on the face the camera does not see. */
+  /** Route view (ribbon): with a net lit, only its copper is drawn — the stack runs lit-only and the other vias hide. */
+  private traceSolo = false;
+  setTraceSolo(on: boolean): void { if (on === this.traceSolo) return; this.traceSolo = on; this.applyStack(); this.applyLitNetShader(); }
   setGhostMode(mode: GhostMode): void { if (mode === this.ghostMode) return; this.ghostMode = mode; this.setSelection(this.sel.part, this.sel.net, this.sel.pin); }
   private colour(k: 'netColour' | 'pinColour' | 'partColour'): number { return SEL_COLOURS[this.settings[k]]; }
 
@@ -405,7 +408,7 @@ export class Board3DRenderer {
   }
   private applyLitNetShader(): void {
     const st = this.stack; if (!st) return;
-    const lit = !!this.sel.net, look = this.settings.boardLook; if (look === 'tan' || look === 'smoke') for (const sl of st.slices) for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) mat.color.set(lit ? (look === 'tan' ? 0x1c1a14 : 0x15171a) : (look === 'tan' ? 0x6e6448 : 0x24272c)); const net = this.sel.net, id = net ? (this.netIds.get(net) ?? 0) : 0, litOnly = !this.settings.copperLayers;
+    const lit = !!this.sel.net, look = this.settings.boardLook; if (look === 'tan' || look === 'smoke') for (const sl of st.slices) for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) mat.color.set(lit ? (look === 'tan' ? 0x1c1a14 : 0x15171a) : (look === 'tan' ? 0x6e6448 : 0x24272c)); const net = this.sel.net, id = net ? (this.netIds.get(net) ?? 0) : 0, litOnly = !this.settings.copperLayers || (this.traceSolo && !!this.sel.net);
     st.layers.forEach((L, i) => {
       if (!L.copper) return;
       for (const mat of Board3DRenderer.copperMats(L)) { const u = mat.uniforms; u.uLit.value = id; (u.uLitColor.value as THREE.Color).set(this.colour('netColour')); u.uMode.value = litOnly ? 1 : 0; }
@@ -451,7 +454,7 @@ export class Board3DRenderer {
         mtx.makeScale(r, Math.max(0.05, y0 - y1 + 0.03), r); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.vias!.setMatrixAt(k, mtx);
         if (litId && this.netId(q.net) === litId) { mtx.makeScale(r * 1.3, Math.max(0.05, y0 - y1 + 0.06), r * 1.3); st.litVias!.setMatrixAt(k2++, mtx); }
       });
-      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = s.copperLayers; (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
+      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = s.copperLayers && !(this.traceSolo && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
       if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
     }
     this.sideOffset = TOP * (scale - 1);
@@ -668,7 +671,7 @@ export class Board3DRenderer {
     // under the point wins. Only what is drawn can be clicked — in lit-only mode that is the lit net alone. The
     // tolerance is three screen pixels, so a hair-thin inner trace is still clickable when zoomed out.
     if (this.stack) {
-      const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, litOnly = !this.settings.copperLayers;
+      const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, litOnly = !this.settings.copperLayers || (this.traceSolo && !!this.sel.net);
       const dist = this.camera.position.distanceTo(this.target), tol = 3 * 2 * dist * Math.tan(this.camera.fov * Math.PI / 360) / Math.max(1, r.height);
       const hits: { d: number; net: string }[] = [];
       for (let i = 0; i < this.stack.layers.length; i++) {

@@ -29,6 +29,9 @@ export interface SlotCtx {
     /** From the format descriptor: layered formats hide butterfly/traces. */
     hasLayers: boolean;
     hasTraces: boolean;
+    /** This board carries trace segments (any format). */
+    hasCopper: boolean;
+    traceSolo: boolean;
   };
   rendererRef: React.RefObject<BoardRenderer | null>;
   /** This tab shows the 3D view: slots with a 3D meaning switch to it, 2D-only slots hide. */

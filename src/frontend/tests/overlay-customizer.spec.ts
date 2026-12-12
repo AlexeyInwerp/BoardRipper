@@ -38,7 +38,7 @@ test.describe('Overlay layout reconciliation', () => {
     expect(result.map(s => s.id)).toEqual([
       'sideSwitch', 'sideFlipAxis', 'butterfly', 'rotateCCW', 'rotateCW', 'transformMenu', 'history', 'view3d', 'sep0',
       'pdfFollow', 'scrollMode', 'fitBoard', 'minimap', 'slides', 'sep1',
-      'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'legendHelp', 'sep2',
+      'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'traceSolo', 'legendHelp', 'sep2',
       'partsDropdown', 'netsDropdown',
     ]);
     expect(result.every(s => s.visible)).toBe(true);
@@ -91,7 +91,7 @@ test.describe('Overlay layout reconciliation', () => {
     expect(ids).toEqual([
       'sideSwitch', 'sideFlipAxis', 'butterfly', 'rotateCCW', 'rotateCW', 'transformMenu', 'history', 'view3d', 'sep0',
       'pdfFollow', 'scrollMode', 'fitBoard', 'minimap', 'slides', 'sep1',
-      'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'legendHelp', 'sep2',
+      'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'traceSolo', 'legendHelp', 'sep2',
       'partsDropdown', 'netsDropdown',
     ]);
   });
@@ -246,7 +246,7 @@ test.describe('Overlay customizer DnD', () => {
     expect(layout.map(s => s.id)).toEqual([
       'sideSwitch', 'sideFlipAxis', 'butterfly', 'rotateCCW', 'rotateCW', 'transformMenu', 'history', 'view3d', 'sep0',
       'pdfFollow', 'scrollMode', 'fitBoard', 'minimap', 'slides', 'sep1',
-      'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'legendHelp', 'sep2',
+      'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'traceSolo', 'legendHelp', 'sep2',
       'partsDropdown', 'netsDropdown',
     ]);
   });

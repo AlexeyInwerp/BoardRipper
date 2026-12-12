@@ -42,6 +42,8 @@ const stubCtx: SlotCtx = {
     primarySide: 'top',
     hasLayers: false,
     hasTraces: true,
+    hasCopper: true,
+    traceSolo: false,
   },
   rendererRef: { current: null },
   bareAction: 'pan', is3d: false,

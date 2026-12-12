@@ -6665,6 +6665,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "ribbon.slot.traceSolo": {
+    "state": "machine",
+    "src": "e6c18183",
+    "at": "2026-12-12",
+    "by": "manual:claude-opus-5-5"
+  },
   "ribbon.slot.traces": {
     "state": "machine",
     "src": "194e807f",
@@ -6682,6 +6688,18 @@
     "src": "a6a68b45",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "ribbon.traceSolo.off": {
+    "state": "machine",
+    "src": "b54942c4",
+    "at": "2026-12-12",
+    "by": "manual:claude-opus-5-5"
+  },
+  "ribbon.traceSolo.on": {
+    "state": "machine",
+    "src": "a7f40942",
+    "at": "2026-12-12",
+    "by": "manual:claude-opus-5-5"
   },
   "ribbon.traces.hidden": {
     "state": "machine",
@@ -14536,6 +14554,12 @@
     "src": "d6536d90",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "toast.traceSoloPick": {
+    "state": "machine",
+    "src": "036c0351",
+    "at": "2026-12-12",
+    "by": "manual:claude-opus-5-5"
   },
   "toast.undo": {
     "state": "machine",

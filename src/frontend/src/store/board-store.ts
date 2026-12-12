@@ -70,6 +70,11 @@ export interface BoardTab {
   showTop: boolean;
   showBottom: boolean;
   butterfly: boolean;
+  /** Route view: every trace, via and pour hidden except the lit net's route
+   *  (`store/trace-connectivity.ts`). Session state, per tab. */
+  traceSolo?: boolean;
+  /** A clicked trace with no net name, the route's seed while no net is lit. */
+  soloSeedTrace?: number | null;
   searchQuery: string;
   rotation: number;
   mirrorX: boolean;
@@ -833,6 +838,8 @@ class BoardStore extends Emitter {
   get showTop(): boolean { return this.activeTab?.showTop ?? true; }
   get showBottom(): boolean { return this.activeTab?.showBottom ?? true; }
   get butterfly(): boolean { return this.activeTab?.butterfly ?? false; }
+  get traceSolo(): boolean { return this.activeTab?.traceSolo ?? false; }
+  get soloSeedTrace(): number | null { return this.activeTab?.soloSeedTrace ?? null; }
   get searchQuery(): string { return this.activeTab?.searchQuery ?? ''; }
   get rotation(): number { return this.activeTab?.rotation ?? 0; }
   get mirrorX(): boolean { return this.activeTab?.mirrorX ?? false; }
@@ -2231,6 +2238,28 @@ class BoardStore extends Emitter {
   }
 
   toggleTraces() { this.toggleVisibility('showTraces'); }
+
+  /** Route view on/off: only the lit net's copper stays drawn. With nothing
+   *  lit, say how to pick a route instead of showing an empty board silently. */
+  toggleTraceSolo() {
+    const tab = this.activeTab;
+    if (!tab) return;
+    const on = !tab.traceSolo;
+    this.updateActiveTab({ traceSolo: on, soloSeedTrace: null });
+    if (on && !tab.selection.highlightedNet) {
+      // i18n: toast when the ribbon's "route only" view is switched on with nothing selected
+      this.addToast(t('toast.traceSoloPick', 'Route view: click a trace, pin or net to show only its copper.'), 'info', undefined, 5000);
+    }
+    this.notify();
+  }
+
+  /** Seed the route view with a trace that carries no net name. */
+  setSoloSeedTrace(index: number | null) {
+    const tab = this.activeTab;
+    if (!tab || tab.soloSeedTrace === index) return;
+    this.updateActiveTab({ soloSeedTrace: index });
+    this.notify();
+  }
 
   toggleComponents() { this.toggleVisibility('showComponents'); }
 

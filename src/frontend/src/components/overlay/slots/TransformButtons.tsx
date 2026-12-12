@@ -6,7 +6,7 @@
  * made; only the button's home changed.
  */
 import { useCallback, useState } from 'react';
-import { IconFlipHorizontal, IconRotate, IconRotateClockwise, IconRoute, IconDots, IconArrowsVertical, IconArrowsHorizontal } from '@tabler/icons-react';
+import { IconFlipHorizontal, IconRotate, IconRotateClockwise, IconRoute, IconRouteAltLeft, IconDots, IconArrowsVertical, IconArrowsHorizontal } from '@tabler/icons-react';
 import { boardStore } from '../../../store/board-store';
 import { formatShortcut } from '../../../store/keyboard-shortcuts';
 import { QuickMenu } from '../../QuickMenu';
@@ -77,6 +77,32 @@ export function TracesButton({ ctx }: { ctx: SlotCtx }) {
       onClick={() => boardStore.toggleTraces()}
     >
       <IconRoute size={16} />
+    </button>
+  );
+}
+
+/** Route view: hide every trace, via and pour except the lit net's route —
+ *  its own copper plus unnamed segments joined to it through vias. Every
+ *  format with traces, layered or not. */
+export function TraceSoloButton({ ctx }: { ctx: SlotCtx }) {
+  const t = useT();
+  const tab = ctx.thisTab;
+  if (!tab.hasCopper) return null;
+  const on = tab.traceSolo;
+  return (
+    <button
+      type="button"
+      className={`board-netlines-toggle${on ? ' active' : ''}`}
+      data-testid="trace-solo-btn"
+      aria-pressed={on}
+      disabled={tab.butterfly}
+      title={tab.butterfly
+        ? t('ribbon.traces.hiddenByButterfly', 'PCB traces are hidden while Butterfly is on')
+        : on ? t('ribbon.traceSolo.on', 'Route only: on · only the selected net\'s traces, vias and pours')
+             : t('ribbon.traceSolo.off', 'Route only: off · show only the selected net\'s copper')}
+      onClick={() => boardStore.toggleTraceSolo()}
+    >
+      <IconRouteAltLeft size={16} />
     </button>
   );
 }

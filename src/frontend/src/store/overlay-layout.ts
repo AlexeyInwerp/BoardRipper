@@ -27,7 +27,7 @@ import { msg, type MessageRef } from '../i18n';
 export type NamedSlotId =
   | 'sideSwitch' | 'butterfly' | 'rotateCCW' | 'rotateCW' | 'transformMenu' | 'history'
   | 'pdfFollow' | 'scrollMode' | 'fitBoard' | 'minimap' | 'slides'
-  | 'hoverInfo' | 'netDim' | 'netLines' | 'ghosts' | 'diodeValues' | 'traces'
+  | 'hoverInfo' | 'netDim' | 'netLines' | 'ghosts' | 'diodeValues' | 'traces' | 'traceSolo'
   | 'partsDropdown' | 'netsDropdown' | 'sideFlipAxis' | 'legendHelp' | 'view3d';
 
 export type SeparatorSlotId = `sep${number}`;
@@ -38,7 +38,7 @@ export interface OverlaySlot { id: OverlaySlotId; visible: boolean }
 const NAMED_SLOT_IDS: ReadonlySet<NamedSlotId> = new Set([
   'sideSwitch', 'butterfly', 'rotateCCW', 'rotateCW', 'transformMenu', 'history',
   'pdfFollow', 'scrollMode', 'fitBoard', 'minimap', 'slides',
-  'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces',
+  'hoverInfo', 'netDim', 'netLines', 'ghosts', 'diodeValues', 'traces', 'traceSolo',
   'partsDropdown', 'netsDropdown', 'sideFlipAxis', 'legendHelp', 'view3d',
 ]);
 
@@ -59,6 +59,8 @@ export const SLOT_LABELS: Readonly<Record<NamedSlotId, MessageRef>> = {
   view3d:        msg('ribbon.slot.view3d', '3D view'),
   // i18n: ribbon button name — show/hide the copper traces
   traces:        msg('ribbon.slot.traces', 'Traces'),
+  // i18n: ribbon button name — hide all copper except the selected net's route (its traces, vias and pours)
+  traceSolo:     msg('ribbon.slot.traceSolo', 'Route only'),
   // i18n: ribbon button name — the linked PDF follows the board selection
   pdfFollow:     msg('ribbon.slot.pdfFollow', 'Follow PDF'),
   // i18n: ribbon button name — what the mouse wheel does (pan or zoom)
@@ -160,6 +162,8 @@ export const DEFAULT_OVERLAY_LAYOUT: ReadonlyArray<Readonly<OverlaySlot>> = [
   { id: 'ghosts',        visible: true },
   { id: 'diodeValues',   visible: true },
   { id: 'traces',        visible: true },
+  // Route view (2026-12-12): only the lit net's copper, every format with traces.
+  { id: 'traceSolo',     visible: true },
   // "?" — the legend card (components/BoardLegend.tsx), with the other
   // view aids: it explains what they draw. Not at the end of the row, where a
   // narrow panel puts it under the board-sidebar toggle. (Was `legend`,

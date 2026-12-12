@@ -16,7 +16,7 @@ import { NetsDropdown }     from './slots/NetsDropdown';
 import { SideSwitch }       from './slots/SideSwitch';
 import { HistoryButtons }   from './slots/HistoryButtons';
 import { MinimapButton, SlideModeButton } from './slots/SlideButtons';
-import { ButterflyButton, RotateCcwButton, RotateCwButton, TracesButton, TransformMenuButton } from './slots/TransformButtons';
+import { ButterflyButton, RotateCcwButton, RotateCwButton, TracesButton, TraceSoloButton, TransformMenuButton } from './slots/TransformButtons';
 import { LegendButton } from './slots/LegendButton';
 import { View3DButton, View3DSideSwitch, View3DFitButton } from './slots/View3DButton';
 
@@ -28,7 +28,7 @@ import { View3DButton, View3DSideSwitch, View3DFitButton } from './slots/View3DB
 /** Slots that mean something in the 3D view. The rest act on the 2D renderer
  *  (transforms, butterfly, slides, the 2D-only view aids) and hide in 3D. */
 // (no scrollMode: in 3D a scroll always pans and a pinch zooms)
-const SLOTS_3D: ReadonlySet<OverlaySlotId> = new Set<OverlaySlotId>(['sideSwitch', 'history', 'view3d', 'pdfFollow', 'fitBoard', 'netDim', 'netLines', 'ghosts', 'partsDropdown', 'netsDropdown']);
+const SLOTS_3D: ReadonlySet<OverlaySlotId> = new Set<OverlaySlotId>(['sideSwitch', 'history', 'view3d', 'pdfFollow', 'fitBoard', 'netDim', 'netLines', 'ghosts', 'traceSolo', 'partsDropdown', 'netsDropdown']);
 
 export function renderOverlaySlot(id: OverlaySlotId, ctx: SlotCtx): ReactNode {
   if (isSeparatorId(id)) return <Separator />;
@@ -45,6 +45,7 @@ export function renderOverlaySlot(id: OverlaySlotId, ctx: SlotCtx): ReactNode {
     case 'transformMenu': return <TransformMenuButton ctx={ctx} />;
     case 'history':       return <HistoryButtons />;
     case 'traces':        return <TracesButton ctx={ctx} />;
+    case 'traceSolo':     return <TraceSoloButton ctx={ctx} />;
     case 'pdfFollow':     return <PdfFollowButton  ctx={ctx} />;
     case 'scrollMode':    return <ScrollModeButton ctx={ctx} />;
     case 'fitBoard':      return <FitBoardButton   ctx={ctx} />;

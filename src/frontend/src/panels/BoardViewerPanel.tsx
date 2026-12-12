@@ -329,6 +329,8 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
       primarySide: thisTab?.board?.primarySide === 'bottom' ? 'bottom' : 'top',
       hasLayers: tabFmt?.hasLayers ?? false,
       hasTraces: tabFmt?.hasTraces ?? false,
+      hasCopper: (thisTab?.board?.traces?.length ?? 0) > 0,
+      traceSolo: thisTab?.traceSolo ?? false,
     },
     rendererRef,
     bareAction,

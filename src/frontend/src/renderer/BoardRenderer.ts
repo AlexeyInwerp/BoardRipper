@@ -44,6 +44,7 @@ import { HdrSelectionOutline, isHdrCapable, rungForIntensity, type ScreenPoint }
 import { applyRotationLayout, rotLayoutKey, type LabelModel } from './label-model';
 import { compareStackHits, type StackHit } from './hit-test-ranking';
 import { buildTraceGrid, queryTraceGrid, type TraceGrid } from './trace-grid';
+import { routeCopper, type RouteCopper } from '../store/trace-connectivity';
 import type { BorderBatch, PadGeometry } from './board-scene';
 import { registerRenderer, unregisterRenderer } from './renderer-registry';
 import { navHistoryStore, type BoardCameraProvider } from '../store/nav-history-store';
@@ -833,7 +834,7 @@ export class BoardRenderer {
   private _haloTextureColor = -1;
   private _haloSprite: Sprite | null = null;
   // Last-rendered selection — used to skip redundant renderSelection() on tab switch
-  private lastRenderedSel = { partIndex: null as number | null, pinIndex: null as number | null, highlightedNet: null as string | null, adjacentNetsSize: 0, searchLen: 0, board: null as BoardData | null, dimMode: 'dim' as 'off' | 'dim' | 'darklight', butterfly: false, showTop: true, showBottom: true, showGhosts: true, discoHighlight: false, searchSelectionActive: false, connectionHighlight: false, rotation: 0, mirrorX: false, mirrorY: false, flipAxis: 'x' as 'x' | 'y', netLineMode: 'off' as NetLineMode };
+  private lastRenderedSel = { partIndex: null as number | null, pinIndex: null as number | null, highlightedNet: null as string | null, adjacentNetsSize: 0, searchLen: 0, board: null as BoardData | null, dimMode: 'dim' as 'off' | 'dim' | 'darklight', butterfly: false, showTop: true, showBottom: true, showGhosts: true, discoHighlight: false, searchSelectionActive: false, connectionHighlight: false, rotation: 0, mirrorX: false, mirrorY: false, flipAxis: 'x' as 'x' | 'y', netLineMode: 'off' as NetLineMode, traceSolo: false, soloSeedTrace: null as number | null };
   // Track previous top/bottom state for flip-to-center
   private prevShowTop = true;
   private prevShowBottom = false;
@@ -3076,8 +3077,11 @@ export class BoardRenderer {
     // are hidden for as long as the mode is on. The user's own toggles are
     // left alone and come back when Butterfly is turned off.
     const copper = !this.copperHidden;
-    const showTraces = boardStore.showTraces && copper;
-    const showSurfaces = boardStore.showSurfaces && copper;
+    // Route view: the scene's copper steps aside and renderSelection draws
+    // the route alone (selectionGfx), at its real widths.
+    const solo = copper && this.soloRoute(board) !== null;
+    const showTraces = boardStore.showTraces && copper && !solo;
+    const showSurfaces = boardStore.showSurfaces && copper && !solo;
     // Trace layer master toggle
     if (scene.traceLayer) scene.traceLayer.visible = showTraces;
     // Per-layer trace containers. A *selected* layer is revealed transiently —
@@ -3120,7 +3124,7 @@ export class BoardRenderer {
       c.visible = showSurfaces && (stateVisible || i === selectedLayerIndex) && this.layerShownBySide(i, board);
     }
     // Via overlay
-    if (scene.viaLayer) scene.viaLayer.visible = showVias && copper;
+    if (scene.viaLayer) scene.viaLayer.visible = showVias && copper && !solo;
     // Silkscreen — master toggle, plus follow top/bottom side visibility. The
     // master is applied to each side container as well, not only to the
     // shared layer: in Butterfly the bottom silk is reparented out of that
@@ -4088,9 +4092,11 @@ export class BoardRenderer {
         // which nets glow). Without it here a press of the ribbon button never
         // reached renderSelection and the lines kept the previous mode — even
         // 'off' kept them — until a re-selection (field report 2026-10-13).
-        || boardStore.netLineMode !== lrs.netLineMode) {
+        || boardStore.netLineMode !== lrs.netLineMode
+        || boardStore.traceSolo !== lrs.traceSolo
+        || boardStore.soloSeedTrace !== lrs.soloSeedTrace) {
         this.renderSelection();
-        this.lastRenderedSel = { partIndex: sel.partIndex, pinIndex: sel.pinIndex, highlightedNet: sel.highlightedNet, adjacentNetsSize: sel.adjacentNets.size, searchLen, board: this.board, dimMode: boardStore.dimMode, butterfly: boardStore.butterfly, showTop: boardStore.showTop, showBottom: boardStore.showBottom, showGhosts: boardStore.showGhosts, discoHighlight: boardStore.discoHighlight, searchSelectionActive: boardStore.searchSelectionActive, connectionHighlight: boardStore.connectionHighlight, rotation: boardStore.rotation, mirrorX: boardStore.mirrorX, mirrorY: boardStore.mirrorY, flipAxis: boardStore.flipAxis, netLineMode: boardStore.netLineMode };
+        this.lastRenderedSel = { partIndex: sel.partIndex, pinIndex: sel.pinIndex, highlightedNet: sel.highlightedNet, adjacentNetsSize: sel.adjacentNets.size, searchLen, board: this.board, dimMode: boardStore.dimMode, butterfly: boardStore.butterfly, showTop: boardStore.showTop, showBottom: boardStore.showBottom, showGhosts: boardStore.showGhosts, discoHighlight: boardStore.discoHighlight, searchSelectionActive: boardStore.searchSelectionActive, connectionHighlight: boardStore.connectionHighlight, rotation: boardStore.rotation, mirrorX: boardStore.mirrorX, mirrorY: boardStore.mirrorY, flipAxis: boardStore.flipAxis, netLineMode: boardStore.netLineMode, traceSolo: boardStore.traceSolo, soloSeedTrace: boardStore.soloSeedTrace };
       }
 
       // PDF follow mode: search for selected component
@@ -5697,6 +5703,12 @@ export class BoardRenderer {
     const sel = boardStore.selection;
     const butterfly = boardStore.butterfly && !!this.activeScene?.butterflyRoot;
 
+    // Route view: the scene's copper is hidden (applyLayerVisibility), so the
+    // route is drawn here, first, at its real widths in its layers' colours —
+    // the pin highlights below land on top of it.
+    const solo = this.copperHidden ? null : this.soloRoute();
+    if (solo) this.drawSoloRoute(solo);
+
     // Highlight the selected part's in-scene name label by cloning it as a white
     // BitmapText into netLabelLayer (zIndex 20, above board content at zIndex 0).
     // This is the same mechanism used by the net dim code when a pin is selected —
@@ -6240,7 +6252,7 @@ export class BoardRenderer {
       }
 
       // ── Trace highlight (PRIMARY net only) ───────────────────────────
-      if (primaryNet && this.board.traces && this.board.traces.length > 0 && boardStore.showTraces && !this.copperHidden) {
+      if (!solo && primaryNet && this.board.traces && this.board.traces.length > 0 && boardStore.showTraces && !this.copperHidden) {
         const netName = primaryNet;
         const { layerStates } = boardStore;
         const traceByColor = new Map<number, { sx: number; sy: number; ex: number; ey: number }[]>();
@@ -7422,6 +7434,65 @@ export class BoardRenderer {
     return hits.map(h => ({ partIndex: h.partIndex, pinIndex: h.pinIndex }));
   }
 
+  /** Draw one route (pours, traces, vias) into selectionGfx. Layers switched
+   *  off in the Layers tab stay off; the side rule does not apply — the point
+   *  of the view is the whole route, through every layer it uses. */
+  private drawSoloRoute(route: RouteCopper) {
+    const board = this.board!;
+    const g = this.selectionGfx;
+    const { layerStates } = boardStore;
+    const shown = (layer: number | undefined) => layer == null || layer >= layerStates.length || layerStates[layer].visible;
+    const colorOf = (layer: number | undefined): number =>
+      layer != null && layer < layerStates.length ? layerStates[layer].color : COLORS.netHighlight;
+    const surfaces = board.surfaces ?? [];
+    for (const i of route.surfaces) {
+      const sf = surfaces[i];
+      if (!sf || sf.polygon.length < 3 || !shown(sf.layer)) continue;
+      g.poly(sf.polygon.flatMap(p => [p.x, p.y]));
+      g.fill({ color: colorOf(sf.layer) & 0xffffff, alpha: 0.45 });
+    }
+    // one stroke per (colour, width): a Graphics flushes its path on every stroke
+    const traces = board.traces ?? [];
+    const groups = new Map<string, { color: number; width: number; idx: number[] }>();
+    for (const i of route.traces) {
+      const t = traces[i];
+      if (!shown(t.layer)) continue;
+      const color = colorOf(t.layer), width = Math.max(t.width || 1, 1);
+      const k = `${color}:${width}`;
+      let grp = groups.get(k);
+      if (!grp) { grp = { color, width, idx: [] }; groups.set(k, grp); }
+      grp.idx.push(i);
+    }
+    for (const { color, width, idx } of groups.values()) {
+      for (const i of idx) { const t = traces[i]; g.moveTo(t.start.x, t.start.y); g.lineTo(t.end.x, t.end.y); }
+      g.stroke({ width, color: color & 0xffffff, alpha: 0.95, join: 'round', cap: 'round' });
+    }
+    const vias = board.vias ?? [];
+    if (route.vias.size > 0) {
+      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, Math.max(v.diameter / 2, 4)); }
+      g.fill({ color: 0xd8b25a, alpha: 0.95 });
+      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, Math.max(v.diameter / 4, 2)); }
+      g.fill({ color: 0x111111, alpha: 0.9 });
+    }
+  }
+
+  private soloCache: { board: BoardData; net: string | null; seed: number | null; route: RouteCopper } | null = null;
+
+  /** The route the ribbon's route view isolates — the lit net's copper plus
+   *  unnamed segments joined to it — or null when the view is off or nothing
+   *  is lit (then the board draws as usual). */
+  private soloRoute(board: BoardData | null = this.board): RouteCopper | null {
+    if (!board?.traces?.length || !boardStore.traceSolo) return null;
+    const net = boardStore.selection.highlightedNet || null;
+    const seed = net ? null : boardStore.soloSeedTrace;
+    if (!net && seed == null) return null;
+    const c = this.soloCache;
+    if (c && c.board === board && c.net === net && c.seed === seed) return c.route;
+    const route = routeCopper(board, net, seed);
+    this.soloCache = { board, net, seed, route };
+    return route;
+  }
+
   /** Find the trace segment closest to a world-space point, respecting layer visibility */
   private traceHitTest(world: Point): { traceIndex: number; net: string } | null {
     if (!this.board?.traces || !boardStore.showTraces || this.copperHidden) return null;
@@ -7440,12 +7511,15 @@ export class BoardRenderer {
       this.traceGridCache.set(this.board, grid);
     }
     const candidates = queryTraceGrid(grid, local.x, local.y, pointerTol);
+    // In the route view only the drawn route can be hovered or clicked.
+    const solo = this.copperHidden ? null : this.soloRoute();
 
     let bestDist = Infinity;
     let bestIdx = -1;
 
     for (const i of candidates) {
       const t = this.board.traces[i];
+      if (solo && !solo.traces.has(i)) continue;
       // Skip traces on hidden layers
       if (t.layer != null && t.layer < layerStates.length && !layerStates[t.layer].visible) continue;
       if (t.layer != null && !this.layerShownBySide(t.layer)) continue;
@@ -8021,6 +8095,11 @@ export class BoardRenderer {
     this.clickCycle = null;
     this.clearPendingCycleAdvance();
     const traceHit = this.traceHitTest(world);
+    if (traceHit && !traceHit.net && boardStore.traceSolo) {
+      boardStore.setSoloSeedTrace(traceHit.traceIndex);
+      return;
+    }
+    if (boardStore.traceSolo) boardStore.setSoloSeedTrace(null);
     if (traceHit && traceHit.net) {
       boardStore.highlightNet(
         boardStore.selection.highlightedNet === traceHit.net ? null : traceHit.net
@@ -8866,6 +8945,7 @@ export class BoardRenderer {
     // lastRenderedSel.board holds a full BoardData — even a pinned renderer
     // shell must not retain the parsed board after close.
     this.lastRenderedSel.board = null;
+    this.soloCache = null;
     (this as unknown as { app: unknown }).app = null;
     (this as unknown as { viewport: unknown }).viewport = null;
   }
