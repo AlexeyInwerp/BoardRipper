@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { view3dStore } from '../store/view3d-store';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
+import { mirrorBoard, mirrorAxesFor } from './board-mirror';
 import { uiZoom } from '../store/ui-zoom';
 import { buildBoard3DModel, estimateParts, type Board3DModel } from './board3d-model';
 import { contextMenuStore } from '../store/context-menu-store';
@@ -59,6 +60,9 @@ export default function Board3DView({ tabId }: { tabId: number }) {
   useSyncExternalStore(c => view3dStore.subscribe(c), () => view3dStore.snapshot());
   const dragMode = view3dStore.uiOf(tabId).drag, settings = view3dStore.settings, netLineMode = tab?.netLineMode ?? 'off', ghostMode = tab?.ghostMode ?? 'off', dimMode = tab?.dimMode ?? 'dim';
 
+  // the tab's Mirror, on the board axis the 2D view mirrors; a new object only when it changes
+  const ma = mirrorAxesFor(tab?.mirrorX ?? false, tab?.mirrorY ?? false, tab?.rotation ?? 0);
+  const mirrorAxes = useMemo(() => ma, [ma.x, ma.y]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let r: Board3DRenderer;
     try { r = new Board3DRenderer(hostRef.current!); }
@@ -79,15 +83,16 @@ export default function Board3DView({ tabId }: { tabId: number }) {
       try {
         await step('estimating', 0);
         const hidden = new Set(hiddenKey ? hiddenKey.split('\n') : []);
-        const estimates = await estimateParts(board, (d, total) => step('estimating', 0.5 * d / total));
-        const m = buildBoard3DModel(board, { hidden, estimates }); if (!live) return; setModel(m);
+        const shown = mirrorBoard(board, mirrorAxes);
+        const estimates = await estimateParts(shown, (d, total) => step('estimating', 0.5 * d / total));
+        const m = buildBoard3DModel(shown, { hidden, estimates }); if (!live) return; setModel(m);
         await r.setModelStaged(m, (stage, i, n) => step(stage, 0.5 + 0.5 * i / n));
         if (!live) return; setProgress(null);
         const pr = view3dStore.uiOf(tabId).preset; if (pr !== 'iso') r.view(pr);
       } catch (err) { if (!(err instanceof Error && err.message === 'cancelled')) { setFailed(err instanceof Error ? err.message : String(err)); } }
     })();
     return () => { live = false; };
-  }, [ready, board, tabId, hiddenKey]);
+  }, [ready, board, tabId, hiddenKey, mirrorAxes]);
   useEffect(() => { if (ready) rRef.current!.setLeftDrag(dragMode); }, [ready, dragMode]);
   // the Layers tab drives the stack: visibility and colour per layer, and the pinned / selected layer's emphasis
   const tabLayers = tab?.layerStates, isActive = boardStore.activeTabId === tabId;

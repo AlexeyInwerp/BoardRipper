@@ -418,6 +418,10 @@ export class BoardRenderer {
    *  (reported 2026-09-05). A child inherits every attach/detach/zIndex move
    *  the parent gets, and survives parent.clear(). */
   private primarySelGfx!: Graphics;
+  /** Route view drawing (child of selectionGfx, under the primary outline). Zoom-dependent: redrawn when the zoom moves. */
+  private soloGfx!: Graphics;
+  private soloDrawn: RouteCopper | null = null;
+  private lastSoloPaintScale = 0;
   private butterflyPrimarySelGfx!: Graphics;
   private netDimGfx!: Graphics;
   /** Container for part-name labels drawn above the net-dim overlay */
@@ -1202,6 +1206,12 @@ export class BoardRenderer {
       // world-unit stroke thickens until a debounce catches up. The rest of
       // the scene is static world geometry and never rebuilds on zoom; this
       // is the one shape whose world geometry legitimately follows the zoom.
+      // The route view keeps a minimum on-screen width for its traces and vias;
+      // a long route is thousands of segments, so it follows the zoom in steps.
+      if (this.soloDrawn) {
+        const k = this.viewScale();
+        if (Math.abs(k - this.lastSoloPaintScale) > this.lastSoloPaintScale * 0.15) this.drawSoloRoute(this.soloDrawn);
+      }
       if (boardStore.selection.partIndex !== null) {
         const k = this.viewScale();
         if (Math.abs(k - this.lastSelectionPaintScale) > this.lastSelectionPaintScale * 0.005) {
@@ -1743,6 +1753,9 @@ export class BoardRenderer {
     this.primarySelGfx = new Graphics();
     this.primarySelGfx.eventMode = 'none';
     this.selectionGfx.addChild(this.primarySelGfx);
+    this.soloGfx = new Graphics();
+    this.soloGfx.eventMode = 'none';
+    this.selectionGfx.addChildAt(this.soloGfx, 0);
     this.netDimGfx = new Graphics();
     this.netDimGfx.zIndex = 10;
     this.netDimGfx.eventMode = 'none';
@@ -1941,6 +1954,9 @@ export class BoardRenderer {
     this.primarySelGfx = new Graphics();
     this.primarySelGfx.eventMode = 'none';
     this.selectionGfx.addChild(this.primarySelGfx);
+    this.soloGfx = new Graphics();
+    this.soloGfx.eventMode = 'none';
+    this.selectionGfx.addChildAt(this.soloGfx, 0);
     this.netDimGfx = new Graphics();
     this.netDimGfx.zIndex = 10;
     this.netDimGfx.eventMode = 'none';
@@ -5707,7 +5723,8 @@ export class BoardRenderer {
     // route is drawn here, first, at its real widths in its layers' colours —
     // the pin highlights below land on top of it.
     const solo = this.copperHidden ? null : this.soloRoute();
-    if (solo) this.drawSoloRoute(solo);
+    this.soloDrawn = solo;
+    if (solo) this.drawSoloRoute(solo); else this.soloGfx?.clear();
 
     // Highlight the selected part's in-scene name label by cloning it as a white
     // BitmapText into netLabelLayer (zIndex 20, above board content at zIndex 0).
@@ -6276,7 +6293,10 @@ export class BoardRenderer {
       }
 
       // ── Via highlight (PRIMARY net only) ─────────────────────────────
-      if (primaryNet && this.board.vias && this.board.vias.length > 0 && boardStore.showVias && this.activeScene) {
+      // Marked whether or not the via layer is shown: they are where the lit
+      // route changes layer, and without them a multi-layer net reads as
+      // disconnected pieces (2026-12-12, 820-02098 Net1357).
+      if (!solo && primaryNet && this.board.vias && this.board.vias.length > 0 && !this.copperHidden && this.activeScene) {
         const netName = primaryNet;
         const { layerStates } = boardStore;
         const connMap = this.activeScene.viaConnectedLayers;
@@ -7434,45 +7454,58 @@ export class BoardRenderer {
     return hits.map(h => ({ partIndex: h.partIndex, pinIndex: h.pinIndex }));
   }
 
-  /** Draw one route (pours, traces, vias) into selectionGfx. Layers switched
-   *  off in the Layers tab stay off; the side rule does not apply — the point
-   *  of the view is the whole route, through every layer it uses. */
+  /** Draw one route (pours, traces, vias) into selectionGfx. Every layer the
+   *  route uses is drawn, whatever the Layers tab hides — "routing follows the
+   *  side" hides the inner layers by default, and a route that dives through
+   *  them is the whole reason for this view. Layers draw bottom-up so the top
+   *  copper lies on top; vias go last, sized to stand out from the traces they
+   *  join, so every layer change reads as one point. */
   private drawSoloRoute(route: RouteCopper) {
     const board = this.board!;
-    const g = this.selectionGfx;
+    const g = this.soloGfx;
+    g.clear();
+    const k = this.viewScale();
+    this.lastSoloPaintScale = k;
+    const px = 1 / k; // one screen pixel in board units
     const { layerStates } = boardStore;
-    const shown = (layer: number | undefined) => layer == null || layer >= layerStates.length || layerStates[layer].visible;
     const colorOf = (layer: number | undefined): number =>
       layer != null && layer < layerStates.length ? layerStates[layer].color : COLORS.netHighlight;
     const surfaces = board.surfaces ?? [];
     for (const i of route.surfaces) {
       const sf = surfaces[i];
-      if (!sf || sf.polygon.length < 3 || !shown(sf.layer)) continue;
+      if (!sf || sf.polygon.length < 3) continue;
       g.poly(sf.polygon.flatMap(p => [p.x, p.y]));
       g.fill({ color: colorOf(sf.layer) & 0xffffff, alpha: 0.45 });
     }
-    // one stroke per (colour, width): a Graphics flushes its path on every stroke
+    // one stroke per (layer, width): a Graphics flushes its path on every stroke
     const traces = board.traces ?? [];
-    const groups = new Map<string, { color: number; width: number; idx: number[] }>();
+    const groups = new Map<string, { layer: number; color: number; width: number; idx: number[] }>();
+    let maxW = 0;
     for (const i of route.traces) {
       const t = traces[i];
-      if (!shown(t.layer)) continue;
-      const color = colorOf(t.layer), width = Math.max(t.width || 1, 1);
-      const k = `${color}:${width}`;
+      // at least 2 px wide, so a 1-mil inner trace stays visible at overview zoom
+      const layer = t.layer ?? 0, width = Math.max(t.width || 1, 2 * px);
+      if (width > maxW) maxW = width;
+      const k = `${layer}:${width}`;
       let grp = groups.get(k);
-      if (!grp) { grp = { color, width, idx: [] }; groups.set(k, grp); }
+      if (!grp) { grp = { layer, color: colorOf(t.layer), width, idx: [] }; groups.set(k, grp); }
       grp.idx.push(i);
     }
-    for (const { color, width, idx } of groups.values()) {
+    for (const { color, width, idx } of [...groups.values()].sort((a, b) => b.layer - a.layer)) {
       for (const i of idx) { const t = traces[i]; g.moveTo(t.start.x, t.start.y); g.lineTo(t.end.x, t.end.y); }
       g.stroke({ width, color: color & 0xffffff, alpha: 0.95, join: 'round', cap: 'round' });
     }
     const vias = board.vias ?? [];
     if (route.vias.size > 0) {
-      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, Math.max(v.diameter / 2, 4)); }
-      g.fill({ color: 0xd8b25a, alpha: 0.95 });
-      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, Math.max(v.diameter / 4, 2)); }
-      g.fill({ color: 0x111111, alpha: 0.9 });
+      // A via's pad is often no wider than the traces it joins (XZZ: 5 mil pads
+      // under 3–4 mil traces), so drawn to scale it vanishes under them.
+      const r = (d: number) => Math.max(d / 2, maxW * 1.1, 6 * px);
+      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, r(v.diameter)); }
+      g.fill({ color: 0xf2c94c, alpha: 1 });
+      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, r(v.diameter)); }
+      g.stroke({ width: Math.max(maxW * 0.35, px), color: 0x000000, alpha: 0.85 });
+      for (const i of route.vias) { const v = vias[i]; g.circle(v.position.x, v.position.y, r(v.diameter) * 0.4); }
+      g.fill({ color: 0x111111, alpha: 0.95 });
     }
   }
 
