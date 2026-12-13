@@ -1,6 +1,6 @@
 # BoardRipper changelog
 
-## v0.55.0 — unreleased
+## v0.55.0 — 2026-12-13
 
 ### Added
 
@@ -22,12 +22,27 @@
   board opens with (automatic, all, outer only, none), turns remembering
   off, and resets one board. The same two settings are in Settings ▸ Input
   ▸ Navigation ▸ Board side.
+- **Route only.** A ribbon button, next to Traces, for every format with
+  traces: light a net and press it to see only that net's traces, vias and
+  pours, across every layer it runs on, so a multi-layer route can be
+  followed through its vias. Press again to keep the rest of the copper
+  dimmed around it, a third time to turn it off. Works in the 3D view too.
+- **Mirror in the 3D view.** The 3D view follows the board's Mirror, and
+  its ribbon has its own Mirror button.
 
 ### Fixed
 
 - **A board reopened after a reload forgot its orientation.** Rotation,
   mirror and *Swap sides* set for a file came back when the file was opened
   again, but not when the session was restored after a reload. They do now.
+- **Vias of a lit net are marked** in 2D even with the via layer switched
+  off, and they are sized to stand out from the traces they join (XZZ vias
+  are barely wider than their traces).
+- **3D: the lit net's vias sit on the route.** They were all drawn at the
+  centre of the board. They also follow the *Via opacity* setting now.
+- **3D: clicking at an angle finds what is under the pointer.** Seen at an
+  angle, clicks often picked a neighbouring part; resistor and capacitor
+  terminals are easier to pick too.
 - **Text in other languages fits.** Labels, buttons and fields that clipped
   or overlapped in German, Russian and Spanish were shortened or made to
   fit; toasts, loading steps and library notes that stayed English are
