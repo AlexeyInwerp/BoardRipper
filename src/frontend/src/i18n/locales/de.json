@@ -1116,7 +1116,6 @@
   "ribbon.slot.view3d": "3D-Ansicht",
   "ribbon.traceSolo.dim": "Nur Leiterzug: Rest abgedunkelt · Klick: aus",
   "ribbon.traceSolo.off": "Nur Leiterzug: aus · nur das Kupfer des gewählten Netzes zeigen",
-  "ribbon.traceSolo.on": "Nur Leiterzug: an · nur Leiterbahnen, Vias und Flächen des gewählten Netzes",
   "ribbon.traceSolo.only": "Nur Leiterzug: an · nur Leiterbahnen, Vias und Flächen des gewählten Netzes · Klick: Rest abgedunkelt behalten",
   "ribbon.traces.hidden": "Leiterbahnen: ausgeblendet",
   "ribbon.traces.hiddenByButterfly": "Bei Butterfly sind die Leiterbahnen ausgeblendet",

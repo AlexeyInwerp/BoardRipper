@@ -6701,12 +6701,6 @@
     "at": "2026-12-12",
     "by": "manual:claude-opus-5-5"
   },
-  "ribbon.traceSolo.on": {
-    "state": "machine",
-    "src": "a7f40942",
-    "at": "2026-12-12",
-    "by": "manual:claude-opus-5-5"
-  },
   "ribbon.traceSolo.only": {
     "state": "machine",
     "src": "3f10d408",

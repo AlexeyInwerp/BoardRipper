@@ -1116,7 +1116,6 @@
   "ribbon.slot.view3d": "Vista 3D",
   "ribbon.traceSolo.dim": "Solo ruta: el resto atenuado · clic: desactivar",
   "ribbon.traceSolo.off": "Solo ruta: desactivado · mostrar solo el cobre de la red seleccionada",
-  "ribbon.traceSolo.on": "Solo ruta: activado · solo pistas, vías y planos de la red seleccionada",
   "ribbon.traceSolo.only": "Solo ruta: activado · solo pistas, vías y planos de la red seleccionada · clic: mantener el resto atenuado",
   "ribbon.traces.hidden": "Pistas de PCB: ocultas",
   "ribbon.traces.hiddenByButterfly": "Las pistas de PCB se ocultan mientras Butterfly está activo",
