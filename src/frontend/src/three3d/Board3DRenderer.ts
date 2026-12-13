@@ -167,7 +167,11 @@ export class Board3DRenderer {
   /** The ribbon's hidden-side ghosts (shared with 2D): parts on the lit net on the face the camera does not see. */
   /** Route view (ribbon): with a net lit, only its copper is drawn — the stack runs lit-only and the other vias hide. */
   private traceSolo = false;
-  setTraceSolo(on: boolean): void { if (on === this.traceSolo) return; this.traceSolo = on; this.applyStack(); this.applyLitNetShader(); }
+  /** Route view's second state: the rest of the copper on every layer, dimmed, around the route. */
+  private traceSoloDim = false;
+  setTraceSolo(on: boolean, dim = false): void { if (on === this.traceSolo && dim === this.traceSoloDim) return; this.traceSolo = on; this.traceSoloDim = dim; this.applyStack(); this.applyLitNetShader(); }
+  /** Route view with a net lit: 'only' draws the route alone, 'dim' the route over the rest, dimmed; null when off. */
+  private routeMode(): 'only' | 'dim' | null { return this.traceSolo && this.sel.net ? (this.traceSoloDim ? 'dim' : 'only') : null; }
   setGhostMode(mode: GhostMode): void { if (mode === this.ghostMode) return; this.ghostMode = mode; this.setSelection(this.sel.part, this.sel.net, this.sel.pin); }
   private colour(k: 'netColour' | 'pinColour' | 'partColour'): number { return SEL_COLOURS[this.settings[k]]; }
 
@@ -410,13 +414,19 @@ export class Board3DRenderer {
   }
   private applyLitNetShader(): void {
     const st = this.stack; if (!st) return;
-    const lit = !!this.sel.net, look = this.settings.boardLook; if (look === 'tan' || look === 'smoke') for (const sl of st.slices) for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) mat.color.set(lit ? (look === 'tan' ? 0x1c1a14 : 0x15171a) : (look === 'tan' ? 0x6e6448 : 0x24272c)); const net = this.sel.net, id = net ? (this.netIds.get(net) ?? 0) : 0, litOnly = !this.settings.copperLayers || (this.traceSolo && !!this.sel.net);
+    const lit = !!this.sel.net, look = this.settings.boardLook; if (look === 'tan' || look === 'smoke') for (const sl of st.slices) for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) mat.color.set(lit ? (look === 'tan' ? 0x1c1a14 : 0x15171a) : (look === 'tan' ? 0x6e6448 : 0x24272c)); const net = this.sel.net, id = net ? (this.netIds.get(net) ?? 0) : 0, litOnly = this.routeMode() === 'only' || (!this.settings.copperLayers && this.routeMode() !== 'dim');
     st.layers.forEach((L, i) => {
       if (!L.copper) return;
       for (const mat of Board3DRenderer.copperMats(L)) { const u = mat.uniforms; u.uLit.value = id; (u.uLitColor.value as THREE.Color).set(this.colour('netColour')); u.uMode.value = litOnly ? 1 : 0; }
       // lit-only: the net on every layer it uses, whatever the Layers tab hides ("routing follows the side" hides the
       // inner layers by default, and a route that dives through them read as disconnected pieces, 2026-12-12)
       if (litOnly) { L.group.visible = id > 0; if (L.pour) L.pour.visible = false; }
+      else if (this.routeMode() === 'dim') {
+        // every layer on, the lit net at full strength and the rest faint — fainter still on layers the Layers tab hides
+        L.group.visible = true; const shown = this.layerStates[i]?.visible ?? true;
+        for (const mat of Board3DRenderer.copperMats(L)) mat.uniforms.uAlpha.value = shown ? 0.3 : 0.12;
+        if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = shown ? 0.06 : 0.03; }
+      }
       else if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = (id > 0 ? 0.08 : 0.35) * (this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2); }
     });
     this.dirty = true;
@@ -462,7 +472,7 @@ export class Board3DRenderer {
         // did, until 2026-12-12 — the lit net's vias never showed on its route)
         if (litId && this.netId(q.net) === litId) { const lr = Math.max(r * 1.3, this.litViaMin); mtx.makeScale(lr, Math.max(0.05, y0 - y1 + 0.06), lr); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.litVias!.setMatrixAt(k2++, mtx); }
       });
-      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = s.copperLayers && !(this.traceSolo && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
+      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = (s.copperLayers || this.routeMode() === 'dim') && this.routeMode() !== 'only'; (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
       if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
     }
     this.sideOffset = TOP * (scale - 1);
@@ -489,6 +499,11 @@ export class Board3DRenderer {
   private buildParts(m: Board3DModel): void {
     const shared = { top: new THREE.Group(), bottom: new THREE.Group() }; // merged per side so an exploded view can lift each face's parts with it
     const pickMat = new THREE.MeshBasicMaterial();
+    // pick boxes live in one group per side, at the origin, so an exploded view lifts them as a group; tagging each box
+    // with its side made applyStack set the box's own position.y to the face offset — 0 unexploded — which sank every
+    // box to the board's mid-plane (half inside the board, 2026-12-13: angled clicks found the wrong part 32 of 38 times)
+    const pickSide = { top: new THREE.Group(), bottom: new THREE.Group() };
+    pickSide.top.userData.side = 'top'; pickSide.bottom.userData.side = 'bottom'; this.pickRoot.add(pickSide.top, pickSide.bottom);
     this.xray = [];
     const fading: { index: number; holder: THREE.Group; centre: THREE.Vector3; radius: number; side: 'top' | 'bottom' }[] = [];
     for (const part of m.parts) {
@@ -504,9 +519,16 @@ export class Board3DRenderer {
       const bb = new THREE.Box3().setFromObject(holder);
       if (bb.isEmpty()) continue;
       const size = bb.getSize(new THREE.Vector3()).max(new THREE.Vector3(0.2, 0.2, 0.2));
-      const pb = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), pickMat);
-      pb.position.copy(bb.getCenter(new THREE.Vector3())); pb.visible = false; pb.userData.index = part.index;
-      pb.userData.side = part.side; this.pickRoot.add(pb); this.pickBoxes.push(pb); this.partByIndex.set(part.index, { part, box: bb });
+      // the pick box follows the body's own frame: a world-aligned box around a part turned 45° claims its neighbours
+      const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), local = new THREE.Box3(), rel = new THREE.Matrix4();
+      g.traverse(o => { const geo = (o as THREE.Mesh).geometry; if (!(o as THREE.Mesh).isMesh || !geo) return; if (!geo.boundingBox) geo.computeBoundingBox(); local.union(geo.boundingBox!.clone().applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld))); });
+      if (local.isEmpty()) local.copy(bb).applyMatrix4(inv);
+      const ls = local.getSize(new THREE.Vector3()).max(new THREE.Vector3(0.2, 0.2, 0.2));
+      const pb = new THREE.Mesh(new THREE.BoxGeometry(ls.x, ls.y, ls.z), pickMat);
+      pb.position.copy(local.getCenter(new THREE.Vector3()));
+      const frame = new THREE.Group(); frame.matrixAutoUpdate = false; frame.matrix.copy(g.matrixWorld); frame.add(pb);
+      pb.visible = false; pb.userData.index = part.index;
+      pickSide[part.side].add(frame); this.pickBoxes.push(pb); this.partByIndex.set(part.index, { part, box: bb });
       if (Board3DRenderer.seeThrough(e)) fading.push({ index: part.index, holder, centre: bb.getCenter(new THREE.Vector3()), radius: size.length() / 2, side: part.side });
       else shared[part.side].add(holder);
     }
@@ -671,15 +693,19 @@ export class Board3DRenderer {
       // pin under the pointer (its land on the face below) — a BGA ball, a QFN pad.
       if (faceHit && (index === this.selectedPart || this.xrayOpacity(index) < 0.6)) { const pin = pinAt(onFace); if (pin >= 0) return { part: index, pin, net: null }; }
       // Otherwise only a terminal you can see picks a pin: the body's surface near the board, over a land (end caps, feet).
-      const nearBoard = Math.abs(hit.point.y) < TOP + 0.4;
+      // a two- or three-terminal part's terminals are its end caps, full height: any hit over a land is that terminal
+      const nearBoard = Math.abs(hit.point.y) < TOP + 0.4 || m.pinsOf(index).length <= 3;
       if (nearBoard) { const pin = pinAt(hit.point); if (pin >= 0) return { part: index, pin, net: null }; }
+      // seen at an angle the cap a passive is clicked on sits above and beside its land: where the ray reaches the board
+      // under it is the land being pointed at
+      if (faceHit && m.pinsOf(index).length <= 3) { const pin = pinAt(onFace); if (pin >= 0) return { part: index, pin, net: null }; }
       return { part: index, pin: null, net: null };
     }
     // the stack: every visible copper layer is a plane the ray crosses; the first (nearest the camera) with a trace
     // under the point wins. Only what is drawn can be clicked — in lit-only mode that is the lit net alone. The
     // tolerance is three screen pixels, so a hair-thin inner trace is still clickable when zoomed out.
     if (this.stack) {
-      const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, litOnly = !this.settings.copperLayers || (this.traceSolo && !!this.sel.net);
+      const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, litOnly = this.routeMode() === 'only' || (!this.settings.copperLayers && this.routeMode() !== 'dim');
       const dist = this.camera.position.distanceTo(this.target), tol = 3 * 2 * dist * Math.tan(this.camera.fov * Math.PI / 360) / Math.max(1, r.height);
       const hits: { d: number; net: string }[] = [];
       for (let i = 0; i < this.stack.layers.length; i++) {
@@ -1230,7 +1256,7 @@ export class Board3DRenderer {
     // the lit net's vias flash: on 350 ms, dim 350 ms — a timed toggle that marks the frame dirty only when it flips, so a
     // big board redraws a few times a second for it, not sixty. It must run before the clean-frame early return below,
     // or a settled scene never flips it (the vias froze once the view stopped moving, 2026-11-17).
-    if (this.stack?.litVias?.visible) { const mat = this.stack.litVias.material as THREE.MeshBasicMaterial; const want = Math.floor(performance.now() / 350) % 2 === 0 ? 1 : 0.3; if (mat.opacity !== want) { mat.opacity = want; this.dirty = true; } }
+    if (this.stack?.litVias?.visible) { const mat = this.stack.litVias.material as THREE.MeshBasicMaterial; const peak = Math.min(1, this.settings.viaOpacity * 4) /* the Via opacity setting scales them; its 25 % default is full */, want = Math.floor(performance.now() / 350) % 2 === 0 ? peak : peak * 0.3; if (mat.opacity !== want) { mat.opacity = want; this.dirty = true; } }
     const now = performance.now(), moving = this.benchPr === null && (this.anim !== null || now < this.movingUntil);
     // draw when something changed; and once more at full resolution when a move has ended
     if (!this.dirty && (moving || !this.settledLow)) return;

@@ -6689,6 +6689,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "ribbon.traceSolo.dim": {
+    "state": "machine",
+    "src": "830182cd",
+    "at": "2026-12-13",
+    "by": "manual:claude-opus-5-5"
+  },
   "ribbon.traceSolo.off": {
     "state": "machine",
     "src": "b54942c4",
@@ -6699,6 +6705,12 @@
     "state": "machine",
     "src": "a7f40942",
     "at": "2026-12-12",
+    "by": "manual:claude-opus-5-5"
+  },
+  "ribbon.traceSolo.only": {
+    "state": "machine",
+    "src": "3f10d408",
+    "at": "2026-12-13",
     "by": "manual:claude-opus-5-5"
   },
   "ribbon.traces.hidden": {

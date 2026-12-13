@@ -88,21 +88,23 @@ export function TraceSoloButton({ ctx }: { ctx: SlotCtx }) {
   const t = useT();
   const tab = ctx.thisTab;
   if (!tab.hasCopper) return null;
-  const on = tab.traceSolo;
+  const on = tab.traceSolo, dim = tab.traceSoloDim;
   return (
     <button
       type="button"
       className={`board-netlines-toggle${on ? ' active' : ''}`}
       data-testid="trace-solo-btn"
+      data-mode={!on ? 'off' : dim ? 'dim' : 'only'}
       aria-pressed={on}
       disabled={tab.butterfly}
       title={tab.butterfly
         ? t('ribbon.traces.hiddenByButterfly', 'PCB traces are hidden while Butterfly is on')
-        : on ? t('ribbon.traceSolo.on', 'Route only: on · only the selected net\'s traces, vias and pours')
-             : t('ribbon.traceSolo.off', 'Route only: off · show only the selected net\'s copper')}
+        : !on ? t('ribbon.traceSolo.off', 'Route only: off · show only the selected net\'s copper')
+        : dim ? t('ribbon.traceSolo.dim', 'Route only: the rest dimmed · click: off')
+        : t('ribbon.traceSolo.only', 'Route only: on · only the selected net\'s traces, vias and pours · click: keep the rest, dimmed')}
       onClick={() => boardStore.toggleTraceSolo()}
     >
-      <IconRouteAltLeft size={16} />
+      <IconRouteAltLeft size={16} style={dim ? { opacity: 0.6 } : undefined} />
     </button>
   );
 }

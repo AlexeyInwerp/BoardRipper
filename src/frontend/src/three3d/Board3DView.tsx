@@ -107,8 +107,8 @@ export default function Board3DView({ tabId }: { tabId: number }) {
   useEffect(() => { if (ready) rRef.current!.setNetLineMode(netLineMode); }, [ready, netLineMode]);
   useEffect(() => { if (ready) rRef.current!.setGhostMode(ghostMode); }, [ready, ghostMode]);
   useEffect(() => { if (ready) rRef.current!.setDimMode(dimMode); }, [ready, dimMode]);
-  const traceSolo = tab?.traceSolo ?? false;
-  useEffect(() => { if (ready) rRef.current!.setTraceSolo(traceSolo); }, [ready, traceSolo]);
+  const traceSolo = tab?.traceSolo ?? false, traceSoloDim = !!(tab?.traceSolo && tab.traceSoloDim);
+  useEffect(() => { if (ready) rRef.current!.setTraceSolo(traceSolo, traceSoloDim); }, [ready, traceSolo, traceSoloDim]);
   useEffect(() => { if (ready && model) rRef.current!.setSelection(sel?.partIndex ?? null, sel?.highlightedNet ?? null, sel?.pinIndex ?? null); }, [ready, model, sel?.partIndex, sel?.highlightedNet, sel?.pinIndex]);
 
   // a click is a press that did not travel; a drag orbits

@@ -16,13 +16,14 @@ const FIXTURE = path.resolve(HERE, '../public/samples/tomu-fpga.kicad_pcb');
 async function vis(page: Page) {
   return page.evaluate(() => {
     const w = window as unknown as {
-      __boardRenderer?: { activeScene?: { traceLayerContainers: ({ visible: boolean } | null)[]; surfacesLayer: { visible: boolean } | null } };
+      __boardRenderer?: { activeScene?: { traceLayerContainers: ({ visible: boolean } | null)[]; surfacesLayer: { visible: boolean } | null; traceLayer: { alpha: number } | null } };
       __boardStore: { traceSolo: boolean; selection: { highlightedNet: string | null } };
     };
     const S = w.__boardRenderer?.activeScene;
     return {
       traces: (S?.traceLayerContainers ?? []).filter(Boolean).map(c => c!.visible),
       surfaces: S?.surfacesLayer ? S.surfacesLayer.visible : null,
+      alpha: S?.traceLayer ? S.traceLayer.alpha : 1,
       solo: w.__boardStore.traceSolo,
       net: w.__boardStore.selection.highlightedNet,
     };
@@ -52,8 +53,15 @@ test('route only: hides the rest of the copper while a net is lit and puts it ba
   await expect.poll(async () => (await vis(page)).traces.every(v => !v)).toBe(true);
   if (before.surfaces !== null) expect((await vis(page)).surfaces).toBe(false);
 
-  // Off: exactly what was there before.
+  // Second press: the rest comes back, dimmed, around the route.
+  await btn.click();
+  await expect(btn).toHaveAttribute('data-mode', 'dim');
+  await expect.poll(async () => (await vis(page)).traces).toEqual(before.traces);
+  expect((await vis(page)).alpha).toBeLessThan(0.5);
+
+  // Third: off, exactly what was there before.
   await btn.click();
   await expect(btn).not.toHaveClass(/active/);
+  await expect.poll(async () => (await vis(page)).alpha).toBe(1);
   await expect.poll(async () => (await vis(page)).traces).toEqual(before.traces);
 });

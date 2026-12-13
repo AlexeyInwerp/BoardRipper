@@ -44,6 +44,7 @@ const stubCtx: SlotCtx = {
     hasTraces: true,
     hasCopper: true,
     traceSolo: false,
+    traceSoloDim: false,
     mirrored: false,
   },
   rendererRef: { current: null },

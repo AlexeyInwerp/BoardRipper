@@ -32,6 +32,7 @@ export interface SlotCtx {
     /** This board carries trace segments (any format). */
     hasCopper: boolean;
     traceSolo: boolean;
+    traceSoloDim: boolean;
     /** The tab's Mirror (either axis), shown as a toggle in the 3D ribbon. */
     mirrored: boolean;
   };

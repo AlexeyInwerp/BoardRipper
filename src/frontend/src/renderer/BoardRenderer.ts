@@ -3096,8 +3096,13 @@ export class BoardRenderer {
     // Route view: the scene's copper steps aside and renderSelection draws
     // the route alone (selectionGfx), at its real widths.
     const solo = copper && this.soloRoute(board) !== null;
-    const showTraces = boardStore.showTraces && copper && !solo;
-    const showSurfaces = boardStore.showSurfaces && copper && !solo;
+    // second state: the rest stays, dimmed, as context around the route
+    const soloDim = solo && boardStore.traceSoloDim, soloHide = solo && !soloDim;
+    const showTraces = boardStore.showTraces && copper && !soloHide;
+    const showSurfaces = boardStore.showSurfaces && copper && !soloHide;
+    if (scene.traceLayer) scene.traceLayer.alpha = soloDim ? 0.2 : 1;
+    if (scene.surfacesLayer) scene.surfacesLayer.alpha = soloDim ? 0.2 : 1;
+    if (scene.viaLayer) scene.viaLayer.alpha = soloDim ? 0.25 : 1;
     // Trace layer master toggle
     if (scene.traceLayer) scene.traceLayer.visible = showTraces;
     // Per-layer trace containers. A *selected* layer is revealed transiently —
@@ -3140,7 +3145,7 @@ export class BoardRenderer {
       c.visible = showSurfaces && (stateVisible || i === selectedLayerIndex) && this.layerShownBySide(i, board);
     }
     // Via overlay
-    if (scene.viaLayer) scene.viaLayer.visible = showVias && copper && !solo;
+    if (scene.viaLayer) scene.viaLayer.visible = showVias && copper && !soloHide;
     // Silkscreen — master toggle, plus follow top/bottom side visibility. The
     // master is applied to each side container as well, not only to the
     // shared layer: in Butterfly the bottom silk is reparented out of that
