@@ -3083,6 +3083,15 @@ export class BoardRenderer {
     return true;
   }
 
+  /** Paint order of copper layer `i` of `n`: the layer nearest the viewer on
+   *  top. Seen from the top, layer 0 (the file's top copper) is drawn last;
+   *  seen from underneath, the last layer is. Containers used to sit in file
+   *  order, so on a 12-layer board the BOTTOM copper painted over TOP while the
+   *  top side was shown (2026-12-14, Legion 7 Pro TVW). */
+  private layerStackZ(i: number, n: number): number {
+    return boardStore.showBottom && !boardStore.showTop ? i : n - i;
+  }
+
   /** Apply per-layer trace, via, and component sub-layer visibility.
    *  `board` is passed by activateScene, which runs before `this.board` is
    *  assigned to the board being activated. */
@@ -3131,7 +3140,7 @@ export class BoardRenderer {
       for (let i = 0; i < scene.traceLayerContainers.length; i++) {
         const c = scene.traceLayerContainers[i];
         if (!c) continue;
-        c.zIndex = i === emphasized ? 10 : 0;
+        c.zIndex = this.layerStackZ(i, scene.traceLayerContainers.length) + (i === emphasized ? 1000 : 0);
         c.alpha = emphasized === null || i === emphasized ? 1 : LAYER_DIM_ALPHA;
       }
     }
@@ -3143,6 +3152,7 @@ export class BoardRenderer {
       if (!c) continue;
       const stateVisible = i < layerStates.length ? layerStates[i].visible : true;
       c.visible = showSurfaces && (stateVisible || i === selectedLayerIndex) && this.layerShownBySide(i, board);
+      c.zIndex = this.layerStackZ(i, scene.surfacesLayerContainers.length);
     }
     // Via overlay
     if (scene.viaLayer) scene.viaLayer.visible = showVias && copper && !soloHide;

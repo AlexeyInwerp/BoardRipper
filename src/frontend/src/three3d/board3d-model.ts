@@ -95,6 +95,12 @@ function yUpPartOf(pt: Part, yUp: boolean, swap: boolean): Part {
     pins: pt.pins.map((q: Pin): Pin => ({ ...q, position: P(q.position), padBounds: q.padBounds && B(q.padBounds), padAngleDeg: q.padAngleDeg === undefined ? undefined : -q.padAngleDeg, padPolygon: q.padPolygon?.map(P) })) };
 }
 
+/** Copper layers by name: everything a CAD export lists that is not copper — silkscreen, solder mask, paste, drill,
+ *  outline, assembly / documentation, placement bounds, keep-outs, mechanical — is not part of the stack. */
+export function isCopperLayerName(name: string): boolean {
+  return !/silk|solder\s*mask|soldermask|\bmask\b|paste|drill|\bdrl\b|outline|assembly|document|place_?bound|keep\s*-?out|dimension|mechanical|courtyard|\bfab\b|edge\.cuts|legend/i.test(name);
+}
+
 export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = {}): Board3DModel {
   const yUp = board.flipY ?? getFormat(board.format)?.flipY ?? false;
   // The user's Top is the file's primary side. The 2D view draws a primary-bottom board in the file frame with the
@@ -200,18 +206,32 @@ export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = 
   const silk = PRINTED_SILK.has(board.format) ? (board.silkscreen ?? []).map(s => ({ side: S(s.side), pts: s.points.map(p => toScene(P(p))) })) : [];
 
   // the layer stack: names from the file, else as many layers as the traces use; a primary-bottom board reads
-  // its stack upside down (layer 0 is the user's Top face), like every other side label here
+  // its stack upside down (layer 0 is the user's Top face), like every other side label here. Only copper layers
+  // stack: a TVW lists silkscreen, mask, drill, outline and assembly layers after BOTTOM, and stacked as copper they
+  // put the bottom copper in the middle of the board (Legion 7 Pro, 22 "layers", 12 of them copper — 2026-12-14)
   const maxTraceLayer = (board.traces ?? []).reduce((m, t) => Math.max(m, t.layer ?? 0), 0);
   const nL = Math.max(board.layerNames?.length ?? 0, maxTraceLayer + 1, 1);
-  const layerNames = Array.from({ length: nL }, (_, i) => board.layerNames?.[i] ?? (nL === 1 ? 'Copper' : i === 0 ? 'Top' : i === nL - 1 ? 'Bottom' : `Inner ${i}`));
-  const LI = (i: number) => (swap ? nL - 1 - i : i);
+  const fileNames = Array.from({ length: nL }, (_, i) => board.layerNames?.[i] ?? (nL === 1 ? 'Copper' : i === 0 ? 'Top' : i === nL - 1 ? 'Bottom' : `Inner ${i}`));
+  let copperFile = fileNames.map((n, i) => (isCopperLayerName(n) ? i : -1)).filter(i => i >= 0);
+  if (!copperFile.length) copperFile = fileNames.map((_, i) => i);
+  const nS = copperFile.length;
+  const rank = new Map(copperFile.map((fi, k) => [fi, k]));
+  const LI = (k: number) => (swap ? nS - 1 - k : k);
+  /** A file layer's place in the stack; a non-copper layer's copper (rare) goes to the nearest copper layer. */
+  const stackOf = (fi: number): number => {
+    const r = rank.get(fi); if (r !== undefined) return LI(r);
+    let best = 0, bd = Infinity; copperFile.forEach((c, k) => { const d = Math.abs(c - fi); if (d < bd) { bd = d; best = k; } });
+    return LI(best);
+  };
+  const layerNames = copperFile.map(fi => fileNames[fi]);
   const copper: Board3DModel['copper'] = [];
-  for (const t of board.traces ?? []) { const [x1, z1] = toScene(P(t.start)), [x2, z2] = toScene(P(t.end)); copper.push({ layer: LI(Math.min(nL - 1, t.layer ?? 0)), x1, z1, x2, z2, w: Math.max(t.width * MM, 0.05), net: t.net }); }
+  for (const t of board.traces ?? []) { const [x1, z1] = toScene(P(t.start)), [x2, z2] = toScene(P(t.end)); copper.push({ layer: stackOf(Math.min(nL - 1, t.layer ?? 0)), x1, z1, x2, z2, w: Math.max(t.width * MM, 0.05), net: t.net }); }
   const pours: Board3DModel['pours'] = [];
-  for (const sf of board.surfaces ?? []) { if (sf.polygon.length < 3) continue; pours.push({ layer: LI(Math.min(nL - 1, sf.layer ?? 0)), net: sf.net ?? '', outer: sf.polygon.map(p => toScene(P(p))), holes: (sf.voids ?? []).filter(v => v.length >= 3).map(v => v.map(p => toScene(P(p)))) }); }
+  for (const sf of board.surfaces ?? []) { if (sf.polygon.length < 3) continue; pours.push({ layer: stackOf(Math.min(nL - 1, sf.layer ?? 0)), net: sf.net ?? '', outer: sf.polygon.map(p => toScene(P(p))), holes: (sf.voids ?? []).filter(v => v.length >= 3).map(v => v.map(p => toScene(P(p)))) }); }
   const vias: Board3DModel['vias'] = [];
-  for (const v of board.vias ?? []) { const [x, z] = toScene(P(v.position)); const ls = v.layers.length ? v.layers.map(LI) : [0, nL - 1]; vias.push({ x, z, r: Math.max(v.diameter * MM / 2, 0.08), net: v.net, l0: Math.min(...ls), l1: Math.max(...ls) }); }
+  for (const v of board.vias ?? []) { const [x, z] = toScene(P(v.position)); const ls = v.layers.length ? v.layers.map(stackOf) : [0, nS - 1]; vias.push({ x, z, r: Math.max(v.diameter * MM / 2, 0.08), net: v.net, l0: Math.min(...ls), l1: Math.max(...ls) }); }
   if (swap) layerNames.reverse();
+  const layerFileIndex = layerNames.map((_, k) => copperFile[swap ? nS - 1 - k : k]);
 
   const pinsOf = (index: number) => {
     const pt = board.parts[index]; if (!pt) return [];
@@ -220,7 +240,7 @@ export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = 
 
   return {
     width: (all.x1 - all.x0) * MM, height: (all.y1 - all.y0) * MM,
-    outlines, cutouts, parts, pads, traces, silk, holes, layerNames, layerFileIndex: Array.from({ length: layerNames.length }, (_, i) => (swap ? layerNames.length - 1 - i : i)), copper, pours, vias, minTraceWidth: copper.length ? copper.reduce((m, c) => Math.min(m, c.w), Infinity) : 0.2,
+    outlines, cutouts, parts, pads, traces, silk, holes, layerNames, layerFileIndex, copper, pours, vias, minTraceWidth: copper.length ? copper.reduce((m, c) => Math.min(m, c.w), Infinity) : 0.2,
     primarySide: board.primarySide === 'bottom' ? 'bottom' : 'top',
     toScene, pinsOf,
     pinPads: (index: number) => pinPadMap.get(index) ?? [],

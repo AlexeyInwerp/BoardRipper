@@ -427,7 +427,7 @@ export class Board3DRenderer {
         for (const mat of Board3DRenderer.copperMats(L)) mat.uniforms.uAlpha.value = shown ? 0.3 : 0.12;
         if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = shown ? 0.06 : 0.03; }
       }
-      else if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = (id > 0 ? 0.08 : 0.35) * (this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2); }
+      else if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = (id > 0 ? 0.08 : 0.35) * Math.min(1, 4 / st.layers.length) * (this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2); }
     });
     this.dirty = true;
   }
@@ -445,7 +445,9 @@ export class Board3DRenderer {
       const color = state?.color ?? 0x3fa65b, alpha = this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2;
       L.group.visible = s.copperLayers && vis; L.group.position.y = L.y * scale; if (L.pour) L.pour.visible = true;
       for (const mat of Board3DRenderer.copperMats(L)) { (mat.uniforms.uColor.value as THREE.Color).set(color); mat.uniforms.uAlpha.value = alpha; }
-      if (L.pour) { const mat = L.pour.material as THREE.MeshBasicMaterial; mat.color.set(color); mat.opacity = 0.35 * alpha; }
+      // pours stack up: twelve layers at 35 % each painted a TVW laptop board solid pink (2026-12-14), so a deep stack
+      // shares the same total (four layers' worth) between its layers
+      if (L.pour) { const mat = L.pour.material as THREE.MeshBasicMaterial; mat.color.set(color); mat.opacity = 0.35 * alpha * Math.min(1, 4 / n); }
     });
     // showing the copper layers is showing the inside: the board goes see-through with them; so does Route only with a
     // net lit, whose route runs mostly on inner layers that an opaque board hides
@@ -457,8 +459,10 @@ export class Board3DRenderer {
       const layerColour = this.layerStates[i]?.color ?? 0x3fa65b;
       const [colour, opacity] = !xray ? [0x6e6448, 1] : look === 'tan' ? [0x6e6448, 0.22] : look === 'smoke' ? [0x24272c, 0.32] : look === 'glass' ? [0xa8bccf, 0.07] : look === 'layer' ? [layerColour, 0.1] : [0x000000, 0.0];
       for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) { mat.color.set(colour); mat.transparent = xray; mat.opacity = opacity; mat.depthWrite = !xray; mat.visible = opacity > 0; mat.needsUpdate = true; }
-      sl.edges.visible = xray && (look === 'edges' || look === 'glass' || look === 'layer');
-      (sl.edges.material as THREE.LineBasicMaterial).color.set(look === 'layer' ? layerColour : look === 'glass' ? 0xcfe3f5 : 0x9aa4b0); (sl.edges.material as THREE.LineBasicMaterial).opacity = look === 'edges' ? 0.6 : 0.3;
+      // every layer's outline while see-through, so the stack reads as layers (FlexBV's "inner layer outlines"); faint in
+      // the smoke and tan looks, which used to show none
+      sl.edges.visible = xray;
+      (sl.edges.material as THREE.LineBasicMaterial).color.set(look === 'layer' ? layerColour : look === 'glass' ? 0xcfe3f5 : 0x9aa4b0); (sl.edges.material as THREE.LineBasicMaterial).opacity = look === 'edges' ? 0.6 : look === 'glass' || look === 'layer' ? 0.3 : 0.15;
     });
     this.padXray = xray; if (this.padShader) this.padShader.uniforms.uXray.value = xray ? 1 : 0;
     if (this.padMaterial && this.padMaterial.transparent !== xray) { this.padMaterial.transparent = xray; this.padMaterial.depthWrite = !xray; this.padMaterial.needsUpdate = true; }

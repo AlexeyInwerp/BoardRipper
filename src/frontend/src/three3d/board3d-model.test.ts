@@ -46,4 +46,22 @@ describe('layer stack', () => {
     expect(flipped.layerNames).toEqual(['B.Cu', 'In2.Cu', 'In1.Cu', 'F.Cu']);
     expect(flipped.copper.map(c => c.layer)).toEqual([3, 0]); expect(flipped.pours[0].layer).toBe(2); expect(flipped.vias[1]).toMatchObject({ l0: 2, l1: 3 });
   });
+
+  it('stacks only copper: silkscreen, mask, drill, outline and assembly layers after BOTTOM are left out', () => {
+    // a TVW's layer list (Legion 7 Pro): BOTTOM was stacked in the middle of the board, documentation below it
+    const base = { ...board('TVW', true),
+      layerNames: ['TOP (Top)', 'IN1 (Signal)', 'BOTTOM (Bottom)', 'SILKSCREEN_TOP (Silkscreen Top)', 'SOLDERMASK_BOTTOM (SolderMask Bot)', 'drl (Drill)', 'OUTLINE (Outline)', 'ASSEMBLY_TOP (Document)', 'PLACE_BOUND_TOP (Document)'],
+      traces: [{ start: { x: 0, y: 0 }, end: { x: 100, y: 0 }, width: 10, net: 'A', layer: 2 }],
+      vias: [{ position: { x: 50, y: 50 }, diameter: 12, net: 'A', layers: [] }],
+    } as unknown as Parameters<typeof buildBoard3DModel>[0];
+    const m = buildBoard3DModel(base);
+    expect(m.layerNames).toEqual(['TOP (Top)', 'IN1 (Signal)', 'BOTTOM (Bottom)']);
+    expect(m.layerFileIndex).toEqual([0, 1, 2]);
+    expect(m.copper[0].layer).toBe(2);                  // BOTTOM is the last layer of the stack
+    expect(m.vias[0]).toMatchObject({ l0: 0, l1: 2 });  // a through via spans the copper, not the documentation layers
+    const flipped = buildBoard3DModel({ ...base, primarySide: 'bottom' } as unknown as Parameters<typeof buildBoard3DModel>[0]);
+    expect(flipped.layerNames).toEqual(['BOTTOM (Bottom)', 'IN1 (Signal)', 'TOP (Top)']);
+    expect(flipped.layerFileIndex).toEqual([2, 1, 0]);
+    expect(flipped.copper[0].layer).toBe(0);
+  });
 });
