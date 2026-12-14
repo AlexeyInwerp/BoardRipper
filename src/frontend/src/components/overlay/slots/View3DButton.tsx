@@ -70,7 +70,7 @@ export function View3DButton({ ctx }: { ctx: SlotCtx }) {
           >
             <IconAdjustments size={16} />
           </button>
-          {menu && <View3DSettingsMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
+          {menu && <View3DSettingsMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} tabId={ctx.tabId} />}
         </>
       )}
     </>
@@ -88,7 +88,7 @@ const COLOUR_LABEL: Record<SelColour, MessageRef> = {
 
 /** The 3D view's own settings, in the ribbon's menu style. Global and persisted:
  *  a colour that reads on one board reads on the next. */
-function View3DSettingsMenu({ x, y, onClose }: { x: number; y: number; onClose: () => void }) {
+function View3DSettingsMenu({ x, y, onClose, tabId }: { x: number; y: number; onClose: () => void; tabId?: number }) {
   const t = useT();
   use3d();
   const s = view3dStore.settings;
@@ -121,11 +121,16 @@ function View3DSettingsMenu({ x, y, onClose }: { x: number; y: number; onClose: 
     { kind: 'range', label: t('ribbon.view3d.viaOpacity', 'Via opacity'), value: Math.round(s.viaOpacity * 100), min: 5, max: 100, step: 5, format: pct, testId: 'view3d-viaOpacity', onChange: v => set({ viaOpacity: v / 100 }) },
     { kind: 'choice', label: /* i18n: surface look of the 3D board: tan, smoke, glass… */ t('ribbon.view3d.boardLook', 'Board look'), value: s.boardLook, testId: 'view3d-boardLook', disabled: !(s.copperLayers || s.xray), onChange: v => set({ boardLook: v as BoardLook }), options: (Object.keys(BOARD_LOOKS) as BoardLook[]).map(l => ({ value: l, label: t(BOARD_LOOKS[l]) })) },
     { kind: 'choice', label: /* i18n: menu header for the part-body options */ t('ribbon.view3d.parts', 'Parts'), value: s.parts, testId: 'view3d-parts', onChange: v => set({ parts: v as View3DSettings['parts'] }), options: [{ value: 'solid', label: /* i18n: how 3D part bodies are drawn: opaque */ t('ribbon.view3d.partsOption.solid', 'Solid') }, { value: 'ghost', label: /* i18n: how 3D part bodies are drawn: translucent */ t('ribbon.view3d.partsOption.ghost', 'Ghost'), hint: t('ribbon.view3d.partsOption.ghostHint', 'mostly transparent, so bodies do not mix with the copper') }, { value: 'off', label: /* i18n: how 3D part bodies are drawn: not at all */ t('ribbon.view3d.partsOption.hidden', 'Hidden') }] },
+    { kind: 'range', label: /* i18n: how strongly the copper layers other than the one picked in the Layers tab are dimmed */ t('ribbon.view3d.layerDim', 'Unselected layers'), value: Math.round(s.layerDim * 100), min: 2, max: 100, step: 2, format: pct, testId: 'view3d-layerDim', onChange: v => set({ layerDim: v / 100 }) },
+    { kind: 'range', label: /* i18n: opacity of the copper pours (filled copper areas) in 3D */ t('ribbon.view3d.pourOpacity', 'Pour opacity'), value: Math.round(s.pourOpacity * 100), min: 0, max: 100, step: 5, format: pct, testId: 'view3d-pourOpacity', onChange: v => set({ pourOpacity: v / 100 }) },
+    { kind: 'check', label: t('ribbon.view3d.litViasOnly', 'Only the lit net\'s vias'), hint: t('ribbon.view3d.litViasOnlyHint', 'while a net is lit, the other vias hide'), checked: s.litViasOnly, testId: 'view3d-litViasOnly', onSelect: () => set({ litViasOnly: !s.litViasOnly }) },
     { kind: 'range', label: /* i18n: pull the copper layers apart vertically, like an exploded-view drawing */ t('ribbon.view3d.explode', 'Explode layers'), value: Math.round(s.explode * 100), min: 0, max: 100, step: 5, format: pct, testId: 'view3d-explode', onChange: v => set({ explode: v / 100 }) },
     { kind: 'sep' },
     { kind: 'range', label: /* i18n: size of the dots marking pins in the 3D view */ t('ribbon.view3d.markerSize', 'Marker size'), value: s.markerPx, min: 6, max: 40, step: 1, format: px, testId: 'view3d-markerPx', onChange: v => set({ markerPx: v }) },
     { kind: 'range', label: /* i18n: line width of the selected part's outline */ t('ribbon.view3d.outlineWidth', 'Outline width'), value: s.outlinePx, min: 1, max: 8, step: 0.5, format: px, testId: 'view3d-outlinePx', onChange: v => set({ outlinePx: v }) },
     { kind: 'sep' },
+    // i18n: camera preset: looking at the board almost from its edge, so the layer stack shows
+    { label: t('ribbon.view3d.edgeOn', 'Edge-on view'), hint: t('ribbon.view3d.edgeOnHint', 'the stack from the side; Explode pulls the layers apart'), testId: 'view3d-edge', onSelect: () => { if (tabId != null) view3dStore.setPreset(tabId, 'edge'); onClose(); } },
     { label: t('ribbon.view3d.reset', 'Reset to defaults'), testId: 'view3d-reset', onSelect: () => view3dStore.resetSettings() },
   ];
   return <QuickMenu x={x} y={y} onClose={onClose} ariaLabel={t('ribbon.view3d.settingsLabel', '3D view settings')} testId="view3d-settings-menu" items={items} />;

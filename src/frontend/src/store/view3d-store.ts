@@ -11,7 +11,7 @@ type Listener = () => void;
 /** What the ribbon may ask of a tab's open 3D view. Implemented by
  *  three3d/Board3DRenderer; typed here so the ribbon never imports three.js. */
 export interface View3DHandle {
-  view(preset: 'iso' | 'top' | 'bottom'): void;
+  view(preset: 'iso' | 'top' | 'bottom' | 'edge'): void;
   zoomBy(factor: number): void;
   fit(): void;
   setLeftDrag(mode: 'orbit' | 'pan'): void;
@@ -63,6 +63,13 @@ export interface View3DSettings {
   viaScale: number;
   /** Via opacity when not on the lit net (the lit net's vias flash). */
   viaOpacity: number;
+  /** The copper layers other than the one picked in the Layers tab, as a fraction of full strength (FlexBV's
+   *  "Dim unselected"). */
+  layerDim: number;
+  /** Copper pour opacity per layer; a deep stack shares four layers' worth of it. */
+  pourOpacity: number;
+  /** While a net is lit, only its vias show. */
+  litViasOnly: boolean;
 }
 
 /** What each quality preset sets. `settledPr` caps the full-resolution frame's pixel ratio;
@@ -76,7 +83,7 @@ export const QUALITY_PRESETS: Record<View3DQuality, { settledPr: number; settled
 };
 
 export const DEFAULT_VIEW3D_SETTINGS: View3DSettings = {
-  copperLayers: false, xray: false, explode: 0, parts: 'solid', viaScale: 1, viaOpacity: 0.25, boardLook: 'smoke',
+  copperLayers: false, xray: false, explode: 0, parts: 'solid', viaScale: 1, viaOpacity: 0.25, boardLook: 'smoke', layerDim: 0.2, pourOpacity: 0.35, litViasOnly: false,
   quality: 'quality',
   netColour: 'cyan', pinColour: 'lime', partColour: 'violet',
   partNames: true, netNames: true, seeThrough: true, shadows: true,
@@ -90,16 +97,16 @@ class View3DStore {
   private snap: ReadonlySet<number> = new Set();
   private handles = new Map<number, View3DHandle>();
   /** Per tab: what a plain left-drag does in 3D, and the last camera preset the ribbon chose. */
-  private ui = new Map<number, { drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' }>();
-  private uiSnap = new Map<number, { drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' }>();
+  private ui = new Map<number, { drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' | 'edge' }>();
+  private uiSnap = new Map<number, { drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' | 'edge' }>();
   private _settings: View3DSettings = loadSettings();
 
   register(tabId: number, h: View3DHandle | null): void { if (h) this.handles.set(tabId, h); else this.handles.delete(tabId); }
   handle(tabId: number): View3DHandle | undefined { return this.handles.get(tabId); }
-  uiOf(tabId: number): { drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' } { return this.uiSnap.get(tabId) ?? DEFAULT_UI; }
+  uiOf(tabId: number): { drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' | 'edge' } { return this.uiSnap.get(tabId) ?? DEFAULT_UI; }
   setDrag(tabId: number, drag: 'orbit' | 'pan'): void { this.patchUi(tabId, { drag }); this.handles.get(tabId)?.setLeftDrag(drag); }
-  setPreset(tabId: number, preset: 'iso' | 'top' | 'bottom'): void { this.patchUi(tabId, { preset }); this.handles.get(tabId)?.view(preset); }
-  private patchUi(tabId: number, p: Partial<{ drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' }>): void {
+  setPreset(tabId: number, preset: 'iso' | 'top' | 'bottom' | 'edge'): void { this.patchUi(tabId, { preset }); this.handles.get(tabId)?.view(preset); }
+  private patchUi(tabId: number, p: Partial<{ drag: 'orbit' | 'pan'; preset: 'iso' | 'top' | 'bottom' | 'edge' }>): void {
     const next = { ...(this.ui.get(tabId) ?? DEFAULT_UI), ...p }; this.ui.set(tabId, next);
     this.uiSnap = new Map(this.ui); this.notify();
   }
@@ -132,6 +139,7 @@ function loadSettings(): View3DSettings {
     if (!(s.quality in QUALITY_PRESETS)) s.quality = DEFAULT_VIEW3D_SETTINGS.quality;
     s.markerPx = clamp(s.markerPx, 6, 40, DEFAULT_VIEW3D_SETTINGS.markerPx); s.outlinePx = clamp(s.outlinePx, 1, 8, DEFAULT_VIEW3D_SETTINGS.outlinePx);
     s.explode = clamp(s.explode, 0, 1, 0); s.copperLayers = s.copperLayers === true; s.xray = s.xray === true; if (!['solid', 'ghost', 'off'].includes(s.parts)) s.parts = 'solid'; s.viaScale = clamp(s.viaScale, 0.25, 3, 1); s.viaOpacity = clamp(s.viaOpacity, 0.05, 1, 0.25); if (!(s.boardLook in BOARD_LOOKS)) s.boardLook = 'smoke';
+    s.layerDim = clamp(s.layerDim, 0.02, 1, 0.2); s.pourOpacity = clamp(s.pourOpacity, 0, 1, 0.35); s.litViasOnly = s.litViasOnly === true;
     return s;
   } catch { return DEFAULT_VIEW3D_SETTINGS; }
 }
@@ -139,3 +147,4 @@ const clamp = (v: unknown, lo: number, hi: number, d: number) => (typeof v === '
 
 const DEFAULT_UI = { drag: 'orbit' as const, preset: 'iso' as const };
 export const view3dStore = new View3DStore();
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as { __view3dStore?: View3DStore }).__view3dStore = view3dStore;

@@ -6863,6 +6863,18 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "ribbon.view3d.edgeOn": {
+    "state": "machine",
+    "src": "06fd2072",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5-5"
+  },
+  "ribbon.view3d.edgeOnHint": {
+    "state": "machine",
+    "src": "8d82f8df",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5-5"
+  },
   "ribbon.view3d.explode": {
     "state": "machine",
     "src": "26c4bc2b",
@@ -6875,11 +6887,29 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "ribbon.view3d.layerDim": {
+    "state": "machine",
+    "src": "f9a9cd31",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5-5"
+  },
   "ribbon.view3d.litNet": {
     "state": "machine",
     "src": "f4c54752",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.litViasOnly": {
+    "state": "machine",
+    "src": "a9a6d8d7",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5-5"
+  },
+  "ribbon.view3d.litViasOnlyHint": {
+    "state": "machine",
+    "src": "36af527e",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5-5"
   },
   "ribbon.view3d.lookBottom": {
     "state": "machine",
@@ -7000,6 +7030,12 @@
     "src": "c9fa67ae",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "ribbon.view3d.pourOpacity": {
+    "state": "machine",
+    "src": "7b7ecb93",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5-5"
   },
   "ribbon.view3d.px": {
     "state": "machine",

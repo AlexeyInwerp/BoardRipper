@@ -21,7 +21,7 @@ import { SEL_COLOURS, DEFAULT_VIEW3D_SETTINGS, QUALITY_PRESETS, type View3DSetti
 import type { GhostMode, NetLineMode } from '../store/board-store';
 import { renderSettingsStore, isGroundNet } from '../store/render-settings';
 
-export type View3DPreset = 'iso' | 'top' | 'bottom';
+export type View3DPreset = 'iso' | 'top' | 'bottom' | 'edge';
 const T = 1.6, TOP = T / 2;
 
 /** Build stage ids; the view shows them in the interface language. */
@@ -158,7 +158,7 @@ export class Board3DRenderer {
       this.boardRoot.traverse(o => { if (o instanceof THREE.Mesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true; });
     }
     if (prev.parts !== s.parts) this.applyPartsMode();
-    if (prev.copperLayers !== s.copperLayers || prev.xray !== s.xray || prev.explode !== s.explode || prev.viaScale !== s.viaScale || prev.viaOpacity !== s.viaOpacity || prev.boardLook !== s.boardLook) { this.applyStack(); if (this.stack && (prev.explode === 0) !== (s.explode === 0)) this.fit(); } // the stack is eight times taller exploded: refit when it opens or closes
+    if (prev.copperLayers !== s.copperLayers || prev.xray !== s.xray || prev.explode !== s.explode || prev.viaScale !== s.viaScale || prev.viaOpacity !== s.viaOpacity || prev.boardLook !== s.boardLook || prev.layerDim !== s.layerDim || prev.pourOpacity !== s.pourOpacity || prev.litViasOnly !== s.litViasOnly) { this.applyStack(); if (this.stack && (prev.explode === 0) !== (s.explode === 0)) this.fit(); } // the stack is eight times taller exploded: refit when it opens or closes
     this.dirty = true; // updateXray runs before the next render and resets any fade when see-through is off
     this.setSelection(this.sel.part, this.sel.net, this.sel.pin);
   }
@@ -427,7 +427,7 @@ export class Board3DRenderer {
         for (const mat of Board3DRenderer.copperMats(L)) mat.uniforms.uAlpha.value = shown ? 0.3 : 0.12;
         if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = shown ? 0.06 : 0.03; }
       }
-      else if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = (id > 0 ? 0.08 : 0.35) * Math.min(1, 4 / st.layers.length) * (this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2); }
+      else if (L.pour) { L.pour.visible = true; (L.pour.material as THREE.MeshBasicMaterial).opacity = (id > 0 ? 0.08 : this.settings.pourOpacity) * Math.min(1, 4 / st.layers.length) * (this.layerEmphasis === null || this.layerEmphasis === i ? 1 : this.settings.layerDim); }
     });
     this.dirty = true;
   }
@@ -442,12 +442,12 @@ export class Board3DRenderer {
     const n = st.layers.length, scale = 1 + s.explode * 7;
     st.layers.forEach((L, i) => {
       const state = this.layerStates[i], vis = (state?.visible ?? true) || this.layerEmphasis === i;
-      const color = state?.color ?? 0x3fa65b, alpha = this.layerEmphasis === null || this.layerEmphasis === i ? 1 : 0.2;
+      const color = state?.color ?? 0x3fa65b, alpha = this.layerEmphasis === null || this.layerEmphasis === i ? 1 : s.layerDim;
       L.group.visible = s.copperLayers && vis; L.group.position.y = L.y * scale; if (L.pour) L.pour.visible = true;
       for (const mat of Board3DRenderer.copperMats(L)) { (mat.uniforms.uColor.value as THREE.Color).set(color); mat.uniforms.uAlpha.value = alpha; }
       // pours stack up: twelve layers at 35 % each painted a TVW laptop board solid pink (2026-12-14), so a deep stack
       // shares the same total (four layers' worth) between its layers
-      if (L.pour) { const mat = L.pour.material as THREE.MeshBasicMaterial; mat.color.set(color); mat.opacity = 0.35 * alpha * Math.min(1, 4 / n); }
+      if (L.pour) { const mat = L.pour.material as THREE.MeshBasicMaterial; mat.color.set(color); mat.opacity = s.pourOpacity * alpha * Math.min(1, 4 / n); }
     });
     // showing the copper layers is showing the inside: the board goes see-through with them; so does Route only with a
     // net lit, whose route runs mostly on inner layers that an opaque board hides
@@ -476,7 +476,7 @@ export class Board3DRenderer {
         // did, until 2026-12-12 — the lit net's vias never showed on its route)
         if (litId && this.netId(q.net) === litId) { const lr = Math.max(r * 1.3, this.litViaMin); mtx.makeScale(lr, Math.max(0.05, y0 - y1 + 0.06), lr); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.litVias!.setMatrixAt(k2++, mtx); }
       });
-      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = (s.copperLayers || this.routeMode() === 'dim') && this.routeMode() !== 'only'; (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
+      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = (s.copperLayers || this.routeMode() === 'dim') && this.routeMode() !== 'only' && !(s.litViasOnly && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
       if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
     }
     this.sideOffset = TOP * (scale - 1);
@@ -1104,12 +1104,13 @@ export class Board3DRenderer {
     const m = this.model; if (!m) return;
     // fit the board's long side to the view: the vertical extent that has to fit is the larger of
     // the height and the width over the aspect; an angled view foreshortens, so it can sit closer
-    const span = Math.max(m.height, m.width / this.camera.aspect) * (preset === 'iso' ? 1.2 : 1.08);
+    const span = Math.max(m.height, m.width / this.camera.aspect) * (preset === 'iso' ? 1.2 : preset === 'edge' ? 0.9 : 1.08);
     const dist = span / (2 * Math.tan(this.camera.fov * Math.PI / 360));
     // the user's Top is the +y face: the model builder puts the file's primary side there
     const top = preset === 'top' ? 1 : -1;
-    const to = preset === 'iso' ? new THREE.Vector3(-0.35, 0.75, 0.75).setLength(dist) : new THREE.Vector3(0, top * dist, 0.001 * dist);
-    const up = preset === 'iso' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, -1); // straight at a face: the board's +y is screen-up
+    // edge-on: 5° above the board's plane, the stack seen from its side (FlexBV's "Edge-On 85°")
+    const to = preset === 'iso' ? new THREE.Vector3(-0.35, 0.75, 0.75).setLength(dist) : preset === 'edge' ? new THREE.Vector3(0, Math.sin(5 * Math.PI / 180), Math.cos(5 * Math.PI / 180)).setLength(dist) : new THREE.Vector3(0, top * dist, 0.001 * dist);
+    const up = preset === 'iso' || preset === 'edge' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, -1); // straight at a face: the board's +y is screen-up
     if (animate) this.animateTo(to, new THREE.Vector3(), up);
     else { this.camera.position.copy(to); this.camera.up.copy(up); this.target.set(0, 0, 0); this.camera.lookAt(0, 0, 0); this.camera.updateMatrixWorld(); this.dirty = true; }
   }
