@@ -104,7 +104,7 @@ test('a part hidden from the right-click menu leaves the 3D scene; the build sho
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__board3d!.renderer.drawnParts), { timeout: 30000 }).toBe(before);
 });
 
-test('vias: no wider than twice the thinnest trace, faint when unlit, flashing on the lit net', async ({ page }) => {
+test('vias: no wider than twice the thinnest trace, faint when unlit, the lit net\'s flash then hold', async ({ page }) => {
   await open3D(page);
   await page.getByTestId('board-3d-settings').click(); await page.getByTestId('view3d-copperLayers').click(); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   const s0 = (await stack(page))!;
@@ -113,10 +113,14 @@ test('vias: no wider than twice the thinnest trace, faint when unlit, flashing o
   const net = await page.evaluate(() => { const b = (window as unknown as W).__boardStore.board; const byNet = new Map<string, number>(); for (const t of b.traces) byNet.set(t.net, (byNet.get(t.net) ?? 0) + 1); return [...byNet.entries()].filter(([n]) => n && !/GND|VCC|3V3|1V2/.test(n)).sort((a, b) => b[1] - a[1])[0][0]; });
   await page.evaluate(n => (window as unknown as W).__boardStore.highlightNet(n), net);
   await expect.poll(() => stack(page).then(s => s!.litVias)).toBeGreaterThan(0);
-  // the lit vias flash (350 ms on, 350 ms dim): watch until the opacity changes, up to 5 s — a fixed 1.2 s
-  // window failed whenever the main thread was busy across it, old code and new alike
-  const seen = new Set<number>();
-  await expect.poll(async () => { seen.add(Math.round((await stack(page))!.litViaOpacity * 100)); return seen.size; }, { timeout: 5000, intervals: [100] }).toBeGreaterThan(1);
+  // the lit vias flash three times when the net lights, then hold at full strength (2026-12-14: a flash for as long
+  // as the net stayed lit redrew the whole scene twice a second). The flashes are timed by the clock, so a busy
+  // main thread can skip them; what must hold is the steady state after the window.
+  await page.waitForTimeout(2600);
+  const held = (await stack(page))!.litViaOpacity;
+  expect(held).toBeGreaterThan(0.9);
+  await page.waitForTimeout(800);
+  expect((await stack(page))!.litViaOpacity).toBe(held);
   // the size slider is a multiple of the thinnest trace
   await page.getByTestId('board-3d-settings').click(); await page.getByTestId('view3d-viaScale').fill('200'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   const r2 = (await stack(page))!.viaRadius; // a via limited by its own drill does not grow; none passes twice the cap

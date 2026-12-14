@@ -189,7 +189,7 @@ export class Board3DRenderer {
     const t0 = performance.now(); const gen = ++this.buildGen; this.building = true;
     this.model = model;
     for (const root of [this.boardRoot, this.stackRoot, this.partsRoot, this.pickRoot, this.hlRoot, this.labelRoot]) disposeTree(root);
-    this.pickBoxes = []; this.partByIndex.clear(); this.stack = null; this.padMeshes = []; this.sideOffset = 0; this.netIds = new Map();
+    this.pickBoxes = []; this.partByIndex.clear(); this.stack = null; this.padMeshes = []; this.sideOffset = 0; this.netIds = new Map(); this.viaKey = ''; this.viasByNet = null; this.liftDirty = true; this.partMats = 'solid'; this.ghostNow = this.ghostTarget = 1;
     const stages: [Board3DStage, () => void][] = [
       ['boardFaces', () => this.buildBoard(model)], ['copperLayers', () => this.buildStack(model)],
       ['parts', () => { this.buildParts(model); if (this.settings.parts !== 'solid') this.applyPartsMode(); }],
@@ -409,12 +409,14 @@ export class Board3DRenderer {
    *  lit-only mode while a net is lit, so the net's traces appear on the faces even on a plain board. */
   private applyLitNet(): void {
     const st = this.stack; if (!st) return;
-    if (st.litVias && !this.inApplyStack) { this.applyStack(); return; } // applyStack sizes the via pass by the lit net and ends in applyLitNetShader
-    this.applyLitNetShader();
+    // Route only turns the board see-through while a net is lit: that changes the slices and faces, a full pass
+    const xrayNow = this.settings.xray || this.settings.copperLayers || (this.traceSolo && !!this.sel.net);
+    if (xrayNow !== this.lastXray && !this.inApplyStack) { this.lastXray = xrayNow; this.applyStack(); return; }
+    this.applyLitVias(); this.applyLitNetShader();
   }
   private applyLitNetShader(): void {
     const st = this.stack; if (!st) return;
-    const lit = !!this.sel.net, look = this.settings.boardLook; if (look === 'tan' || look === 'smoke') for (const sl of st.slices) for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) mat.color.set(lit ? (look === 'tan' ? 0x1c1a14 : 0x15171a) : (look === 'tan' ? 0x6e6448 : 0x24272c)); const net = this.sel.net, id = net ? (this.netIds.get(net) ?? 0) : 0, litOnly = this.routeMode() === 'only' || (!this.settings.copperLayers && this.routeMode() !== 'dim');
+    this.applyDim(); const net = this.sel.net, id = net ? (this.netIds.get(net) ?? 0) : 0, litOnly = this.routeMode() === 'only' || (!this.settings.copperLayers && this.routeMode() !== 'dim');
     st.layers.forEach((L, i) => {
       if (!L.copper) return;
       for (const mat of Board3DRenderer.copperMats(L)) { const u = mat.uniforms; u.uLit.value = id; (u.uLitColor.value as THREE.Color).set(this.colour('netColour')); u.uMode.value = litOnly ? 1 : 0; }
@@ -451,14 +453,16 @@ export class Board3DRenderer {
     });
     // showing the copper layers is showing the inside: the board goes see-through with them; so does Route only with a
     // net lit, whose route runs mostly on inner layers that an opaque board hides
-    const xray = s.xray || s.copperLayers || (this.traceSolo && !!this.sel.net);
+    const xray = s.xray || s.copperLayers || (this.traceSolo && !!this.sel.net); this.lastXray = xray;
     // the dielectric while see-through, by the chosen look (2026-11-17: the tan read as dull; the look is a setting)
     const look = s.boardLook, faceOpacity = !xray ? 1 : look === 'tan' ? 0.45 : look === 'edges' ? 0.12 : 0.25;
     st.slices.forEach((sl, i) => {
       sl.mesh.position.y = sl.y * scale;
       const layerColour = this.layerStates[i]?.color ?? 0x3fa65b;
       const [colour, opacity] = !xray ? [0x6e6448, 1] : look === 'tan' ? [0x6e6448, 0.22] : look === 'smoke' ? [0x24272c, 0.32] : look === 'glass' ? [0xa8bccf, 0.07] : look === 'layer' ? [layerColour, 0.1] : [0x000000, 0.0];
-      for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) { mat.color.set(colour); mat.transparent = xray; mat.opacity = opacity; mat.depthWrite = !xray; mat.visible = opacity > 0; mat.needsUpdate = true; }
+      // needsUpdate only when the blend mode changes: set on every call it recompiled each slice's program on every
+      // selection (applyLitNet used to come through here)
+      for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) { mat.color.set(colour); if (mat.transparent !== xray) { mat.transparent = xray; mat.depthWrite = !xray; mat.needsUpdate = true; } mat.opacity = opacity; mat.visible = opacity > 0; }
       // every layer's outline while see-through, so the stack reads as layers (FlexBV's "inner layer outlines"); faint in
       // the smoke and tan looks, which used to show none
       sl.edges.visible = xray;
@@ -466,24 +470,53 @@ export class Board3DRenderer {
     });
     this.padXray = xray; if (this.padShader) this.padShader.uniforms.uXray.value = xray ? 1 : 0;
     if (this.padMaterial && this.padMaterial.transparent !== xray) { this.padMaterial.transparent = xray; this.padMaterial.depthWrite = !xray; this.padMaterial.needsUpdate = true; }
-    for (const f of st.faces) { const mat = f.material as THREE.MeshStandardMaterial; mat.transparent = xray; mat.opacity = faceOpacity; mat.depthWrite = !xray; f.position.y = (f.position.y < 0 ? -TOP - 0.002 : TOP + 0.002) * scale; mat.needsUpdate = true; }
-    if (st.vias) {
-      const mtx = new THREE.Matrix4(), v = this.model!.vias, litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0; let k2 = 0;
+    for (const f of st.faces) { const mat = f.material as THREE.MeshStandardMaterial; if (mat.transparent !== xray) { mat.transparent = xray; mat.depthWrite = !xray; mat.needsUpdate = true; } mat.opacity = faceOpacity; f.position.y = (f.position.y < 0 ? -TOP - 0.002 : TOP + 0.002) * scale; }
+    // every via's barrel: only when the geometry behind it changed (explode, via size, the model), not on a selection
+    const viaKey = `${scale}|${s.viaScale}|${n}`;
+    if (st.vias && this.viaKey !== viaKey) {
+      this.viaKey = viaKey;
+      const mtx = new THREE.Matrix4(), v = this.model!.vias;
       v.forEach((q, k) => {
         const y0 = this.layerY(q.l0, n) * scale, y1 = this.layerY(q.l1, n) * scale, r = this.barrelRadius(q.r);
         mtx.makeScale(r, Math.max(0.05, y0 - y1 + 0.03), r); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.vias!.setMatrixAt(k, mtx);
-        // makeScale resets the translation: set the position again, or every lit via lands on the board's centre (they all
-        // did, until 2026-12-12 — the lit net's vias never showed on its route)
-        if (litId && this.netId(q.net) === litId) { const lr = Math.max(r * 1.3, this.litViaMin); mtx.makeScale(lr, Math.max(0.05, y0 - y1 + 0.06), lr); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.litVias!.setMatrixAt(k2++, mtx); }
       });
-      st.vias.instanceMatrix.needsUpdate = true; st.vias.visible = (s.copperLayers || this.routeMode() === 'dim') && this.routeMode() !== 'only' && !(s.litViasOnly && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
-      if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
+      st.vias.instanceMatrix.needsUpdate = true;
     }
-    this.sideOffset = TOP * (scale - 1);
-    for (const g of [this.partsRoot, this.pickRoot, this.hlRoot, this.labelRoot]) g.traverse(o => { if (o.userData.side) o.position.y = (o.userData.side === 'top' ? 1 : -1) * this.sideOffset; });
-    for (const pm of this.padMeshes) pm.position.y = (pm.userData.side === 'top' ? 1 : -1) * this.sideOffset;
-    this.renderer.shadowMap.needsUpdate = true; this.dirty = true;
-    this.inApplyStack = false; this.applyLitNetShader();
+    const sideOffset = TOP * (scale - 1);
+    if (sideOffset !== this.sideOffset || this.liftDirty) {
+      this.sideOffset = sideOffset; this.liftDirty = false;
+      for (const g of [this.partsRoot, this.pickRoot, this.hlRoot, this.labelRoot]) g.traverse(o => { if (o.userData.side) o.position.y = (o.userData.side === 'top' ? 1 : -1) * this.sideOffset; });
+      for (const pm of this.padMeshes) pm.position.y = (pm.userData.side === 'top' ? 1 : -1) * this.sideOffset;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.dirty = true;
+    this.inApplyStack = false; this.applyLitVias(); this.applyLitNetShader();
+  }
+  private viaKey = '';
+  private litIdShown = 0; private litSince = 0;
+  private lastXray = false;
+  /** Set when parts or labels are rebuilt, so the next applyStack lifts them to the exploded faces again. */
+  private liftDirty = true;
+  /** Via indices by net id, for the lit net's via pass. */
+  private viasByNet: Map<number, number[]> | null = null;
+  /** The lit net's via pass and the other vias' visibility and strength — what a selection changes, nothing else. */
+  private applyLitVias(): void {
+    const st = this.stack, s = this.settings, m = this.model; if (!st?.vias || !m) return;
+    const n = st.layers.length, scale = 1 + s.explode * 7, litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0;
+    if (!this.viasByNet) { this.viasByNet = new Map(); m.vias.forEach((q, k) => { const id = this.netId(q.net); if (!id) return; const a = this.viasByNet!.get(id); if (a) a.push(k); else this.viasByNet!.set(id, [k]); }); }
+    if (litId !== this.litIdShown) { this.litIdShown = litId; this.litSince = performance.now(); }
+    let k2 = 0;
+    if (litId && st.litVias) {
+      const mtx = new THREE.Matrix4();
+      for (const k of this.viasByNet.get(litId) ?? []) {
+        const q = m.vias[k], y0 = this.layerY(q.l0, n) * scale, y1 = this.layerY(q.l1, n) * scale, lr = Math.max(this.barrelRadius(q.r) * 1.3, this.litViaMin);
+        // makeScale resets the translation: set the position after it, or every lit via lands on the board's centre
+        mtx.makeScale(lr, Math.max(0.05, y0 - y1 + 0.06), lr); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.litVias.setMatrixAt(k2++, mtx);
+      }
+    }
+    st.vias.visible = (s.copperLayers || this.routeMode() === 'dim') && this.routeMode() !== 'only' && !(s.litViasOnly && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
+    if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
+    this.dirty = true;
   }
   /** How far the top face (and everything on it) sits above its resting height while exploded; the bottom sits as far below. */
   private sideOffset = 0;
@@ -644,7 +677,7 @@ export class Board3DRenderer {
       this.labelMat = mesh.material as THREE.ShaderMaterial; this.labelMat.uniforms.viewportH.value = this.renderer.domElement.height; this.labelMats.push(this.labelMat);
       mesh.userData.side = side; this.labelRoot.add(mesh);
     }
-    if (this.sideOffset) this.applyStack();
+    if (this.sideOffset) { this.liftDirty = true; this.applyStack(); }
   }
 
   // ───────────── pick grids (pads by pin, traces), 1 mm cells ─────────────
@@ -653,8 +686,15 @@ export class Board3DRenderer {
   /** Every layer's copper by 1 mm cell (indices into `model.copper`), so a click on the stack finds its trace. */
   private copperGrid = new Map<number, Map<string, number[]>>();
   private static cellKey(x: number, z: number) { return `${Math.floor(x)},${Math.floor(z)}`; }
+  /** The cell under a point and its eight neighbours: a segment is filed under the cells its centre line crosses, so a
+   *  click within the tolerance but over the next cell missed it (thin traces near a cell edge were unclickable). */
+  private static cellsAround(x: number, z: number): string[] { const cx = Math.floor(x), cz = Math.floor(z), out: string[] = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) out.push(`${cx + a},${cz + b}`); return out; }
+  private static near<T>(grid: Map<string, T[]> | undefined, x: number, z: number): Set<T> { const out = new Set<T>(); if (!grid) return out; for (const k of Board3DRenderer.cellsAround(x, z)) for (const v of grid.get(k) ?? []) out.add(v); return out; }
+  /** Vias by 1 mm cell (indices into `model.vias`). */
+  private viaGrid = new Map<string, number[]>();
   private buildPickGrids(m: Board3DModel): void {
-    this.padGrid.clear(); this.traceGrid.clear(); this.copperGrid.clear();
+    this.padGrid.clear(); this.traceGrid.clear(); this.copperGrid.clear(); this.viaGrid.clear();
+    m.vias.forEach((v, i) => { const k = Board3DRenderer.cellKey(v.x, v.z); const l = this.viaGrid.get(k); if (l) l.push(i); else this.viaGrid.set(k, [i]); });
     m.copper.forEach((t, i) => {
       let g = this.copperGrid.get(t.layer); if (!g) this.copperGrid.set(t.layer, (g = new Map()));
       const n = Math.max(1, Math.ceil(Math.hypot(t.x2 - t.x1, t.z2 - t.z1))); let last = '';
@@ -681,6 +721,53 @@ export class Board3DRenderer {
 
   /** What is under a screen point: a part body, a pin (its land, or the part of a
    *  body standing on it — a chip's end cap), or a trace's net on the visible face. */
+  /** The nearest drawn via under the ray: its barrel crosses each layer plane it spans, so the ray is tested at those
+   *  planes (and at the outer faces); a lit via counts at its drawn, enlarged size. Vias were not clickable at all. */
+  private pickVia(tol: number): { d: number; net: string } | null {
+    const m = this.model, st = this.stack; if (!m || !st?.vias || !m.vias.length) return null;
+    const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, allShown = st.vias.visible, litShown = !!st.litVias?.visible;
+    if (!allShown && !litShown) return null;
+    const n = st.layers.length, scale = 1 + this.settings.explode * 7;
+    let best: { d: number; off: number; net: string } | null = null;
+    for (let i = 0; i < n; i++) {
+      const y = this.layerY(i, n) * scale, pt = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3()); if (!pt) continue;
+      for (const k of Board3DRenderer.near(this.viaGrid, pt.x, pt.z)) {
+        const q = m.vias[k]; if (i < q.l0 || i > q.l1 || !q.net) continue;
+        const lit = litId !== 0 && this.netId(q.net) === litId; if (!(allShown || (lit && litShown))) continue;
+        const r = lit ? Math.max(this.barrelRadius(q.r) * 1.3, this.litViaMin) : this.barrelRadius(q.r);
+        const off = Math.hypot(pt.x - q.x, pt.z - q.z); if (off > r + tol) continue;
+        // nearest the camera first; on one plane, nearest the pointer (vias at fine pitch overlap within the tolerance)
+        const d = this.camera.position.distanceTo(pt); if (!best || d < best.d - 1e-3 || (Math.abs(d - best.d) <= 1e-3 && off < best.off)) best = { d, off, net: q.net };
+      }
+    }
+    return best;
+  }
+  /** The net of the copper under the ray on the stack's visible layers, nearest the camera first. */
+  private pickStackNet(r: DOMRect): string | null {
+    const m = this.model!;
+    // the stack: every visible copper layer is a plane the ray crosses; the first (nearest the camera) with a trace
+    // under the point wins. Only what is drawn can be clicked — in lit-only mode that is the lit net alone. The
+    // tolerance is three screen pixels, so a hair-thin inner trace is still clickable when zoomed out.
+    if (this.stack) {
+      const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, litOnly = this.routeMode() === 'only' || (!this.settings.copperLayers && this.routeMode() !== 'dim');
+      const dist = this.camera.position.distanceTo(this.target), tol = 3 * 2 * dist * Math.tan(this.camera.fov * Math.PI / 360) / Math.max(1, r.height);
+      const hits: { d: number; net: string }[] = [];
+      for (let i = 0; i < this.stack.layers.length; i++) {
+        const L = this.stack.layers[i]; if (!L.group.visible || !L.copper) continue;
+        const pt = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -L.group.position.y), new THREE.Vector3()); if (!pt) continue;
+        let best: string | null = null, bd = Infinity;
+        for (const k of Board3DRenderer.near(this.copperGrid.get(i), pt.x, pt.z)) {
+          const t = m.copper[k]; if (!t.net || (litOnly && this.netIds.get(t.net) !== litId)) continue;
+          const ex = t.x2 - t.x1, ez = t.z2 - t.z1, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((pt.x - t.x1) * ex + (pt.z - t.z1) * ez) / L2));
+          const d = Math.hypot(pt.x - t.x1 - ex * u, pt.z - t.z1 - ez * u);
+          if (d <= t.w / 2 + tol && d < bd) { bd = d; best = t.net; }
+        }
+        if (best) hits.push({ d: this.camera.position.distanceTo(pt), net: best });
+      }
+      if (hits.length) return hits.sort((a, b) => a.d - b.d)[0].net;
+    }
+    return null;
+  }
   pickAt(clientX: number, clientY: number): { part: number | null; pin: number | null; net: string | null } {
     const m = this.model; if (!m) return { part: null, pin: null, net: null };
     const r = this.canvas.getBoundingClientRect();
@@ -689,7 +776,14 @@ export class Board3DRenderer {
     const side: 'top' | 'bottom' = fromAbove ? 'top' : 'bottom';
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), fromAbove ? -TOP : TOP), onFace = new THREE.Vector3();
     const faceHit = this.ray.ray.intersectPlane(plane, onFace);
-    const hit = this.ray.intersectObjects(this.pickBoxes, false)[0];
+    const hit = this.settings.parts === 'off' ? undefined : this.ray.intersectObjects(this.pickBoxes, false)[0]; // hidden bodies are not clickable
+    const pxTol = 3 * 2 * this.camera.position.distanceTo(this.target) * Math.tan(this.camera.fov * Math.PI / 360) / Math.max(1, r.height);
+    const via = this.pickVia(pxTol);
+    // bodies the user set to ghost or hidden are not what the eye is on: copper drawn under one wins over the body (a
+    // pin of it still does, below). The automatic ghosting around a lit net does not count — the next click is usually
+    // on another part. A via in front of a body wins either way.
+    const bodiesBack = this.settings.parts !== 'solid';
+    if (via && (!hit || via.d < hit.distance)) return { part: null, pin: null, net: via.net };
     if (hit) {
       const index = hit.object.userData.index as number, pads = m.pinPads(index);
       const pinAt = (pt: THREE.Vector3) => (pads.filter(Boolean).length > 1 ? pads.findIndex(p => p && Board3DRenderer.inPad(p, pt.x, pt.z, 0.05)) : -1);
@@ -703,35 +797,16 @@ export class Board3DRenderer {
       // seen at an angle the cap a passive is clicked on sits above and beside its land: where the ray reaches the board
       // under it is the land being pointed at
       if (faceHit && m.pinsOf(index).length <= 3) { const pin = pinAt(onFace); if (pin >= 0) return { part: index, pin, net: null }; }
+      if (bodiesBack) { if (via) return { part: null, pin: null, net: via.net }; const net = this.pickStackNet(r); if (net) return { part: null, pin: null, net }; }
       return { part: index, pin: null, net: null };
     }
-    // the stack: every visible copper layer is a plane the ray crosses; the first (nearest the camera) with a trace
-    // under the point wins. Only what is drawn can be clicked — in lit-only mode that is the lit net alone. The
-    // tolerance is three screen pixels, so a hair-thin inner trace is still clickable when zoomed out.
-    if (this.stack) {
-      const litId = this.sel.net ? (this.netIds.get(this.sel.net) ?? 0) : 0, litOnly = this.routeMode() === 'only' || (!this.settings.copperLayers && this.routeMode() !== 'dim');
-      const dist = this.camera.position.distanceTo(this.target), tol = 3 * 2 * dist * Math.tan(this.camera.fov * Math.PI / 360) / Math.max(1, r.height);
-      const hits: { d: number; net: string }[] = [];
-      for (let i = 0; i < this.stack.layers.length; i++) {
-        const L = this.stack.layers[i]; if (!L.group.visible || !L.copper) continue;
-        const pt = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -L.group.position.y), new THREE.Vector3()); if (!pt) continue;
-        let best: string | null = null, bd = Infinity;
-        for (const k of this.copperGrid.get(i)?.get(Board3DRenderer.cellKey(pt.x, pt.z)) ?? []) {
-          const t = m.copper[k]; if (!t.net || (litOnly && this.netIds.get(t.net) !== litId)) continue;
-          const ex = t.x2 - t.x1, ez = t.z2 - t.z1, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((pt.x - t.x1) * ex + (pt.z - t.z1) * ez) / L2));
-          const d = Math.hypot(pt.x - t.x1 - ex * u, pt.z - t.z1 - ez * u);
-          if (d <= t.w / 2 + tol && d < bd) { bd = d; best = t.net; }
-        }
-        if (best) hits.push({ d: this.camera.position.distanceTo(pt), net: best });
-      }
-      if (hits.length) return { part: null, pin: null, net: hits.sort((a, b) => a.d - b.d)[0].net };
-    }
+    { const net = this.pickStackNet(r); if (net) return { part: null, pin: null, net }; }
     if (!faceHit) return { part: null, pin: null, net: null };
     // bare face: a land (test points, exposed pads), else copper under the mask
     for (const c of this.padGrid.get(Board3DRenderer.cellKey(onFace.x, onFace.z)) ?? [])
       if ((c.pad.side === side || c.pad.side === 'both') && Board3DRenderer.inPad(c.pad, onFace.x, onFace.z, 0.08)) return { part: c.part, pin: c.pin, net: null };
     let best: string | null = null, bd = Infinity;
-    for (const i of this.traceGrid.get(Board3DRenderer.cellKey(onFace.x, onFace.z)) ?? []) {
+    for (const i of Board3DRenderer.near(this.traceGrid, onFace.x, onFace.z)) {
       const t = m.traces[i]; if (t.side !== side || !t.net) continue;
       const ex = t.x2 - t.x1, ez = t.z2 - t.z1, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((onFace.x - t.x1) * ex + (onFace.z - t.z1) * ez) / L2));
       const d = Math.hypot(onFace.x - t.x1 - ex * u, onFace.z - t.z1 - ez * u);
@@ -774,9 +849,9 @@ export class Board3DRenderer {
       if (pinIndex !== null) { const pad = m.pinPads(partIndex)[pinIndex], q = m.pinsOf(partIndex)[pinIndex]; if (pad || q) this.hlRoot.add(this.pinRing(pad?.x ?? q.x, pad?.z ?? q.z, (pad?.side ?? q.side) === 'bottom', PIN)); }
     }
     // dim: lights down while a net is lit; the selection is unlit and keeps its colour
-    const dim = net && this.dimMode !== 'off' ? 0.3 : 1;
-    this.key.intensity = 1.3 * dim; this.under.intensity = 0.9 * dim; this.hemi.intensity = 0.45 * dim; this.scene.environmentIntensity = 0.4 * dim;
-    for (const lm of this.labelMats) lm.uniforms.dim.value = dim === 1 ? 1 : 0.55;
+    // faded in over ~200 ms by tick (applyDim): switched in one frame, the whole scene jumped dark and back on every
+    // pin ↔ part click, which read as the screen blinking (2026-12-14)
+    this.dimTarget = net && this.dimMode !== 'off' ? 1 : 0;
     this.applyLitNet(); this.applyPartsMode();
     // an exploded view lifts each face's highlights with the face: a highlight whose geometry lies on one side is tagged
     // with it (net lines between the faces and anything spanning both stay in place)
@@ -790,7 +865,21 @@ export class Board3DRenderer {
    *  (cached per material) and back, so no rebuild; the pick boxes stay, a hidden part can still be clicked. */
   private ghostMats = new Map<THREE.Material, THREE.Material>();
   private applyPartsMode(): void {
-    const mode = this.settings.parts === 'solid' && this.sel.net ? 'ghost' : this.settings.parts; this.partsRoot.visible = mode !== 'off'; // a lit net is the highlight: solid bodies step back
+    const auto = this.settings.parts === 'solid';
+    const mode = auto && this.sel.net ? 'ghost' : this.settings.parts; this.partsRoot.visible = mode !== 'off'; // a lit net is the highlight: solid bodies step back
+    if (auto) {
+      // the setting is solid and a net lights or goes out: fade the bodies rather than swap them in one frame
+      if (mode === 'ghost') { if (this.partMats !== 'ghost') { this.ghostNow = 1; this.swapPartMaterials('ghost'); for (const g of this.ghostMats.values()) g.opacity = 1; } this.ghostTarget = 0.16; }
+      else if (this.partMats === 'ghost') this.ghostTarget = 1;
+      this.dirty = true; return;
+    }
+    this.ghostNow = this.ghostTarget = mode === 'ghost' ? 0.16 : 1;
+    this.swapPartMaterials(mode === 'ghost' ? 'ghost' : 'solid');
+    for (const g of this.ghostMats.values()) g.opacity = 0.16;
+  }
+  private partMats: 'solid' | 'ghost' = 'solid';
+  private swapPartMaterials(mode: 'solid' | 'ghost'): void {
+    if (mode === this.partMats) return; this.partMats = mode;
     this.partsRoot.traverse(o => {
       if (!(o instanceof THREE.Mesh)) return;
       const solid = (o.userData.solidMat as THREE.Material | undefined) ?? (o.material as THREE.Material); o.userData.solidMat = solid;
@@ -938,12 +1027,23 @@ export class Board3DRenderer {
   }
 
   // ───────────── camera ─────────────
+  /** What the ray (already set) meets first: a part body's pick box, else the board face towards the camera, inside the
+   *  board's extent. It used to ray-cast the board's meshes, which on a laptop board are ~600k triangles with no
+   *  acceleration structure: 40–60 ms per wheel step and per drag start on the Legion 7 Pro (2026-12-14); the face is a
+   *  plane, so it is solved, not searched. */
+  private anchorOnBoard(): THREE.Vector3 | null {
+    const hit = this.settings.parts === 'off' ? undefined : this.ray.intersectObjects(this.pickBoxes, false)[0];
+    const fromAbove = this.ray.ray.origin.y >= 0, y = (fromAbove ? 1 : -1) * (TOP + this.sideOffset);
+    const face = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+    const m = this.model, onBoard = face && m && Math.abs(face.x) <= m.width / 2 + 1 && Math.abs(face.z) <= m.height / 2 + 1 ? face : null;
+    if (hit && (!onBoard || hit.distance <= this.ray.ray.origin.distanceTo(onBoard))) return hit.point.clone();
+    return onBoard;
+  }
   /** Zoom towards (factor < 1) or away from the point under a screen position: it stays under the pointer. */
   zoomAt(clientX: number, clientY: number, factor: number): void {
     const r = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -(clientY - r.top) / r.height * 2 + 1), this.camera);
-    const hit = this.ray.intersectObjects([...this.pickBoxes, ...this.boardRoot.children], false)[0];
-    const p = hit?.point ?? this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()) ?? this.target.clone();
+    const p = this.anchorOnBoard() ?? this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()) ?? this.target.clone();
     const dist = this.camera.position.distanceTo(p), m = this.model, max = m ? Math.max(m.width, m.height) * 8 : 2000;
     const f = Math.min(max / Math.max(dist, 1e-3), Math.max(1.5 / Math.max(dist, 1e-3), factor));
     this.camera.position.sub(p).multiplyScalar(f).add(p); this.target.sub(p).multiplyScalar(f).add(p);
@@ -988,8 +1088,7 @@ export class Board3DRenderer {
   private pivotAt(clientX: number, clientY: number): THREE.Vector3 {
     const r = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -(clientY - r.top) / r.height * 2 + 1), this.camera);
-    const hit = this.ray.intersectObjects([...this.pickBoxes, ...this.boardRoot.children], false)[0];
-    if (hit) return hit.point.clone();
+    const a = this.anchorOnBoard(); if (a) return a;
     const onBoard = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
     if (onBoard && this.model && Math.abs(onBoard.x) < this.model.width && Math.abs(onBoard.z) < this.model.height) return onBoard;
     const sel = this.selectedPart !== null ? this.partByIndex.get(this.selectedPart) : undefined;
@@ -1248,9 +1347,38 @@ export class Board3DRenderer {
     if (!this.stack?.litVias?.visible) return;
     const h = Math.max(1, this.renderer.domElement.height); // device pixels; no layout read per frame
     const want = 5 * (window.devicePixelRatio || 1) * this.camera.position.distanceTo(this.target) * Math.tan(this.camera.fov * Math.PI / 360) / h;
-    if (Math.abs(want - this.litViaMin) > this.litViaMin * 0.2) { this.litViaMin = want; this.applyStack(); }
+    if (Math.abs(want - this.litViaMin) > this.litViaMin * 0.2) { this.litViaMin = want; this.applyLitVias(); }
   }
+  /** 0 = full light, 1 = dimmed around a lit net; dimNow follows dimTarget over ~200 ms. */
+  private dimTarget = 0; private dimNow = 0;
+  /** Part bodies' ghost strength while the parts fade out around a lit net (1 = solid, 0.16 = ghost). */
+  private ghostNow = 1; private ghostTarget = 1;
+  private applyDim(): void {
+    const k = this.dimNow, f = 1 - 0.7 * k;
+    this.key.intensity = 1.3 * f; this.under.intensity = 0.9 * f; this.hemi.intensity = 0.45 * f; this.scene.environmentIntensity = 0.4 * f;
+    for (const lm of this.labelMats) lm.uniforms.dim.value = 1 - 0.45 * k;
+    const st = this.stack, look = this.settings.boardLook;
+    if (st && (look === 'tan' || look === 'smoke')) {
+      const a = new THREE.Color(look === 'tan' ? 0x6e6448 : 0x24272c), b = new THREE.Color(look === 'tan' ? 0x1c1a14 : 0x15171a), c = a.lerp(b, k);
+      for (const sl of st.slices) for (const mat of sl.mesh.material as THREE.MeshStandardMaterial[]) mat.color.copy(c);
+    }
+  }
+  /** One step of the selection fades; true while either is still moving. */
+  private stepFades(dt: number): boolean {
+    let moving = false; const step = Math.min(1, dt / 200);
+    if (this.dimNow !== this.dimTarget) { const d = this.dimTarget - this.dimNow; this.dimNow = Math.abs(d) <= step ? this.dimTarget : this.dimNow + Math.sign(d) * step; this.applyDim(); moving = true; }
+    if (this.ghostNow !== this.ghostTarget) {
+      const d = this.ghostTarget - this.ghostNow, st2 = step * 0.84; this.ghostNow = Math.abs(d) <= st2 ? this.ghostTarget : this.ghostNow + Math.sign(d) * st2;
+      for (const g of this.ghostMats.values()) g.opacity = this.ghostNow;
+      if (this.ghostNow === 1 && this.ghostTarget === 1) this.swapPartMaterials('solid');
+      moving = true;
+    }
+    return moving;
+  }
+  private lastTick = 0;
   private tick(): void {
+    const now0 = performance.now(), dt = this.lastTick ? now0 - this.lastTick : 16; this.lastTick = now0;
+    if (this.stepFades(dt)) this.dirty = true;
     this.sizeLitVias();
     if (this.anim) {
       const k = Math.min(1, (performance.now() - this.anim.t0) / 450), e = 1 - Math.pow(1 - k, 3);
@@ -1261,7 +1389,10 @@ export class Board3DRenderer {
     // the lit net's vias flash: on 350 ms, dim 350 ms — a timed toggle that marks the frame dirty only when it flips, so a
     // big board redraws a few times a second for it, not sixty. It must run before the clean-frame early return below,
     // or a settled scene never flips it (the vias froze once the view stopped moving, 2026-11-17).
-    if (this.stack?.litVias?.visible) { const mat = this.stack.litVias.material as THREE.MeshBasicMaterial; const peak = Math.min(1, this.settings.viaOpacity * 4) /* the Via opacity setting scales them; its 25 % default is full */, want = Math.floor(performance.now() / 350) % 2 === 0 ? peak : peak * 0.3; if (mat.opacity !== want) { mat.opacity = want; this.dirty = true; } }
+    // the lit net's vias flash three times when the net lights, then stay at full strength: a flash forces a full redraw
+    // of the scene each time it flips, which on a big board was two whole-scene renders a second for as long as a net
+    // stayed lit (2026-12-14)
+    if (this.stack?.litVias?.visible) { const mat = this.stack.litVias.material as THREE.MeshBasicMaterial; const peak = Math.min(1, this.settings.viaOpacity * 4) /* the Via opacity setting scales them; its 25 % default is full */, age = performance.now() - this.litSince, want = age > 2100 || Math.floor(age / 350) % 2 === 0 ? peak : peak * 0.3; if (mat.opacity !== want) { mat.opacity = want; this.dirty = true; } }
     const now = performance.now(), moving = this.benchPr === null && (this.anim !== null || now < this.movingUntil);
     // draw when something changed; and once more at full resolution when a move has ended
     if (!this.dirty && (moving || !this.settledLow)) return;

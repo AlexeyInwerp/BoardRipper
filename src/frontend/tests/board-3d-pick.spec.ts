@@ -51,3 +51,38 @@ test('angled clicks find the part under the pointer', async ({ page }) => {
     expect(ok / n, `${preset} turned ${turn}: ${ok}/${n}`).toBeGreaterThanOrEqual(0.95);
   }
 });
+
+test('a click on a via lights its net (vias were not clickable)', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await page.setInputFiles('[data-testid="file-input"]', FIXTURE);
+  await page.waitForFunction(() => (window as unknown as { __boardStore?: { board: unknown } }).__boardStore?.board, null, { timeout: 60000 });
+  await page.getByTestId('view3d-btn').click();
+  await page.waitForFunction(() => ((window as unknown as { __board3d?: { renderer: { drawnParts: number } } }).__board3d?.renderer.drawnParts ?? 0) > 0, null, { timeout: 60000 });
+  await page.evaluate(() => (window as unknown as { __view3dStore: { setSettings(p: unknown): void } }).__view3dStore.setSettings({ copperLayers: true, parts: 'off' }));
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(() => {
+    type Via = { x: number; z: number; net: string; l0: number; l1: number };
+    const R = (window as unknown as { __board3d: { renderer: {
+      view(p: string, a: boolean): void; canvas: HTMLCanvasElement; model: { vias: Via[]; layerNames: string[] }; layerY(i: number, n: number): number;
+      screenOfWorld(x: number, y: number, z: number): [number, number]; pickAt(x: number, y: number): { net: string | null };
+    } } }).__board3d.renderer;
+    R.view('top', false);
+    const rect = R.canvas.getBoundingClientRect(); let n = 0, ok = 0;
+    for (const v of R.model.vias) {
+      if (!v.net) continue;
+      // at the via's own mid-height: a blind or buried via sits inside the board, and under perspective the top face's
+      // point is beside it
+      const nL = R.model.layerNames.length, y = (R.layerY(v.l0, nL) + R.layerY(v.l1, nL)) / 2;
+      const [sx, sy] = R.screenOfWorld(v.x, y, v.z);
+      if (sx < 20 || sy < 120 || sx > rect.width - 20 || sy > rect.height - 20) continue;
+      n++; if (R.pickAt(rect.left + sx, rect.top + sy).net === v.net) ok++;
+    }
+    return { n, ok };
+  });
+  expect(r.n).toBeGreaterThan(5);
+  expect(r.ok / r.n, `${r.ok}/${r.n}`).toBeGreaterThanOrEqual(0.9);
+  await page.evaluate(() => (window as unknown as { __view3dStore: { setSettings(p: unknown): void } }).__view3dStore.setSettings({ copperLayers: false, parts: 'solid' }));
+});
