@@ -1,5 +1,35 @@
 # BoardRipper changelog
 
+## v0.56.0 — 2026-12-17
+
+### Added
+
+- **Tune the 3D layer stack.** The 3D settings menu has a slider for how
+  faint the other copper layers are when you pick one in the Layers tab,
+  a pour-opacity slider, a switch that shows only the lit net's vias, and
+  an *Edge-on view* that looks at the stack from the side (use *Explode
+  layers* to pull the layers apart).
+- **Vias are clickable in 3D** and light their net, including blind and
+  buried vias inside the board.
+
+### Fixed
+
+- **Multi-layer boards drew the wrong layer on top.** On boards with many
+  copper layers (TVW and others) the bottom copper painted over the top
+  copper while the top side was shown. The layer nearest you is on top now.
+- **3D: the bottom copper sat in the middle of the board** on files that
+  also list silkscreen, solder mask, drill, outline and assembly layers.
+  Only copper layers are stacked now, and many layers of pours no longer
+  wash the board out.
+- **3D: selecting no longer makes the screen blink.** Lighting a net used
+  to darken everything and ghost every part in one frame, and undo it on
+  the next click; both now fade.
+- **3D is faster on big boards.** Selecting, wheel zoom and starting a
+  drag are several times faster, and the lit net's vias flash three times
+  and then stay lit instead of flashing for as long as the net is lit.
+- **3D: clicks find what is under the pointer** more reliably: thin
+  traces near each other, and nothing on parts you have hidden.
+
 ## v0.55.0 — 2026-12-13
 
 ### Added
