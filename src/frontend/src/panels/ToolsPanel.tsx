@@ -56,7 +56,7 @@ export function ToolsPanel() {
           {activeTool === 'resistor' && <ResistorColorTool />}
           {activeTool === 'smd' && <SmdResistorTool />}
           {activeTool === 'capacitor' && <CapacitorTool />}
-          {activeTool === 'vram' && <LazyTool load={loadVramDecoder} />}
+          {activeTool === 'vram' && <LazyTool load={loadVramDecoder} base={import.meta.url} />}
           {activeTool === 'worklists' && <WorklistsTool />}
           {activeTool === 'partcompare' && <PartCompareTool />}
         </div>

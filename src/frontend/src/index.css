@@ -9400,6 +9400,24 @@ body {
 .vram-guide-formula { color: var(--text-primary); font-weight: 600; }
 .vram-guide code { padding: 0 3px; border-radius: 3px; background: var(--chip-bg); font-family: ui-monospace, monospace; font-size: 0.95em; overflow-wrap: anywhere; }
 .vram-guide-grades { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; }
+/* On a touch screen every control of the tool is at least a fingertip high.
+   Scoped to `pointer: coarse`, so nothing moves under a mouse. Fields are
+   16px there: iOS zooms the whole page into any field with smaller text. */
+@media (pointer: coarse) {
+  .vram-search { height: 40px; font-size: 16px; }
+  .vram-field select, .vram-field input, .vram-sort select { height: 36px; font-size: 16px; }
+  .vram-btn, .vram-icon-btn, .tools-load-retry { height: 36px; }
+  .vram-icon-btn { width: 36px; }
+  .vram-chip { padding: 8px 10px; font-size: 13px; }
+  .vram-check { min-height: 36px; }
+  .vram-check input { width: 20px; height: 20px; }
+  .vram-row-head { padding: 9px 4px; }
+  .vram-link-btn { padding: 8px 6px; }
+  .vram-boards { gap: 0; }
+  .vram-boards a, .vram-links a, .vram-guide-grades a { display: inline-block; padding: 8px 0; }
+  .vram-links { gap: 0 16px; }
+  .vram-guide-grades { gap: 0 12px; }
+}
 
 /* --- Tools: capacitor unit converter (pF / nF / µF cheatsheet) --- */
 .cap-converter { display: flex; flex-direction: column; gap: 10px; }

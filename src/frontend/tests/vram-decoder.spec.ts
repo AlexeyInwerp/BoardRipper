@@ -10,7 +10,8 @@ import fs from 'fs';
 
 async function openTool(page: Page, query = '') {
   await page.addInitScript(() => { try { localStorage.setItem('boardripper-welcome-done', '1'); } catch { /* ignore */ } });
-  await page.goto('/' + query);
+  // Relative, so the same spec runs against a build served under a sub-path (the hosted lite page).
+  await page.goto(query ? `./${query}` : '.');
   await page.locator('[data-sidebar-tab="tools"]').first().click();
   await page.getByTestId('tools-entry-vram').click();
   await expect(page.getByTestId('vram-tool')).toBeVisible();
@@ -294,7 +295,7 @@ test('a failed load of the tool says so, leaves the Tools panel usable, and can 
   let failing = true;
   await page.route(/VramDecoderTool/, route => (failing ? route.abort() : route.continue()));
   await page.addInitScript(() => { try { localStorage.setItem('boardripper-welcome-done', '1'); } catch { /* ignore */ } });
-  await page.goto('/');
+  await page.goto('.');
   await page.locator('[data-sidebar-tab="tools"]').first().click();
   await page.getByTestId('tools-entry-vram').click();
   await expect(page.getByTestId('tools-load-failed')).toBeVisible();
@@ -324,3 +325,68 @@ test('a failed load of the tool says so, leaves the Tools panel usable, and can 
   await page.getByTestId('tools-entry-vram').click();
   await expect(page.getByTestId('vram-tool')).toBeVisible();
 });
+
+// An iPad at the bench is where a chip marking gets typed. Three tablet
+// sizes, touch only: the whole flow by taps, nothing past the panel's edge,
+// and every control at least a fingertip high. (Under `npm run test:webkit`
+// this runs on WebKit, the engine every iPad browser uses.)
+for (const [name, viewport] of [
+  ['iPad mini, portrait', { width: 744, height: 1133 }],
+  ['iPad Pro 11, landscape', { width: 1194, height: 834 }],
+  ['iPad Pro 12.9, portrait', { width: 1024, height: 1366 }],
+] as const) {
+  test.describe(name, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    test('a marking is decoded by touch alone and every control is big enough to hit', async ({ page }) => {
+      await page.addInitScript(() => { try { localStorage.setItem('boardripper-welcome-done', '1'); } catch { /* ignore */ } });
+      await page.goto('.');
+      await page.locator('[data-sidebar-tab="tools"]').first().tap();
+      await page.getByTestId('tools-entry-vram').tap();
+      await expect(page.getByTestId('vram-tool')).toBeVisible();
+
+      // A Try chip, a row, a faster-grade link, a filter: all by tap.
+      await page.getByTestId('vram-try').first().tap();
+      await expect(page.getByTestId('vram-search')).toHaveValue('D8BGX');
+      await expect(page.getByTestId('vram-detail')).toContainText('MT61K256M32JE-21:T');
+      await rows(page).first().locator('.vram-row-head').tap();
+      await expect(page.getByTestId('vram-detail')).toHaveCount(0);
+      await page.getByTestId('vram-search').fill('D9SXC');
+      await page.getByTestId('vram-donor').first().tap();
+      await expect(page.getByTestId('vram-search')).toHaveValue('D9SXD');
+      await expect(page.getByTestId('vram-detail')).toContainText('MT51J256M32HF-70:A');
+      await page.getByTestId('vram-guide-toggle').tap();
+      await expect(page.getByTestId('vram-guide')).toBeVisible();
+
+      const report = await page.evaluate(() => {
+        const panel = document.querySelector('.tools-panel') as HTMLElement;
+        const limit = panel.getBoundingClientRect().right + 0.5;
+        const coarse = matchMedia('(pointer: coarse)').matches;
+        const small: string[] = [];
+        const wide: string[] = [];
+        for (const el of panel.querySelectorAll<HTMLElement>('.vram-tool *')) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.right > limit) wide.push(`${el.className || el.tagName}: ${el.textContent?.slice(0, 30)}`);
+        }
+        // What a finger has to land on: buttons, fields, links. A checkbox is
+        // hit through its label.
+        for (const el of panel.querySelectorAll<HTMLElement>('.vram-tool button, .vram-tool select, .vram-tool input:not([type=checkbox]), .vram-tool a, .vram-tool label.vram-check')) {
+          const r = el.getBoundingClientRect();
+          if (r.height > 0 && r.height < 30) small.push(`${el.className || el.tagName} ${Math.round(r.height)}px: ${el.textContent?.slice(0, 24)}`);
+        }
+        const fields = [...panel.querySelectorAll<HTMLElement>('.vram-tool input:not([type=checkbox]), .vram-tool select')]
+          .map(el => parseFloat(getComputedStyle(el).fontSize));
+        return { coarse, scrolls: panel.scrollWidth > panel.clientWidth + 1, wide: wide.slice(0, 5), small: small.slice(0, 8), smallestFieldText: Math.min(...fields) };
+      });
+      expect(report.scrolls).toBe(false);
+      expect(report.wide).toEqual([]);
+      // The touch sizes apply where the browser reports a touch screen
+      // (Chromium does under this emulation; WebKit's Mac port reports a mouse).
+      if (report.coarse) {
+        expect(report.small).toEqual([]);
+        // iOS zooms the page into a field whose text is under 16px.
+        expect(report.smallestFieldText).toBeGreaterThanOrEqual(16);
+      }
+    });
+  });
+}

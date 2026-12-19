@@ -45,7 +45,10 @@ export default defineConfig({
         // synthetic pointer events, so they are worth running under the engine
         // that actually ships on iPadOS. `touch-pinch-selection.spec.ts` is
         // deliberately not here: it needs CDP multi-touch, which is Chromium's.
-        testMatch: /(.*\.webkit\.spec\.ts|pdf-touch\.spec\.ts)/,
+        // The sidebar tools and the link / search flow are plain DOM and
+        // mocked requests, so they run here unchanged: an iPad is where a
+        // technician reads a chip marking or follows a link from a ticket.
+        testMatch: /(.*\.webkit\.spec\.ts|pdf-touch\.spec\.ts|vram-decoder\.spec\.ts|tools-tab\.spec\.ts|deep-link\.spec\.ts)/,
       }]
     : undefined,
   // No project for the default run: naming one means giving it a `use`, and

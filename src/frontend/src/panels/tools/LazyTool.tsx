@@ -29,21 +29,41 @@ function failedModuleUrl(err: unknown): string | null {
 }
 
 /**
- * Chromium remembers a module address that failed to load for as long as the
- * page lives: importing it again answers with the old failure and asks the
- * server nothing. So a second try asks for the same file under an address the
- * browser has not seen (`?retry=n`). The file is the same and so is
- * everything it imports — only this one module is fetched anew.
+ * The address a loader imports, read from the loader's own source —
+ * `() => import("./VramDecoderTool-abc123.js")` after a build, an absolute
+ * `/src/…` path on the dev server. Safari's load error names no address
+ * ("Importing a module script failed."), so this is the only way to know it
+ * there. `base` is the module the loader is written in.
  */
-function importTool(load: Loader): Promise<Loaded> {
+function loaderUrl(load: Loader, base: string): string | null {
+  const m = /import\(\s*(["'`])([^"'`]+)\1/.exec(Function.prototype.toString.call(load));
+  if (!m) return null;
+  try { return new URL(m[2], base).href; } catch { return null; }
+}
+
+/**
+ * Chromium and WebKit both remember a module address that failed to load for
+ * as long as the page lives: importing it again answers with the old failure
+ * and asks the server nothing. So a second try asks for the same file under
+ * an address the browser has not seen (`?retry=n`). The file is the same and
+ * so is everything it imports — only this one module is fetched anew.
+ * Returns null when no address is known: then only a page reload can help.
+ */
+function importAgain(load: Loader, base: string): Promise<Loaded> | null {
   const failure = failures.get(load);
-  if (!failure?.url) return load();
-  const url = new URL(failure.url);
+  if (!failure) return load();
+  const known = failure.url ?? loaderUrl(load, base);
+  if (!known) return null;
+  const url = new URL(known);
   url.searchParams.set('retry', String(failure.count));
   return import(/* @vite-ignore */ url.href) as Promise<Loaded>;
 }
 
-export function LazyTool({ load }: { load: Loader }) {
+/**
+ * @param load  the tool's `() => import('./SomeTool')`, a stable (module-level) function
+ * @param base  `import.meta.url` of the module that function is written in
+ */
+export function LazyTool({ load, base }: { load: Loader; base: string }) {
   const t = useT();
   const [Tool, setTool] = useState<ComponentType | null>(() => loaded.get(load) ?? null);
   const [failed, setFailed] = useState(false);
@@ -52,7 +72,13 @@ export function LazyTool({ load }: { load: Loader }) {
   useEffect(() => {
     if (loaded.has(load)) return;
     let live = true;
-    importTool(load).then(
+    const attemptLoad = importAgain(load, base);
+    if (!attemptLoad) {
+      // No address to ask for again: start the page over, which fetches everything.
+      window.location.reload();
+      return;
+    }
+    attemptLoad.then(
       mod => {
         loaded.set(load, mod.default);
         failures.delete(load);
@@ -67,7 +93,7 @@ export function LazyTool({ load }: { load: Loader }) {
       },
     );
     return () => { live = false; };
-  }, [load, attempt]);
+  }, [load, base, attempt]);
 
   if (Tool) return <Tool />;
   if (failed) {
