@@ -15173,6 +15173,24 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "tools.loadFailed": {
+    "state": "machine",
+    "src": "b0efe1fa",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.loadRetry": {
+    "state": "machine",
+    "src": "042c862e",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.loading": {
+    "state": "machine",
+    "src": "33ce4174",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
   "tools.opensPanel": {
     "state": "machine",
     "src": "d01074d0",
@@ -15298,6 +15316,456 @@
     "src": "3f934e4f",
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
+  },
+  "tools.vram.chips": {
+    "state": "machine",
+    "src": "623c67ff",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.count": {
+    "state": "machine",
+    "src": "f53f4a35",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.count.noChips": {
+    "state": "machine",
+    "src": "ba17f532",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.count.total": {
+    "state": "machine",
+    "src": "28b1bc01",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.balls": {
+    "state": "machine",
+    "src": "d5ee60e0",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.boards": {
+    "state": "machine",
+    "src": "1804203e",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.fasterGrade": {
+    "state": "machine",
+    "src": "708b17ff",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.fasterGradeLimit": {
+    "state": "machine",
+    "src": "890a0090",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.rate": {
+    "state": "machine",
+    "src": "f6b3de66",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.total": {
+    "state": "machine",
+    "src": "e9b377f4",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.detail.voltsUnknown": {
+    "state": "machine",
+    "src": "a40b2956",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.empty.disputed": {
+    "state": "machine",
+    "src": "08cc67dd",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.empty.filters": {
+    "state": "machine",
+    "src": "620095db",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.empty.none": {
+    "state": "machine",
+    "src": "4ae5e427",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.export": {
+    "state": "machine",
+    "src": "68020879",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.gen": {
+    "state": "machine",
+    "src": "4a7b1498",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.genAll": {
+    "state": "machine",
+    "src": "30c8a0fc",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.mb": {
+    "state": "machine",
+    "src": "95b027b2",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.mbAll": {
+    "state": "machine",
+    "src": "726d1be5",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.vendor": {
+    "state": "machine",
+    "src": "7adfcd13",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.vendorAll": {
+    "state": "machine",
+    "src": "cce3b514",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.filter.withBoards": {
+    "state": "machine",
+    "src": "567820d3",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.flag.check": {
+    "state": "machine",
+    "src": "4b5e84be",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.flag.esTitle": {
+    "state": "machine",
+    "src": "236a3c7b",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.foot": {
+    "state": "machine",
+    "src": "ae30a0ae",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.boards.read": {
+    "state": "machine",
+    "src": "8761fe18",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.boards.title": {
+    "state": "machine",
+    "src": "891b14d1",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.elpida.read": {
+    "state": "machine",
+    "src": "715bca89",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.elpida.title": {
+    "state": "machine",
+    "src": "ad1a77c6",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.faster.read": {
+    "state": "machine",
+    "src": "8b066bd5",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.faster.title": {
+    "state": "machine",
+    "src": "7c221f09",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.formula": {
+    "state": "machine",
+    "src": "06457fa0",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.hynix.older": {
+    "state": "machine",
+    "src": "fa2f6ea0",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.hynix.read": {
+    "state": "machine",
+    "src": "459907d2",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.hynix.title": {
+    "state": "machine",
+    "src": "4402b33b",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.micron.lines": {
+    "state": "machine",
+    "src": "98b97b86",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.micron.part": {
+    "state": "machine",
+    "src": "7c5cb955",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.micron.title": {
+    "state": "machine",
+    "src": "9c7ad74e",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.samsung.older": {
+    "state": "machine",
+    "src": "646bce27",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.samsung.read": {
+    "state": "machine",
+    "src": "0aa3ca22",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.samsung.title": {
+    "state": "machine",
+    "src": "faca09ec",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.guide.toggle": {
+    "state": "machine",
+    "src": "2b9ad672",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.hint": {
+    "state": "machine",
+    "src": "c4b8b592",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.fbgaDecoder": {
+    "state": "machine",
+    "src": "4fb47f0b",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.fbgaIndex": {
+    "state": "machine",
+    "src": "96b5a56a",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.hynixCodes": {
+    "state": "machine",
+    "src": "b84b69a4",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.micronDecoder": {
+    "state": "machine",
+    "src": "b70f13eb",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.micronMarkings": {
+    "state": "machine",
+    "src": "c3736ffb",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.samsungGddr6": {
+    "state": "machine",
+    "src": "27e34c46",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.source": {
+    "state": "machine",
+    "src": "e5a0e0f1",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.link.timings": {
+    "state": "machine",
+    "src": "c2135951",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.note.crossRef": {
+    "state": "machine",
+    "src": "5823122c",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.note.es": {
+    "state": "machine",
+    "src": "813e7fbf",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.note.specialty": {
+    "state": "machine",
+    "src": "b42ca3a1",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.reset": {
+    "state": "machine",
+    "src": "44c57abd",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.row.total": {
+    "state": "machine",
+    "src": "b0efc42a",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.rowHint": {
+    "state": "machine",
+    "src": "356dea8a",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.search.hint": {
+    "state": "machine",
+    "src": "4743c39f",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.search.label": {
+    "state": "machine",
+    "src": "dd440145",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.search.placeholder": {
+    "state": "machine",
+    "src": "263fec1d",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.ascending": {
+    "state": "machine",
+    "src": "2b226c79",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.board": {
+    "state": "machine",
+    "src": "9a1ecc05",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.catalog": {
+    "state": "machine",
+    "src": "2d67cf7e",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.code": {
+    "state": "machine",
+    "src": "5844a440",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.descending": {
+    "state": "machine",
+    "src": "36377adf",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.gen": {
+    "state": "machine",
+    "src": "4a7b1498",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.label": {
+    "state": "machine",
+    "src": "a2a5bdec",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.mb": {
+    "state": "machine",
+    "src": "99dbd33e",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.rate": {
+    "state": "machine",
+    "src": "2d2cb022",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.vendor": {
+    "state": "machine",
+    "src": "7adfcd13",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.volts": {
+    "state": "machine",
+    "src": "6f3cf916",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.sort.width": {
+    "state": "machine",
+    "src": "55df6df9",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.stats": {
+    "state": "machine",
+    "src": "8d7dd7ad",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.title": {
+    "state": "machine",
+    "src": "d0e4a9f7",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "tools.vram.try": {
+    "state": "machine",
+    "src": "72677028",
+    "at": "2026-12-19",
+    "by": "manual:claude"
   },
   "tools.wiki.title": {
     "state": "machine",

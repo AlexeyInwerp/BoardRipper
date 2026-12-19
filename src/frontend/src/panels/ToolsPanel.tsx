@@ -11,11 +11,18 @@ import { PartCompareTool } from './tools/PartCompareTool';
 // navigate straight to Part comparison. See `tools/tools-nav.ts`.
 import { setActiveTool, useActiveTool, type ToolId } from './tools/tools-nav';
 
+import { LazyTool } from './tools/LazyTool';
+
+// The VRAM decoder brings its catalog (~100 KB) with it; fetched when opened.
+const loadVramDecoder = () => import('./tools/VramDecoderTool');
+
 /** Title of each tool: the Tools list entry and the back link above an open tool. */
 const TOOL_TITLES: Record<ToolId, MessageRef> = {
   resistor: msg('tools.resistor.title', 'Resistor color-band'),
   smd: msg('tools.smd.title', 'SMD resistor code'),
   capacitor: msg('tools.capacitor.title', 'Capacitor converter'),
+  // i18n: tool name; VRAM = the memory chips on a graphics card, "marking" = what is printed on a chip
+  vram: msg('tools.vram.title', 'VRAM marking decoder'),
   worklists: msg('tools.worklists.title', 'Worklists'),
   partcompare: msg('tools.compare.title', 'Part comparison'),
 };
@@ -26,6 +33,8 @@ const CALCULATORS: { id: ToolId; hint: MessageRef }[] = [
   // i18n: "103, 4R7, 01C" are example SMD resistor codes — keep them
   { id: 'smd', hint: msg('tools.smd.hint', '103, 4R7, 01C to ohms') },
   { id: 'capacitor', hint: msg('tools.capacitor.hint', 'convert pF / nF / µF') },
+  // i18n: one-line hint under the tool's name; D8BGX and K4ZAF325BC are example chip markings — keep them
+  { id: 'vram', hint: msg('tools.vram.hint', 'D8BGX, K4ZAF325BC to type, size, speed') },
 ];
 
 export function ToolsPanel() {
@@ -47,6 +56,7 @@ export function ToolsPanel() {
           {activeTool === 'resistor' && <ResistorColorTool />}
           {activeTool === 'smd' && <SmdResistorTool />}
           {activeTool === 'capacitor' && <CapacitorTool />}
+          {activeTool === 'vram' && <LazyTool load={loadVramDecoder} />}
           {activeTool === 'worklists' && <WorklistsTool />}
           {activeTool === 'partcompare' && <PartCompareTool />}
         </div>

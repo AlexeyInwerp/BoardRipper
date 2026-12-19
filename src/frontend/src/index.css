@@ -9292,6 +9292,115 @@ body {
   background: var(--bg-tertiary); color: var(--text-primary);
 }
 
+/* --- Tools: VRAM marking decoder (panels/tools/VramDecoderTool.tsx) ---
+   A sidebar view: everything wraps, nothing has a fixed width, and long part
+   numbers and translated labels are cut with an ellipsis instead of pushing
+   the numbers beside them out of the panel. */
+.tools-loading { padding: 12px 6px; font-size: 12px; color: var(--text-secondary); }
+.tools-load-failed { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 6px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+.tools-load-failed p { margin: 0; }
+.tools-load-retry {
+  height: 26px; padding: 0 10px; cursor: pointer; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 11.5px;
+}
+.tools-load-retry:hover { border-color: var(--accent); color: var(--accent); }
+.vram-tool { display: flex; flex-direction: column; gap: 8px; font-size: 12px; min-width: 0; }
+.vram-tool a { color: var(--accent); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.vram-tool p { margin: 0; }
+.vram-stats, .vram-hint, .vram-foot { font-size: 10.5px; line-height: 1.4; color: var(--text-secondary); }
+.vram-search {
+  width: 100%; box-sizing: border-box; height: 32px; padding: 0 9px;
+  font: inherit; font-family: ui-monospace, monospace; font-size: 14px;
+  border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-tertiary); color: var(--text-primary);
+}
+.vram-search:focus { outline: none; border-color: var(--accent); }
+.vram-try { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+.vram-chip {
+  padding: 2px 6px; border: none; border-radius: 4px; cursor: pointer;
+  font: inherit; font-family: ui-monospace, monospace; font-size: 11px;
+  background: var(--chip-bg); color: var(--accent);
+}
+.vram-chip:hover { background: var(--surface-active); }
+.vram-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.vram-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vram-field > span { font-size: 10px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vram-field select, .vram-field input, .vram-sort select {
+  height: 26px; width: 100%; min-width: 0; box-sizing: border-box; padding: 0 6px;
+  font: inherit; font-size: 12px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-primary); color: var(--text-primary);
+}
+.vram-field select:focus, .vram-field input:focus, .vram-sort select:focus { outline: none; border-color: var(--accent); }
+.vram-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.vram-check { display: flex; align-items: center; gap: 5px; min-width: 0; cursor: pointer; }
+.vram-check input { accent-color: var(--accent); margin: 0; flex-shrink: 0; }
+.vram-check span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vram-sort { display: flex; align-items: center; gap: 3px; min-width: 0; flex: 1 1 120px; }
+.vram-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vram-export { margin-left: auto; }
+.vram-btn, .vram-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 26px; min-width: 0; padding: 0 9px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 11.5px;
+}
+.vram-icon-btn { width: 26px; padding: 0; flex-shrink: 0; }
+.vram-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vram-btn > svg { flex-shrink: 0; }
+.vram-btn:hover:not(:disabled), .vram-icon-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.vram-btn:disabled, .vram-icon-btn:disabled { opacity: 0.45; cursor: default; }
+.vram-icon-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.vram-count { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 11px; color: var(--text-secondary); }
+.vram-count b { color: var(--text-primary); font-weight: 600; }
+.vram-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.vram-row { border-bottom: 1px solid var(--border); }
+.vram-row.open { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.vram-row-head {
+  display: flex; flex-direction: column; gap: 1px; width: 100%; box-sizing: border-box;
+  padding: 6px 4px; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.vram-row-head:hover { background: var(--surface-hover); }
+.vram-row-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.vram-row-id { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.vram-row-id > svg { flex-shrink: 0; color: var(--text-secondary); }
+.vram-code { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.vram-flag {
+  flex-shrink: 0; padding: 0 4px; border: 1px solid var(--border); border-radius: 3px;
+  font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary);
+}
+.vram-flag-check { border-color: var(--orange); color: var(--orange); }
+.vram-row-facts { display: flex; flex-shrink: 0; gap: 6px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vram-per { color: var(--text-primary); font-weight: 600; }
+.vram-row-sub, .vram-row-board { padding-left: 16px; font-size: 10.5px; color: var(--text-secondary); }
+.vram-part { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; }
+.vram-total { flex-shrink: 0; white-space: nowrap; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vram-row-board { justify-content: flex-start; gap: 5px; }
+.vram-row-board > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vram-more { flex-shrink: 0; }
+.vram-detail { display: flex; flex-direction: column; gap: 6px; padding: 2px 6px 10px 20px; font-size: 11.5px; line-height: 1.45; }
+.vram-detail-part { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.vram-detail-part b { font-family: ui-monospace, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
+.vram-detail-part span { color: var(--text-secondary); }
+.vram-facts { display: flex; flex-wrap: wrap; color: var(--text-secondary); }
+.vram-facts > span:not(:last-child)::after { content: "·"; margin: 0 6px; }
+.vram-detail-total { font-weight: 600; color: var(--text-primary); }
+.vram-donors { display: flex; flex-direction: column; gap: 2px; }
+.vram-donor-list { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-family: ui-monospace, monospace; }
+.vram-donor-list .vram-sep { color: var(--text-secondary); }
+.vram-link-btn { padding: 0; border: none; background: none; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vram-subhead { margin-top: 4px; font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.vram-boards { display: flex; flex-direction: column; gap: 3px; }
+.vram-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.vram-empty { padding: 14px 6px; line-height: 1.45; color: var(--text-secondary); }
+.vram-guide {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg-secondary);
+  font-size: 11.5px; line-height: 1.45;
+}
+.vram-guide-formula { color: var(--text-primary); font-weight: 600; }
+.vram-guide code { padding: 0 3px; border-radius: 3px; background: var(--chip-bg); font-family: ui-monospace, monospace; font-size: 0.95em; overflow-wrap: anywhere; }
+.vram-guide-grades { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; }
+
 /* --- Tools: capacitor unit converter (pF / nF / µF cheatsheet) --- */
 .cap-converter { display: flex; flex-direction: column; gap: 10px; }
 .cap-converter-hint { font-size: 11px; color: var(--text-secondary); }

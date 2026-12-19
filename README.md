@@ -31,6 +31,7 @@ Same codebase as the Docker build — `npm run build:lite` / `npm run build:offl
 - **Multi-board tabs** — open several boards at once, switch between them.
 - **Multi-layer support** — show/hide top, bottom, and inner layers independently. Butterfly mode shows top and bottom side by side.
 - **Net highlight** — click a pin and the whole net lights up across the board. Chain-adjacent mode walks through neighbouring nets too.
+- **VRAM marking decoder** — type what a graphics-memory chip prints (a Micron code like `D8BGX`, a Samsung or SK hynix part number, `?` for a character you cannot read) and get the part, memory type, capacity per chip, speed grade and the total for the number of chips on the board. 349 markings of five manufacturers; 91 of them list boards they were documented on.
 - **Part comparison** — put one component's pinout next to the same chip on another open board, pin by pin. Where the net names differ, BoardRipper checks what each net actually touches and reads the naming conventions boards use — a pin marked unused, a rail written two ways — so a board that was only renamed does not read as a fault. Optionally marks the differing pins on the board itself.
 - **Touch input** — pinch-zoom, drag-pan, tap to select. Usable on a tablet at the bench.
 - **Customizable colors** — per-net rules by name pattern (e.g. `GND`, `VCC`, `PP*`), per-component-type fills (R / C / L / U / Q / D / J), per-layer colors, label / pin / outline tuning. Live preview before applying.
@@ -47,7 +48,7 @@ Same codebase as the Docker build — `npm run build:lite` / `npm run build:offl
 - **Panel system** — Dockview: dockable, floating, and popout-to-new-window panels.
   - Board viewer, with a sidebar for part info, layers, search, revisions, notes and the worklist
   - PDF Viewer
-  - Library, History and Tools (calculators, part comparison, worklists)
+  - Library, History and Tools (calculators, VRAM marking decoder, part comparison, worklists)
   - Settings (live preview mockup, per-net color rules, label/pin/outline tuning)
   - Debug Panel (scoped log viewer, frame-time)
 - **Electron desktop wrapper** — standalone macOS (universal + legacy) and Windows builds.
