@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu, shell, net } = require('electron');
+const { fileURLToPath } = require('url');
 const path = require('path');
 const os = require('os');
 const { registerWorklistIpc } = require('./worklist-files');
@@ -211,32 +212,9 @@ function createWindow() {
     },
   });
 
-  // 2-Window Mode: Dockview pops out the PDF group via window.open(). Override
-  // child BrowserWindow options so the detached window has a sensible title,
-  // no menu bar, the BoardRipper icon, and the same preload as the main window.
-  // Without this handler, Electron's default child window has the application
-  // menu and a "BoardRipper" title (inherited from the loaded page title).
-  const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    log('INFO', `Popout requested: ${url}`);
-    return {
-      action: 'allow',
-      overrideBrowserWindowOptions: {
-        width: 900,
-        height: 1200,
-        minWidth: 400,
-        minHeight: 400,
-        title: 'BoardRipper PDF',
-        autoHideMenuBar: true,
-        icon: fs.existsSync(childIconPath) ? childIconPath : undefined,
-        webPreferences: {
-          preload: preloadPath,
-          contextIsolation: true,
-          nodeIntegration: false,
-        },
-      },
-    };
-  });
+  // Windows the page opens (the 2-Window Mode popout) and links to outside
+  // pages are decided for every window in one place: see
+  // `app.on('web-contents-created')` below.
 
   // Log renderer crashes — retry once with GPU disabled on launch failure
   let retried = false;
@@ -823,6 +801,100 @@ ipcMain.handle('update:open-notes', () => openNotes());
 ipcMain.handle('update:reveal', () => {
   const p = updater.getState().manualPath;
   if (p && fs.existsSync(p)) shell.showItemInFolder(p);
+});
+
+// ── Which pages may run in an app window ──
+//
+// Every app window carries the preload bridge (`electronAPI`): it can read
+// any file, change the library folder, switch the MCP server on. That is
+// right for the app's own pages and for nothing else. Until 2026-12-19 every
+// `window.open` and every `target="_blank"` link was answered with a new
+// BrowserWindow that had the same preload — so the About links, the
+// OpenBoardData links and the VRAM decoder's ~200 datasheet and review links
+// each loaded someone else's page with that bridge in it.
+//
+// Now: the app's own pages get a window (the Dockview popout, a blob the app
+// made itself); a web or mail address goes to the system browser; anything
+// else is dropped. The same rule guards a link followed inside a window.
+// Test: src/frontend/tests/electron-smoke.spec.ts ▸ "an outside link opens in
+// the system browser".
+
+/** True for a path that is `dir` or lies inside it (case ignored on Windows). */
+function isInsideDir(filePath, dir) {
+  let p = path.resolve(filePath);
+  let d = path.resolve(dir);
+  if (process.platform === 'win32') { p = p.toLowerCase(); d = d.toLowerCase(); }
+  return p === d || p.startsWith(d + path.sep);
+}
+
+/** One of the app's own pages: a file of the bundled webapp, or the local backend sidecar. */
+function isAppPage(url) {
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol === 'file:') {
+    try { return isInsideDir(fileURLToPath(u), WEBAPP_DIR); } catch { return false; }
+  }
+  if (u.protocol === 'http:') {
+    return !!currentBackend && u.hostname === '127.0.0.1' && u.port === String(currentBackend.port);
+  }
+  return false;
+}
+
+/** Hand an outside address to the system; only web and mail addresses qualify. */
+function openOutside(url) {
+  if (/^(https?|mailto):/i.test(url)) {
+    log('INFO', `Opening outside the app: ${url}`);
+    shell.openExternal(url).catch(err => log('WARN', `openExternal failed for ${url}: ${err?.message || err}`));
+  } else {
+    log('WARN', `Blocked a link the app does not open: ${String(url).slice(0, 200)}`);
+  }
+}
+
+const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
+
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(({ url }) => {
+    // Only an app page may ask for an app window, and only for an app page
+    // or a blob it made itself (a blob address can only come from the page
+    // that created it). An empty window is not one of them: nothing in the
+    // app opens one, and `window.open('javascript:…')` arrives here as
+    // about:blank.
+    const fromApp = isAppPage(contents.getURL());
+    if (fromApp && (isAppPage(url) || url.startsWith('blob:'))) {
+      log('INFO', `Popout requested: ${url}`);
+      // 2-Window Mode: Dockview pops out the PDF group via window.open(). Give
+      // the detached window a sensible title, no menu bar, the BoardRipper
+      // icon and the same preload as the main window.
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 900,
+          height: 1200,
+          minWidth: 400,
+          minHeight: 400,
+          title: 'BoardRipper PDF',
+          autoHideMenuBar: true,
+          icon: fs.existsSync(childIconPath) ? childIconPath : undefined,
+          webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+          },
+        },
+      };
+    }
+    openOutside(url);
+    return { action: 'deny' };
+  });
+
+  // A link followed in place (no target) must not replace the app with an
+  // outside page either. Loads the main process starts itself (loadFile /
+  // loadURL) do not pass through here.
+  contents.on('will-navigate', (event, url) => {
+    if (isAppPage(url)) return;
+    event.preventDefault();
+    openOutside(url);
+  });
 });
 
 app.on('will-quit', () => {

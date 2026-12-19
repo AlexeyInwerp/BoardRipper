@@ -132,6 +132,87 @@ test.describe('desktop app', () => {
     expect(errors).toEqual([]);
   });
 
+  test('an outside link opens in the system browser; only the app\'s own pages get an app window', async () => {
+    // The app's windows carry a bridge to the main process that can read
+    // files. A page from somewhere else must never be loaded into one: a
+    // datasheet mirror or a forum would get that bridge. Outside links go to
+    // the system browser instead (desktop/main.js ▸ web-contents-created).
+    //
+    // Nothing here may reach the network, with or without that guard.
+    await app.context().route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
+    // Record what would be handed to the system browser instead of opening it.
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { __opened: string[] };
+      g.__opened = [];
+      shell.openExternal = async (url: string) => { g.__opened.push(url); };
+    });
+    const opened = () => app.evaluate(() => (globalThis as unknown as { __opened: string[] }).__opened);
+    const windows = () => app.windows().length;
+    const before = windows();
+    // Every window the main process has, by address — read there, so it does
+    // not depend on what Playwright knows about a page.
+    const urls = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(w => w.webContents.getURL()));
+    const urlsBefore = await urls();
+
+    // The real path: a part's reference link in the VRAM decoder.
+    const rail = page.locator('[data-testid="activity-rail"]');
+    await rail.locator('[data-sidebar-tab="tools"]').click();
+    if (await page.locator('.sidebar').isHidden()) await rail.locator('[data-sidebar-tab="tools"]').click();
+    if (await page.getByTestId('tools-back').count()) await page.getByTestId('tools-back').click();
+    await page.getByTestId('tools-entry-vram').click();
+    await page.getByTestId('vram-search').fill('D8BGX');
+    await page.getByTestId('vram-detail').getByRole('link', { name: 'Part reference' }).click();
+    await expect.poll(opened).toEqual(['https://datasheet.octopart.com/MT61K256M32JE-21%3AT-Micron-datasheet-180658313.pdf']);
+    await page.waitForTimeout(500);
+    expect(windows()).toBe(before);
+
+    // The same for a window a script opens.
+    await page.evaluate(() => { window.open('https://example.org/a', '_blank'); });
+    await expect.poll(opened).toContain('https://example.org/a');
+    await page.waitForTimeout(500);
+    expect(windows()).toBe(before);
+
+    // Anything that is not a web or mail address is dropped, not handed on.
+    await page.evaluate(() => { window.open('javascript:void 0', '_blank'); window.open('file:///etc/hosts', '_blank'); });
+    await page.waitForTimeout(500);
+    expect(windows()).toBe(before);
+    expect((await opened()).filter(u => !u.startsWith('https://'))).toEqual([]);
+    await expect(page.getByTestId('vram-tool')).toBeVisible(); // the app's window is still the app
+
+    // The app's own popout page still gets a window, with the bridge.
+    const [popout] = await Promise.all([
+      app.waitForEvent('window'),
+      page.evaluate(() => { window.open('popout.html', '_blank'); }),
+    ]);
+    await popout.waitForLoadState('domcontentloaded');
+    expect(await popout.evaluate(() => typeof (window as unknown as { electronAPI?: unknown }).electronAPI)).toBe('object');
+    expect(new URL(popout.url()).pathname.endsWith('/popout.html')).toBe(true);
+
+    // A link followed in place (no target) must not replace an app page with
+    // an outside one either. Done in the popout and read from the main
+    // process: a navigation the shell cancels leaves Playwright waiting on
+    // that page, so nothing after this may use it.
+    await popout.evaluate(() => {
+      const a = document.createElement('a');
+      a.href = 'https://example.org/b';
+      document.body.appendChild(a);
+      a.click();
+    });
+    await expect.poll(opened).toContain('https://example.org/b');
+    await page.waitForTimeout(500);
+    // One window more than at the start — the popout, still on its own page —
+    // and no window anywhere holding an outside address.
+    const now = await urls();
+    expect(now).toHaveLength(urlsBefore.length + 1);
+    expect(now.filter(u => u.endsWith('/popout.html'))).toHaveLength(1);
+    expect(now.filter(u => /^https?:/.test(u))).toEqual([]);
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().endsWith('popout.html')) w.close();
+    });
+    await expect.poll(windows).toBe(before);
+    expect(errors.filter(e => !e.includes('ERR_FAILED') && !e.includes('ERR_ABORTED'))).toEqual([]);
+  });
+
   test('no update badge without a trusted key, and 2-window mode toggles', async () => {
     // The Docker self-update UI never appears on desktop, and the desktop
     // updater's badge only with a signing key (build-info.json, absent in a
