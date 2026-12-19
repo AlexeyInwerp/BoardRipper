@@ -241,19 +241,36 @@ These appear as top-level folders in the Library panel. Use `:ro` for read-only 
 
 ## Deep links
 
-A server install opens a library board straight from a URL, so a chat message, a
-wiki page or a note can point at one net or pin:
+A server install opens a library board straight from a URL, so a ticket, a chat
+message or a wiki page can point at a board, a net or a pin:
 
 ```
+http://<host>:1336/?board=820-02016
 http://<host>:1336/?board=820-02016&net=PP3V3_S5_AON
 http://<host>:1336/?board=820-02016&part=U7800&pin=B12&side=bottom
+http://<host>:1336/?q=MacBook%20Pro%20A2338&brand=Apple
 http://<host>:1336/?file=1482&net=GND
 ```
 
-`board` is the library folder name or board number (`file` is the exact library
-id when a key matches several files); `net`, `part`, `pin` and `side` are
-optional and matched without regard to case or `_`/`-`. Details:
-[docs/specs/2026-12-03-deep-link.md](docs/specs/2026-12-03-deep-link.md).
+`board` is a board number in any spelling, a model code or a library folder; a
+board with several files opens the first one and offers the rest. `q` is model
+data or any text: one board opens, several are listed in the search. `net`,
+`part`, `pin` and `side` are optional and matched without regard to case or
+`_`/`-`.
+
+## Connecting another program
+
+A ticket system or a script can ask the server which board a device has
+(`GET /api/lookup?q=MacBook Pro A2338&brand=Apple`) and read worklists. The
+server describes this API itself, so its address is all you need:
+
+```
+curl http://<host>:1336/api        # version, features, endpoints (JSON)
+curl http://<host>:1336/api/docs   # the full description (Markdown)
+```
+
+The same address is shown under Settings ▸ Integrations ▸ Other programs.
+Design notes: [docs/specs/2026-12-19-ticket-links-and-board-lookup.md](docs/specs/2026-12-19-ticket-links-and-board-lookup.md).
 
 ## Self-update
 

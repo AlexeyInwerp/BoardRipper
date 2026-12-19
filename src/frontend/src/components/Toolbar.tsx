@@ -25,6 +25,8 @@ const COARSE_POINTER = typeof window !== 'undefined' && typeof window.matchMedia
 import { setLibrarySearch } from '../panels/LibraryPanel';
 import { countInBoardTab, countInPdf, findInBoardTab, findInPdf } from '../store/cross-target-search';
 import { SearchScopeBadge, type SearchScope } from './SearchScopeBadge';
+import { lookupBoards, lookupBoardLabel, type BoardLookup } from '../store/board-lookup';
+import { onGlobalSearchRequest } from '../store/global-search-bus';
 import { isTwoWindowMode, toggleTwoWindowMode, onTwoWindowModeChange } from '../store/two-window-mode';
 import { uiZoom } from '../store/ui-zoom';
 
@@ -377,6 +379,20 @@ function openLibraryHit(f: DatabankFile): void {
   openLibraryFileById(f.id).catch(err => log.ui.error('Global search: failed to open library file:', err));
 }
 
+/** Open a file the lookup named: as a Library row when the library list
+ *  holds it (it then becomes the selected, most recent file), by id when the
+ *  list is still loading. */
+function openLookupFile(id: number): void {
+  const f = databankStore.files.find(x => x.id === id);
+  if (f) openLibraryHit(f);
+  else openLibraryFileById(id).catch(err => log.ui.error('Global search: failed to open library file:', err));
+}
+
+/** Boards the lookup lists before the "more" spoiler would be needed. */
+const LOOKUP_BOARDS_SHOWN = 6;
+/** Files the lookup found by name that the plain library filter missed. */
+const LOOKUP_FILES_SHOWN = 5;
+
 /** Global search — searches board tabs, open PDFs, and library. Shows per-tab dropdown. */
 function GlobalSearch() {
   const t = useT();
@@ -389,6 +405,11 @@ function GlobalSearch() {
   // Library row itself stays: it opens the panel with the whole list.
   const [libraryHits, setLibraryHits] = useState<DatabankFile[]>([]);
   const [libraryExpanded, setLibraryExpanded] = useState(false);
+  // What the server's board lookup makes of the query: boards by number or
+  // model data ("A2338" → 820-02020, 820-02773) and files by the words in
+  // their names — hits the substring filter above cannot produce.
+  const [lookup, setLookup] = useState<BoardLookup | null>(null);
+  const lookupAbortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Register search input ref for Cmd+F shortcut. Capture inputRef.current in
@@ -411,10 +432,10 @@ function GlobalSearch() {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const runSearch = useCallback((q: string) => {
+  // The part answered from what is already in the page: open boards, open
+  // PDFs and the loaded library list.
+  const searchLocal = useCallback((q: string) => {
     const ql = q.toLowerCase().trim();
-    if (!ql) { setResults([]); setLibraryHits([]); setOpen(false); return; }
-
     const items: SearchResult[] = [];
 
     // Board tabs: count matching parts + nets per tab
@@ -450,9 +471,46 @@ function GlobalSearch() {
     });
     setResults(items);
     setLibraryHits(hits);
+  }, [t]);
+
+  const runSearch = useCallback((q: string) => {
+    const ql = q.toLowerCase().trim();
+    lookupAbortRef.current?.abort();
+    lookupAbortRef.current = null;
+    if (!ql) { setResults([]); setLibraryHits([]); setLookup(null); setOpen(false); return; }
+    setLookup(null);
+    if (ql.length >= 3) {
+      const ctl = new AbortController();
+      lookupAbortRef.current = ctl;
+      void lookupBoards({ q: q.trim(), limit: 8 }, ctl.signal).then(found => {
+        if (!ctl.signal.aborted) setLookup(found);
+      });
+    }
+    searchLocal(q);
     setLibraryExpanded(false);
     setOpen(true);
-  }, [t]);
+  }, [searchLocal]);
+
+  // The library list streams in after the page opens; a search made before
+  // it finished (a link lands here at once) would keep the rows of that
+  // moment. Redo the local part when the list has grown, at most twice a
+  // second, without asking the server again.
+  const queryRef = useRef(query);
+  useEffect(() => { queryRef.current = query; }, [query]);
+  useEffect(() => {
+    if (!open) return;
+    let seen = databankStore.filesVersion;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = databankStore.subscribe(() => {
+      if (databankStore.filesVersion === seen || timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        seen = databankStore.filesVersion;
+        if (queryRef.current.trim()) searchLocal(queryRef.current);
+      }, 500);
+    });
+    return () => { unsubscribe(); if (timer) clearTimeout(timer); };
+  }, [open, searchLocal]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
@@ -460,6 +518,23 @@ function GlobalSearch() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => runSearch(v), 250);
   };
+
+  // A query put here from outside: a link that names no single board, or the
+  // "Show all" of a link that opened one file of several.
+  const searchNow = useCallback((q: string) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setQuery(q);
+    runSearch(q);
+    inputRef.current?.focus();
+  }, [runSearch]);
+  useEffect(() => onGlobalSearchRequest(searchNow), [searchNow]);
+  useEffect(() => () => lookupAbortRef.current?.abort(), []);
+
+  // Lookup rows: boards, then the files it found by name that the library
+  // rows below do not already show.
+  const listedIds = new Set(libraryHits.map(f => f.id));
+  const lookupBoardRows = (lookup?.boards ?? []).slice(0, LOOKUP_BOARDS_SHOWN);
+  const lookupFileRows = (lookup?.files ?? []).filter(f => !listedIds.has(f.id)).slice(0, LOOKUP_FILES_SHOWN);
 
   // Group results by category
   const groups = ['Board', 'PDF', 'Library'];
@@ -497,6 +572,58 @@ function GlobalSearch() {
               </button>
             ));
           })}
+          {(lookupBoardRows.length > 0 || lookupFileRows.length > 0) && (
+            <div className="toolbar-search-files" data-testid="search-lookup">
+              {lookupBoardRows.map(b => {
+                const first = b.files[0];
+                return (
+                  <div key={b.board_number} className="toolbar-search-board" data-testid="search-lookup-board" data-board={b.board_number}>
+                    <button
+                      className="toolbar-search-file"
+                      disabled={!first}
+                      title={first ? first.path : undefined}
+                      onClick={() => { if (first) { setOpen(false); openLookupFile(first.id); } }}
+                    >
+                      <span className="library-file-icon library-icon-board">B</span>
+                      <span className="toolbar-search-file-text">
+                        <span className="toolbar-search-file-name" translate="no">{lookupBoardLabel(b)}</span>
+                        {first
+                          ? <span className="toolbar-search-file-sub" translate="no">{first.filename}</span>
+                          : <span className="toolbar-search-file-sub">{t('search.lookup.noFile', 'No boardview of it in the library')}</span>}
+                      </span>
+                    </button>
+                    {b.file_count > 1 && (
+                      <button
+                        className="toolbar-search-board-count"
+                        data-testid="search-lookup-board-files"
+                        title={t('search.lookup.listFiles', 'List the files of this board')}
+                        onClick={() => searchNow(b.board_number)}
+                      >
+                        {t('search.lookup.files', '{n, plural, one {# file} other {# files}}', { n: b.file_count })}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              {lookupFileRows.map(f => (
+                <button
+                  key={f.id}
+                  className="toolbar-search-file"
+                  data-testid="search-lookup-file"
+                  title={f.path}
+                  onClick={() => { setOpen(false); openLookupFile(f.id); }}
+                >
+                  <span className="library-file-icon library-icon-board">B</span>
+                  <span className="toolbar-search-file-text">
+                    <span className="toolbar-search-file-name" translate="no">{f.filename}</span>
+                    {f.path.includes('/') && (
+                      <span className="toolbar-search-file-sub" translate="no">{f.path.slice(0, f.path.lastIndexOf('/'))}</span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
           {shownHits.length > 0 && (
             <div className="toolbar-search-files" data-testid="search-library-files">
               {shownHits.map(f => (

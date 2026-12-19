@@ -1,11 +1,15 @@
 /**
- * Deep link: `/?board=<key>&net=<name>` and friends open a library board and
- * light what the link names, through the same path a Library click uses.
- * After rilya888/BoardRipper deae5977 (`board` + `net`); `file`, `part`, `pin`
- * and `side` added 2026-12-03. Spec: docs/specs/2026-12-03-deep-link.md.
+ * Deep link: `/?board=<key>&net=<name>`, `/?q=<model data>` and friends open
+ * a library board and light what the link names, through the same path a
+ * Library click uses. After rilya888/BoardRipper deae5977 (`board` + `net`);
+ * `file`, `part`, `pin` and `side` added 2026-12-03
+ * (docs/specs/2026-12-03-deep-link.md); the server lookup, "a board with
+ * several files opens its first one", `q` and the search fallback 2026-12-19
+ * (docs/specs/2026-12-19-ticket-links-and-board-lookup.md).
  *
- * The library backend is mocked: one board row (the public KiCad sample)
- * answers the file list, the key lookup and the download, so this always runs.
+ * The library backend is mocked: the public KiCad sample answers the file
+ * list, the lookup and the download, so this always runs. The mock's lookup
+ * is a small stand-in — the real rules are tested in Go (backend/lookup).
  */
 import { test, expect, type Page, type Route } from '@playwright/test';
 import fs from 'fs';
@@ -24,6 +28,54 @@ const ROW = {
 };
 const TWIN = { ...ROW, id: 8, path: 'twin/tomu-fpga-rev2.kicad_pcb', filename: 'tomu-fpga-rev2.kicad_pcb', board_number: 'TWIN', manufacturer: 'twin' };
 
+type Row = typeof ROW;
+
+/** What `GET /api/lookup` answers for these rows: an exact key groups files
+ *  by board number; free text finds files by the words in their names. */
+function lookupAnswer(rows: Row[], params: URLSearchParams) {
+  const file = (r: Row) => ({
+    id: r.id, filename: r.filename, path: r.path, file_type: 'board', size: r.size,
+    board_number: r.board_number, manufacturer: r.manufacturer, model: r.model, open_url: `/?file=${r.id}`,
+  });
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const board = params.get('board');
+  const q = params.get('q');
+  let hits: Row[] = [];
+  let match = 'board_number';
+  if (board) {
+    hits = rows.filter(r => same(r.board_number, board));
+    if (hits.length === 0) {
+      hits = rows.filter(r => same(r.manufacturer, board) || same(r.path.split('/')[0], board));
+      match = 'library_key';
+    }
+  } else if (q) {
+    const words = q.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+    hits = rows.filter(r => words.every(w => `${r.filename} ${r.board_number} ${r.model}`.toUpperCase().includes(w)));
+    // A word that is a board number names that board; anything else is files by name.
+    const typed = q.toUpperCase().split(/\s+/);
+    const numbered = rows.filter(r => typed.includes(r.board_number.toUpperCase()));
+    if (numbered.length === 0) {
+      const files = hits.map(file);
+      return {
+        query: { q }, boards: [], files, file_count: files.length,
+        direct: files.length === 1 ? { file: files[0], of: 1 } : null,
+      };
+    }
+    hits = numbered;
+  }
+  const byNumber = new Map<string, Row[]>();
+  for (const r of hits) byNumber.set(r.board_number, [...(byNumber.get(r.board_number) ?? []), r]);
+  const boards = [...byNumber.entries()].map(([number, list]) => ({
+    board_number: number, in_reference_db: false, match, score: 100,
+    files: list.map(file), file_count: list.length, pdfs: [], pdf_count: 0,
+    open_url: `/?board=${encodeURIComponent(number)}`,
+  }));
+  return {
+    query: board ? { board } : { q }, boards, files: [], file_count: 0,
+    direct: boards.length === 1 ? { file: boards[0].files[0], board_number: boards[0].board_number, of: boards[0].file_count } : null,
+  };
+}
+
 async function mockLibrary(page: Page, rows = [ROW]) {
   const json = (route: Route, body: unknown) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -38,6 +90,7 @@ async function mockLibrary(page: Page, rows = [ROW]) {
     if (p === '/api/databank/scan/status') return json(route, { running: false, scanned: 0, total: 0, added: 0, updated: 0, deleted: 0, errors: 0, duration_ms: 1 });
     if (p === '/api/databank/tree') return json(route, { name: '/', path: '' });
     if (p === '/api/databank/donors') return json(route, []);
+    if (p === '/api/lookup') return json(route, lookupAnswer(rows, url.searchParams));
     if (p === '/api/databank/files') {
       const man = url.searchParams.get('manufacturer');
       const ids = url.searchParams.get('ids');
@@ -107,13 +160,69 @@ test('side=bottom shows the bottom side', async ({ page }) => {
 test('an unknown net is a toast, not a blank screen', async ({ page }) => {
   await mockLibrary(page);
   await openWith(page, 'board=tomu&net=NOPE_NET');
-  await expect(page.locator('.toast', { hasText: /net "NOPE_NET" not found/ })).toBeVisible();
+  await expect(page.locator('.toast', { hasText: /net .NOPE_NET. not found/ })).toBeVisible();
   expect((await state(page)).net).toBeNull();
 });
 
-test('a board key with several files asks for a choice', async ({ page }) => {
+test('a board with several files opens the first one and offers the others', async ({ page }) => {
+  await mockLibrary(page, [ROW, { ...TWIN, board_number: 'TOMU-1' }]);
+  await openWith(page, 'board=tomu-1&net=GND');
+  await expect.poll(async () => (await state(page)).net).toBe('GND');
+  expect((await state(page)).file).toBe('tomu-fpga.kicad_pcb');
+  const toast = page.locator('.toast', { hasText: /one of 2 files for TOMU-1/ });
+  await expect(toast).toBeVisible();
+  // "Show all" lists the board's files in the toolbar search.
+  await toast.getByRole('button', { name: 'Show all' }).click();
+  await expect(page.getByTestId('search-input')).toHaveValue('TOMU-1');
+  await expect(page.getByTestId('search-library-file')).toHaveCount(2);
+});
+
+test('a key that means two different boards opens neither and lists them in the search', async ({ page }) => {
   await mockLibrary(page, [ROW, { ...TWIN, manufacturer: 'tomu' }]);
   await page.goto('/?board=tomu&net=GND');
-  await expect(page.locator('.toast', { hasText: /2 boardview files/ })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => !!(window as unknown as Win).__boardStore.activeTab)).toBe(false);
+  await expect(page.locator('.toast', { hasText: /matches more than one board/ })).toBeVisible();
+  await expect(page.getByTestId('search-input')).toHaveValue('tomu');
+  // Both files are listed once the library list is in, whichever arrived
+  // first: the lookup's rows or the library's own.
+  await expect(page.getByTestId('search-library-file')).toHaveCount(2);
+  await expect(page.getByTestId('search-lookup-file')).toHaveCount(0);
+  expect(await page.evaluate(() => !!(window as unknown as Win).__boardStore.activeTab)).toBe(false);
+  expect(await page.evaluate(() => location.search)).toBe('');
+});
+
+test('free text that names one file opens it', async ({ page }) => {
+  await mockLibrary(page, [ROW, TWIN]);
+  await openWith(page, 'q=tomu%20fpga%20rev2&brand=tomu&net=gnd');
+  await expect.poll(async () => (await state(page)).net).toBe('GND');
+  expect((await state(page)).file).toBe('tomu-fpga-rev2.kicad_pcb');
+});
+
+test('free text is the fallback when the board key finds nothing', async ({ page }) => {
+  await mockLibrary(page, [ROW, TWIN]);
+  await openWith(page, 'board=820-99999&q=rev2');
+  expect((await state(page)).file).toBe('tomu-fpga-rev2.kicad_pcb');
+});
+
+test('nothing found says so and leaves the text in the search', async ({ page }) => {
+  await mockLibrary(page);
+  await page.goto('/?q=MacBook%20Pro%20A2338');
+  await expect(page.locator('.toast', { hasText: /nothing in the library matches/ })).toBeVisible();
+  await expect(page.getByTestId('search-input')).toHaveValue('MacBook Pro A2338');
+  expect(await page.evaluate(() => !!(window as unknown as Win).__boardStore.activeTab)).toBe(false);
+});
+
+test('the toolbar search lists the boards the lookup finds and opens one', async ({ page }) => {
+  // Two files of one board, found by a board number the file names do not carry.
+  const A = { ...ROW, board_number: 'NM-D711' };
+  const B = { ...TWIN, board_number: 'NM-D711' };
+  await mockLibrary(page, [A, B]);
+  await page.goto('/');
+  await page.getByTestId('search-input').fill('legion nm-d711');
+  const board = page.getByTestId('search-lookup-board');
+  await expect(board).toHaveCount(1);
+  await expect(board).toHaveAttribute('data-board', 'NM-D711');
+  await expect(page.getByTestId('search-lookup-board-files')).toHaveText('2 files');
+  await board.locator('.toolbar-search-file').click();
+  await page.waitForFunction(() => !!(window as unknown as Win).__boardRenderer?.board, null, { timeout: 60_000 });
+  expect((await state(page)).file).toBe('tomu-fpga.kicad_pcb');
 });

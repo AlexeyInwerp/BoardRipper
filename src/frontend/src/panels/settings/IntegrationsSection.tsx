@@ -402,6 +402,38 @@ export function IntegrationsSection() {
           </div>
         )}
       </StandaloneCollapsibleSection>
+      <IntegrationApiSection />
     </div>
+  );
+}
+
+/** Where another program finds out how to talk to this server. The server
+ *  hands out its own description (`GET /api/docs`, backend package apidocs),
+ *  so the address is all someone wiring a ticket system needs. */
+function IntegrationApiSection() {
+  const t = useT();
+  const origin = window.location.origin;
+  const docsUrl = `${origin}/api/docs`;
+  return (
+    <StandaloneCollapsibleSection title={t('settings.integrations.api.title', 'Other programs')} storageKey="integration-api">
+      <p className="settings-hint">
+        {t('settings.integrations.api.intro', 'A ticket system, a wiki or a script can open a board here with a link, and ask which board a device has. The server describes how at the address below; nothing else is needed to connect one.')}
+      </p>
+      {hasBackend() ? (
+        <>
+          <div className="ai-advanced-actions" data-testid="integration-api">
+            <code translate="no" data-testid="integration-api-url">{docsUrl}</code>
+            <CopyButton text={docsUrl} testId="integration-api-copy" />
+            <a className="ai-btn" href={docsUrl} target="_blank" rel="noopener noreferrer">
+              {/* i18n: button that opens the API description in a new browser tab */ t('settings.integrations.api.open', 'Open')}
+            </a>
+          </div>
+          <p className="settings-hint">{t('settings.integrations.api.examples', 'Links that open a board:')}</p>
+          <pre className="mcp-connect-cmd ai-snippet" translate="no">{`${origin}/?board=820-02016\n${origin}/?q=MacBook%20Pro%20A2338&brand=Apple`}</pre>
+        </>
+      ) : (
+        <p className="settings-hint">{t('settings.integrations.api.noServer', 'This needs the BoardRipper server. The hosted page and the desktop app without its AI server have no library to link into.')}</p>
+      )}
+    </StandaloneCollapsibleSection>
   );
 }

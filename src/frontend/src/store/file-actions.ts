@@ -8,6 +8,8 @@ import { boardCache } from './board-cache';
 import { folderLibrary } from './folder-library';
 import { pinDisplayId } from '../parsers/types';
 import { hasHttpBackend } from './build-mode';
+import { lookupBoards, type BoardLookup, type LookupQuery } from './board-lookup';
+import { requestGlobalSearch } from './global-search-bus';
 import { t } from '../i18n';
 
 /**
@@ -242,10 +244,16 @@ function resolveName(
 
 /** The deep link's parameters, read off `location.search`. */
 export interface DeepLink {
-  /** Library id of the exact file (`?file=1482`). Wins over `board`. */
+  /** Library id of the exact file (`?file=1482`). Wins over `board` and `q`. */
   file?: number;
-  /** Board key: the library directory, the board number or the resolved key (`?board=820-02016`). */
+  /** Exact board key: a board number in any spelling, an alias, a model code
+   *  or a library folder (`?board=820-02016`). */
   board?: string;
+  /** Free text: model data, a file name, a board number among other words
+   *  (`?q=MacBook Pro A2338`). Tried when `board` is absent or finds nothing. */
+  q?: string;
+  /** The device's brand, a hint for `q` (`&brand=Apple`). */
+  brand?: string;
   net?: string;
   part?: string;
   /** Pin name or number on `part`. */
@@ -260,7 +268,10 @@ export function parseDeepLink(search: string): DeepLink | null {
   if (file && /^\d+$/.test(file)) link.file = Number(file);
   const board = params.get('board')?.trim();
   if (board) link.board = board;
-  if (link.file === undefined && !link.board) return null;
+  const q = params.get('q')?.trim();
+  if (q) link.q = q;
+  if (link.file === undefined && !link.board && !link.q) return null;
+  const brand = params.get('brand')?.trim(); if (brand) link.brand = brand;
   const net = params.get('net')?.trim(); if (net) link.net = net;
   const part = params.get('part')?.trim(); if (part) link.part = part;
   const pin = params.get('pin')?.trim(); if (pin) link.pin = pin;
@@ -269,7 +280,7 @@ export function parseDeepLink(search: string): DeepLink | null {
   return link;
 }
 
-const DEEP_LINK_PARAMS = ['file', 'board', 'net', 'part', 'pin', 'side'];
+const DEEP_LINK_PARAMS = ['file', 'board', 'q', 'brand', 'net', 'part', 'pin', 'side'];
 
 /** Drop the deep-link parameters from the address bar once they have been
  *  acted on, so a reload does not re-open and re-light. */
@@ -282,19 +293,26 @@ function consumeDeepLinkParams(): void {
 }
 
 /**
- * Deep-link entry point for `/?board=<key>&net=<name>` and friends: opens a
- * library board through the same path a Library click uses
- * (`openLibraryFileById` → `loadLibraryBoard`), then lights what the link
- * names through the store's ordinary methods — `highlightNet`, `focusPart`,
- * `selectPin`, the side switch — the ones the MCP drive-UI tools call too.
- * No-op without a backend (the lite build and the desktop app's `file://`
- * page have no library to resolve against) or when neither `file` nor
- * `board` is given. Every failure (unknown board, several boardview files,
- * unknown or ambiguous net / part / pin) is a toast naming what was asked,
- * never a blank screen.
+ * Deep-link entry point for `/?board=<key>&net=<name>`, `/?q=<model data>`
+ * and friends: opens a library board through the same path a Library click
+ * uses (`openLibraryFileById` → `loadLibraryBoard`), then lights what the
+ * link names through the store's ordinary methods — `highlightNet`,
+ * `focusPart`, `selectPin`, the side switch — the ones the MCP drive-UI
+ * tools call too.
+ *
+ * Which file a `board` or `q` means is the server's answer (`GET
+ * /api/lookup`, `store/board-lookup.ts`): a board with several files opens
+ * its first one and says so; a query that means more than one board, or
+ * none, opens nothing and puts the query into the toolbar search, where the
+ * candidates are listed. No-op without a backend (the lite build and the
+ * desktop app's `file://` page have no library to resolve against) or when
+ * none of `file` / `board` / `q` is given. Every failure is a toast naming
+ * what was asked, never a blank screen.
  *
  * After rilya888/BoardRipper deae5977 (`board` + `net`); `file`, `part`,
- * `pin` and `side` added here. Spec: docs/specs/2026-12-03-deep-link.md.
+ * `pin`, `side` added 2026-12-03 (docs/specs/2026-12-03-deep-link.md), the
+ * lookup, first-file rule and `q` 2026-12-19
+ * (docs/specs/2026-12-19-ticket-links-and-board-lookup.md).
  */
 export async function openDeepLink(search: string): Promise<void> {
   const link = parseDeepLink(search);
@@ -304,29 +322,53 @@ export async function openDeepLink(search: string): Promise<void> {
     return;
   }
   consumeDeepLinkParams();
-  const what = link.file !== undefined ? `file ${link.file}` : `board "${link.board}"`;
+  const asked = link.file !== undefined ? String(link.file) : (link.board ?? link.q ?? '');
+  const what = link.file !== undefined ? `file ${link.file}` : `"${asked}"`;
   // The same target as message params: `{kind, select, …}` names it in the toast.
-  const target = { kind: link.file !== undefined ? 'file' : 'board', id: link.file !== undefined ? String(link.file) : (link.board ?? '') };
+  const target = { kind: link.file !== undefined ? 'file' : 'board', id: asked };
 
   let fileId: number;
   if (link.file !== undefined) {
     fileId = link.file;
   } else {
-    const files = await databankStore.filesByBoardKey(link.board!);
-    if (files === null) {
-      boardStore.addToast(t('toast.link.unreachable', 'Link: could not reach the library to resolve {kind, select, file {file {id}} other {board “{id}”}}.', target));
+    // The exact key first, the free text second; the first that names one
+    // file wins.
+    const attempts: { term: string; query: LookupQuery }[] = [];
+    if (link.board) attempts.push({ term: link.board, query: { board: link.board } });
+    if (link.q) attempts.push({ term: link.q, query: { q: link.q, brand: link.brand } });
+    let direct: BoardLookup['direct'] = null;
+    let listed: { term: string; hits: number } | null = null;
+    for (const a of attempts) {
+      const found = await lookupBoards(a.query);
+      if (found === null) {
+        boardStore.addToast(t('toast.link.unreachable', 'Link: could not reach the library to resolve {kind, select, file {file {id}} other {board “{id}”}}.', target));
+        return;
+      }
+      if (found.direct) { direct = found.direct; break; }
+      const hits = found.boards.length + found.file_count;
+      if (hits > 0 && !listed) listed = { term: a.term, hits };
+    }
+    if (!direct) {
+      // More than one board, or none: the search lists what there is.
+      const term = listed?.term ?? attempts[attempts.length - 1].term;
+      requestGlobalSearch(term);
+      boardStore.addToast(listed
+        ? t('toast.link.pick', 'Link: “{id}” matches more than one board — pick one in the search.', { id: term })
+        : t('toast.link.nothing', 'Link: nothing in the library matches “{id}”.', { id: term }),
+        listed ? 'info' : 'error');
+      log.ui.log(`deep link ${what}: ${listed ? `${listed.hits} candidates, search opened` : 'no match'}`);
       return;
     }
-    if (files.length === 0) {
-      boardStore.addToast(t('toast.link.noFile', 'Link: no board file found for {kind, select, file {file {id}} other {board “{id}”}}.', target));
-      return;
+    fileId = direct.file.id;
+    if (direct.of > 1) {
+      const term = direct.board_number ?? asked;
+      boardStore.addToast(
+        t('toast.link.openedOneOf', 'Link: opened {file} — one of {n} files for {board}.', { file: direct.file.filename, n: direct.of, board: term }),
+        'info',
+        { label: /* i18n: button on a notice that one of several files was opened; lists the others */ t('toast.link.showAll', 'Show all'), run: () => requestGlobalSearch(term) },
+        9000,
+      );
     }
-    if (files.length > 1) {
-      const names = files.map((f) => f.filename).join(', ');
-      boardStore.addToast(t('toast.link.several', 'Link: {kind, select, file {file {id}} other {board “{id}”}} has {n} boardview files ({names}) — pick one in the Library, or link its file id.', { ...target, n: files.length, names }));
-      return;
-    }
-    fileId = files[0].id;
   }
 
   let opened: { name: string; file_type: string };

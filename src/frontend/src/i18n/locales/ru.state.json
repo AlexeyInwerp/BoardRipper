@@ -7199,6 +7199,24 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "search.lookup.files": {
+    "state": "machine",
+    "src": "8589ab42",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "search.lookup.listFiles": {
+    "state": "machine",
+    "src": "02b7893a",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "search.lookup.noFile": {
+    "state": "machine",
+    "src": "1296c6df",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
   "search.more": {
     "state": "machine",
     "src": "2bbcfb18",
@@ -7852,6 +7870,36 @@
     "src": "a840706c",
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
+  },
+  "settings.integrations.api.examples": {
+    "state": "machine",
+    "src": "335d4ffe",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "settings.integrations.api.intro": {
+    "state": "machine",
+    "src": "ad81b1e8",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "settings.integrations.api.noServer": {
+    "state": "machine",
+    "src": "bc814dfb",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "settings.integrations.api.open": {
+    "state": "machine",
+    "src": "cf9b7706",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
+  "settings.integrations.api.title": {
+    "state": "machine",
+    "src": "ff119b2f",
+    "at": "2026-12-19",
+    "by": "manual:claude"
   },
   "settings.integrations.browserName": {
     "state": "machine",
@@ -14435,17 +14483,23 @@
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
-  "toast.link.noFile": {
+  "toast.link.nothing": {
     "state": "machine",
-    "src": "5551cf9b",
-    "at": "2026-12-09",
-    "by": "manual:unknown"
+    "src": "76249e72",
+    "at": "2026-12-19",
+    "by": "manual:claude"
   },
   "toast.link.openFailed": {
     "state": "machine",
     "src": "961c8066",
     "at": "2026-12-09",
     "by": "manual:unknown"
+  },
+  "toast.link.openedOneOf": {
+    "state": "machine",
+    "src": "8397ca23",
+    "at": "2026-12-19",
+    "by": "manual:claude"
   },
   "toast.link.partAmbiguous": {
     "state": "machine",
@@ -14459,17 +14513,23 @@
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
+  "toast.link.pick": {
+    "state": "machine",
+    "src": "5a5bc37e",
+    "at": "2026-12-19",
+    "by": "manual:claude"
+  },
   "toast.link.pinMissing": {
     "state": "machine",
     "src": "c55dbf96",
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
-  "toast.link.several": {
+  "toast.link.showAll": {
     "state": "machine",
-    "src": "cd626c9a",
-    "at": "2026-12-09",
-    "by": "manual:unknown"
+    "src": "50a279de",
+    "at": "2026-12-19",
+    "by": "manual:claude"
   },
   "toast.link.unreachable": {
     "state": "machine",

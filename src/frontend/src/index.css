@@ -522,6 +522,45 @@ body {
   opacity: 0.8;
 }
 
+/* A board the lookup found: the row opens its first file, the count beside
+   it lists the others. */
+.toolbar-search-board {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.toolbar-search-board > .toolbar-search-file {
+  flex: 1 1 auto;
+}
+
+.toolbar-search-file:disabled {
+  cursor: default;
+  color: var(--text-secondary);
+}
+
+.toolbar-search-file:disabled:hover {
+  background: none;
+  color: var(--text-secondary);
+}
+
+.toolbar-search-board-count {
+  flex: 0 0 auto;
+  padding: 0 10px;
+  background: none;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.78em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toolbar-search-board-count:hover {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
 .toolbar-search-more {
   padding: 4px 10px 5px 26px;
   background: none;

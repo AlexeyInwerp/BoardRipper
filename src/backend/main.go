@@ -18,10 +18,12 @@ import (
 
 	"encoding/json"
 
+	"boardripper/apidocs"
 	"boardripper/boarddb"
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
+	"boardripper/lookup"
 	"boardripper/assistant"
 	"boardripper/mcpserver"
 	"boardripper/obd"
@@ -294,6 +296,18 @@ func main() {
 	mux.HandleFunc("GET /api/boards/resolve", read(boardsHandler.Resolve))
 	mux.HandleFunc("GET /api/boards/stats", read(boardsHandler.Stats))
 	mux.HandleFunc("GET /api/boards/hierarchy", read(boardsHandler.Hierarchy))
+
+	// Board lookup: which board a number, a library folder or model data
+	// means, and which library files show it. One rule set for the deep
+	// link, the toolbar search and outside callers (a ticket system).
+	lookupHandler := handlers.NewLookupHandler(&lookup.Service{BDB: bdb, DB: db})
+	mux.HandleFunc("GET /api/lookup", read(lookupHandler.Lookup))
+
+	// The integration API describes itself: GET /api is the index (version,
+	// features, endpoints), GET /api/docs the full text. See apidocs/API.md.
+	mux.HandleFunc("GET /api", apidocs.Index(updater.Version))
+	mux.HandleFunc("GET /api/{$}", apidocs.Index(updater.Version))
+	mux.HandleFunc("GET /api/docs", apidocs.Docs)
 
 	// Config API routes
 	mux.HandleFunc("GET /api/config", read(dbHandler.GetConfig))
