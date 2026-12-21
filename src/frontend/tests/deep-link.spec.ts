@@ -120,6 +120,25 @@ type Win = {
   __boardRenderer?: { board?: unknown };
 };
 
+// Everything below reads __boardStore / __boardRenderer, which only a DEV
+// build exposes. A deployed production build (`scripts/devdeploy.sh --test`
+// points this suite at one) has nothing to read: the spec skips there, as the
+// pdf-touch cases that read __pdfStore do. Asked once per worker, in a
+// context of its own so the probe leaves nothing in the test's storage.
+let devHooks: boolean | null = null;
+test.beforeEach(async ({ browser, baseURL }) => {
+  if (devHooks === null) {
+    const context = await browser.newContext();
+    const probe = await context.newPage();
+    await probe.goto(baseURL ?? '/');
+    devHooks = await probe
+      .waitForFunction(() => '__boardStore' in (window as unknown as Record<string, unknown>), null, { timeout: 5_000 })
+      .then(() => true, () => false);
+    await context.close();
+  }
+  test.skip(!devHooks, 'the board store is a DEV-only global; this build does not expose it');
+});
+
 async function openWith(page: Page, query: string) {
   await page.goto(`/?${query}`);
   await page.waitForFunction(() => !!(window as unknown as Win).__boardRenderer?.board, null, { timeout: 60_000 });
