@@ -14891,6 +14891,258 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "tools.chip.count": {
+    "state": "machine",
+    "src": "68d91c4a",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.empty.filters": {
+    "state": "machine",
+    "src": "126a728f",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.empty.intel": {
+    "state": "machine",
+    "src": "a000fe5d",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.empty.none": {
+    "state": "machine",
+    "src": "b6a09c0e",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.boxCodes": {
+    "state": "machine",
+    "src": "f2708c14",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.clock": {
+    "state": "machine",
+    "src": "04f6b3ea",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.codename": {
+    "state": "machine",
+    "src": "22f45dec",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.cores": {
+    "state": "machine",
+    "src": "a27e4b16",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.graphics": {
+    "state": "machine",
+    "src": "ab255c27",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.launch": {
+    "state": "machine",
+    "src": "a5ebc333",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.node": {
+    "state": "machine",
+    "src": "12f4c13a",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.orderCode": {
+    "state": "machine",
+    "src": "bc91748b",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.part": {
+    "state": "machine",
+    "src": "4bb95f54",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.power": {
+    "state": "machine",
+    "src": "7548ab52",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.segment": {
+    "state": "machine",
+    "src": "8e3ee64d",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.series": {
+    "state": "machine",
+    "src": "40c20d94",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.socket": {
+    "state": "machine",
+    "src": "6d6266b7",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.sspec": {
+    "state": "machine",
+    "src": "7bf85601",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.fact.stepping": {
+    "state": "machine",
+    "src": "f94f58f5",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.flag.check": {
+    "state": "machine",
+    "src": "4b5e84be",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.flag.checkTitle": {
+    "state": "machine",
+    "src": "70b134f4",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.foot": {
+    "state": "machine",
+    "src": "e2ef4988",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.hint": {
+    "state": "machine",
+    "src": "102a5bb1",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.kind.all": {
+    "state": "machine",
+    "src": "6a720856",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.kind.cpu": {
+    "state": "machine",
+    "src": "2aee1b9d",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.kind.label": {
+    "state": "machine",
+    "src": "5815b7e5",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.kind.pch": {
+    "state": "machine",
+    "src": "6de90109",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.link.intel": {
+    "state": "machine",
+    "src": "cb4bbca3",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.link.source": {
+    "state": "machine",
+    "src": "6da13add",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.reset": {
+    "state": "machine",
+    "src": "44c57abd",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.scope": {
+    "state": "machine",
+    "src": "ac08ab2c",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.search.hint": {
+    "state": "machine",
+    "src": "4743c39f",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.search.label": {
+    "state": "machine",
+    "src": "594239ce",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.search.placeholder": {
+    "state": "machine",
+    "src": "4d3eedb0",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.secondary": {
+    "state": "machine",
+    "src": "bdec7f94",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.shared": {
+    "state": "machine",
+    "src": "c61b9233",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.showAll": {
+    "state": "machine",
+    "src": "62b01e8b",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.stats": {
+    "state": "machine",
+    "src": "8884e11e",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.title": {
+    "state": "machine",
+    "src": "88263803",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.try": {
+    "state": "machine",
+    "src": "72677028",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.vendor.all": {
+    "state": "machine",
+    "src": "6a2bdc4a",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
+  "tools.chip.vendor.label": {
+    "state": "machine",
+    "src": "7adfcd13",
+    "at": "2026-12-21",
+    "by": "manual:claude-fable-5.2"
+  },
   "tools.compare.ambiguous": {
     "state": "machine",
     "src": "d267219e",

@@ -12,9 +12,9 @@ const DIST_PORT = process.env.LITE_DIST_PORT ? Number(process.env.LITE_DIST_PORT
 
 export default defineConfig({
   testDir: './tests',
-  // vram-decoder: a Tools entry needs no server, and the hosted lite page is
-  // how a tablet without a NAS reaches it.
-  testMatch: /(web-lite|folder-library-handle|library-search-hits|global-search-library|vram-decoder)\.spec\.ts/,
+  // vram-decoder, chip-code-decoder: a Tools entry needs no server, and the
+  // hosted lite page is how a tablet without a NAS reaches it.
+  testMatch: /(web-lite|folder-library-handle|library-search-hits|global-search-library|vram-decoder|chip-code-decoder)\.spec\.ts/,
   timeout: 30000,
   retries: 0,
   use: {

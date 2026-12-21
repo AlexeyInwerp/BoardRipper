@@ -48,7 +48,7 @@ export default defineConfig({
         // The sidebar tools and the link / search flow are plain DOM and
         // mocked requests, so they run here unchanged: an iPad is where a
         // technician reads a chip marking or follows a link from a ticket.
-        testMatch: /(.*\.webkit\.spec\.ts|pdf-touch\.spec\.ts|vram-decoder\.spec\.ts|tools-tab\.spec\.ts|deep-link\.spec\.ts)/,
+        testMatch: /(.*\.webkit\.spec\.ts|pdf-touch\.spec\.ts|vram-decoder\.spec\.ts|chip-code-decoder\.spec\.ts|tools-tab\.spec\.ts|deep-link\.spec\.ts)/,
       }]
     : undefined,
   // No project for the default run: naming one means giving it a `use`, and

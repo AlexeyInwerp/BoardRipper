@@ -15,6 +15,7 @@ import { LazyTool } from './tools/LazyTool';
 
 // The VRAM decoder brings its catalog (~100 KB) with it; fetched when opened.
 const loadVramDecoder = () => import('./tools/VramDecoderTool');
+const loadChipCodeDecoder = () => import('./tools/ChipCodeDecoderTool');
 
 /** Title of each tool: the Tools list entry and the back link above an open tool. */
 const TOOL_TITLES: Record<ToolId, MessageRef> = {
@@ -23,6 +24,8 @@ const TOOL_TITLES: Record<ToolId, MessageRef> = {
   capacitor: msg('tools.capacitor.title', 'Capacitor converter'),
   // i18n: tool name; VRAM = the memory chips on a graphics card, "marking" = what is printed on a chip
   vram: msg('tools.vram.title', 'VRAM marking decoder'),
+  // i18n: tool name; "code" = what is printed on a processor or chipset
+  chipcode: msg('tools.chip.title', 'CPU and chipset code decoder'),
   worklists: msg('tools.worklists.title', 'Worklists'),
   partcompare: msg('tools.compare.title', 'Part comparison'),
 };
@@ -35,6 +38,8 @@ const CALCULATORS: { id: ToolId; hint: MessageRef }[] = [
   { id: 'capacitor', hint: msg('tools.capacitor.hint', 'convert pF / nF / µF') },
   // i18n: one-line hint under the tool's name; D8BGX and K4ZAF325BC are example chip markings — keep them
   { id: 'vram', hint: msg('tools.vram.hint', 'D8BGX, K4ZAF325BC to type, size, speed') },
+  // i18n: one-line hint under the tool's name; SRKMA and 100-000000295 are example chip codes — keep them
+  { id: 'chipcode', hint: msg('tools.chip.hint', 'SRKMA, 100-000000295 to model, socket') },
 ];
 
 export function ToolsPanel() {
@@ -57,6 +62,7 @@ export function ToolsPanel() {
           {activeTool === 'smd' && <SmdResistorTool />}
           {activeTool === 'capacitor' && <CapacitorTool />}
           {activeTool === 'vram' && <LazyTool load={loadVramDecoder} base={import.meta.url} />}
+          {activeTool === 'chipcode' && <LazyTool load={loadChipCodeDecoder} base={import.meta.url} />}
           {activeTool === 'worklists' && <WorklistsTool />}
           {activeTool === 'partcompare' && <PartCompareTool />}
         </div>
