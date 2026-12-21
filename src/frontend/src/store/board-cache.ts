@@ -173,7 +173,11 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     vertices failed the file); ISBOARDCUTOUT regions are not copper.
 // 120: Altium PrimitiveParameters read — "Manufacturer" + "Part number"
 //     parameters become meta.serial (manufacturer in front).
-const PARSER_VERSION = 120;
+// 121: plain-text BDV (numbered writer) — the bottom side is stored turned over
+//     top-to-bottom and is put back about the BRDOUT height (pins, part boxes,
+//     nails); the Y direction comes from the writer, not the outline's winding
+//     (120 of 505 such files were mirrored as a whole).
+const PARSER_VERSION = 121;
 
 interface CachedBoard {
   key: string;

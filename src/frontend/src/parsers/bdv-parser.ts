@@ -3,15 +3,44 @@
  *
  * Parses the plain-text .brd/.bdv format with these sections:
  *
- *   Line 1:        Creator/metadata string (ignored)
+ *   Line 1:        A number (ignored as a value, but it identifies the writer — see below)
  *   BRDOUT: N W H  Board outline — N vertices, W×H dimensions
  *   NETS: N        Net list — 1-based index + net name per line
  *   PARTS: N       Part catalogue — name x1 y1 x2 y2 pinStartIdx side
  *   PINS: N        Pin positions — x y netIdx side
  *   NAILS: N       Test points — nailIdx x y netIdx side
  *
- * Side encoding: 1 = top, 2 = bottom.
+ * Side encoding: 1 = top, 2 = bottom, 0 (pins only) = through-hole.
  * Coordinates are in mils (thousandths of an inch).
+ *
+ * ── The frame, for the writer nearly every file comes from ──────────────────
+ * A file whose first line is a number alone (505 of the 510 distinct exports
+ * measured on the reference share, 2026-12-21) is written in SCREEN coordinates
+ * — y grows downwards — and each side is drawn AS SEEN FROM THAT SIDE. For the
+ * bottom the board is turned over top-to-bottom, so everything on the bottom is
+ * stored as
+ *
+ *     y_file = H − y        (H = the BRDOUT height; x is unchanged)
+ *
+ * "Everything on the bottom" is: side-2 pins, side-0 (through-hole) pins
+ * whatever side their part is on, the boxes of side-2 parts, and side-2 nails.
+ * OpenBoardView's reader (BRD2File.cpp) applies exactly this. Four independent
+ * measurements agree, none of 467 files with enough data disagrees:
+ *   • a through-hole pin of a top part lands inside its part only when mirrored;
+ *   • pins stacked top-over-bottom share a net far more often when mirrored
+ *     (213015-1: 54 % against 3 % as stored);
+ *   • ICs on both sides wind the same way in the file (each seen from its side);
+ *   • the axis that best aligns same-net pins is the BRDOUT height to the mil.
+ * Pin order in the file is the pin numbering (checked on SPI flash pinouts),
+ * which is what makes the handedness readable at all.
+ *
+ * This parser used to undo the mirror only for through-hole pins of top parts,
+ * and to guess the Y direction from the outline's winding, which says nothing:
+ * the bottom side of every such board was upside down against the top, and a
+ * board whose outline happened to wind the other way was mirrored as a whole.
+ *
+ * Other writers (no first line, `0`, or a text line — 5 files on the share) do
+ * not follow this and keep the older reading below, unchanged.
  */
 
 import type { BoardData, Part, Pin, Nail, Point, BBox } from './types';
@@ -107,13 +136,78 @@ function readSections(text: string): Sections {
 }
 
 // ---------------------------------------------------------------------------
+// Writer and bottom-side frame
+// ---------------------------------------------------------------------------
+
+interface RawPin { x: number; y: number; netIdx: number; side: number }
+interface RawPart {
+  name: string;
+  x1: number; y1: number; x2: number; y2: number;
+  pinStart: number;
+  side: number;
+}
+
+/**
+ * The writer that draws each side as seen from that side puts a number alone
+ * on the first line. Its length says nothing (six digits on small boards,
+ * seven on large ones); `0` is a different tool, whose bottom side is stored
+ * through the board.
+ */
+export function isOwnSideViewWriter(creator: string): boolean {
+  return /^[1-9]\d*$/.test(creator);
+}
+
+/**
+ * The y that same-net pins on opposite sides point to as the mirror axis:
+ * a top pin and a bottom pin of one net at the same x are, more often than
+ * anything else, the two ends of one via — and for those `yTop + yBottom` is
+ * the axis. Returns the winning sum with its support, or null when there is
+ * no clear winner.
+ *
+ * Used for the axis only when the header carries no board height
+ * (`BRDOUT: 5 0 0`), and otherwise as a cross-check written to the Debug log.
+ */
+export function stackedPinAxis(rawPins: RawPin[]): { axis: number; votes: number; runnerUp: number } | null {
+  const perNet = new Map<number, number>();
+  for (const p of rawPins) perNet.set(p.netIdx, (perNet.get(p.netIdx) ?? 0) + 1);
+  // Rails and ground reach everywhere and would pair by chance.
+  const railSize = Math.max(60, rawPins.length * 0.01);
+  const usable = (p: RawPin) => p.netIdx > 0 && (perNet.get(p.netIdx) ?? 0) <= railSize;
+
+  const topByXNet = new Map<string, number[]>();
+  for (const p of rawPins) {
+    if (p.side !== 1 || !usable(p)) continue;
+    const k = `${p.x}:${p.netIdx}`;
+    const list = topByXNet.get(k);
+    if (list) list.push(p.y); else topByXNet.set(k, [p.y]);
+  }
+  const votes = new Map<number, number>();
+  for (const p of rawPins) {
+    if (p.side !== 2 || !usable(p)) continue;
+    for (let dx = -1; dx <= 1; dx++) {
+      const ys = topByXNet.get(`${p.x + dx}:${p.netIdx}`);
+      if (!ys) continue;
+      for (const ty of ys) votes.set(ty + p.y, (votes.get(ty + p.y) ?? 0) + 1);
+    }
+  }
+  let axis = 0, best = 0, second = 0;
+  for (const [sum, n] of votes) {
+    if (n > best) { second = best; best = n; axis = sum; }
+    else if (n > second) second = n;
+  }
+  if (best < 5 || best < 2 * second) return null;
+  return { axis, votes: best, runnerUp: second };
+}
+
+// ---------------------------------------------------------------------------
 // Main parser
 // ---------------------------------------------------------------------------
 
 export function parseBDV(buffer: ArrayBuffer): BoardData {
   const text = decoder.decode(buffer);
   const sec = readSections(text);
-  const creator = sec.header.trim();
+  // Some writers have no first line: the file starts with BRDOUT itself.
+  const creator = /^BRDOUT:/i.test(sec.header.trim()) ? '' : sec.header.trim();
 
   // ---- Board outline -------------------------------------------------------
   const outline: Point[] = [];
@@ -136,7 +230,6 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
   }
 
   // ---- Parse raw pin data (global flat array) ------------------------------
-  interface RawPin { x: number; y: number; netIdx: number; side: number }
   const rawPins: RawPin[] = [];
   for (const line of sec.pins) {
     const cols = line.trim().split(/\s+/);
@@ -151,12 +244,6 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
 
   // ---- Parse parts and assign pins ----------------------------------------
   // PARTS columns: name x1 y1 x2 y2 pinStartIdx side
-  interface RawPart {
-    name: string;
-    x1: number; y1: number; x2: number; y2: number;
-    pinStart: number;
-    side: number;
-  }
   const rawParts: RawPart[] = [];
   for (const line of sec.parts) {
     const cols = line.trim().split(/\s+/);
@@ -172,27 +259,21 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
 
   const sideStr = (s: number): 'top' | 'bottom' => s === 1 ? 'top' : 'bottom';
 
-  // ---- Side=0 Y-mirror axis (BRDOUT height) --------------------------------
-  // The "159xxxx" Compal/Quanta-family BDV writer encodes through-hole
-  // mounting-hole pins as side=0 with the Y coordinate pre-mirrored around
-  // the board's BRDOUT height when the parent part is on the top side. For
-  // bottom-side parents the Y is already in un-mirrored space. We flip only
-  // in the top-parent case and assign the pin to the side opposite the
-  // part's declared side (through-hole exits on the back of the component).
-  //
-  // The mirror axis is the declared BRDOUT height when present — earlier
-  // revisions used per-part max(partY1, partY2), which undershoots by ~80 mils
-  // and scatters mounting-hole pins away from their holes.
-  //
-  // When BRDOUT is degenerate (creator 1457685 = DAG3BEMBCD0 ships
-  // `BRDOUT: 5 0 0`), fall back to the global max part Y. Since the topmost
-  // part bbox sits within a few mils of the board edge, this approximates the
-  // true axis closely enough that mirrored pins land inside their parent
-  // part's bounds. Without this fallback, top-side parts with side=0
-  // through-hole pins (notably connectors like CN1001/CN1014/CN2C/CN2U) skip
-  // the mirror entirely, scattering pins to the opposite end of the board and
-  // stretching the part bbox by 5×–137×.
+  // ---- Bottom-side mirror axis ----------------------------------------------
+  // See the file header: this writer stores the bottom turned over
+  // top-to-bottom about the BRDOUT height. A file with no height in its header
+  // (creator 1457685 = DAG3BEMBCD0 ships `BRDOUT: 5 0 0`) gets the axis from
+  // its own vias — same-net pins on opposite sides at one x — and only when
+  // those give no clear answer from the highest part edge, which sits a few
+  // mils short (11442 against the 11446 the vias give on that board).
+  const ownSideViews = isOwnSideViewWriter(creator);
+  const stackedAxis = stackedPinAxis(rawPins);
   let mirrorY = sec.brdout.height > 0 ? sec.brdout.height : 0;
+  let mirrorYSource = 'BRDOUT height';
+  if (mirrorY === 0 && ownSideViews && stackedAxis) {
+    mirrorY = stackedAxis.axis;
+    mirrorYSource = 'same-net pins on both sides';
+  }
   if (mirrorY === 0 && rawParts.length > 0) {
     let maxPartY = 0;
     for (const rp of rawParts) {
@@ -200,7 +281,10 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
       if (rp.y2 > maxPartY) maxPartY = rp.y2;
     }
     mirrorY = maxPartY;
+    mirrorYSource = 'highest part edge';
   }
+  /** The whole bottom side is stored mirrored and is put back here. */
+  const unmirrorBottom = ownSideViews && mirrorY > 0;
 
   const parts: Part[] = [];
   for (let i = 0; i < rawParts.length; i++) {
@@ -215,14 +299,20 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
     let hasThruPin = false;
     for (let j = rp.pinStart; j < pinEnd && j < rawPins.length; j++) {
       const rpin = rawPins[j];
-      // side=0 encodes a through-hole pin exiting on the opposite side of the
-      // parent part. When the parent is on the top side, the file pre-mirrors
-      // the Y coordinate around the BRDOUT height; when the parent is on the
-      // bottom side, the Y is stored directly.
       let pinY = rpin.y;
       let pinSide: 'top' | 'bottom' = side;
-      if (rpin.side === 0) {
-        hasThruPin = true;
+      if (rpin.side === 0) hasThruPin = true;
+      if (unmirrorBottom) {
+        // Every pin that is not a top pin is in the bottom view — through-hole
+        // pins too, whichever side their part is on (which is why a top part's
+        // through-hole pins sat outside it and a bottom part's did not).
+        if (rpin.side !== 1) pinY = mirrorY - rpin.y;
+        if (rpin.side === 1) pinSide = 'top';
+        else if (rpin.side === 2) pinSide = 'bottom';
+        else pinSide = side === 'top' ? 'bottom' : 'top'; // soldered on the far side
+      } else if (rpin.side === 0) {
+        // Other writers: the reading this parser had before the frame was
+        // understood. No file of theirs on the share carries a side-0 pin.
         if (rp.side === 1 && mirrorY > 0) {
           pinY = mirrorY - rpin.y;
           pinSide = 'bottom';
@@ -256,11 +346,15 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
     if (noFileGeometry) {
       ({ origin, bounds } = computePartGeometry(pins));
     } else {
-      origin = { x: (rp.x1 + rp.x2) / 2, y: (rp.y1 + rp.y2) / 2 };
+      // A bottom part's box is in the bottom view like its pins.
+      const boxMirrored = unmirrorBottom && rp.side !== 1;
+      const y1 = boxMirrored ? mirrorY - rp.y1 : rp.y1;
+      const y2 = boxMirrored ? mirrorY - rp.y2 : rp.y2;
+      origin = { x: (rp.x1 + rp.x2) / 2, y: (y1 + y2) / 2 };
       // Use file-provided part bounds so outlier pins don't stretch the box
       const fileBounds = {
-        minX: Math.min(rp.x1, rp.x2), minY: Math.min(rp.y1, rp.y2),
-        maxX: Math.max(rp.x1, rp.x2), maxY: Math.max(rp.y1, rp.y2),
+        minX: Math.min(rp.x1, rp.x2), minY: Math.min(y1, y2),
+        maxX: Math.max(rp.x1, rp.x2), maxY: Math.max(y1, y2),
       };
       bounds = pins.length > 0
         ? computeBBox([...pins.map(p => p.position), { x: fileBounds.minX, y: fileBounds.minY }, { x: fileBounds.maxX, y: fileBounds.maxY }])
@@ -277,9 +371,10 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
     const cols = line.trim().split(/\s+/);
     if (cols.length < 5) continue;
     const x = Number(cols[1]);
-    const y = Number(cols[2]);
+    const rawSide = Number(cols[4]);
+    const y = unmirrorBottom && rawSide !== 1 ? mirrorY - Number(cols[2]) : Number(cols[2]);
     const netIdx = Number(cols[3]);
-    const side = sideStr(Number(cols[4]));
+    const side = sideStr(rawSide);
     if (!isNaN(x) && !isNaN(y)) {
       nails.push({ position: { x, y }, side, net: netNames.get(netIdx) ?? '' });
     }
@@ -289,54 +384,47 @@ export function parseBDV(buffer: ArrayBuffer): BoardData {
     throw new Error('BDV file parsed but contains no parts or outline — file may be corrupt or empty');
   }
 
-  // ---- Detect Y direction from outline winding order -------------------------
-  // Positive signed area (shoelace) → CCW in Y-up space → file uses Y-up → need flipY.
-  // Negative → CW in Y-up = file is Y-down → no flipY.
-  // Zero/degenerate outline → assume screen-oriented (Y-down) → no flipY.
-  let flipY = false;
-  if (outline.length >= 3) {
-    let signedArea2 = 0;
-    for (let i = 0; i < outline.length; i++) {
-      const j = (i + 1) % outline.length;
-      signedArea2 += outline[i].x * outline[j].y - outline[j].x * outline[i].y;
-    }
-    if (Math.abs(signedArea2) > 1) {
-      flipY = signedArea2 > 0;
-    }
-  }
-
   const parserNotes: string[] = [];
 
-  // ---- X-mirror normalization for the "Compal/Quanta 7-digit ID" writer -----
-  // The BDV family whose first-line creator is a 7-digit numeric ID (e.g.
-  // 1599467 = LA-L978P, 1593300 = LA-L191P-R1C, 1450250 = Quanta G37D) stores
-  // coordinates horizontally flipped relative to the renderer's frame. The
-  // same exporter also emits files with an all-zero BRDOUT (e.g. 1457685 =
-  // DAG3BEMBCD0), and those files are NOT X-mirrored. The discriminating
-  // signal is the outline itself: when it's a rectangle sitting at (0,0)-(W,H)
-  // with the same W/H declared in the BRDOUT header, the file belongs to the
-  // mirrored bucket. Matches the same shape as brd-parser.ts's Pins1/Pins2
-  // writer X-flip.
-  const hasRectOutline =
-    outline.length >= 4 &&
-    sec.brdout.width > 0 &&
-    sec.brdout.height > 0 &&
-    Math.min(...outline.map(p => p.x)) === 0 &&
-    Math.min(...outline.map(p => p.y)) === 0 &&
-    Math.abs(Math.max(...outline.map(p => p.x)) - sec.brdout.width) < 1 &&
-    Math.abs(Math.max(...outline.map(p => p.y)) - sec.brdout.height) < 1;
-  const needsXFlip = /^\d{7}$/.test(creator) && hasRectOutline;
-  if (needsXFlip) {
-    log.parser.warn(
-      `BDV X-mirror normalization applied (creator='${creator}', rectangular ${sec.brdout.width}×${sec.brdout.height} outline)`,
-    );
+  // ---- Which way up ---------------------------------------------------------
+  let flipY = false;
+  if (ownSideViews) {
+    // Screen coordinates, y down — that is the whole answer for this writer,
+    // and the outline's winding (it goes round either way, 434 files one way
+    // and 70 the other) says nothing about it. The board is handed on turned
+    // by half a turn — x negated here, y by `flipY` — because that is how most
+    // of these files have always opened here and saved rotations depend on it.
+    // Two mirrors are a rotation: the handedness is the file's own.
+    flipY = true;
     applyXMirrorInPlace(parts, nails, [], [], outline);
-    parserNotes.push(
-      "Board was horizontally un-mirrored on load — the file was produced by the Compal/Quanta-family BDV writer (7-digit creator ID) whose X-axis convention is opposite to the renderer's.",
-    );
+    if (unmirrorBottom) {
+      const check = stackedAxis
+        ? Math.abs(stackedAxis.axis - mirrorY) <= 2
+          ? `, confirmed by ${stackedAxis.votes} same-net pin pairs across the board`
+          : ` — but same-net pins across the board point to ${stackedAxis.axis} (${stackedAxis.votes} pairs)`
+        : ', too few same-net pin pairs across the board to cross-check';
+      const line = `BDV bottom side un-mirrored about y=${mirrorY} (${mirrorYSource})${check} (creator='${creator}')`;
+      if (stackedAxis && Math.abs(stackedAxis.axis - mirrorY) > 2) log.parser.warn(line);
+      else log.parser.log(line);
+    }
   } else {
+    // Other writers — the older guess, kept as it was: positive signed area
+    // (shoelace) of the outline is read as a y-up file. It is known to be
+    // unfounded (both ASUS boards with a readable SPI flash pinout are y-up and
+    // wind the other way), but with five such files on the share and three
+    // different writers among them there is no rule to put in its place yet.
+    if (outline.length >= 3) {
+      let signedArea2 = 0;
+      for (let i = 0; i < outline.length; i++) {
+        const j = (i + 1) % outline.length;
+        signedArea2 += outline[i].x * outline[j].y - outline[j].x * outline[i].y;
+      }
+      if (Math.abs(signedArea2) > 1) {
+        flipY = signedArea2 > 0;
+      }
+    }
     log.parser.log(
-      `BDV X-mirror check: creator='${creator}', rectOutline=${hasRectOutline}, no flip needed`,
+      `BDV: creator='${creator}' is not the numbered writer — sides and Y direction read as stored`,
     );
   }
 
