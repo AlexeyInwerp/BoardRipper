@@ -37,7 +37,14 @@ type modelEntry struct {
 	aliases                        []string   // squashed
 	alts                           [][]string // fine tokens of each "/"-separated alternative of the model number
 	brandTokens, familyTokens      []string
-	boards                         []*boarddb.HierarchyBoard
+	// described: the display name says more than the model number does —
+	// the number is a code (A1990) and the name describes the machine
+	// ("MacBook Pro 15" (Mid 2018 – 2019)"). nameTokens are that name's
+	// words; nameFrom–nameTo is the span of the years it gives (0 = none).
+	described        bool
+	nameTokens       map[string]bool
+	nameFrom, nameTo int
+	boards           []*boarddb.HierarchyBoard
 }
 
 // boardRef is one board row of the reference database with its model.
@@ -98,6 +105,7 @@ func buildModelIndex(bdb *boarddb.DB) *modelIndex {
 						e.alts = append(e.alts, toks)
 					}
 				}
+				e.describe()
 				ix.models = append(ix.models, e)
 				for _, b := range m.Boards {
 					ref := boardRef{board: b, model: e}
@@ -113,6 +121,86 @@ func buildModelIndex(bdb *boarddb.DB) *modelIndex {
 		}
 	}
 	return ix
+}
+
+// describe prepares the display name for matching when it carries words the
+// model number does not: Apple's Macs are filed under their model number
+// (A1990) and named by size and years. A name that only repeats the number
+// ("T14 Gen 3", "Latitude E6410") is left to the model-number rules.
+func (e *modelEntry) describe() {
+	if e.display == "" || len(e.familyTokens) == 0 || placeholderFamily(e.number) {
+		return
+	}
+	known := tokenSet(e.brandTokens)
+	for _, t := range e.familyTokens {
+		known[t] = true
+	}
+	for _, t := range fineTokens(e.number) {
+		known[t] = true
+	}
+	name := fineTokens(e.display)
+	more := false
+	for _, t := range name {
+		if !known[t] {
+			more = true
+			break
+		}
+	}
+	if !more {
+		return
+	}
+	e.described = true
+	e.nameTokens = tokenSet(name)
+	for _, t := range name {
+		if y, ok := yearOf(t); ok {
+			if e.nameFrom == 0 || y < e.nameFrom {
+				e.nameFrom = y
+			}
+			if y > e.nameTo {
+				e.nameTo = y
+			}
+		}
+	}
+}
+
+// yearOf reads a token as a year between 1980 and 2099.
+func yearOf(t string) (int, bool) {
+	if len(t) != 4 {
+		return 0, false
+	}
+	y := 0
+	for i := 0; i < 4; i++ {
+		if !isDigit(t[i]) {
+			return 0, false
+		}
+		y = y*10 + int(t[i]-'0')
+	}
+	return y, y >= 1980 && y <= 2099
+}
+
+// describedBy returns the words of the query that are left once brand and
+// family are taken away, when the model's name covers every one of them: the
+// word is in the name, or it is a year inside the span of years the name
+// gives. nil when a word is not covered or nothing is left.
+func (e *modelEntry) describedBy(q string) []string {
+	skip := tokenSet(e.brandTokens)
+	for _, t := range e.familyTokens {
+		skip[t] = true
+	}
+	var rest []string
+	for _, t := range fineTokens(q) {
+		if skip[t] {
+			continue
+		}
+		if !e.nameTokens[t] {
+			y, ok := yearOf(t)
+			if !ok || e.nameFrom == 0 || y < e.nameFrom || y > e.nameTo {
+				return nil
+			}
+		}
+		rest = append(rest, t)
+	}
+	return rest
 }
 
 // boardsByNumber finds reference rows for a board number or alias, whatever
@@ -166,9 +254,11 @@ func (ix *modelIndex) brandOf(manufacturer string) string {
 
 // findModels matches free text against the reference models. Rules, strongest
 // first: a model alias, the model number as one word, the model number as
-// what is left once brand and family words are taken away, and finally every
-// word of the model number present in the query. A model of another brand
-// than the one the query names is never returned.
+// what is left once brand and family words are taken away, every word of the
+// model number present in the query, and — for a model filed under a code and
+// named by a description — a query that names the family and otherwise says
+// only what that name says. A model of another brand than the one the query
+// names is never returned.
 func (ix *modelIndex) findModels(q, brandHint string) []modelHit {
 	fine := tokenSet(fineTokens(q))
 	coarse := tokenSet(coarseTokens(q))
@@ -231,6 +321,22 @@ func (ix *modelIndex) findModels(q, brandHint string) []modelHit {
 			}
 			consider(MatchModelName, score, alt)
 		}
+		// A model filed under a code and named by a description: the query
+		// names its family and otherwise says only what the name says.
+		if m.described && familyAgrees {
+			if rest := m.describedBy(q); len(rest) > 0 {
+				score := scoreModelName + 10
+				if brandAgrees {
+					score += 10
+				}
+				if extra := 3 * (len(rest) - 1); extra > 10 {
+					score += 10
+				} else {
+					score += extra
+				}
+				consider(MatchModelName, score, rest)
+			}
+		}
 		if best.score > 0 {
 			best.familyAgrees = familyAgrees
 			hits = append(hits, best)
@@ -249,7 +355,20 @@ func (ix *modelIndex) findModels(q, brandHint string) []modelHit {
 	}
 	inFamily := hits[:0]
 	for _, h := range hits {
-		if familyNamed[h.model.brand] && !h.familyAgrees && h.match != MatchModelAlias && !strongIdentifier(h.model.numSquash) {
+		// A name match stands on the words that matched, not on the whole
+		// model number squashed: "15 Pro / 15 Pro Max" is no code, and the
+		// phone must not answer for "MacBook Pro 15".
+		strong := strongIdentifier(h.model.numSquash)
+		if h.match == MatchModelName {
+			strong = false
+			for _, t := range h.alt {
+				if strongIdentifier(t) {
+					strong = true
+					break
+				}
+			}
+		}
+		if familyNamed[h.model.brand] && !h.familyAgrees && h.match != MatchModelAlias && !strong {
 			continue
 		}
 		inFamily = append(inFamily, h)

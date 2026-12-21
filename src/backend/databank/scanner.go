@@ -385,7 +385,7 @@ func (s *Scanner) Scan() ScanStatus {
 // fingerprint so a code update forces exactly one re-resolve pass over
 // disk-unchanged files even when boards.db itself is byte-identical.
 // Mirrors the frontend PARSER_VERSION pattern.
-const resolverLogicVersion = 5 // 2–4: Apple phone/tablet model names (apple_devices.go); 5: "incoming" is no longer a brand hint (metadata.go)
+const resolverLogicVersion = 6 // 2–4: Apple phone/tablet model names (apple_devices.go); 5: "incoming" is no longer a brand hint (metadata.go); 6: devices named by product in the path (boarddb/pathnames.go), short manufacturer keywords as whole words
 
 // resolveFingerprint is the value stored under config key "resolve_fingerprint".
 // It changes when boards.db changes on disk (mtime+size) or resolverLogicVersion
@@ -552,6 +552,35 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 		pending = pending[:0]
 	}
 
+	// Re-resolved rows are written in batches too (see UpdateFileResolutionTx).
+	type resolved struct {
+		id   int64
+		meta Metadata
+	}
+	resolvedPending := make([]resolved, 0, batchSize)
+	flushResolved := func() {
+		if len(resolvedPending) == 0 {
+			return
+		}
+		err := s.db.WriteTx(func(tx *sql.Tx) error {
+			for _, r := range resolvedPending {
+				m := r.meta
+				if err := UpdateFileResolutionTx(tx, r.id, m.BoardNumber, m.Manufacturer, m.Model,
+					m.BoardManufacturer, m.ResolutionStatus, m.BoardUUID, m.BoardColor, m.BoardColorHex); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			log.Printf("Scanner: re-resolve batch error (%d files): %v", len(resolvedPending), err)
+			atomic.AddInt64(&errors, int64(len(resolvedPending)))
+		} else {
+			atomic.AddInt64(&reresolved, int64(len(resolvedPending)))
+		}
+		resolvedPending = resolvedPending[:0]
+	}
+
 	for _, df := range diskFiles {
 		if cancelled() {
 			break
@@ -592,16 +621,9 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 						meta.BoardNumber != rec.BoardNumber ||
 						meta.BoardManufacturer != rec.BoardManufacturer ||
 						meta.ResolutionStatus != rec.ResolutionStatus {
-						if err := s.db.UpdateFileResolution(
-							rec.ID,
-							meta.BoardNumber, meta.Manufacturer, meta.Model,
-							meta.BoardManufacturer, meta.ResolutionStatus,
-							meta.BoardUUID, meta.BoardColor, meta.BoardColorHex,
-						); err != nil {
-							log.Printf("Scanner: re-resolve error for %s: %v", df.relPath, err)
-							atomic.AddInt64(&errors, 1)
-						} else {
-							atomic.AddInt64(&reresolved, 1)
+						resolvedPending = append(resolvedPending, resolved{id: rec.ID, meta: meta})
+						if len(resolvedPending) >= batchSize {
+							flushResolved()
 						}
 					}
 				}
@@ -654,6 +676,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 	// Final drain of any remaining pending inserts (also runs on cancel,
 	// so partial scans persist whatever was already queued).
 	flushPending()
+	flushResolved()
 
 	if !cancelled() {
 		// Phase 4: Delete DB records for files no longer on disk

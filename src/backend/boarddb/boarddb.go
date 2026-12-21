@@ -40,6 +40,10 @@ type DB struct {
 	reader *sql.DB
 	path   string
 	mu     sync.RWMutex
+
+	// Devices named by product in a path (pathnames.go), loaded on first use.
+	pathOnce sync.Once
+	pathIdx  *pathIndex
 }
 
 // Open opens boards.db at the given path in read-only mode.

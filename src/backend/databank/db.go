@@ -1117,10 +1117,23 @@ func (db *DB) UpdateFileResolution(
 	boardNumber, manufacturer, model, boardManufacturer, resolutionStatus,
 	boardUUID, boardColor, boardColorHex string,
 ) error {
-	db.mu.Lock()
-	defer db.mu.Unlock()
+	return db.WriteTx(func(tx *sql.Tx) error {
+		return UpdateFileResolutionTx(tx, id, boardNumber, manufacturer, model, boardManufacturer,
+			resolutionStatus, boardUUID, boardColor, boardColorHex)
+	})
+}
 
-	_, err := db.writer.Exec(
+// UpdateFileResolutionTx is UpdateFileResolution inside a transaction the
+// caller owns. The scanner writes a re-resolve in batches through it: one
+// commit per file is one fsync per file, and after a reference-database
+// update that renames half a library that was ~150 files a minute on a NAS
+// (measured 2026-12-21: 55,000 changed rows, half a day).
+func UpdateFileResolutionTx(
+	tx *sql.Tx, id int64,
+	boardNumber, manufacturer, model, boardManufacturer, resolutionStatus,
+	boardUUID, boardColor, boardColorHex string,
+) error {
+	_, err := tx.Exec(
 		`UPDATE files
 		 SET board_number = ?, manufacturer = ?, model = ?, board_manufacturer = ?,
 		     resolution_status = ?, board_uuid = ?, board_color = ?, board_color_hex = ?

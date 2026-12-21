@@ -18,6 +18,9 @@ func ExtractBoardNumbers(filename string) []ExtractedNumber {
 				continue
 			}
 			upper := strings.ToUpper(strings.TrimSpace(m[1]))
+			if odm.Normalize != nil {
+				upper = odm.Normalize(upper)
+			}
 			if upper == "" || seen[upper] {
 				continue
 			}

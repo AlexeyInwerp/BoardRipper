@@ -12,6 +12,9 @@ var appleRevisionRe = regexp.MustCompile(`^(820-\d{4,5})-[A-Z0-9]+$`)
 // nmNoHyphenRe normalizes LCFC board numbers without hyphens: NMD821 → NM-D821
 var nmNoHyphenRe = regexp.MustCompile(`^NM([A-Z]\d{3,4})$`)
 
+// msiNotebookRe matches MSI notebook codes with the trailing board digit.
+var msiNotebookRe = regexp.MustCompile(`^MS-1[0-9A-Z]{4}$`)
+
 const boardQuery = `
 SELECT
     b.uuid AS board_uuid,
@@ -75,6 +78,14 @@ func (db *DB) Resolve(boardNumber string) *BoardMatch {
 	if nm := nmNoHyphenRe.FindStringSubmatch(upper); nm != nil {
 		normalized := "NM-" + nm[1]
 		if m := db.queryBoard(boardQuery+" WHERE upper(b.board_number) = ?", normalized); m != nil {
+			return m
+		}
+	}
+
+	// 4b. An MSI notebook code with its board digit (MS-16371) is the board
+	// of the model code without it (MS-1637).
+	if msiNotebookRe.MatchString(upper) {
+		if m := db.queryBoard(boardQuery+" WHERE upper(b.board_number) = ?", upper[:len(upper)-1]); m != nil {
 			return m
 		}
 	}

@@ -42,6 +42,11 @@ var refModels = []refModel{
 	{"Dell", "Inspiron", "5490", "5490", nil, []string{"18778-1"}},
 	{"Dell", "Latitude", "3490/3590", "3490/3590", nil, []string{"LA-F116P"}},
 	{"Acer", "Aspire", "5490", "5490", nil, []string{"LA-9999P"}},
+	// Macs are filed under the model number and named by size and years; a
+	// phone whose name holds the same number must not answer for them.
+	{"Apple", "MacBook Pro", "A1990", `MacBook Pro 15" (Mid 2018 – 2019)`, nil, []string{"820-01041"}},
+	{"Apple", "MacBook Pro", "A1398", `MacBook Pro 15" Retina (Mid 2012 – Mid 2015)`, nil, []string{"820-3332"}},
+	{"Apple", "iPhone", "15 Pro / 15 Pro Max", "iPhone 15 Pro / 15 Pro Max", nil, []string{"820-03081"}},
 }
 
 func newRefDB(t *testing.T) *boarddb.DB {
@@ -129,7 +134,7 @@ var libFiles = []libFile{
 	// Phones: named, never numbered.
 	{"phones/iPhone13ProMAX/iPhone13ProMax Boardview.pcb", "", "Apple", "iPhone 13 Pro Max", ""},
 	{"phones/iPhone13Pro/iPhone13Pro Boardview.pcb", "", "Apple", "iPhone 13 Pro", ""},
-	{"phones/iPhone18Pro_ProMax/iPhone18Pro-820-04304-13_AP PCB layer.pcb", "", "Apple", "iPhone 18 Pro / Pro Max", ""},
+	{"phones/iPhone18Pro_ProMax/iPhone18Pro-820-04304-13_AP PCB layer.pcb", "", "Apple", "iPhone 18 Pro / 18 Pro Max", ""},
 	// A folder that is one board, and a folder that is two.
 	{"tomu/tomu-fpga.kicad_pcb", "TOMU-1", "tomu", "", ""},
 	{"pair/first.kicad_pcb", "PAIR-1", "pair", "", ""},
@@ -330,6 +335,10 @@ func TestModelData(t *testing.T) {
 		{"a bare number needs its family: Latitude", "Latitude 5490", "Dell", "LA-F401P", "", MatchModelNumber},
 		{"a bare number needs its family: Inspiron", "Dell Inspiron 5490", "", "18778-1", "", MatchModelNumber},
 		{"alternatives in one model number", "Dell Latitude 3590", "", "LA-F116P", "", MatchModelName},
+		{"a Mac by size and year", "MacBook Pro 15 2018", "", "820-01041", "", MatchModelName},
+		{"a year inside the span of the name", "Apple MacBook Pro 15 Retina 2014", "", "820-3332", "", MatchModelName},
+		{"a Mac by size and chip", "MacBook Pro 13 M1", "Apple", "820-02020,820-02773", "", MatchModelName},
+		{"a phone by its name, next to a Mac of the same number", "iPhone 15 Pro", "", "820-03081", "", MatchModelName},
 		{"a board number among words", "820-02016 MacBook Air", "", "820-02016", "820-02016.bvr", MatchBoardNumber},
 		{"a board number without its hyphen among words", "Lenovo nmd711", "", "NM-D711", "HY568_NMD711R20_View.tvw", MatchBoardNumber},
 	}
@@ -352,6 +361,21 @@ func TestModelData(t *testing.T) {
 		res := run(t, s, Query{Q: "5490"})
 		if len(res.Boards) != 3 || res.Direct != nil {
 			t.Errorf("boards = %q, direct = %+v", numbers(res), res.Direct)
+		}
+	})
+
+	t.Run("a described Mac needs every word covered", func(t *testing.T) {
+		// No 17-inch model, no 2021 model, no word "Unibody" in a name: the
+		// Macs must not answer.
+		for _, q := range []string{"MacBook Pro 17 2018", "MacBook Pro 15 2021", "MacBook Pro 15 Unibody"} {
+			res := run(t, s, Query{Q: q})
+			if got := numbers(res); strings.Contains(got, "820-01041") || strings.Contains(got, "820-3332") {
+				t.Errorf("%q: boards = %q", q, got)
+			}
+		}
+		// The family alone is every model of it that is described.
+		if res := run(t, s, Query{Q: "MacBook Pro 15"}); numbers(res) != "820-01041,820-3332" {
+			t.Errorf("boards = %q", numbers(res))
 		}
 	})
 

@@ -148,7 +148,7 @@ file's path; the lookup walks the same data from a name to the board.
 | `board_alias` | … or an alias of it (a project code, a short form) |
 | `model_number` | the query names the model number (`A2338`, `E6410`, `Inspiron 5490`) |
 | `model_alias` | the query names a model identifier (`MacBookPro17,1`) |
-| `model_name` | every word of the model's name is in the query (`Legion 5 Pro 16ITH6H`) |
+| `model_name` | every word of the model's name is in the query (`Legion 5 Pro 16ITH6H`); for a model filed under a code and named by a description, the query names the family and otherwise says only what the name says — a size, a chip, a year inside the span (`MacBook Pro 15 2018` → A1990) |
 | `library_model` | the library files boards under this model code and has no board number for them (`GA503QS`) |
 | `library_key` | a library folder or manufacturer bucket has this name |
 

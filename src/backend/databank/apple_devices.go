@@ -16,7 +16,7 @@ import (
 // appleDeviceModel reads the model out of the path — deepest folder first,
 // because folder names are the cleanest ("iPhone13ProMAX"), then the file
 // name — and normalises it to Apple's spelling: "iPhone 16 / 16 Plus",
-// "iPhone 14 Pro / Pro Max", "iPhone XS Max", "iPhone SE 2", "iPad Pro 12.9".
+// "iPhone 14 Pro / 14 Pro Max", "iPhone XS Max", "iPhone SE 2", "iPad Pro 12.9".
 // A file that names two models keeps both, joined with " / ", because such a
 // file (an "AP+BB" pack or a shared boardview) really covers both.
 
@@ -61,6 +61,21 @@ func appleModelFromSegment(seg string) (string, bool) {
 	device := strings.ToLower(seg[loc[2]:loc[3]])
 	first := seg[loc[4]:loc[5]]
 	rest := seg[loc[1]:]
+	// "iPhone 113-117" is a page range and "iPhone6 each module" is not an
+	// iPhone 6e: three digits are no model, and an "e" that begins a word is
+	// no variant.
+	digits := 0
+	for _, r := range first {
+		if r >= '0' && r <= '9' {
+			digits++
+		}
+	}
+	if digits >= 3 || (loc[5] < len(seg) && seg[loc[5]] >= '0' && seg[loc[5]] <= '9') {
+		return "", false
+	}
+	if n := len(first); n > 1 && (first[n-1] == 'e' || first[n-1] == 'E') && loc[5] < len(seg) && isASCIILetter(seg[loc[5]]) {
+		first = strings.TrimSpace(first[:n-1])
+	}
 
 	family := "iPhone"
 	if device == "ipad" {
@@ -82,7 +97,7 @@ func appleModelFromSegment(seg string) (string, bool) {
 		}
 		if m[1] == "" {
 			// A bare variant ("ProMAX", "Plus") belongs to the same base
-			// model: "14 Pro" + "Pro Max" → "14 Pro / Pro Max"; "16" + "Plus"
+			// model: "14 Pro" + "Pro Max" → "14 Pro / 14 Pro Max"; "16" + "Plus"
 			// → "16 / 16 Plus".
 			base := strings.SplitN(models[len(models)-1], " ", 2)[0]
 			v := normaliseAppleVariant(m[2])
@@ -92,7 +107,10 @@ func appleModelFromSegment(seg string) (string, bool) {
 			if base == "Pro" || base == "Air" || base == "mini" {
 				models = append(models, v)
 			} else if strings.HasPrefix(strings.ToLower(v), "pro") && strings.Contains(models[len(models)-1], "Pro") {
-				models = append(models, v)
+				// "14 Pro" + "Pro Max" → "14 Pro / 14 Pro Max", the spelling
+				// boards.db uses; "14 Pro / Pro Max" filed the same phone
+				// under two names in the library.
+				models = append(models, base+" "+v)
 			} else {
 				models = append(models, base+" "+v)
 			}
@@ -119,8 +137,8 @@ func appleModelFromSegment(seg string) (string, bool) {
 	return family + " " + strings.Join(out, " / "), true
 }
 
-// normaliseAppleModel turns "13ProMAX", "xsmax", "SE2", "16e", "12 Pro" into
-// "13 Pro Max", "XS Max", "SE 2", "16E", "12 Pro".
+// normaliseAppleModel turns "13ProMAX", "xsmax", "SE2", "16E", "12 Pro" into
+// "13 Pro Max", "XS Max", "SE 2", "16e", "12 Pro".
 func normaliseAppleModel(tok string) string {
 	m := appleVariantRe.FindStringSubmatch(strings.TrimSpace(tok))
 	if m == nil {
@@ -139,7 +157,7 @@ func normaliseAppleModel(tok string) string {
 	case v == "":
 		return base
 	case v == "E":
-		return base + "E"
+		return base + "e" // iPhone 16e
 	default:
 		return base + " " + v
 	}
@@ -164,3 +182,5 @@ func normaliseAppleVariant(variant string) string {
 	}
 	return ""
 }
+
+func isASCIILetter(c byte) bool { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }

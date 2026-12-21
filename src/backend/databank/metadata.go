@@ -100,32 +100,68 @@ var (
 	// Apple board number pattern: 820-XXXXX (5 digits) with optional suffix like -05
 	appleBoardRe = regexp.MustCompile(`(820-\d{5})(?:-\d+)?`)
 
-	// Common manufacturer keywords in filenames
+	// Common manufacturer keywords in filenames and folders, in order of
+	// precedence. A short keyword must stand as a word of its own (or with
+	// digits glued on, "HP15"): as a substring "hp" named HP for every
+	// "GA-H97M-D3HP" and "HN1NOAHPSLFB", "acer" for every "racer".
+	// The names after "clevo" were added 2026-12-20 at the end, so they only
+	// decide where nothing decided before — those files used to take the
+	// library's top folder as their manufacturer.
 	manufacturerKeywords = []struct {
 		keyword string
 		name    string
+		word    bool
 	}{
-		{"apple", "Apple"},
-		{"asus", "Asus"},
-		{"quanta", "Quanta"},
-		{"compal", "Compal"},
-		{"wistron", "Wistron"},
-		{"inventec", "Inventec"},
-		{"pegatron", "Pegatron"},
-		{"foxconn", "Foxconn"},
-		{"lenovo", "Lenovo"},
-		{"dell", "Dell"},
-		{"hp", "HP"},
-		{"acer", "Acer"},
-		{"msi", "MSI"},
-		{"gigabyte", "Gigabyte"},
-		{"toshiba", "Toshiba"},
-		{"samsung", "Samsung"},
-		{"clevo", "Clevo"},
+		{"apple", "Apple", false},
+		{"asus", "Asus", false},
+		{"quanta", "Quanta", false},
+		{"compal", "Compal", false},
+		{"wistron", "Wistron", false},
+		{"inventec", "Inventec", false},
+		{"pegatron", "Pegatron", false},
+		{"foxconn", "Foxconn", false},
+		{"lenovo", "Lenovo", false},
+		{"dell", "Dell", true},
+		{"hp", "HP", true},
+		{"acer", "Acer", true},
+		{"msi", "MSI", true},
+		{"gigabyte", "Gigabyte", false},
+		{"toshiba", "Toshiba", false},
+		{"samsung", "Samsung", false},
+		{"clevo", "Clevo", false},
+		{"asrock", "ASRock", false},
+		{"microsoft", "Microsoft", false},
+		{"thinkpad", "Lenovo", false},
+		{"huawei", "Huawei", false},
+		{"honor", "Honor", true},
+		{"xiaomi", "Xiaomi", false},
+		{"redmi", "Xiaomi", true},
+		{"oppo", "OPPO", true},
+		{"vivo", "Vivo", true},
+		{"realme", "Realme", false},
+		{"oneplus", "OnePlus", false},
+		{"nubia", "Nubia", true},
+		{"meizu", "Meizu", false},
+		{"motorola", "Motorola", false},
+		{"infinix", "Infinix", false},
+		{"nintendo", "Nintendo", false},
+		{"playstation", "Sony", false},
+		{"sony", "Sony", true},
+		{"xbox", "Microsoft", true},
+		{"dji", "DJI", true},
+		{"biostar", "Biostar", false},
+		{"sapphire", "Sapphire", false},
+		{"zotac", "Zotac", false},
+		{"razer", "Razer", true},
+		{"fujitsu", "Fujitsu", false},
+		{"mechrevo", "Mechrevo", false},
 	}
 
-	// Asus model pattern: e.g. "G532LWS", "FA507RM"
-	asusModelRe = regexp.MustCompile(`\b([A-Z][A-Z0-9]{3,8}[A-Z])\b`)
+	// Asus notebook model pattern: letters, digits, letters — "G532LWS",
+	// "FA507RM", "X555LD". The older, looser pattern (any capital word with a
+	// digit in it) named part-number tails ("SB0A04S" out of
+	// "59SB01A0-SB0A04S") and plain words ("STRIX", "GAMING") as models.
+	asusModelRe = regexp.MustCompile(`\b([A-Z]{1,3}\d{2,4}[A-Z]{1,5})\b`)
 
 	// Revision suffix: R10, R20, Rev1, Rev01, etc. at end of token
 	revisionSuffixRe = regexp.MustCompile(`(?i)R(?:ev)?\d{1,2}$`)
@@ -149,11 +185,17 @@ func ExtractMetadata(relPath string) Metadata {
 
 	// Detect manufacturer from filename or directory
 	if m.Manufacturer == "" {
+		words := keywordWords(combined)
 		for _, mk := range manufacturerKeywords {
-			if strings.Contains(combined, mk.keyword) {
-				m.Manufacturer = mk.name
-				break
+			if mk.word {
+				if !words[mk.keyword] {
+					continue
+				}
+			} else if !strings.Contains(combined, mk.keyword) {
+				continue
 			}
+			m.Manufacturer = mk.name
+			break
 		}
 	}
 
@@ -178,9 +220,14 @@ func ExtractMetadata(relPath string) Metadata {
 
 	// Extract model hints
 	if m.Manufacturer == "Asus" {
-		// Try to find Asus model pattern
-		if match := asusModelRe.FindString(filename); match != "" {
-			m.Model = match
+		// Try to find Asus model pattern. A match that goes on after a
+		// hyphen is the start of a longer name ("A88XM-A"), not a model.
+		for _, loc := range asusModelRe.FindAllStringIndex(filename, -1) {
+			if loc[1]-loc[0] < 5 || (loc[1] < len(filename) && filename[loc[1]] == '-') {
+				continue
+			}
+			m.Model = filename[loc[0]:loc[1]]
+			break
 		}
 	}
 
@@ -201,6 +248,72 @@ func ExtractMetadata(relPath string) Metadata {
 	return m
 }
 
+// keywordWords returns the words of a lowercased path: runs of letters and
+// digits. A word that is letters followed only by digits also counts under
+// its letters, so "hp15" is the word "hp" — but "d3hp" is not.
+func keywordWords(lower string) map[string]bool {
+	words := map[string]bool{}
+	start := -1
+	add := func(end int) {
+		if start < 0 {
+			return
+		}
+		w := lower[start:end]
+		words[w] = true
+		i := 0
+		for i < len(w) && w[i] >= 'a' && w[i] <= 'z' {
+			i++
+		}
+		if i > 0 && i < len(w) {
+			digits := true
+			for j := i; j < len(w); j++ {
+				if w[j] < '0' || w[j] > '9' {
+					digits = false
+					break
+				}
+			}
+			if digits {
+				words[w[:i]] = true
+			}
+		}
+		start = -1
+	}
+	for i := 0; i < len(lower); i++ {
+		c := lower[i]
+		if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') {
+			if start < 0 {
+				start = i
+			}
+			continue
+		}
+		add(i)
+	}
+	add(len(lower))
+	return words
+}
+
+// placeholderName reports a boards.db name that is a curation note.
+func placeholderName(name string) bool {
+	return strings.Contains(name, "TODO") || strings.HasPrefix(name, "(") ||
+		strings.Contains(strings.ToLower(name), "unsorted")
+}
+
+// applyPathMatch files m under the device the path names by product.
+func applyPathMatch(m *Metadata, pm *boarddb.PathMatch) {
+	m.Manufacturer = pm.Brand
+	m.Model = pm.Model
+	m.ResolutionStatus = "resolved"
+	if b := pm.Board; b != nil && m.BoardNumber == "" {
+		m.BoardNumber = b.BoardNumber
+		m.BoardUUID = b.UUID
+		m.BoardColor = b.Color
+		m.BoardColorHex = b.ColorHex
+		if b.ODM != "" {
+			m.BoardManufacturer = b.ODM
+		}
+	}
+}
+
 // ExtractMetadataWithBoardDB uses the board reference database for ODM-aware metadata extraction.
 // Falls back to ExtractMetadata if boarddb is nil or no patterns match.
 func ExtractMetadataWithBoardDB(relPath string, bdb *boarddb.DB) Metadata {
@@ -208,6 +321,12 @@ func ExtractMetadataWithBoardDB(relPath string, bdb *boarddb.DB) Metadata {
 
 	if bdb != nil && bdb.Available() {
 		extracted := boarddb.ExtractBoardNumbers(filename)
+		if len(extracted) == 0 {
+			// MSI's own archives leave the "MS-" off: "MSI/PCB/7C95_0C.pcb".
+			if code := boarddb.MSIBareCode(filename); code != "" && keywordWords(strings.ToLower(relPath))["msi"] {
+				extracted = []boarddb.ExtractedNumber{{Number: code, ODM: "MSI", Type: "msi_ms"}}
+			}
+		}
 		if len(extracted) == 0 {
 			// Try directory components too
 			extracted = boarddb.ExtractBoardNumbers(relPath)
@@ -230,12 +349,21 @@ func ExtractMetadataWithBoardDB(relPath string, bdb *boarddb.DB) Metadata {
 				m.BoardUUID = match.UUID
 				m.BoardColor = match.Color
 				m.BoardColorHex = match.ColorHex
-				// boards.db files uncurated Apple numbers under a placeholder
-				// model; a model read off the path is better than that.
-				if strings.Contains(strings.ToLower(match.Model), "unsorted") {
+				// boards.db files uncurated numbers under a placeholder model
+				// ("(unsorted-apple — TODO: curate)", "MSI MS-XXXX residue
+				// (TODO: curate per code)"). That is a note to the curator,
+				// never a device name: a model read off the path is better,
+				// and none at all is better than the note.
+				if placeholderName(match.Model) {
+					m.Model = ""
 					if name, ok := appleDeviceModel(relPath); ok {
 						m.Model = name
+					} else if pm := bdb.MatchPath(relPath); pm != nil {
+						m.Model = pm.Model
 					}
+				}
+				if placeholderName(match.Brand) {
+					m.Manufacturer = ExtractMetadata(relPath).Manufacturer
 				}
 				return m
 			}
@@ -262,6 +390,35 @@ func ExtractMetadataWithBoardDB(relPath string, bdb *boarddb.DB) Metadata {
 			if m.Manufacturer == "Apple" && m.Model != "" {
 				m.ResolutionStatus = "resolved"
 			}
+			// The number is unknown, but the path may name the device by
+			// product ("surface book 1/…/X948669-005_PV.pdf").
+			if pm := bdb.MatchPath(relPath); pm != nil {
+				applyPathMatch(&m, pm)
+			}
+			// Or by the number of the board it belongs to: a daughter
+			// board's file lies in its mainboard's folder
+			// ("NMC261 R10 view/NSC263 R10.tvw"). The file keeps its own
+			// number and takes that board's device.
+			if m.Model == "" {
+				for _, e := range boarddb.ExtractBoardNumbers(filepath.Dir(relPath)) {
+					if parent := bdb.Resolve(e.Number); parent != nil && !placeholderName(parent.Model) {
+						m.Manufacturer = parent.Brand
+						m.Model = parent.Model
+						m.ResolutionStatus = "resolved"
+						break
+					}
+				}
+			}
+			return m
+		}
+
+		// No board number at all: a device the path names by product
+		// ("Surface/surface pro 4/surface pro4 Vertex U.pcb") — see
+		// boarddb/pathnames.go. Ahead of the single-word alias fallback: a
+		// path that spells out the product says more than one loose word.
+		if pm := bdb.MatchPath(relPath); pm != nil {
+			m := Metadata{}
+			applyPathMatch(&m, pm)
 			return m
 		}
 	}
