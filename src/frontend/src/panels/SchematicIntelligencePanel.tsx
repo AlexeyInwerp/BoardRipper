@@ -4,6 +4,7 @@ import { pdfStore } from '../store/pdf-store';
 import { extractSchematicFromPdfStore } from '../schematic/extractor';
 import { buildCircuitGraph } from '../schematic/graph-engine';
 import { linkBoardToSchematic } from '../schematic/board-linker';
+import { analyzePowerRails } from '../schematic/power-analysis';
 
 /** Read-only schematic intelligence view over the active BoardView and the
  * already-cached PDF text. Navigation uses PdfStore's existing page API. */
@@ -28,6 +29,7 @@ export function SchematicIntelligencePanel() {
   }, [pdfName, pdfStore.pageCount, pdfStore.textExtractProgress]);
   const graph = useMemo(() => extraction ? buildCircuitGraph(extraction) : null, [extraction]);
   const linked = useMemo(() => board && graph ? linkBoardToSchematic(board, graph) : null, [board, graph]);
+  const powerAnalysis = useMemo(() => graph ? analyzePowerRails(graph) : null, [graph]);
 
   const selectedMatch = selectedPart && linked
     ? linked.matches.find(match => match.entityKind === 'component' && match.boardEntityId === selectedPart.name)
@@ -91,6 +93,29 @@ export function SchematicIntelligencePanel() {
             </div>
           </>}
       </section>}
+      {powerAnalysis && <>
+        <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+          <h3 style={{ marginTop: 0 }}>Electrical connectivity audit</h3>
+          <p>Verified: {powerAnalysis.connectivity.verifiedEdges} · Manual-confirmed: {powerAnalysis.connectivity.manualConfirmedEdges} · Candidate mentions excluded: {powerAnalysis.connectivity.candidateEdges} · Rejected malformed: {powerAnalysis.connectivity.rejectedEdges}</p>
+          <p>Only explicit verified or manually confirmed pin/net and wire edges are counted as component connections. Text matches and page co-occurrence are not electrical proof.</p>
+          <h3>Power rail candidates</h3>
+          {powerAnalysis.rails.length === 0
+            ? <p>No net-label candidates were extracted from the active schematic.</p>
+            : <div style={{ display: 'grid', gap: 6 }}>
+              {powerAnalysis.rails.map(rail => <div key={rail.netNodeId} style={{ padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)' }}>
+                <strong>{rail.label}</strong> — {rail.kind}
+                <div>Page(s): {rail.pageIndexes.map(page => page + 1).join(', ') || 'Unknown'}</div>
+                <div>Explicit component connections: {rail.connections.length}</div>
+                {rail.connections.length > 0 && <div>{rail.connections.map(item => item.component + ' [' + item.status + ']').join(', ')}</div>}
+                {rail.warnings.map((warning, index) => <small key={index} style={{ display: 'block', opacity: 0.75 }}>{warning}</small>)}
+              </div>)}
+            </div>}
+          {powerAnalysis.warnings.length > 0 && <details>
+            <summary>Analysis warnings ({powerAnalysis.warnings.length})</summary>
+            <ul>{powerAnalysis.warnings.slice(0, 20).map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+          </details>}
+        </section>
+      </>}
       {linked && <>
         <h3>Matching summary</h3>
         <p>Components: {linked.summary.components.matched} matched · {linked.summary.components.ambiguous} ambiguous · {linked.summary.components.unmatched} unmatched</p>
