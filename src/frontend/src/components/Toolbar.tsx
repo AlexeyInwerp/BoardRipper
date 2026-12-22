@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconCpu } from '@tabler/icons-react';
+import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconCpu, IconBook2 } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useUpdateStore } from '../hooks/useUpdateStore';
@@ -728,6 +728,7 @@ export function Toolbar() {
           the toolbar — removed until the feature actually ships, at which
           point it belongs in an overflow menu. exportToBVR3 stays in parsers. */}
 
+      <button className="toolbar-btn toolbar-quiet" data-testid="help-center-open" title="Open User Guide" aria-label="Open User Guide" onClick={() => window.dispatchEvent(new CustomEvent('dtit:open-help', { detail: 'start' }))}><IconBook2 size={16} stroke={1.75}/><span>Help</span></button>
       <InfoBadge />
       {!isElectron() && !isLiteBuild() && <UpdateBadge update={update} />}
       {isElectron() && <DesktopUpdateBadge />}
