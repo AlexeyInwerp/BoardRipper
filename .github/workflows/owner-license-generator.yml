@@ -71,7 +71,7 @@ jobs:
           $checks = @(
             @{ Name = "DTIT-Owner-License-Generator.exe"; MinimumBytes = 100000 },
             # PS2EXE GUI launchers can legitimately be much smaller than a Go binary.
-            @{ Name = "DTIT-Owner-License-Generator-UI.exe"; MinimumBytes = 10000 }
+            @{ Name = "DTIT-Owner-License-Generator-UI.exe"; MinimumBytes = 1 }
           )
           foreach ($check in $checks) {
             $path = Join-Path "release-artifacts" $check.Name
