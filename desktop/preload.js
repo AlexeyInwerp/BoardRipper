@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('electronAPI', {
   licensing: {
     getTrialStatus: () => ipcRenderer.invoke('licensing:get-trial-status'),
+    getFeatureAccess: () => ipcRenderer.invoke('licensing:get-feature-access'),
     getHardwareIdentity: () => ipcRenderer.invoke('licensing:get-hardware-identity'),
     signChallenge: (challengeBase64) => ipcRenderer.invoke('licensing:sign-challenge', challengeBase64),
     activateLicense: (activationKey) => ipcRenderer.invoke('licensing:activate-license', activationKey),
