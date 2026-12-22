@@ -1,10 +1,10 @@
 import { normalizeSchematicText, isUsefulSchematicText } from './normalize';
 import type { SchematicDocumentExtraction, SchematicEvidence, SchematicPageExtraction, SchematicPdfTextItem, SchematicToken } from './types';
 
-const COMPONENT_REFERENCE = /\\b(?:PU|PQ|PR|PC|PL|PJ|TP|U|Q|R|C|L|D|J|F|Y|X|SW|LED|FB|RN|CN|BAT)\\s*\\d+[A-Z]?\\b/gi;
+const COMPONENT_REFERENCE = /\b(?:PU|PQ|PR|PC|PL|PJ|TP|U|Q|R|C|L|D|J|F|Y|X|SW|LED|FB|RN|CN|BAT)\s*\d+[A-Z]?\b/gi;
 // Do not treat bare numbers or arbitrary underscore-separated signal names as rails.
-const RAIL_LABEL = /\\b(?:GND|AGND|DGND|PGND|SGND|GROUND|VCC|VDD|VBAT|VSYS|VIN|VOUT|VCORE|VREF|VSS|PP[A-Z0-9_+.-]*|[+-]\\d+(?:V\\d+)?|\\d+V\\d+(?:_S\\d+)?)\\b/gi;
-const PIN_LABEL = /\\b(?:EN|ENABLE|PGOOD|POWERGOOD|SCL|SDA|CLK|CLOCK|RESET|RST|GATE|SOURCE|DRAIN|BOOT|SW|FB|COMP|CS|VIN|VOUT|VCC|VDD|VSS|INT|IRQ|TX|RX|MISO|MOSI|SCLK|PWM|ACOK|ACIN|BAT|THERM)\\b/gi;
+const RAIL_LABEL = /\b(?:GND|AGND|DGND|PGND|SGND|GROUND|VCC|VDD|VBAT|VSYS|VIN|VOUT|VCORE|VREF|VSS|PP[A-Z0-9_+.-]*|[+-]\d+(?:V\d+)?|\d+V\d+(?:_S\d+)?)\b/gi;
+const PIN_LABEL = /\b(?:EN|ENABLE|PGOOD|POWERGOOD|SCL|SDA|CLK|CLOCK|RESET|RST|GATE|SOURCE|DRAIN|BOOT|SW|FB|COMP|CS|VIN|VOUT|VCC|VDD|VSS|INT|IRQ|TX|RX|MISO|MOSI|SCLK|PWM|ACOK|ACIN|BAT|THERM)\b/gi;
 
 function stableId(pageIndex: number, itemIndex: number, kind: string, start: number): string {
   return 'p' + pageIndex + '-i' + itemIndex + '-' + kind + '-c' + start;
