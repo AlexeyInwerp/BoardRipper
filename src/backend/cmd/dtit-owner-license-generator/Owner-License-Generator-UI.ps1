@@ -62,6 +62,30 @@ $results=New-Object System.Windows.Forms.ListBox; $results.Location=New-Object S
 $status=New-Object System.Windows.Forms.Label; $status.Location=New-Object System.Drawing.Point(26,605); $status.Size=New-Object System.Drawing.Size(684,42); $status.Text="Ready. Keep this utility and database restricted to the DTIT Owner account."; $form.Controls.Add($status)
 $warning=New-Object System.Windows.Forms.Label; $warning.Location=New-Object System.Drawing.Point(26,655); $warning.Size=New-Object System.Drawing.Size(684,55); $warning.ForeColor=[System.Drawing.Color]::DarkRed; $warning.Text="Security: plaintext keys are not stored by the database. Export only to a protected location."; $form.Controls.Add($warning)
 
+$keygenButton=Add-Button "Generate Owner signing keys…" 26 715 220
+$keygenButton.Add_Click({
+  try {
+    if(!(Test-Path -LiteralPath $generator)){throw "Companion generator EXE not found: $generator"}
+    $folder=New-Object System.Windows.Forms.FolderBrowserDialog; $folder.Description="Choose a private folder for the Owner signing keys"
+    if($folder.ShowDialog() -ne "OK"){return}
+    $privatePath=Join-Path $folder.SelectedPath "dtit-ed25519-private.key"
+    $publicPath=Join-Path $folder.SelectedPath "dtit-ed25519-public.der.b64"
+    if((Test-Path $privatePath) -or (Test-Path $publicPath)){throw "Key files already exist. Choose an empty folder; existing keys are never overwritten."}
+    $output=& $generator -generate-signing-key -private-out $privatePath -public-out $publicPath 2>&1
+    if($LASTEXITCODE -ne 0){throw (($output | Out-String).Trim())}
+    $identity=[Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $acl=New-Object Security.AccessControl.FileSecurity
+    $acl.SetAccessRuleProtection($true,$false)
+    $rule=New-Object Security.AccessControl.FileSystemAccessRule($identity,"FullControl","Allow")
+    $acl.SetAccessRule($rule)
+    Set-Acl -LiteralPath $privatePath -AclObject $acl
+    $results.Items.Clear(); [void]$results.Items.Add("PRIVATE KEY: $privatePath"); [void]$results.Items.Add("PUBLIC KEY: $publicPath")
+    $status.Text="Owner signing keys created. Private key ACL restricted to $identity. Back up securely; never distribute the private key."
+    [System.Windows.Forms.MessageBox]::Show("Owner signing keys created. Keep dtit-ed25519-private.key private. Only the .b64 public key may be included in the customer build.","DTIT Owner Keys","OK","Information") | Out-Null
+  } catch { [System.Windows.Forms.MessageBox]::Show($_.Exception.Message,"DTIT Owner Keys — Error","OK","Error") | Out-Null }
+})
+
+
 $generate.Add_Click({
   try {
     if(!(Test-Path -LiteralPath $generator)){throw "Companion generator EXE not found: $generator"}
