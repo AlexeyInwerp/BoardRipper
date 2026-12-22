@@ -9,6 +9,7 @@ type TrialStatus = {
   reason?: string | null;
   plan?: string;
   offlineGraceUntil?: number;
+  licenseStatus?: string;
 };
 
 type HardwareIdentity = {
@@ -22,6 +23,23 @@ type HardwareIdentity = {
 
 type ActivationResult = { status: string; message?: string };
 
+
+
+function licenseStatusMessage(status?: string): string | null {
+  const messages: Record<string, string> = {
+    verification_not_configured: 'License verification is not configured in this build. Contact the DTIT administrator.',
+    invalid_signature: 'The license signature is invalid. Do not use this license token; contact the DTIT administrator.',
+    invalid_token: 'The stored license token is invalid or corrupted. Activate again with a valid key.',
+    invalid_claims: 'The license token contains invalid claims. Contact the DTIT administrator.',
+    wrong_product: 'This license was issued for a different product.',
+    wrong_device: 'This license is bound to a different device.',
+    license_expired: 'This license has expired. Enter a renewed activation key.',
+    offline_grace_expired: 'The offline grace period has ended. Connect to the licensing server and reactivate.',
+    clock_rollback_detected: 'The system clock moved backwards. Correct the Windows date and time, then refresh.',
+    not_yet_valid: 'This license is not valid yet. Check the activation date with the administrator.',
+  };
+  return status ? messages[status] || null : null;
+}
 
 function formatDate(value: number | null): string {
   if (!value) return '—';
@@ -127,6 +145,9 @@ export function LicenseDialog() {
               </div>
             </div>
 
+            {trial?.licenseStatus && licenseStatusMessage(trial.licenseStatus) && (
+              <div className="library-modal-message-err" role="alert">{licenseStatusMessage(trial.licenseStatus)}</div>
+            )}
             {error && <div className="library-modal-message-err" role="alert">{error}</div>}
             {notice && <div className="library-modal-message-ok" role="status">{notice}</div>}
 
