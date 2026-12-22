@@ -4,25 +4,25 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/x509"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/binary"
-	"encoding/hex"
+		"encoding/hex"
 	"encoding/json"
 	"errors"
-	"math/big"
-	"net/http"
+		"net/http"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-type activationChallengeRequest struct { PublicKey string `json:"public_key"`; Fingerprint string `json:"fingerprint"` }
+type activationChallengeRequest struct { InstallationID string `json:"installation_id"`; PublicKey string `json:"public_key"`; Fingerprint string `json:"fingerprint"` }
 type activationChallengeResponse struct { ChallengeID string `json:"challenge_id"`; Challenge string `json:"challenge"`; ExpiresAt int64 `json:"expires_at"` }
 type activationRequest struct {
 	ActivationKey string `json:"activation_key"`
+	InstallationID string `json:"installation_id"`
 	PublicKey string `json:"public_key"`
 	Fingerprint string `json:"fingerprint"`
 	ChallengeID string `json:"challenge_id"`
@@ -66,7 +66,7 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 		var req activationChallengeRequest
 		dec := json.NewDecoder(r.Body); dec.DisallowUnknownFields()
 		if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_request"}); return }
-		pub, fingerprint, err := validateDevicePublicKey(req.PublicKey, req.Fingerprint)
+		pub, fingerprint, err := validateBoundDevicePublicKey(req.InstallationID, req.PublicKey, req.Fingerprint)
 		if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":err.Error()}); return }
 		nonce := make([]byte, 32)
 		if _, err := rand.Read(nonce); err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"challenge_generation_failed"}); return }
@@ -89,8 +89,8 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 		nonce, err := base64.StdEncoding.DecodeString(req.Challenge)
 		if err != nil || len(nonce) != 32 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_challenge"}); return }
 		signature, err := base64.StdEncoding.DecodeString(req.Signature)
-		if err != nil || !verifyTPMSignature(pub, nonce, signature) {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error":"tpm_proof_invalid"}); return
+		if err != nil || !verifyDeviceSignature(req.InstallationID, pub, nonce, signature) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error":"device_proof_invalid"}); return
 		}
 		now := time.Now().UTC()
 		if err := store.ConsumeActivationChallenge(req.ChallengeID, fingerprint, pub, nonce, now); err != nil {
@@ -114,14 +114,25 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 	return mux
 }
 
-// Windows CNG ECCPUBLICBLOB: 8-byte header (ECS1 magic, 32-byte key size),
-// followed by 32-byte big-endian X and Y coordinates for P-256.
-func validateDevicePublicKey(encoded, suppliedFingerprint string) ([]byte, string, error) {
+// validateBoundDevicePublicKey supports software Installation ID keys and legacy TPM CNG blobs.
+func validateBoundDevicePublicKey(installationID, encoded, suppliedFingerprint string) ([]byte, string, error) {
+	if installationID == "" { return validateLegacyTPMKey(encoded, suppliedFingerprint) }
+	if _, err := uuid.Parse(installationID); err != nil { return nil, "", errors.New("invalid_installation_id") }
+	pub, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil || len(pub) < 64 || len(pub) > 512 { return nil, "", errors.New("invalid_public_key") }
+	parsed, err := x509.ParsePKIXPublicKey(pub)
+	if err != nil { return nil, "", errors.New("invalid_public_key") }
+	key, ok := parsed.(*ecdsa.PublicKey)
+	if !ok || key.Curve != elliptic.P256() || !key.Curve.IsOnCurve(key.X, key.Y) { return nil, "", errors.New("unsupported_public_key") }
+	sum := sha256.Sum256([]byte("DTIT_INSTALLATION_V1\n" + strings.ToLower(installationID) + "\n" + base64.RawURLEncoding.EncodeToString(pub)))
+	fingerprint := hex.EncodeToString(sum[:])
+	if !strings.EqualFold(suppliedFingerprint, fingerprint) { return nil, "", errors.New("fingerprint_mismatch") }
+	return pub, fingerprint, nil
+}
+
+func validateLegacyTPMKey(encoded, suppliedFingerprint string) ([]byte, string, error) {
 	pub, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil || len(pub) != 72 { return nil, "", errors.New("invalid_public_key") }
-	if binary.LittleEndian.Uint32(pub[:4]) != 0x31534345 || binary.LittleEndian.Uint32(pub[4:8]) != 32 {
-		return nil, "", errors.New("unsupported_tpm_public_key")
-	}
 	x, y := elliptic.Unmarshal(elliptic.P256(), append([]byte{4}, pub[8:]...))
 	if x == nil || y == nil { return nil, "", errors.New("invalid_public_key") }
 	sum := sha256.Sum256(pub); fingerprint := hex.EncodeToString(sum[:])
@@ -129,17 +140,25 @@ func validateDevicePublicKey(encoded, suppliedFingerprint string) ([]byte, strin
 	return pub, fingerprint, nil
 }
 
-// .NET ECDsaCng.SignData emits IEEE P1363 r||s signatures (32 bytes each).
-func verifyTPMSignature(publicBlob, message, signature []byte) bool {
+func verifyDeviceSignature(installationID string, publicKey, message, signature []byte) bool {
+	if installationID == "" { return verifyLegacyTPMSignature(publicKey, message, signature) }
+	parsed, err := x509.ParsePKIXPublicKey(publicKey)
+	if err != nil { return false }
+	key, ok := parsed.(*ecdsa.PublicKey)
+	if !ok || key.Curve != elliptic.P256() { return false }
+	digest := sha256.Sum256(message)
+	return ecdsa.VerifyASN1(key, digest[:], signature)
+}
+
+func verifyLegacyTPMSignature(publicBlob, message, signature []byte) bool {
 	if len(publicBlob) != 72 || len(signature) != 64 { return false }
 	x, y := elliptic.Unmarshal(elliptic.P256(), append([]byte{4}, publicBlob[8:]...))
 	if x == nil || y == nil { return false }
 	pub := ecdsa.PublicKey{Curve:elliptic.P256(), X:x, Y:y}
-	r := new(big.Int).SetBytes(signature[:32]); s := new(big.Int).SetBytes(signature[32:])
+	r := new(big.Int).SetBytes(signature[:32]); ss := new(big.Int).SetBytes(signature[32:])
 	digest := sha256.Sum256(message)
-	return ecdsa.Verify(&pub, digest[:], r, s)
+	return ecdsa.Verify(&pub, digest[:], r, ss)
 }
-
 func VerifySignedToken(token string, publicKey ed25519.PublicKey) (json.RawMessage, bool) {
 	parts := strings.Split(token, "."); if len(parts) != 2 { return nil, false }
 	payload, err1 := base64.RawURLEncoding.DecodeString(parts[0]); sig, err2 := base64.RawURLEncoding.DecodeString(parts[1])
