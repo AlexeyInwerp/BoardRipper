@@ -28,12 +28,12 @@ func main() {
 	count := flag.Int("count", 1, "number of keys to generate (1..100)")
 	featuresArg := flag.String("features", "", "comma-separated feature IDs; empty uses the plan policy")
 	fingerprint := flag.String("fingerprint", "", "optional 64-character installation fingerprint to bind this key to one installation")
-\toffline := flag.Bool("offline", false, "create a signed .dtitlic file without a licensing server")
-\tsigningKey := flag.String("signing-key", "", "path to Owner-only base64 Ed25519 private signing key")
-\toutput := flag.String("output", "", "output .dtitlic path for offline issuance")
-\tkeygen := flag.Bool("generate-signing-key", false, "generate an Ed25519 key pair for offline licensing")
-\tprivateOut := flag.String("private-out", "", "private signing key output path (key generation)")
-\tpublicOut := flag.String("public-out", "", "public verification key output path (key generation)")
+	offline := flag.Bool("offline", false, "create a signed .dtitlic file without a licensing server")
+	signingKey := flag.String("signing-key", "", "path to Owner-only base64 Ed25519 private signing key")
+	output := flag.String("output", "", "output .dtitlic path for offline issuance")
+	keygen := flag.Bool("generate-signing-key", false, "generate an Ed25519 key pair for offline licensing")
+	privateOut := flag.String("private-out", "", "private signing key output path (key generation)")
+	publicOut := flag.String("public-out", "", "public verification key output path (key generation)")
 	flag.Parse()
 	if *keygen { if err := runOfflineKeygen(*privateOut, *publicOut); err != nil { log.Fatal(err) }; return }
 	if *offline { if err := runOfflineIssue(*signingKey, *output, *fingerprint, *plan, *days, *featuresArg); err != nil { log.Fatal(err) }; return }
