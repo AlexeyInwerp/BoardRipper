@@ -76,6 +76,16 @@ CREATE INDEX IF NOT EXISTS idx_license_challenge_expiry ON license_challenges(ex
 	if !hasFeatures {
 		if _, err := db.Exec("ALTER TABLE license_keys ADD COLUMN features TEXT NOT NULL DEFAULT '[]'"); err != nil { db.Close(); return nil, err }
 	}
+	// Backfill legacy rows using the explicit plan policy. Unknown plans stay
+	// empty and therefore receive no feature access until an admin reissues
+	// them with an explicit feature list.
+	for plan, grants := range planFeatures {
+		encoded, err := json.Marshal(grants)
+		if err != nil { db.Close(); return nil, err }
+		if _, err := db.Exec("UPDATE license_keys SET features=? WHERE lower(plan)=? AND (features IS NULL OR features='' OR features='[]')", string(encoded), plan); err != nil {
+			db.Close(); return nil, err
+		}
+	}
 	return &Store{db: db}, nil
 }
 
