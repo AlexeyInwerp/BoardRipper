@@ -6719,9 +6719,27 @@ export class BoardRenderer {
     if (!this.board || mode === 'off') return;
 
     const sel = boardStore.selection;
-    if (!sel.highlightedNet) return;
+    if (!sel.highlightedNet && sel.partIndex === null) return;
 
     const s = renderSettingsStore.settings;
+
+    // A component selection (no individual pin selected) shows all of that
+    // component's non-GND signal nets at once. Pin selection below remains a
+    // single-net view. This mirrors the multi-net connection fan-out shown in
+    // the reference video while keeping the existing chain modes unchanged.
+    if (mode === 'star' && sel.partIndex !== null && sel.pinIndex === null) {
+      this.appendComponentNetLineSegments(sel.partIndex, s);
+      // Bucketise by colour once; renderNetLines consumes these buckets.
+      for (const seg of this.netLineSegments) {
+        let arr = this.netLineSegmentsByColor.get(seg.color);
+        if (!arr) { arr = []; this.netLineSegmentsByColor.set(seg.color, arr); }
+        arr.push(seg);
+      }
+      log.render.log(`net lines: mode=star component=${sel.partIndex} nets=multi segments=${this.netLineSegments.length}`);
+      return;
+    }
+
+    if (!sel.highlightedNet) return;
 
     type NetEntry = { name: string; color: number };
     const activeNets: NetEntry[] = [{ name: sel.highlightedNet, color: s.netLineColor }];
@@ -6744,6 +6762,85 @@ export class BoardRenderer {
       let arr = this.netLineSegmentsByColor.get(seg.color);
       if (!arr) { arr = []; this.netLineSegmentsByColor.set(seg.color, arr); }
       arr.push(seg);
+    }
+  }
+
+  /** Draw one pin-to-pin spoke per external part for every signal net
+   *  present on a selected component. Net colors are deterministic by the
+   *  component's pin/net order; GND, NC and outline-only nets are excluded.
+   *  The segment cap protects large BGA devices from pathological fan-out. */
+  private appendComponentNetLineSegments(
+    partIndex: number,
+    s: import('../store/render-settings').RenderSettings,
+  ) {
+    if (!this.board) return;
+    const selectedPart = this.board.parts[partIndex];
+    if (!selectedPart) return;
+    const selectedRoot = this.rootForPart(selectedPart);
+    const palette = [
+      s.netLineColor, s.adjacentNetLineColor,
+      0x4f8cff, 0xe0a13a, 0x35b779, 0xb879e6,
+      0xe56b8a, 0x31b6c7, 0xc4a83b, 0x8c9eff,
+    ];
+    const pinsByNet = new Map<string, number[]>();
+    for (let pinIndex = 0; pinIndex < selectedPart.pins.length; pinIndex++) {
+      const netName = selectedPart.pins[pinIndex]?.net;
+      if (!netName || netName === '(null)' || netName === '') continue;
+      let pins = pinsByNet.get(netName);
+      if (!pins) { pins = []; pinsByNet.set(netName, pins); }
+      pins.push(pinIndex);
+    }
+
+    const maxSegments = 1200;
+    let colorIndex = 0;
+    for (const [netName, selectedPinIndices] of pinsByNet) {
+      if (this.netLineSegments.length >= maxSegments) break;
+      const upper = netName.toUpperCase();
+      if (upper.includes('GND') || upper === 'NC' || upper.startsWith('NC_') ||
+          upper.startsWith('UNCONNECTED') || isOutlineOnlyNet(s, upper)) continue;
+      const net = this.board.nets.get(netName);
+      if (!net) continue;
+      const color = palette[colorIndex++ % palette.length];
+      const targets = new Map<number, number[]>();
+      for (const ref of net.pinIndices) {
+        if (ref.partIndex === partIndex) continue;
+        let indices = targets.get(ref.partIndex);
+        if (!indices) { indices = []; targets.set(ref.partIndex, indices); }
+        indices.push(ref.pinIndex);
+      }
+
+      for (const [targetPartIndex, targetPinIndices] of targets) {
+        if (this.netLineSegments.length >= maxSegments) break;
+        const targetPart = this.board.parts[targetPartIndex];
+        if (!targetPart) continue;
+        const isGhost = !this.isPartVisible(targetPart) && this.crossSideGhostParts.has(targetPartIndex);
+        if (!this.isPartVisible(targetPart) && !isGhost) continue;
+        const targetRoot = isGhost ? this.activeScene?.root : this.rootForPart(targetPart);
+
+        let bestStart: Point | null = null;
+        let bestEnd: Point | null = null;
+        let bestDist = Infinity;
+        for (const sourcePinIndex of selectedPinIndices) {
+          const sourcePin = selectedPart.pins[sourcePinIndex];
+          if (!sourcePin) continue;
+          const source = this.sceneToWorld(sourcePin.position, selectedRoot);
+          for (const targetPinIndex of targetPinIndices) {
+            const targetPin = targetPart.pins[targetPinIndex];
+            if (!targetPin) continue;
+            const target = this.sceneToWorld(targetPin.position, targetRoot);
+            const dx = target.x - source.x, dy = target.y - source.y;
+            const dist = dx * dx + dy * dy;
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestStart = source;
+              bestEnd = target;
+            }
+          }
+        }
+        if (bestStart && bestEnd && bestDist > 1e-12) {
+          this.netLineSegments.push({ start: bestStart, end: bestEnd, color });
+        }
+      }
     }
   }
 
