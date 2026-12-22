@@ -80,7 +80,7 @@ jobs:
           AppPublisher={#MyAppPublisher}
           DefaultDirName={autopf}\BoardRipper
           DefaultGroupName=BoardRipper
-          OutputDir=desktop/out-win
+          OutputDir=out-win
           OutputBaseFilename=BoardRipper-Setup-x64-v{#MyAppVersion}
           ArchitecturesInstallIn64BitMode=x64
           ArchitecturesAllowed=x64
