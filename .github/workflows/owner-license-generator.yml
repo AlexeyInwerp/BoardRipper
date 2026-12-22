@@ -8,6 +8,9 @@ on:
       - 'src/backend/licensing/**'
       - 'desktop/installation-identity.js'
       - 'desktop/installation-identity.test.js'
+      - 'desktop/main.js'
+      - 'desktop/license-token.js'
+      - 'desktop/preload.js'
       - '.github/workflows/owner-license-generator.yml'
   pull_request:
     branches:
@@ -15,6 +18,11 @@ on:
     paths:
       - 'src/backend/cmd/dtit-owner-license-generator/**'
       - 'src/backend/licensing/**'
+      - 'desktop/installation-identity.js'
+      - 'desktop/installation-identity.test.js'
+      - 'desktop/main.js'
+      - 'desktop/license-token.js'
+      - 'desktop/preload.js'
       - '.github/workflows/owner-license-generator.yml'
   workflow_dispatch:
 
