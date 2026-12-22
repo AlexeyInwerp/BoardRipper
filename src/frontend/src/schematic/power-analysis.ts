@@ -112,6 +112,7 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
         const other = nodeById.get(otherId);
         if (!other || other.kind !== 'component') continue;
         if (edge.relation !== 'pin-on-net' && edge.relation !== 'wire-connects') continue;
+        if (edge.status !== 'verified' && edge.status !== 'manual_confirmed') continue;
         connections.push({
           componentNodeId: other.id,
           component: other.label,
