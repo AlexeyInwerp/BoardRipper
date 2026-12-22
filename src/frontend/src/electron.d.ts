@@ -15,7 +15,7 @@ interface ElectronScanResult {
 }
 
 interface ElectronAPI {
-  showOpenDialog: () => Promise<void>;
+  showOpenDialog: () => Promise<void>;\n  onOpenHelp?: (callback: (section?: string) => void) => () => void;
   readFile: (filePath: string) => Promise<ElectronFileResult>;
   onOpenFiles: (callback: (filePaths: string[]) => void) => void;
 
