@@ -12,6 +12,7 @@ on:
       - fix/windows-ci-run126
       - feature/l8-permission-engine
       - feature/l9-security-release-audit
+      - feature/owner-license-generator-exe
     paths:
       - "desktop/**"
       - "src/frontend/**"
