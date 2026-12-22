@@ -37,6 +37,7 @@ import { FZKeyDialog } from './components/FZKeyDialog';
 import { WelcomeSetup } from './components/WelcomeSetup';
 import { FirstRunSetup } from './components/FirstRunSetup';
 import { LicenseDialog } from './components/LicenseDialog';
+import { FeatureGate } from './components/FeatureGate';
 import { SessionRestorePrompt } from './components/SessionRestorePrompt';
 import { setDockviewApi, ensureBoardPanel, boardPanelId, isRedockingPdf } from './store/dockview-api';
 import { boardStore } from './store/board-store';
@@ -62,27 +63,27 @@ const getToasts = () => boardStore.toasts;
 const components: Record<string, React.FC<IDockviewPanelProps>> = {
   boardViewer: (props) => (
     <PanelErrorBoundary label={msg('panel.boardViewer.title', 'Board Viewer')}>
-      <BoardViewerPanel {...props} />
+      <FeatureGate feature="board_viewer"><BoardViewerPanel {...props} /></FeatureGate>
     </PanelErrorBoundary>
   ),
   pdfViewer: (props) => (
     <PanelErrorBoundary label={msg('panel.pdfViewer.title', 'PDF Viewer')}>
-      <PdfViewerPanel {...props} />
+      <FeatureGate feature="pdf_viewer"><PdfViewerPanel {...props} /></FeatureGate>
     </PanelErrorBoundary>
   ),
   databaseEditor: (props) => (
     <PanelErrorBoundary label={msg('panel.databaseEditor.title', 'Database Editor')}>
-      <DatabaseEditorPanel {...props} />
+      <FeatureGate feature="databank"><DatabaseEditorPanel {...props} /></FeatureGate>
     </PanelErrorBoundary>
   ),
   schematicIntelligence: () => (
     <PanelErrorBoundary label="AI Schematic Analyzer">
-      <SchematicIntelligencePanel />
+      <FeatureGate feature="schematic_ai"><SchematicIntelligencePanel /></FeatureGate>
     </PanelErrorBoundary>
   ),
   worklist: () => (
     <PanelErrorBoundary label={msg('panel.worklist.title', 'Worklist')}>
-      <WorklistPanel />
+      <FeatureGate feature="worklists"><WorklistPanel /></FeatureGate>
     </PanelErrorBoundary>
   ),
 };
