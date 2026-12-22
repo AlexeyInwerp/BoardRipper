@@ -30,7 +30,7 @@ type activationRequest struct {
 	Signature string `json:"signature"`
 }
 
-type licensePayload struct { Type string `json:"type"`; Product string `json:"product"`; LicenseID string `json:"license_id"`; Plan string `json:"plan"`; DeviceFingerprint string `json:"device_fingerprint"`; IssuedAt int64 `json:"issued_at"`; ExpiresAt int64 `json:"expires_at"`; OfflineGraceUntil int64 `json:"offline_grace_until"` }
+type licensePayload struct { Type string `json:"type"`; Product string `json:"product"`; LicenseID string `json:"license_id"`; Plan string `json:"plan"`; Features []string `json:"features"`; DeviceFingerprint string `json:"device_fingerprint"`; IssuedAt int64 `json:"issued_at"`; ExpiresAt int64 `json:"expires_at"`; OfflineGraceUntil int64 `json:"offline_grace_until"` }
 type trialRequest struct { PublicKey string `json:"public_key"`; Fingerprint string `json:"fingerprint"` }
 type trialPayload struct { Type string `json:"type"`; Product string `json:"product"`; TrialID string `json:"trial_id"`; DeviceFingerprint string `json:"device_fingerprint"`; StartedAt int64 `json:"started_at"`; ExpiresAt int64 `json:"expires_at"`; IssuedAt int64 `json:"issued_at"` }
 type trialResponse struct { Payload trialPayload `json:"payload"`; Token string `json:"token"`; Existing bool `json:"existing"` }
@@ -105,7 +105,7 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 			writeJSON(w, status, map[string]string{"error":err.Error()}); return
 		}
 		expires := int64(4102444800); if activated.ExpiresAt != nil { expires = activated.ExpiresAt.Unix() }
-		payload := licensePayload{Type:"license", Product:"DTIT_REPAIR_AI", LicenseID:activated.LicenseID, Plan:activated.Plan, DeviceFingerprint:fingerprint, IssuedAt:now.Unix(), ExpiresAt:expires, OfflineGraceUntil:now.Add(7*24*time.Hour).Unix()}
+		payload := licensePayload{Type:"license", Product:"DTIT_REPAIR_AI", LicenseID:activated.LicenseID, Plan:activated.Plan, Features:activated.Features, DeviceFingerprint:fingerprint, IssuedAt:now.Unix(), ExpiresAt:expires, OfflineGraceUntil:now.Add(7*24*time.Hour).Unix()}
 		raw, err := json.Marshal(payload); if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"signing_failed"}); return }
 		sig := ed25519.Sign(privateKey, raw)
 		token := base64.RawURLEncoding.EncodeToString(raw) + "." + base64.RawURLEncoding.EncodeToString(sig)
