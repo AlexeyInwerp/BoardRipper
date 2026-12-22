@@ -187,23 +187,24 @@ const LICENSE_CONFIG_PATH = path.join(DESKTOP, 'licensing-public-config.json');
 function writeLicenseConfig() {
   const publicKey = (process.env.DTIT_LICENSE_PUBLIC_KEY || '').trim();
   const serverUrl = (process.env.DTIT_LICENSE_SERVER_URL || '').trim();
-  if (!publicKey && !serverUrl) {
+  if (!publicKey) {
     rmSync(LICENSE_CONFIG_PATH, { force: true });
-    console.warn('No DTIT licensing public config supplied; activation will remain unavailable in this build.');
+    console.warn('No DTIT license public key supplied; offline and online license verification will be unavailable.');
     return;
   }
-  if (!publicKey || !serverUrl) throw new Error('Both DTIT_LICENSE_PUBLIC_KEY and DTIT_LICENSE_SERVER_URL are required together.');
   let parsedKey;
   try { parsedKey = crypto.createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' }); }
   catch { throw new Error('DTIT_LICENSE_PUBLIC_KEY must be a base64 DER/SPKI public key.'); }
   if (parsedKey.asymmetricKeyType !== 'ed25519') throw new Error('DTIT_LICENSE_PUBLIC_KEY must be Ed25519.');
-  let parsedUrl;
-  try { parsedUrl = new URL(serverUrl); } catch { throw new Error('DTIT_LICENSE_SERVER_URL is invalid.'); }
-  if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsedUrl.hostname))) {
-    throw new Error('DTIT_LICENSE_SERVER_URL must use HTTPS except for loopback development.');
+  let parsedUrl = null;
+  if (serverUrl) {
+    try { parsedUrl = new URL(serverUrl); } catch { throw new Error('DTIT_LICENSE_SERVER_URL is invalid.'); }
+    if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsedUrl.hostname))) {
+      throw new Error('DTIT_LICENSE_SERVER_URL must use HTTPS except for loopback development.');
+    }
   }
-  writeFileSync(LICENSE_CONFIG_PATH, JSON.stringify({ publicKey, serverUrl: parsedUrl.toString().replace(/\/$/, '') }, null, 2));
-  console.log('Embedded public-only DTIT license trust configuration.');
+  writeFileSync(LICENSE_CONFIG_PATH, JSON.stringify({ publicKey, ...(parsedUrl ? { serverUrl: parsedUrl.toString().replace(/\/$/, '') } : {}) }, null, 2));
+  console.log(parsedUrl ? 'Embedded public-only DTIT license trust configuration (online + offline).' : 'Embedded public-only DTIT license trust configuration (offline mode).');
 }
 writeLicenseConfig();
 
