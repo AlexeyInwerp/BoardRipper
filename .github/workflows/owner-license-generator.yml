@@ -11,6 +11,8 @@ on:
       - 'desktop/main.js'
       - 'desktop/license-token.js'
       - 'desktop/preload.js'
+      - 'src/frontend/src/components/LicenseDialog.tsx'
+      - 'src/backend/cmd/dtit-owner-license-generator/Owner-License-Generator-UI.ps1'
       - '.github/workflows/owner-license-generator.yml'
   pull_request:
     branches:
@@ -52,19 +54,30 @@ jobs:
       - name: Test licensing package
         working-directory: src/backend
         run: go test ./licensing -count=1
-      - name: Build portable Windows x64 executable
+      - name: Build portable Windows x64 CLI engine
         working-directory: src/backend
-        run: go build -trimpath -ldflags="-s -w" -o ../../DTIT-Owner-License-Generator.exe ./cmd/dtit-owner-license-generator
-      - name: Verify executable
+        run: |
+          New-Item -ItemType Directory -Force -Path ../../release-artifacts | Out-Null
+          go build -trimpath -ldflags="-s -w" -o ../../release-artifacts/DTIT-Owner-License-Generator.exe ./cmd/dtit-owner-license-generator
+      - name: Build Windows GUI executable
         shell: pwsh
         run: |
-          if (!(Test-Path "DTIT-Owner-License-Generator.exe")) { throw "EXE missing" }
-          $item = Get-Item "DTIT-Owner-License-Generator.exe"
-          if ($item.Length -lt 100000) { throw "EXE unexpectedly small" }
-          Get-FileHash "DTIT-Owner-License-Generator.exe" -Algorithm SHA256 | Format-List
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module ps2exe -Scope CurrentUser -Force
+          Invoke-ps2exe -inputFile "src/backend/cmd/dtit-owner-license-generator/Owner-License-Generator-UI.ps1" -outputFile "release-artifacts/DTIT-Owner-License-Generator-UI.exe" -noConsole -title "DTIT Owner License Generator" -version "1.0.0.0"
+      - name: Verify generator executables
+        shell: pwsh
+        run: |
+          foreach ($name in @("DTIT-Owner-License-Generator.exe", "DTIT-Owner-License-Generator-UI.exe")) {
+            $path = Join-Path "release-artifacts" $name
+            if (!(Test-Path $path)) { throw "EXE missing: $path" }
+            $item = Get-Item $path
+            if ($item.Length -lt 100000) { throw "EXE unexpectedly small: $path" }
+            Get-FileHash $path -Algorithm SHA256 | Format-List
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: DTIT-Owner-License-Generator-Windows-x64
-          path: DTIT-Owner-License-Generator.exe
+          path: release-artifacts/*.exe
           if-no-files-found: error
           retention-days: 14
