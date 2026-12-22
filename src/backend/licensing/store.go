@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS license_keys (
   status TEXT NOT NULL DEFAULT 'active',
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS license_device_bindings (
+  license_id TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  bound_at INTEGER NOT NULL,
+  PRIMARY KEY(license_id, fingerprint),
+  FOREIGN KEY(license_id) REFERENCES license_keys(license_id)
+);
 `); err != nil { db.Close(); return nil, err }
 	return &Store{db: db}, nil
 }
@@ -78,4 +86,41 @@ func (s *Store) CreateLicense(record LicenseRecord, now time.Time) error {
 	_, err := s.db.Exec("INSERT INTO license_keys(license_id,key_hash,plan,expires_at,max_devices,status,created_at) VALUES(?,?,?,?,?,?,?)",
 		record.LicenseID, record.KeyHash, record.Plan, expiry, record.MaxDevices, "active", now.UTC().Unix())
 	return err
+}
+
+
+type ActivatedLicense struct {
+	LicenseID string
+	Plan string
+	ExpiresAt *time.Time
+	Fingerprint string
+}
+
+func (s *Store) ActivateLicense(keyHash, fingerprint string, publicKey []byte, now time.Time) (ActivatedLicense, error) {
+	tx, err := s.db.Begin()
+	if err != nil { return ActivatedLicense{}, err }
+	defer tx.Rollback()
+	var rec LicenseRecord
+	var expiry sql.NullInt64
+	err = tx.QueryRow("SELECT license_id,key_hash,plan,expires_at,max_devices,status FROM license_keys WHERE key_hash=?", keyHash).
+		Scan(&rec.LicenseID,&rec.KeyHash,&rec.Plan,&expiry,&rec.MaxDevices,&rec.Status)
+	if errors.Is(err, sql.ErrNoRows) { return ActivatedLicense{}, errors.New("license_key_not_found") }
+	if err != nil { return ActivatedLicense{}, err }
+	if rec.Status != "active" { return ActivatedLicense{}, errors.New("license_not_active") }
+	if expiry.Valid {
+		t := time.Unix(expiry.Int64,0).UTC()
+		rec.ExpiresAt = &t
+		if !now.Before(t) { return ActivatedLicense{}, errors.New("license_expired") }
+	}
+	var count int
+	if err=tx.QueryRow("SELECT COUNT(*) FROM license_device_bindings WHERE license_id=?",rec.LicenseID).Scan(&count); err != nil { return ActivatedLicense{},err }
+	var existing int
+	err=tx.QueryRow("SELECT 1 FROM license_device_bindings WHERE license_id=? AND fingerprint=?",rec.LicenseID,fingerprint).Scan(&existing)
+	if err != nil && !errors.Is(err,sql.ErrNoRows) { return ActivatedLicense{},err }
+	if errors.Is(err,sql.ErrNoRows) {
+		if count >= rec.MaxDevices { return ActivatedLicense{}, errors.New("device_limit_reached") }
+		if _,err=tx.Exec("INSERT INTO license_device_bindings(license_id,fingerprint,public_key,bound_at) VALUES(?,?,?,?)",rec.LicenseID,fingerprint,publicKey,now.UTC().Unix()); err != nil { return ActivatedLicense{},err }
+	}
+	if err=tx.Commit(); err != nil { return ActivatedLicense{},err }
+	return ActivatedLicense{LicenseID:rec.LicenseID,Plan:rec.Plan,ExpiresAt:rec.ExpiresAt,Fingerprint:fingerprint},nil
 }
