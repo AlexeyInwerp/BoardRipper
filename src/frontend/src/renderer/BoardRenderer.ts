@@ -6784,6 +6784,37 @@ export class BoardRenderer {
         ? this.sceneToWorld(selectedPin.position, selectedRoot)
         : this.sceneToWorld({ x: selEB.px + selEB.pw / 2, y: selEB.py + selEB.ph / 2 }, selectedRoot);
 
+      // Pin-selected star view: draw true pad-to-pad spokes, matching the
+      // schematic-style connectivity view. Do not clip these endpoints to
+      // component outlines: the user needs to see exactly which pads share
+      // the selected net. Part-only selection keeps the legacy outline-routed
+      // star view below, so existing navigation and visual behavior remain.
+      if (selectedPin) {
+        const selectedPosition = selectedPin.position;
+        const emitted = new Set<string>();
+        let targetCount = 0;
+        for (const ref of net.pinIndices) {
+          if (ref.partIndex === selectedPartIdx && ref.pinIndex === sel.pinIndex) continue;
+          const targetPart = this.board.parts[ref.partIndex];
+          const targetPin = targetPart?.pins[ref.pinIndex];
+          if (!targetPart || !targetPin) continue;
+          const isGhost = !this.isPartVisible(targetPart) && this.crossSideGhostParts.has(ref.partIndex);
+          if (!this.isPartVisible(targetPart) && !isGhost) continue;
+          const targetRoot = isGhost ? this.activeScene?.root : this.rootForPart(targetPart);
+          const start = this.sceneToWorld(selectedPosition, selectedRoot);
+          const end = this.sceneToWorld(targetPin.position, targetRoot);
+          if (Math.hypot(end.x - start.x, end.y - start.y) < 1e-6) continue;
+          const key = `${end.x.toFixed(3)},${end.y.toFixed(3)}`;
+          if (emitted.has(key)) continue;
+          emitted.add(key);
+          this.netLineSegments.push({ start, end, color });
+          targetCount++;
+        }
+        const vpScale = Math.abs(this.viewport.scale.x);
+        this.netLineFadeDist = Math.max(this.netLineFadeDist, targetCount > 8 ? 60 / vpScale : 0);
+        return;
+      }
+
       const partNetPins = new Map<number, number[]>();
       for (const ref of net.pinIndices) {
         if (ref.partIndex === sel.partIndex) continue;
