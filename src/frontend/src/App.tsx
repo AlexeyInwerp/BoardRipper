@@ -24,6 +24,7 @@ import { BoardViewerPanel } from './panels/BoardViewerPanel';
 import { PdfViewerPanel } from './panels/PdfViewerPanel';
 import { DatabaseEditorPanel } from './panels/DatabaseEditorPanel';
 import { WorklistPanel } from './panels/WorklistPanel';
+import { SchematicIntelligencePanel } from './panels/SchematicIntelligencePanel';
 import { BoardTab } from './components/BoardTab';
 import { PdfTab } from './components/PdfTab';
 import { HomeBackdrop } from './components/home/HomeBackdrop';
@@ -70,6 +71,11 @@ const components: Record<string, React.FC<IDockviewPanelProps>> = {
   databaseEditor: (props) => (
     <PanelErrorBoundary label={msg('panel.databaseEditor.title', 'Database Editor')}>
       <DatabaseEditorPanel {...props} />
+    </PanelErrorBoundary>
+  ),
+  schematicIntelligence: () => (
+    <PanelErrorBoundary label="AI Schematic Analyzer">
+      <SchematicIntelligencePanel />
     </PanelErrorBoundary>
   ),
   worklist: () => (
