@@ -48,7 +48,7 @@ func runOfflineKeygen(privatePath, publicPath string) error {
 	if err := os.MkdirAll(filepath.Dir(privatePath), 0700); err != nil { return err }
 	if err := os.MkdirAll(filepath.Dir(publicPath), 0755); err != nil { return err }
 	if err := os.WriteFile(privatePath, []byte(base64.StdEncoding.EncodeToString(priv)+"\n"), 0600); err != nil { return err }
-	if err := os.WriteFile(publicPath, []byte(base64.StdEncoding.EncodeToString([]byte{0x30,0x2a,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x03,0x21,0x00})+base64.StdEncoding.EncodeToString(pub)+"\n"), 0644); err != nil { return err }
+	if err := os.WriteFile(publicPath, []byte(base64.StdEncoding.EncodeToString(append([]byte{0x30,0x2a,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x03,0x21,0x00}, pub...))+"\n"), 0644); err != nil { return err }
 	fmt.Printf("Private signing key: %s\nPublic verification key: %s\n", privatePath, publicPath)
 	fmt.Println("IMPORTANT: Keep the private key offline and private. Only the public key may be embedded in customer builds.")
 	return nil
