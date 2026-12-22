@@ -11,12 +11,14 @@ on:
       - feature/licensing-hybrid-l1-trial-engine
       - fix/windows-ci-run126
       - feature/l8-permission-engine
+      - feature/l9-security-release-audit
     paths:
       - "desktop/**"
       - "src/frontend/**"
       - "src/backend/**"
       - ".github/workflows/windows-desktop.yml"
       - "docs/licensing-build-configuration.md"
+      - "docs/L9_SECURITY_AUDIT.md"
   pull_request:
     branches:
       - feature/p6.1-schematic-board-navigation
