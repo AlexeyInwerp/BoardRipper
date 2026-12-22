@@ -6,6 +6,7 @@ on:
       - feature/schematic-intelligence-panel
       - feature/p8-evidence-based-diagnosis
       - feature/rebrand-dtit-repair-ai
+      - feature/dtit-repair-ai-complete-rebrand-help
     paths:
       - "desktop/**"
       - "src/frontend/**"
@@ -14,6 +15,7 @@ on:
   pull_request:
     branches:
       - feature/p6.1-schematic-board-navigation
+      - feature/p8-evidence-based-diagnosis
       - main
     paths:
       - "desktop/**"
