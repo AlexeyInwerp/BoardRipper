@@ -558,35 +558,29 @@ ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIden
 ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
 
 ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
-  if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) {
-    return { status: 'invalid_input', message: 'Enter a valid activation key.' };
-  }
+  if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) return { status: 'invalid_input', message: 'Enter a valid activation key.' };
   const serverUrl = process.env.DTIT_LICENSE_SERVER_URL;
-  if (!serverUrl) {
-    return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
-  }
+  if (!serverUrl) return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
   let base;
   try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
-  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) {
-    return { status: 'insecure_server_url', message: 'License activation requires HTTPS.' };
-  }
+  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) return { status: 'insecure_server_url', message: 'License activation requires HTTPS.' };
   const identity = hardwareIdentity.getIdentity();
   if (identity.status !== 'ok') return { status: 'device_identity_unavailable', message: 'A supported TPM device identity is required for activation.' };
   try {
-    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), public_key: identity.publicKey, fingerprint: identity.fingerprint }),
-    });
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    const challengeResponse = await net.fetch(new URL('/v1/license/challenge', base).toString(), { method: 'POST', headers, body: JSON.stringify({ public_key: identity.publicKey, fingerprint: identity.fingerprint }) });
+    const challenge = await challengeResponse.json();
+    if (!challengeResponse.ok || typeof challenge.challenge_id !== 'string' || typeof challenge.challenge !== 'string') return { status: 'challenge_failed', message: challenge.error || 'The licensing server could not issue a device challenge.' };
+    const proof = hardwareIdentity.signChallenge(challenge.challenge);
+    if (proof.status !== 'ok' || typeof proof.signature !== 'string') return { status: 'tpm_proof_failed', message: proof.message || 'The TPM could not sign the activation challenge.' };
+    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), { method: 'POST', headers, body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), public_key: identity.publicKey, fingerprint: identity.fingerprint, challenge_id: challenge.challenge_id, challenge: challenge.challenge, signature: proof.signature }) });
     const payload = await response.json();
     if (!response.ok) return { status: 'rejected', message: payload.message || payload.error || 'The licensing server rejected this activation.' };
     if (typeof payload.token !== 'string') return { status: 'verification_failed', message: 'Server response did not contain a signed license token.' };
     const verified = licenseTokenStore.save(payload.token);
-    if (verified.status !== 'license_active') return { status: 'verification_failed', message: `Signed license rejected: ${verified.status}.` };
-    return { status: 'activated', message: 'License signature and device binding verified.' };
-  } catch {
-    return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' };
-  }
+    if (verified.status !== 'license_active') return { status: 'verification_failed', message: 'Signed license rejected: ' + verified.status + '.' };
+    return { status: 'activated', message: 'TPM challenge, license signature and device binding verified.' };
+  } catch { return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' }; }
 });
 
 // Worklists: <userData>/worklists/<id>.json — the same directory and format
