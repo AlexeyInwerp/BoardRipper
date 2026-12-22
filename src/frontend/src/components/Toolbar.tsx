@@ -247,11 +247,11 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                     split at the anchor, so a translation keeps the link. */}
                 {t('update.unverified.keyBefore', 'The current signing key is published at')}{' '}
                 <a
-                  href="https://www.ripperdoc.de/boardripper/"
+                  href="https://github.com/digitaltestkolkata/DTIT_BoardRipper/releases"
                   target="_blank"
                   rel="noopener noreferrer"
                   translate="no"
-                >ripperdoc.de/boardripper</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
+                >github.com/digitaltestkolkata/DTIT_BoardRipper/releases</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
               </p>
             </div>
           )}
@@ -276,11 +276,11 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
               ) : (
                 <a
                   className="update-dropdown-btn"
-                  href="https://www.ripperdoc.de/boardripper/"
+                  href="https://github.com/digitaltestkolkata/DTIT_BoardRipper/releases"
                   target="_blank"
                   rel="noopener"
                 >
-                  {t('update.download', 'Download from ripperdoc.de')}
+                  {t('update.download', 'Download from DTIT Repair AI releases')}
                 </a>
               )}
               <div className="update-dropdown-actions-right">
