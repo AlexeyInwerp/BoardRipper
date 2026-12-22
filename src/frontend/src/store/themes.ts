@@ -80,7 +80,7 @@ export interface Theme {
    * render-setting overrides by `paletteOverrides`, applied over the user's
    * own pin groups and part types so their keywords and prefixes stay theirs
    * and only the colours change. Absent = the theme leaves pin and part
-   * colours to the render settings (BoardRipper Default).
+   * colours to the render settings (DTIT Repair AI Default).
    */
   palette?: ThemePalette;
 
@@ -163,7 +163,7 @@ const DARK_UI: Theme['ui'] = {
 export const THEMES: Record<string, Theme> = {
   default: {
     id: 'default',
-    label: 'BoardRipper Default',
+    label: 'DTIT Repair AI Default',
     // Note for future palette work: avoid AI-cliché colour schemes —
     // saturated cyan-blue dashboards and warm amber/orange "cyberpunk"
     // accents are both visually generic now. When picking a new default
@@ -432,7 +432,7 @@ export function applyUiScaleToDOM(scale: number) {
  */
 /**
  * Display names of the built-in schemes that are words, not names: `Dark` and
- * `Light` translate; `BoardRipper Default` and `Landrex Classic` are product
+ * `Light` translate; `DTIT Repair AI Default` and `Landrex Classic` are product
  * names and stay as `theme.label`. `Theme.label` itself stays a string — it is
  * also the user-typed name of a custom theme, persisted as such. Render with
  * `themeDisplayName(theme)`: `ref ? t(ref) : theme.label`.
@@ -453,7 +453,7 @@ export function themeDisplayName(theme: Pick<Theme, 'id' | 'label'>): MessageRef
 }
 
 export const ACCENT_PRESETS: ReadonlyArray<{ hex: string; label: string }> = [
-  { hex: '#4a9eff', label: 'BoardRipper default' },
+  { hex: '#4a9eff', label: 'DTIT blue' },
   // Pantone Bright Red C — the canonical post-2002 Atari Fuji red.
   { hex: '#e5141e', label: 'ATARI Red (Pantone Bright Red C)' },
   // Atari 2600 silver-label rainbow stripe (1983) — five-bar packaging
