@@ -14,12 +14,13 @@
 - **Severity:** HIGH
 - **Evidence:** `desktop/main.js` appends Chromium's `no-sandbox` command-line switch on every Windows launch. It also disables the GPU sandbox.
 - **Impact:** Disabling the Chromium sandbox removes an important renderer isolation boundary. Context isolation and disabled Node integration are positive controls but do not replace the Chromium sandbox.
-- **Required action:** Determine why the switch was introduced; remove the global `no-sandbox` switch and validate Windows 10/11 startup, PDF pop-outs, GPU fallback and packaged runtime. Keep only narrowly justified GPU compatibility switches. If an environment truly requires a sandbox exception, it must be documented, scoped and explicitly approved; it must not silently disable the full renderer sandbox.
+- **Remediation committed on L9 branch:** removed both global `no-sandbox` and `disable-gpu-sandbox` switches; explicitly set `sandbox: true` for main and PDF pop-out BrowserWindows; added `desktop/electron-security-config.test.js` to guard this configuration.
+- **Status:** REMEDIATED IN SOURCE — pending Windows CI and packaged-runtime verification.
 - **Verification:** inspect effective Chromium command line in packaged build; confirm sandbox enabled for main and pop-out renderers; execute renderer crash and PDF pop-out regression tests.
 
 ### L9-F02 — Trial anti-reset control not proven in desktop path
 - **Severity:** HIGH
-- **Evidence:** `desktop/trial-engine.js` documents that local encrypted state is not the final anti-tamper authority and that server registration is required. The desktop IPC path currently obtains status from the local trial engine. The licensing server exposes `POST /v1/trial/register`; an end-to-end call and signed server-trial verification must be demonstrated.
+- **Evidence:** confirmed source inspection: `desktop/main.js` does not call `/v1/trial/register`; `licensing:get-trial-status` reads only the local `trialEngine.getStatus()`. The server exposes `POST /v1/trial/register`, but the desktop first-run path does not use it. The local trial-engine comments explicitly state that server registration is required to prevent profile-reset/reinstall trial renewal.
 - **Impact:** A local profile reset or reinstall may obtain another local trial if server-side device registration is not part of the activation/trial decision path.
 - **Required action:** Trace the shipped desktop first-run path. Integrate server registration and verify its signed response if absent; fail closed when production registration is required but unavailable. Preserve an explicit offline policy rather than silently granting a fresh trial.
 - **Verification:** repeat registration using same TPM public key after deleting local app data; server must return the existing registration and original expiry.
@@ -91,3 +92,5 @@ Before L9 can be marked complete, attach:
 - [ ] User manual and release package complete.
 
 **Final status: NO-GO until all release gates are satisfied.**
+
+**Latest L9 source changes:** Electron sandbox hardening and a static regression test are committed in the L9 branch. Server-backed trial registration remains a confirmed HIGH finding and is not yet remediated.
