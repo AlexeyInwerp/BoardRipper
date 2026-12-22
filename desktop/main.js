@@ -576,6 +576,7 @@ ipcMain.handle('licensing:get-trial-status', () => {
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
+// Backward-compatible IPC name; the payload is the software Installation ID identity, not TPM data.
 ipcMain.handle('licensing:get-hardware-identity', () => installationIdentity.getIdentity());
 ipcMain.handle('licensing:get-installation-identity', () => installationIdentity.getIdentity());
 ipcMain.handle('licensing:sign-challenge', (_event, challenge) => installationIdentity.signChallenge(challenge));
