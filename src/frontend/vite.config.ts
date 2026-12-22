@@ -136,9 +136,9 @@ export default defineConfig(({ mode }) => {
           // BR_LEGACY=1 (scripts/deploy-lite.sh --legacy): the same app built
           // for older browsers, published at /boardripper/legacy-web/ next
           // to the main one. A different name so an iPad can install both.
-          name: process.env.BR_LEGACY ? 'BoardRipper Legacy' : 'BoardRipper',
-          short_name: process.env.BR_LEGACY ? 'BR Legacy' : 'BoardRipper',
-          description: 'PCB boardview viewer & inspector — open boardview files and PDFs locally.',
+          name: process.env.BR_LEGACY ? 'DTIT Repair AI Legacy' : 'DTIT Repair AI',
+          short_name: process.env.BR_LEGACY ? 'DTIT AI Legacy' : 'DTIT Repair AI',
+          description: 'DTIT Repair AI — PCB boardview, schematic and repair analysis workstation.',
           // Relative so the installed app works under a sub-path AND a web.app root.
           start_url: '.',
           scope: '.',
@@ -146,11 +146,7 @@ export default defineConfig(({ mode }) => {
           background_color: '#0b0f14',
           theme_color: '#0b0f14',
           icons: [
-            // PNGs rasterised from logo.svg (public/). iOS ignores SVG manifest
-            // icons entirely; Chrome's install prompt wants 192 + 512 PNG.
-            { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: 'icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            // Use the supplied DTIT Repair AI IC logo for installed app identity.
             { src: 'logo.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           ],
         },
