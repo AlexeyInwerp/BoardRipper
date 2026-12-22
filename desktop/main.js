@@ -4,7 +4,9 @@ const os = require('os');
 const { registerWorklistIpc } = require('./worklist-files');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
 const { createTrialEngine } = require('./trial-engine');
+const { createHardwareIdentity } = require('./hardware-identity');
 const trialEngine = createTrialEngine({ app, safeStorage });
+const hardwareIdentity = createHardwareIdentity();
 const fs = require('fs');
 const {
   pickFreePort,
@@ -542,6 +544,8 @@ ipcMain.handle('platform', () => process.platform);
 // Licensing L1: encrypted local trial status. Activation and server validation
 // are added in later licensing phases; this endpoint never grants a paid license.
 ipcMain.handle('licensing:get-trial-status', () => trialEngine.getStatus());
+ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
+ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
 
 // Worklists: <userData>/worklists/<id>.json — the same directory and format
 // the backend sidecar serves (its DATA_DIR is userData), so worklists are the
