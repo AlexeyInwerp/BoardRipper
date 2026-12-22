@@ -36,6 +36,7 @@ import { PeekHintChip } from './components/PeekHintChip';
 import { FZKeyDialog } from './components/FZKeyDialog';
 import { WelcomeSetup } from './components/WelcomeSetup';
 import { FirstRunSetup } from './components/FirstRunSetup';
+import { LicenseDialog } from './components/LicenseDialog';
 import { SessionRestorePrompt } from './components/SessionRestorePrompt';
 import { setDockviewApi, ensureBoardPanel, boardPanelId, isRedockingPdf } from './store/dockview-api';
 import { boardStore } from './store/board-store';
@@ -511,6 +512,7 @@ function App() {
       <WelcomeSetup />
       <FirstRunSetup />
       <SessionRestorePrompt />
+      {isElectron() && <LicenseDialog />}
     </div>
   );
 }
