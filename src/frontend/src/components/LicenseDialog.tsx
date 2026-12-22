@@ -49,6 +49,7 @@ export function LicenseDialog() {
   const [open, setOpen] = useState(false);
   const [trial, setTrial] = useState<TrialStatus | null>(null);
   const [device, setDevice] = useState<InstallationIdentity | null>(null);
+  const [modes, setModes] = useState({ offlineAvailable: false, onlineAvailable: false });
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +59,10 @@ export function LicenseDialog() {
     const api = window.electronAPI?.licensing;
     if (!api) return;
     try {
-      const [status, identity] = await Promise.all([api.getTrialStatus(), api.getHardwareIdentity()]);
+      const [status, identity, configuration] = await Promise.all([api.getTrialStatus(), api.getHardwareIdentity(), api.getConfiguration()]);
       setTrial(status);
       setDevice(identity);
+      setModes(configuration);
       if (status.status !== 'trial_active') setOpen(true);
     } catch {
       setError('Licensing service is unavailable in this application build.');
@@ -144,7 +146,7 @@ export function LicenseDialog() {
 
             {trial?.status === 'license_active' && trial.features?.length ? <div className="library-modal-field"><span>Licensed features</span><div className="dtit-license-device"><code>{trial.features.join(' · ')}</code></div></div> : null}
 
-            <div className="library-modal-field">
+            {modes.onlineAvailable ? <div className="library-modal-field">
               <span>Activation key</span>
               <input
                 type="text"
@@ -155,8 +157,8 @@ export function LicenseDialog() {
                 onChange={(event) => setKey(event.target.value.toUpperCase())}
                 disabled={busy}
               />
-              <small>Enter the activation key issued by your DTIT administrator.</small>
-            </div>
+              <small>Enter the activation key issued by your DTIT administrator. This option requires the online licensing server.</small>
+            </div> : null}
 
             <div className="library-modal-field">
               <span>Device binding</span>
@@ -177,12 +179,10 @@ export function LicenseDialog() {
               <button type="button" onClick={() => void refresh()} disabled={busy}>Refresh status</button>
               <button type="button" onClick={() => void importOffline()} disabled={busy || device?.status !== 'ok'}>{busy ? 'Please wait…' : 'Import offline .dtitlic'}</button>
               <button type="button" onClick={() => setOpen(false)} disabled={busy}>Close</button>
-              <button type="button" className="library-modal-save" onClick={() => void activate()} disabled={busy || key.trim().length < 8 || device?.status !== 'ok'}>
-                {busy ? 'Activating…' : 'Activate license'}
-              </button>
+              {modes.onlineAvailable ? <button type="button" className="library-modal-save" onClick={() => void activate()} disabled={busy || key.trim().length < 8 || device?.status !== 'ok'}>{busy ? 'Activating…' : 'Activate online'}</button> : null}
             </div>
             <div className="dtit-license-footnote">
-              A software-backed P-256 installation identity binds this license to this installation. TPM is optional. Offline .dtitlic import requires no server or internet connection. Activation-key entry uses the online server.
+              A software-backed P-256 installation identity binds this license to this installation. TPM is optional. {modes.offlineAvailable ? 'Offline signed license import is available and does not require a server or internet connection.' : 'Offline license verification is not configured in this build.'} {modes.onlineAvailable ? 'Online activation is also available.' : 'Online activation is disabled in this build.'}
             </div>
           </div>
         </div>
