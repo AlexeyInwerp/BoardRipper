@@ -553,7 +553,11 @@ ipcMain.handle('platform', () => process.platform);
 // are added in later licensing phases; this endpoint never grants a paid license.
 ipcMain.handle('licensing:get-trial-status', () => {
   const paid = licenseTokenStore.getStatus();
-  return paid.status === 'license_active' ? { ...paid, plan: paid.claims.plan, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000 } : trialEngine.getStatus();
+  if (paid.status === 'license_active') {
+    return { ...paid, plan: paid.claims.plan, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000 };
+  }
+  const trial = trialEngine.getStatus();
+  return { ...trial, licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
 });
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
 ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
