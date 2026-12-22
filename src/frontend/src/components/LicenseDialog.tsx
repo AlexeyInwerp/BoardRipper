@@ -10,6 +10,8 @@ type TrialStatus = {
   plan?: string;
   offlineGraceUntil?: number;
   licenseStatus?: string;
+  features?: string[];
+  activationMode?: string;
 };
 
 type InstallationIdentity = {
@@ -134,10 +136,13 @@ export function LicenseDialog() {
             <div className="dtit-license-summary">
               <div><span>License status</span><strong>{trial?.status || 'Checking'}</strong></div>
               <div><span>Plan / trial</span><strong>{trial?.status === 'license_active' ? (trial.plan || 'Licensed') : trial ? `${trial.trialDays} days` : '—'}</strong></div>
-              <div><span>Trial expires</span><strong>{formatDate(trial?.expiresAt ?? null)}</strong></div>
+              <div><span>{trial?.status === 'license_active' ? 'License expires' : 'Trial expires'}</span><strong>{formatDate(trial?.expiresAt ?? null)}</strong></div>
               <div><span>Days remaining</span><strong>{trial?.remainingDays ?? '—'}</strong></div>
               {trial?.offlineGraceUntil && <div><span>Offline grace until</span><strong>{formatDate(trial.offlineGraceUntil)}</strong></div>}
+              {trial?.status === 'license_active' && <div><span>Activation mode</span><strong>{trial.activationMode === 'offline' ? 'Offline signed license' : 'Online activation'}</strong></div>}
             </div>
+
+            {trial?.status === 'license_active' && trial.features?.length ? <div className="library-modal-field"><span>Licensed features</span><div className="dtit-license-device"><code>{trial.features.join(' · ')}</code></div></div> : null}
 
             <div className="library-modal-field">
               <span>Activation key</span>
