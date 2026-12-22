@@ -12,7 +12,7 @@ import { boardPanelId, pdfPanelId, getDockviewApi } from '../store/dockview-api'
 export function SchematicIntelligencePanel() {
   const boardVersion = useSyncExternalStore(
     (notify) => boardStore.subscribe(notify),
-    () => boardStore.activeTabId + ':' + boardStore.fileName + ':' + boardStore.selection.partIndex + ':' + boardStore.selection.pinIndex,
+    () => boardStore.activeTabId + ':' + boardStore.fileName + ':' + boardStore.selection.partIndex + ':' + boardStore.selection.pinIndex + ':' + boardStore.selection.highlightedNet,
   );
   const pdfVersion = useSyncExternalStore(
     (notify) => pdfStore.subscribe(notify),
@@ -23,6 +23,8 @@ export function SchematicIntelligencePanel() {
 
   const board = boardStore.board;
   const selectedPart = boardStore.selectedPart;
+  const selectedPin = boardStore.selectedPin;
+  const selectedNetName = selectedPin?.net || boardStore.selection.highlightedNet;
   const pdfName = pdfStore.fileName;
   const extraction = useMemo(() => {
     if (!pdfName || !pdfStore.documentByName(pdfName)) return null;
@@ -106,6 +108,46 @@ export function SchematicIntelligencePanel() {
               </button>)}
             </div>
           </>}
+      </section>}
+      {selectedPart && selectedPin && <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+        <h3 style={{ marginTop: 0 }}>Selected pin cross-probe: {selectedPart.name} · {selectedPin.number}{selectedPin.name ? ' (' + selectedPin.name + ')' : ''}</h3>
+        {(() => {
+          const pinMatch = linked?.matches.find(match =>
+            match.entityKind === 'pin' && match.boardEntityId === selectedPart.name + ':' + selectedPin.number,
+          );
+          const pageIndexes = pagesFor(pinMatch);
+          return !pinMatch || pageIndexes.length === 0
+            ? <p>No schematic pin-token page candidate was found. Pin number/name matching is lexical only.</p>
+            : <>
+              <p>Pin match status: <strong>{pinMatch.status}</strong>. This is a text-token candidate, not proof of a pin-to-net connection.</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {pageIndexes.map(pageIndex => <button key={'pin-' + pageIndex} type="button" onClick={() => openAndHighlightSchematic(selectedPin.name || selectedPin.number, pageIndex)}
+                  style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Open pin candidate · page {pageIndex + 1}
+                </button>)}
+              </div>
+              {pinMatch.warnings.map((warning, index) => <small key={index} style={{ display: 'block', opacity: 0.75 }}>{warning}</small>)}
+            </>;
+        })()}
+      </section>}
+      {selectedNetName && <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+        <h3 style={{ marginTop: 0 }}>Selected net cross-probe: {selectedNetName}</h3>
+        {(() => {
+          const netMatch = linked?.matches.find(match => match.entityKind === 'net' && match.boardEntityId === selectedNetName);
+          const pageIndexes = pagesFor(netMatch);
+          return !netMatch || pageIndexes.length === 0
+            ? <p>No exact net-label page match was found in the active schematic.</p>
+            : <>
+              <p>Net-label match status: <strong>{netMatch.status}</strong>. Exact label matching locates text; it does not independently verify the complete electrical net.</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {pageIndexes.map(pageIndex => <button key={'net-' + pageIndex} type="button" onClick={() => openAndHighlightSchematic(selectedNetName, pageIndex)}
+                  style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Open net label · page {pageIndex + 1}
+                </button>)}
+              </div>
+              {netMatch.warnings.map((warning, index) => <small key={index} style={{ display: 'block', opacity: 0.75 }}>{warning}</small>)}
+            </>;
+        })()}
       </section>}
       {powerAnalysis && <>
         <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
