@@ -5,6 +5,7 @@ import { extractSchematicFromPdfStore } from '../schematic/extractor';
 import { buildCircuitGraph } from '../schematic/graph-engine';
 import { linkBoardToSchematic } from '../schematic/board-linker';
 import { analyzePowerRails } from '../schematic/power-analysis';
+import { boardPanelId, getDockviewApi } from '../store/dockview-api';
 
 /** Read-only schematic intelligence view over the active BoardView and the
  * already-cached PDF text. Navigation uses PdfStore's existing page API. */
@@ -129,7 +130,12 @@ export function SchematicIntelligencePanel() {
             const pageIndexes = pagesFor(match);
             return <div key={match.id} style={{ display: 'grid', gap: 5, padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)' }}>
               <button type="button" disabled={partIndex < 0}
-                onClick={() => { if (partIndex >= 0) boardStore.selectPart(partIndex, { cause: 'search' }); }}
+                onClick={() => {
+                  if (partIndex < 0) return;
+                  boardStore.selectPart(partIndex, { cause: 'search', from: 'AI Schematic Analyzer' });
+                  const tabId = boardStore.activeTabId;
+                  if (tabId !== null) getDockviewApi()?.getPanel(boardPanelId(tabId))?.api.setActive();
+                }}
                 style={{ textAlign: 'left', padding: 0, border: 0, background: 'transparent', color: 'var(--dv-color)', cursor: partIndex < 0 ? 'default' : 'pointer' }}>
                 <strong>{match.boardLabel}</strong> — {match.status} · {pageIndexes.length} page occurrence(s)
               </button>
