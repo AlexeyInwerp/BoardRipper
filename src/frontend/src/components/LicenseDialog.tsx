@@ -77,6 +77,7 @@ export function LicenseDialog() {
       } else {
         setNotice('License activated successfully.');
         setKey('');
+        window.dispatchEvent(new Event('dtit:license-changed'));
         await refresh();
       }
     } catch {
