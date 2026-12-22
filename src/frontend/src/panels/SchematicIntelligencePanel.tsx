@@ -1,10 +1,11 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { boardStore } from '../store/board-store';
 import { pdfStore } from '../store/pdf-store';
 import { extractSchematicFromPdfStore } from '../schematic/extractor';
 import { buildCircuitGraph } from '../schematic/graph-engine';
 import { linkBoardToSchematic } from '../schematic/board-linker';
 import { analyzePowerRails } from '../schematic/power-analysis';
+import { assessRailVoltage } from '../schematic/voltage-assessment';
 import { boardPanelId, pdfPanelId, getDockviewApi } from '../store/dockview-api';
 
 /** Read-only schematic intelligence view over the active BoardView and the
@@ -26,6 +27,7 @@ export function SchematicIntelligencePanel() {
   const selectedPin = boardStore.selectedPin;
   const selectedNetName = selectedPin?.net || boardStore.selection.highlightedNet;
   const pdfName = pdfStore.fileName;
+  const [railMeasurements, setRailMeasurements] = useState<Record<string, { min: string; max: string; measured: string }>>({});
   const extraction = useMemo(() => {
     if (!pdfName || !pdfStore.documentByName(pdfName)) return null;
     return extractSchematicFromPdfStore(pdfStore, pdfName);
@@ -171,6 +173,37 @@ export function SchematicIntelligencePanel() {
                 </button>) : 'Unknown'}</div>
                 <div>Explicit component connections: {rail.connections.length}</div>
                 <div>Evidence records: {rail.evidenceIds.length}</div>
+                <details>
+                  <summary>Compare measured voltage (V)</summary>
+                  {(() => {
+                    const values = railMeasurements[rail.netNodeId] ?? { min: '', max: '', measured: '' };
+                    const parse = (value: string) => value.trim() === '' ? null : Number(value);
+                    const assessment = assessRailVoltage({
+                      expectedMinV: parse(values.min),
+                      expectedMaxV: parse(values.max),
+                      measuredV: parse(values.measured),
+                    });
+                    const update = (key: 'min' | 'max' | 'measured', value: string) =>
+                      setRailMeasurements(current => ({
+                        ...current,
+                        [rail.netNodeId]: { ...(current[rail.netNodeId] ?? { min: '', max: '', measured: '' }), [key]: value },
+                      }));
+                    return <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                      <label>Expected minimum (V)
+                        <input type="number" min="0" step="any" value={values.min} onChange={event => update('min', event.target.value)} style={{ display: 'block', width: '100%' }} />
+                      </label>
+                      <label>Expected maximum (V)
+                        <input type="number" min="0" step="any" value={values.max} onChange={event => update('max', event.target.value)} style={{ display: 'block', width: '100%' }} />
+                      </label>
+                      <label>Measured voltage (V)
+                        <input type="number" min="0" step="any" value={values.measured} onChange={event => update('measured', event.target.value)} style={{ display: 'block', width: '100%' }} />
+                      </label>
+                      <strong>Assessment: {assessment.status}</strong>
+                      {assessment.warning && <small>{assessment.warning}</small>}
+                      <small>Expected limits must come from the applicable schematic/datasheet. These entries are temporary and are not saved to a report.</small>
+                    </div>;
+                  })()}
+                </details>
                 {rail.connections.length > 0 && <div>{rail.connections.map(item => item.component + ' [' + item.status + ']').join(', ')}</div>}
                 {rail.warnings.map((warning, index) => <small key={index} style={{ display: 'block', opacity: 0.75 }}>{warning}</small>)}
               </div>)}
