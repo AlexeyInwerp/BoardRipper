@@ -51,13 +51,16 @@ function makeMatch(
   evidenceKind: LinkEvidence['kind'],
 ): BoardSchematicMatch {
   const status = statusFor(nodes, graph);
-  const evidence: LinkEvidence[] = nodes.map(node => ({
-    source: 'boardview',
-    kind: evidenceKind,
-    value: boardLabel,
-    evidenceIds: [],
-    pageIndexes: [],
-  })).concat(nodes.map(node => mentionEvidence(node, graph)));
+  const evidence: LinkEvidence[] = [
+    {
+      source: 'boardview',
+      kind: evidenceKind,
+      value: boardLabel,
+      evidenceIds: [],
+      pageIndexes: [],
+    },
+    ...nodes.map(node => mentionEvidence(node, graph)),
+  ];
   return {
     id: entityKind + ':' + boardEntityId,
     entityKind,
