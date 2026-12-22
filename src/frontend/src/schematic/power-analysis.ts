@@ -37,7 +37,9 @@ export interface PowerAnalysisResult {
 }
 
 const GROUND_LABEL = /^(?:GND|AGND|DGND|PGND|SGND|GROUND|VSS|VSSA|VSSD)$/i;
-const POWER_LABEL = /^(?:VBAT|VSYS|VIN|VOUT|VCC|VDD|VCORE|VREF|PP[A-Z0-9_+.-]*|[+-]?\\d+(?:V\\d+)?(?:_[A-Z0-9]+)*|[A-Z][A-Z0-9]*(?:_[A-Z0-9+.-]+)+)$/i;
+// Only well-known supply labels, PP* rails, or explicit voltage-style labels.
+// Generic names such as SIG_CLK are signal candidates, not power rails.
+const POWER_LABEL = /^(?:VBAT|VSYS|VIN|VOUT|VCC|VDD|VCORE|VREF|PP[A-Z0-9_+.-]*|[+-]?\\d+(?:V\\d+)?(?:_[A-Z0-9]+)*)$/i;
 
 function classifyRail(label: string): PowerRailKind {
   const value = label.trim();
@@ -58,11 +60,7 @@ function pageIndexes(node: CircuitGraphNode, graph: CircuitGraph): number[] {
   return [...pages].sort((a, b) => a - b);
 }
 
-/**
- * Analyze only explicit graph connectivity. Candidate mentions and lexical
- * BoardView matches are deliberately excluded from electrical conclusions.
- * This is a deterministic evidence report, not an automatic fault diagnosis.
- */
+/** Analyze only explicit verified/manual connectivity; never infer faults. */
 export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
   const nodeById = new Map(graph.nodes.map(node => [node.id, node]));
   const connectivity: ConnectivityAudit = {
@@ -73,14 +71,8 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
   const acceptedConnectivityEdgeIds = new Set<string>();
 
   for (const edge of graph.edges) {
-    if (edge.status === 'candidate') {
-      connectivity.candidateEdges++;
-      continue;
-    }
-    if (edge.status === 'unknown') {
-      connectivity.unknownEdges++;
-      continue;
-    }
+    if (edge.status === 'candidate') { connectivity.candidateEdges++; continue; }
+    if (edge.status === 'unknown') { connectivity.unknownEdges++; continue; }
     const from = nodeById.get(edge.from);
     const to = nodeById.get(edge.to);
     const hasExplicitRelation = edge.relation === 'pin-on-net' || edge.relation === 'wire-connects' || edge.relation === 'cross-page-reference';
@@ -98,41 +90,29 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
     else if (edge.status === 'manual_confirmed') connectivity.manualConfirmedEdges++;
   }
 
-  const rails: PowerRailFinding[] = graph.nodes
-    .filter(node => node.kind === 'net-label')
-    .map(node => {
-      const kind = classifyRail(node.label);
-      const connections: PowerRailConnection[] = [];
-      const evidenceIds = new Set(node.evidenceIds);
-      const railWarnings: string[] = [];
-      for (const edge of graph.edges) {
-        if (!acceptedConnectivityEdgeIds.has(edge.id)) continue;
-        if (edge.to !== node.id && edge.from !== node.id) continue;
-        const otherId = edge.from === node.id ? edge.to : edge.from;
-        const other = nodeById.get(otherId);
-        if (!other || other.kind !== 'component') continue;
-        if (edge.relation !== 'pin-on-net' && edge.relation !== 'wire-connects') continue;
-        if (edge.status !== 'verified' && edge.status !== 'manual_confirmed') continue;
-        connections.push({
-          componentNodeId: other.id,
-          component: other.label,
-          status: edge.status,
-          evidenceIds: [...edge.evidenceIds],
-        });
-        edge.evidenceIds.forEach(id => evidenceIds.add(id));
-      }
-      if (kind === 'unknown') railWarnings.push('Label is not classified as a recognized power or ground rail.');
-      if (connections.length === 0) railWarnings.push('No verified or manually confirmed component connectivity is available for this label.');
-      return {
-        netNodeId: node.id,
-        label: node.label,
-        kind,
-        pageIndexes: pageIndexes(node, graph),
-        connections,
-        evidenceIds: [...evidenceIds],
-        warnings: railWarnings,
-      };
-    });
+  const rails: PowerRailFinding[] = graph.nodes.filter(node => node.kind === 'net-label').map(node => {
+    const kind = classifyRail(node.label);
+    const connections: PowerRailConnection[] = [];
+    const evidenceIds = new Set(node.evidenceIds);
+    const railWarnings: string[] = [];
+    for (const edge of graph.edges) {
+      if (!acceptedConnectivityEdgeIds.has(edge.id)) continue;
+      if (edge.to !== node.id && edge.from !== node.id) continue;
+      const otherId = edge.from === node.id ? edge.to : edge.from;
+      const other = nodeById.get(otherId);
+      if (!other || other.kind !== 'component') continue;
+      if (edge.relation !== 'pin-on-net' && edge.relation !== 'wire-connects') continue;
+      if (edge.status !== 'verified' && edge.status !== 'manual_confirmed') continue;
+      connections.push({ componentNodeId: other.id, component: other.label, status: edge.status, evidenceIds: [...edge.evidenceIds] });
+      edge.evidenceIds.forEach(id => evidenceIds.add(id));
+    }
+    if (kind === 'unknown') railWarnings.push('Label is not classified as a recognized power or ground rail.');
+    if (connections.length === 0) railWarnings.push('No verified or manually confirmed component connectivity is available for this label.');
+    return {
+      netNodeId: node.id, label: node.label, kind, pageIndexes: pageIndexes(node, graph),
+      connections, evidenceIds: [...evidenceIds], warnings: railWarnings,
+    };
+  });
 
   if (connectivity.candidateEdges > 0) warnings.push('Candidate text/mention edges were excluded from electrical connectivity analysis.');
   if (connectivity.rejectedEdges > 0) warnings.push(connectivity.rejectedEdges + ' malformed explicit-connectivity edge(s) were excluded.');
