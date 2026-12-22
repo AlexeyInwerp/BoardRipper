@@ -202,7 +202,7 @@ function writeLicenseConfig() {
   if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsedUrl.hostname))) {
     throw new Error('DTIT_LICENSE_SERVER_URL must use HTTPS except for loopback development.');
   }
-  writeFileSync(LICENSE_CONFIG_PATH, JSON.stringify({ publicKey, serverUrl: parsedUrl.toString().replace(/\\/$/, '') }, null, 2));
+  writeFileSync(LICENSE_CONFIG_PATH, JSON.stringify({ publicKey, serverUrl: parsedUrl.toString().replace(/\/$/, '') }, null, 2));
   console.log('Embedded public-only DTIT license trust configuration.');
 }
 writeLicenseConfig();
