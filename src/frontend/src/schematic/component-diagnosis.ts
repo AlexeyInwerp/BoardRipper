@@ -1,5 +1,5 @@
 import type { PowerRailFinding } from './power-analysis';
-import type { VoltageAssessment, VoltageAssessmentInput } from './voltage-assessment';
+import { assessRailVoltage, type VoltageAssessment, type VoltageAssessmentInput } from './voltage-assessment';
 
 export type DiagnosticHypothesisKind = 'rail-undervoltage' | 'rail-overvoltage';
 export type DiagnosticEvidenceStrength = 'explicit-connectivity-plus-measurement';
@@ -54,7 +54,6 @@ export function buildComponentDiagnosis(
     }
 
     // Keep assessment arithmetic in the existing voltage-assessment module.
-    const { assessRailVoltage } = requireVoltageAssessment();
     const assessment = assessRailVoltage(values);
     railAssessments.push({
       netNodeId: rail.netNodeId,
@@ -88,10 +87,4 @@ export function buildComponentDiagnosis(
   }
 
   return { schemaVersion: 1, component, hypotheses, railAssessments, warnings };
-}
-
-// Kept as a function to avoid duplicating or reimplementing voltage comparison rules.
-import { assessRailVoltage as assessVoltage } from './voltage-assessment';
-function requireVoltageAssessment() {
-  return { assessRailVoltage: assessVoltage };
 }
