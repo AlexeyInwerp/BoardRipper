@@ -1,0 +1,93 @@
+# DTIT Repair AI — L9 Security Audit & Release Gate
+
+**Audit baseline:** L8 branch commit `d32c21b0bcea3d8c50325600fdf6c3e6b9f8adab`  
+**Scope:** source-level review of hybrid licensing, local token storage, TPM identity, trial state, Electron security configuration, backend exposure, feature permissions and Windows packaging.  
+**Status:** IN PROGRESS — this document records source observations, not a passed production certification.
+
+## Release decision
+
+**NO-GO pending remediation and validation.** Do not publish or promote a production installer until every Critical/High finding is closed, all automated CI stages pass on the exact release commit, and Windows 10/11 hardware commissioning is recorded.
+
+## Findings
+
+### L9-F01 — Chromium sandbox disabled on Windows
+- **Severity:** HIGH
+- **Evidence:** `desktop/main.js` appends Chromium's `no-sandbox` command-line switch on every Windows launch. It also disables the GPU sandbox.
+- **Impact:** Disabling the Chromium sandbox removes an important renderer isolation boundary. Context isolation and disabled Node integration are positive controls but do not replace the Chromium sandbox.
+- **Required action:** Determine why the switch was introduced; remove the global `no-sandbox` switch and validate Windows 10/11 startup, PDF pop-outs, GPU fallback and packaged runtime. Keep only narrowly justified GPU compatibility switches. If an environment truly requires a sandbox exception, it must be documented, scoped and explicitly approved; it must not silently disable the full renderer sandbox.
+- **Verification:** inspect effective Chromium command line in packaged build; confirm sandbox enabled for main and pop-out renderers; execute renderer crash and PDF pop-out regression tests.
+
+### L9-F02 — Trial anti-reset control not proven in desktop path
+- **Severity:** HIGH
+- **Evidence:** `desktop/trial-engine.js` documents that local encrypted state is not the final anti-tamper authority and that server registration is required. The desktop IPC path currently obtains status from the local trial engine. The licensing server exposes `POST /v1/trial/register`; an end-to-end call and signed server-trial verification must be demonstrated.
+- **Impact:** A local profile reset or reinstall may obtain another local trial if server-side device registration is not part of the activation/trial decision path.
+- **Required action:** Trace the shipped desktop first-run path. Integrate server registration and verify its signed response if absent; fail closed when production registration is required but unavailable. Preserve an explicit offline policy rather than silently granting a fresh trial.
+- **Verification:** repeat registration using same TPM public key after deleting local app data; server must return the existing registration and original expiry.
+
+### L9-F03 — Backend API authorization is feature-only, not user authentication
+- **Severity:** HIGH for network-exposed deployments; MITIGATED for loopback desktop sidecar
+- **Evidence:** `SECURITY.md` documents unauthenticated trusted-LAN endpoints. The desktop sidecar binds to loopback, but the container deployment intentionally exposes trusted-LAN APIs without per-user authentication.
+- **Impact:** A reachable LAN client may access or modify files, databank and sync endpoints according to deployment network exposure. L8 feature entitlements are not a replacement for user/session authentication.
+- **Required action:** Keep desktop sidecar bound to `127.0.0.1`; verify this in packaged runtime. Before any public/shared-LAN deployment, require authenticated sessions and authorization at the API boundary or restrict network exposure to a trusted VPN/firewall.
+- **Verification:** test loopback binding, LAN reachability denial for desktop mode, and deployment firewall/authentication posture.
+
+### L9-F04 — Windows code-signing and installer trust not established
+- **Severity:** HIGH for public distribution
+- **Evidence:** `desktop/build-win.mjs` describes code signing as optional; Windows workflow packages portable ZIP and Inno Setup installer but does not demonstrate a trusted Authenticode signature or timestamp.
+- **Impact:** Windows SmartScreen/publisher trust is not established and executable integrity is harder for customers to verify.
+- **Required action:** Decide the production publisher certificate and signing process; sign the EXE and installer, timestamp signatures, and verify signatures after packaging. If signing is intentionally deferred, mark the build as an unsigned internal/test build and do not label it production-ready.
+- **Verification:** `Get-AuthenticodeSignature` returns Valid with the expected publisher on both artifacts.
+
+### L9-F05 — L8 CI result and PR integration not yet accepted
+- **Severity:** RELEASE BLOCKER
+- **Evidence:** At audit start, Windows CI run #138 was still in progress; prior L8 runs included cancelled jobs. The L8 PR is draft and must not be treated as merged/accepted.
+- **Required action:** Obtain a successful run for the exact final L8 commit, inspect every step and uploaded artifact, then perform L9 on top of that accepted commit. Never infer success from a queued or in-progress workflow.
+- **Verification:** backend tests, frontend tests, desktop tests, TypeScript build, portable package, installer and artifact verification all pass on the exact SHA.
+
+## Positive controls observed
+
+- License tokens use Ed25519 signature verification and bind product/device claims.
+- Feature claims reject missing, unknown and duplicate feature IDs.
+- License/trial local state uses Electron `safeStorage` and fails closed when secure storage is unavailable or state is corrupt.
+- TPM identity uses the Microsoft Platform Crypto Provider with a non-exportable P-256 signing key; server verifies the P-1363 signature format.
+- Electron BrowserWindows set `contextIsolation: true` and `nodeIntegration: false`.
+- License server defaults to loopback and configures HTTP server timeouts.
+- Desktop backend comments and sidecar configuration indicate loopback binding; this must be verified in packaged integration tests.
+
+## Required automated test matrix
+
+| Area | Required cases | Gate |
+|---|---|---|
+| License token | wrong signature, wrong product/device, expired token, malformed claims, duplicate/unknown features | All pass |
+| Offline grace | online activation, within grace, grace boundary, beyond grace, clock rollback | All pass |
+| Local storage | DPAPI unavailable, corrupt ciphertext, partial write, restart persistence | All pass |
+| TPM | TPM present, absent, disabled, permission denied, key persistence, challenge replay | All pass |
+| Trial | first run, repeat registration after profile reset, expiry, rollback, server unavailable | All pass |
+| Permissions | each plan × each feature; direct API bypass; unknown route; restart after activation | All pass |
+| Electron | sandbox, navigation allowlist, pop-outs, preload API surface, renderer crash | All pass |
+| Backend | loopback bind, CSRF/security headers, unauthenticated LAN exposure documented/blocked | All pass |
+| Windows | Windows 10 and 11 x64 clean install, upgrade, uninstall, non-admin install/runtime, offline launch | All pass |
+| Artifacts | ZIP contents, installer contents, hashes, Authenticode signatures, version metadata | All pass |
+
+## Release artifacts and evidence
+
+Before L9 can be marked complete, attach:
+1. Exact source commit SHA and successful CI run URL.
+2. Windows 10 and Windows 11 test records, including TPM and DPAPI status.
+3. Authenticode verification output or an explicit unsigned internal-build classification.
+4. Portable ZIP and installer SHA-256 hashes.
+5. License/permission regression report and backend security test report.
+6. Updated user manual, installation guide, recovery/uninstall instructions and release checklist.
+
+## Sign-off
+
+- [ ] Critical/High findings closed or explicitly risk-accepted by product owner.
+- [ ] Exact-commit CI fully green.
+- [ ] Windows 10 x64 commissioning passed.
+- [ ] Windows 11 x64 commissioning passed.
+- [ ] TPM/DPAPI validation passed on real hardware.
+- [ ] License server production HTTPS and secret handling verified.
+- [ ] Installer and portable artifacts verified and signed (or clearly classified unsigned).
+- [ ] User manual and release package complete.
+
+**Final status: NO-GO until all release gates are satisfied.**
