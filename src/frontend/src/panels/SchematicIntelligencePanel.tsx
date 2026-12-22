@@ -5,7 +5,7 @@ import { extractSchematicFromPdfStore } from '../schematic/extractor';
 import { buildCircuitGraph } from '../schematic/graph-engine';
 import { linkBoardToSchematic } from '../schematic/board-linker';
 import { analyzePowerRails } from '../schematic/power-analysis';
-import { boardPanelId, getDockviewApi } from '../store/dockview-api';
+import { boardPanelId, pdfPanelId, getDockviewApi } from '../store/dockview-api';
 
 /** Read-only schematic intelligence view over the active BoardView and the
  * already-cached PDF text. Navigation uses PdfStore's existing page API. */
@@ -54,6 +54,15 @@ export function SchematicIntelligencePanel() {
     pdfStore.goToPage(pageIndex + 1);
   };
 
+  const openAndHighlightSchematic = (componentName: string, pageIndex: number) => {
+    if (!pdfName) return;
+    if (pdfStore.fileName !== pdfName) pdfStore.switchTo(pdfName);
+    // Keep navigation explicit: a BoardView selection alone never forces a PDF jump.
+    pdfStore.searchText(componentName, 'lookup');
+    pdfStore.goToPage(pageIndex + 1);
+    getDockviewApi()?.getPanel(pdfPanelId(pdfName))?.api.setActive();
+  };
+
   if (!board) {
     return <section style={{ padding: 16, color: 'var(--dv-color)' }}>
       <h2>AI Schematic Analyzer</h2>
@@ -90,6 +99,10 @@ export function SchematicIntelligencePanel() {
               {pagesFor(selectedMatch).map(pageIndex => <button key={'hl-' + pageIndex} type="button" onClick={() => highlightComponent(selectedPart.name, pageIndex)}
                 style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
                 Highlight {selectedPart.name} · page {pageIndex + 1}
+              </button>)}
+              {pagesFor(selectedMatch).map(pageIndex => <button key={'go-hl-' + pageIndex} type="button" onClick={() => openAndHighlightSchematic(selectedPart.name, pageIndex)}
+                style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                Open + highlight · page {pageIndex + 1}
               </button>)}
             </div>
           </>}
@@ -147,6 +160,10 @@ export function SchematicIntelligencePanel() {
                 {pageIndexes.map(pageIndex => <button key={'hl-' + pageIndex} type="button" onClick={() => highlightComponent(match.boardLabel, pageIndex)}
                   style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
                   Highlight on page {pageIndex + 1}
+                </button>)}
+                {pageIndexes.map(pageIndex => <button key={'go-hl-' + pageIndex} type="button" onClick={() => openAndHighlightSchematic(match.boardLabel, pageIndex)}
+                  style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Open + highlight · page {pageIndex + 1}
                 </button>)}
               </div>}
               {match.warnings.length > 0 && <small style={{ opacity: 0.75 }}>{match.warnings[0]}</small>}
