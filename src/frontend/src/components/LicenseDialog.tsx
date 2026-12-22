@@ -87,7 +87,26 @@ export function LicenseDialog() {
     }
   };
 
-  const expired = trial && trial.status !== 'trial_active';
+
+  const importOffline = async () => {
+    if (busy) return;
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      const result = await window.electronAPI?.licensing?.importOfflineLicense();
+      if (!result || result.status !== 'activated') {
+        if (result?.status !== 'cancelled') setError(result?.message || ('Offline license import failed: ' + (result?.status || 'unknown') + '.'));
+      } else {
+        setNotice('Offline license imported and verified successfully.');
+        window.dispatchEvent(new Event('dtit:license-changed'));
+        await refresh();
+      }
+    } catch {
+      setError('Could not import the offline license file.');
+    } finally {
+      setBusy(false);
+    }
+  };
+\n  const expired = trial && trial.status !== 'trial_active';
   return (
     <>
       <button
@@ -151,13 +170,14 @@ export function LicenseDialog() {
 
             <div className="library-modal-actions">
               <button type="button" onClick={() => void refresh()} disabled={busy}>Refresh status</button>
+              <button type="button" onClick={() => void importOffline()} disabled={busy || device?.status !== 'ok'}>{busy ? 'Please wait…' : 'Import offline .dtitlic'}</button>
               <button type="button" onClick={() => setOpen(false)} disabled={busy}>Close</button>
               <button type="button" className="library-modal-save" onClick={() => void activate()} disabled={busy || key.trim().length < 8 || device?.status !== 'ok'}>
                 {busy ? 'Activating…' : 'Activate license'}
               </button>
             </div>
             <div className="dtit-license-footnote">
-              A software-backed P-256 installation identity binds this license to this installation. TPM is optional. Activation requires an internet connection.
+              A software-backed P-256 installation identity binds this license to this installation. TPM is optional. Offline .dtitlic import requires no server or internet connection. Activation-key entry uses the online server.
             </div>
           </div>
         </div>
