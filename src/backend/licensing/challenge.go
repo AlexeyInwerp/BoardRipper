@@ -11,15 +11,7 @@ import (
 
 // CreateActivationChallenge stores a one-time, device-bound TPM challenge.
 func (s *Store) CreateActivationChallenge(id, fingerprint string, publicKey, challenge []byte, expiresAt time.Time) error {
-	_, err := s.db.Exec(`CREATE TABLE IF NOT EXISTS license_challenges (
-		challenge_id TEXT PRIMARY KEY,
-		fingerprint TEXT NOT NULL,
-		public_key BLOB NOT NULL,
-		challenge BLOB NOT NULL,
-		expires_at INTEGER NOT NULL
-	)`)
-	if err != nil { return err }
-	_, err = s.db.Exec("INSERT INTO license_challenges(challenge_id,fingerprint,public_key,challenge,expires_at) VALUES(?,?,?,?,?)",
+	_, err := s.db.Exec("INSERT INTO license_challenges(challenge_id,fingerprint,public_key,challenge,expires_at) VALUES(?,?,?,?,?)",
 		id, fingerprint, publicKey, challenge, expiresAt.UTC().Unix())
 	return err
 }
