@@ -41,6 +41,11 @@ export function SchematicIntelligencePanel() {
     (match?.evidence ?? []).filter(item => item.source === 'schematic').flatMap(item => item.pageIndexes),
   )].sort((a, b) => a - b);
 
+  const evidenceForPage = (match: typeof selectedMatch, pageIndex: number) =>
+    (match?.evidence ?? [])
+      .filter(item => item.source === 'schematic' && item.pageIndexes.includes(pageIndex))
+      .map(item => ({ kind: item.kind, value: item.value, evidenceIds: item.evidenceIds }));
+
   const openPage = (pageIndex: number) => {
     // Schematic evidence stores zero-based page indexes; PdfStore navigation is 1-based.
     if (pdfName && pdfStore.fileName !== pdfName) pdfStore.switchTo(pdfName);
@@ -208,6 +213,18 @@ export function SchematicIntelligencePanel() {
                   Open + highlight · page {pageIndex + 1}
                 </button>)}
               </div>}
+              <details>
+                <summary>Page evidence details</summary>
+                {pageIndexes.length === 0
+                  ? <p>No page-scoped schematic evidence is available.</p>
+                  : pageIndexes.map(pageIndex => <div key={'evidence-' + pageIndex} style={{ marginTop: 6, padding: '6px 8px', borderLeft: '2px solid var(--dv-separator-color)' }}>
+                    <strong>Page {pageIndex + 1}</strong>
+                    {evidenceForPage(match, pageIndex).map((item, evidenceIndex) => <div key={item.kind + '-' + evidenceIndex}>
+                      <span>{item.kind}: {item.value}</span>
+                      {item.evidenceIds.length > 0 && <small style={{ display: 'block', opacity: 0.7 }}>Evidence records: {item.evidenceIds.length}</small>}
+                    </div>)}
+                  </div>)}
+              </details>
               {match.warnings.length > 0 && <small style={{ opacity: 0.75 }}>{match.warnings[0]}</small>}
             </div>;
           })}
