@@ -204,7 +204,7 @@ function createWindow() {
     minWidth: 800,
     minHeight: 600,
     title: 'DTIT Repair AI',
-    icon: path.join(__dirname, 'webapp', 'logo.svg'),
+    icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -217,7 +217,7 @@ function createWindow() {
   // no menu bar, the DTIT Repair AI icon, and the same preload as the main window.
   // Without this handler, Electron's default child window has the application
   // menu and a "DTIT Repair AI" title (inherited from the loaded page title).
-  const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
+  const childIconPath = path.join(__dirname, 'icon.ico');
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     log('INFO', `Popout requested: ${url}`);
     return {
