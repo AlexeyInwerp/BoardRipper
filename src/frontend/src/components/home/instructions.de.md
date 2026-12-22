@@ -2,14 +2,14 @@
 
 # Erste Schritte
 
-BoardRipper zeigt ein Boardview und den zugehörigen Schaltplan als PDF
+DTIT Repair AI zeigt ein Boardview und den zugehörigen Schaltplan als PDF
 nebeneinander. Einen Abschnitt anklicken, um ihn aufzuklappen. **?** zeigt die
 Tastenkürzel.
 
 <!-- docker-only -->
 ## In Docker betreiben (empfohlen)
 
-BoardRipper ist für einen Docker-Container auf einem NAS oder Arbeitsplatzrechner
+DTIT Repair AI ist für einen Docker-Container auf einem NAS oder Arbeitsplatzrechner
 gedacht. Es durchsucht die eingebundenen Platinen-Ordner und baut daraus eine
 Bibliothek aller gefundenen Boards und PDFs. Von Hand muss nichts importiert
 werden.
