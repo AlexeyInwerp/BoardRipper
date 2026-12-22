@@ -7,6 +7,8 @@ type TrialStatus = {
   expiresAt: number | null;
   remainingDays: number;
   reason?: string | null;
+  plan?: string;
+  offlineGraceUntil?: number;
 };
 
 type HardwareIdentity = {
@@ -78,25 +80,28 @@ export function LicenseDialog() {
         onClick={() => setOpen(true)}
         title="View trial and activation status"
       >
-        {trial?.status === 'trial_active' ? `Trial: ${trial.remainingDays}d left` : 'Activate DTIT Repair AI'}
+        {trial?.status === 'license_active' ? `License: ${trial.plan || 'Active'}` : trial?.status === 'trial_active' ? `Trial: ${trial.remainingDays}d left` : 'Activate DTIT Repair AI'}
       </button>
       {open && (
         <div className="library-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dtit-license-title">
           <div className="library-modal library-modal-wide dtit-license-modal">
             <div className="library-modal-title" id="dtit-license-title">DTIT Repair AI — License & Activation</div>
             <div className="library-modal-filename">
-              {trial?.status === 'trial_active'
-                ? 'Your free trial is active. You can continue using the application during this period.'
-                : expired
-                  ? 'Your trial is no longer active. Enter a valid activation key to continue.'
-                  : 'Checking your license status…'}
+              {trial?.status === 'license_active'
+                ? `Your ${trial.plan || 'paid'} license is active and bound to this device.`
+                : trial?.status === 'trial_active'
+                  ? 'Your free trial is active. You can continue using the application during this period.'
+                  : expired
+                    ? 'Your trial or license is no longer active. Enter a valid activation key to continue.'
+                    : 'Checking your license status…'}
             </div>
 
             <div className="dtit-license-summary">
               <div><span>License status</span><strong>{trial?.status || 'Checking'}</strong></div>
-              <div><span>Trial duration</span><strong>{trial ? `${trial.trialDays} days` : '—'}</strong></div>
+              <div><span>Plan / trial</span><strong>{trial?.status === 'license_active' ? (trial.plan || 'Licensed') : trial ? `${trial.trialDays} days` : '—'}</strong></div>
               <div><span>Trial expires</span><strong>{formatDate(trial?.expiresAt ?? null)}</strong></div>
               <div><span>Days remaining</span><strong>{trial?.remainingDays ?? '—'}</strong></div>
+              {trial?.offlineGraceUntil && <div><span>Offline grace until</span><strong>{formatDate(trial.offlineGraceUntil)}</strong></div>}
             </div>
 
             <div className="library-modal-field">
