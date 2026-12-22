@@ -35,6 +35,8 @@ func main() {
 \tprivateOut := flag.String("private-out", "", "private signing key output path (key generation)")
 \tpublicOut := flag.String("public-out", "", "public verification key output path (key generation)")
 	flag.Parse()
+	if *keygen { if err := runOfflineKeygen(*privateOut, *publicOut); err != nil { log.Fatal(err) }; return }
+	if *offline { if err := runOfflineIssue(*signingKey, *output, *fingerprint, *plan, *days, *featuresArg); err != nil { log.Fatal(err) }; return }
 
 	if *days < 0 || *devices < 1 || *count < 1 || *count > 100 {
 		log.Fatal("invalid settings: days >= 0, devices >= 1, count 1..100")
