@@ -151,6 +151,10 @@ func verifyDeviceSignature(installationID string, publicKey, message, signature 
 	return ecdsa.VerifyASN1(key, digest[:], signature)
 }
 
+func verifyTPMSignature(publicBlob, message, signature []byte) bool {
+	return verifyLegacyTPMSignature(publicBlob, message, signature)
+}
+
 func verifyLegacyTPMSignature(publicBlob, message, signature []byte) bool {
 	if len(publicBlob) != 72 || len(signature) != 64 { return false }
 	x, y := elliptic.Unmarshal(elliptic.P256(), append([]byte{4}, publicBlob[8:]...))
