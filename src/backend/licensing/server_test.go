@@ -3,9 +3,12 @@ package licensing
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -20,7 +23,15 @@ func TestTrialRegistrationIsUniqueAndSigned(t *testing.T) {
 	defer store.Close()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil { t.Fatal(err) }
-	device := []byte("valid-tpm-public-key-material-which-is-long-enough-for-tests")
+	deviceKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil { t.Fatal(err) }
+	// Match the Windows CNG ECCPUBLICBLOB contract: ECS1 header, 32-byte
+	// coordinate size, then fixed-width big-endian X and Y coordinates.
+	device := make([]byte, 72)
+	binary.LittleEndian.PutUint32(device[:4], 0x31534345)
+	binary.LittleEndian.PutUint32(device[4:8], 32)
+	deviceKey.X.FillBytes(device[8:40])
+	deviceKey.Y.FillBytes(device[40:72])
 	sum := sha256.Sum256(device)
 	fingerprint := hex.EncodeToString(sum[:])
 	handler := NewHandler(store, priv)
