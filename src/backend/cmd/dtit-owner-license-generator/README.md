@@ -54,9 +54,17 @@ key pair on the Owner's trusted Windows PC:
 ```
 
 Keep the private key outside the repository, installer, shared folders and
-customer PCs. Back it up securely. The public key file contains Base64 DER/SPKI
-and is the value to provide as `DTIT_LICENSE_PUBLIC_KEY` when building the
-customer application. A public key alone is safe to distribute.
+customer PCs. On Windows, restrict its NTFS ACL immediately after CLI key
+creation (the GUI key-generation button applies this restriction automatically):
+
+```powershell
+icacls "C:\\DTIT\\OwnerKeys\\dtit-ed25519-private.key" /inheritance:r
+icacls "C:\\DTIT\\OwnerKeys\\dtit-ed25519-private.key" /grant:r "$($env:USERNAME):(F)"
+```
+
+Back it up securely. The public key file contains Base64 DER/SPKI and is the
+value to provide as `DTIT_LICENSE_PUBLIC_KEY` when building the customer
+application. A public key alone is safe to distribute.
 
 Issue one license bound to the customer's 64-character Device ID:
 
