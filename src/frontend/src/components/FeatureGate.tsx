@@ -28,19 +28,26 @@ export function FeatureGate({ feature, children }: { feature: FeatureId; childre
       setChecking(false);
       return () => { mounted = false; };
     }
-    if (!api) {
-      setAccess({ status: 'unavailable', plan: null, features: [] });
-      setChecking(false);
-      return () => { mounted = false; };
-    }
-    void api().then(value => {
-      if (mounted) setAccess(value);
-    }).catch(() => {
-      if (mounted) setAccess({ status: 'unavailable', plan: null, features: [] });
-    }).finally(() => {
-      if (mounted) setChecking(false);
-    });
-    return () => { mounted = false; };
+    const refresh = () => {
+      if (!api) {
+        setAccess({ status: 'unavailable', plan: null, features: [] });
+        setChecking(false);
+        return;
+      }
+      void api().then(value => {
+        if (mounted) setAccess(value);
+      }).catch(() => {
+        if (mounted) setAccess({ status: 'unavailable', plan: null, features: [] });
+      }).finally(() => {
+        if (mounted) setChecking(false);
+      });
+    };
+    refresh();
+    window.addEventListener('dtit:license-changed', refresh);
+    return () => {
+      mounted = false;
+      window.removeEventListener('dtit:license-changed', refresh);
+    };
   }, [feature]);
 
   if (checking) return <div className="panel-empty-state" role="status">Checking feature permission…</div>;
