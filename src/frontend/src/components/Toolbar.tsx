@@ -251,7 +251,7 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                   target="_blank"
                   rel="noopener noreferrer"
                   translate="no"
-                >github.com/digitaltestkolkata/DTIT_BoardRipper/releases</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
+                 >DTIT Repair AI release page</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
               </p>
             </div>
           )}
