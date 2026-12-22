@@ -14,6 +14,10 @@ func FeatureForPath(path string) string {
 	case path == "/api/mcp" || strings.HasPrefix(path, "/api/mcp/") ||
 		path == "/api/agents" || strings.HasPrefix(path, "/api/agents/"):
 		return FeatureMCP
+	case path == "/api/pdfindex" || strings.HasPrefix(path, "/api/pdfindex/"):
+		return FeaturePDFViewer
+	case path == "/api/boards" || strings.HasPrefix(path, "/api/boards/"):
+		return FeatureBoardViewer
 	case path == "/api/worklists" || strings.HasPrefix(path, "/api/worklists/"):
 		return FeatureWorklists
 	case path == "/api/databank" || strings.HasPrefix(path, "/api/databank/") ||
