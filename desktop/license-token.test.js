@@ -51,3 +51,22 @@ test('rejects clock rollback after token persistence', () => {
     assert.equal(f.store.getStatus().status,'clock_rollback_detected');
   } finally { f.cleanup(); }
 });
+
+test('fails closed when encrypted local license state is unreadable', () => {
+  const f = fixture(); try {
+    f.store.save(f.token);
+    fs.writeFileSync(path.join(f.dir, 'licensing', 'license-token.bin'), 'corrupt');
+    assert.equal(f.store.getStatus().status, 'local_license_state_invalid');
+  } finally { f.cleanup(); }
+});
+
+test('enforces the earlier signed offline-grace deadline', () => {
+  const f = fixture(); try {
+    const shortClaims = { ...f.claims, offline_grace_until: Math.floor((1_800_000_000_000 + 86400000) / 1000) };
+    const bytes = Buffer.from(JSON.stringify(shortClaims));
+    const shortToken = bytes.toString('base64url') + '.' + crypto.sign(null, bytes, f.pair.privateKey).toString('base64url');
+    assert.equal(f.store.save(shortToken).status, 'license_active');
+    f.setNow(1_800_000_000_000 + 2 * 86400000);
+    assert.equal(f.store.getStatus().status, 'offline_grace_expired');
+  } finally { f.cleanup(); }
+});
