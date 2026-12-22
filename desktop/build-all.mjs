@@ -231,7 +231,7 @@ if (buildMac) {
   rmSync(arm64Path, { recursive: true });
   rmSync(x64Path, { recursive: true });
 
-  const zipName = `DTIT Repair AI-macOS-universal-v${APP_VERSION}.zip`;
+  const zipName = `DTIT-Repair-AI-macOS-universal-v${APP_VERSION}.zip`;
   const zipPath = path.join(OUT_DIR, zipName);
   console.log(`  --- Creating ${zipName} ---`);
   zipApp(universalAppPath, zipPath);
@@ -267,7 +267,7 @@ if (buildLegacy) {
     ignore: [...IGNORE_PATTERNS, /^\/bin\/win32($|\/)/],
   });
 
-  const zipName = `DTIT Repair AI-Legacy-macOS-x64-v${APP_VERSION}.zip`;
+  const zipName = `DTIT-Repair-AI-Legacy-macOS-x64-v${APP_VERSION}.zip`;
   const zipPath = path.join(OUT_DIR, zipName);
   console.log(`  --- Creating ${zipName} ---`);
   zipApp(path.join(appPath, 'DTIT Repair AI Legacy.app'), zipPath);
@@ -305,7 +305,7 @@ if (buildWin) {
     ignore: [...IGNORE_PATTERNS, /^\/bin\/darwin($|\/)/],
   });
 
-  const zipName = `DTIT Repair AI-Windows-x64-v${APP_VERSION}.zip`;
+  const zipName = `DTIT-Repair-AI-Windows-x64-v${APP_VERSION}.zip`;
   const zipPath = path.join(OUT_DIR, zipName);
   console.log(`  --- Creating ${zipName} ---`);
   zipApp(appPath, zipPath);
