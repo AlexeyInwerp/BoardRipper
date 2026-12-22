@@ -47,6 +47,20 @@ describe('BoardView to schematic linker', () => {
     expect(u1?.schematicNodeIds).toEqual(['component:U1', 'component:U1-copy']);
   });
 
+  it('detects repeated page occurrences when P2 aggregates a reference into one graph node', () => {
+    const aggregated: CircuitGraph = {
+      ...graph,
+      nodes: graph.nodes.filter(node => node.id !== 'component:U1-copy'),
+      edges: [
+        ...graph.edges.filter(edge => edge.to !== 'component:U1-copy'),
+        { id: 'm1b', from: 'page:1', to: 'component:U1', relation: 'mentions-component', status: 'candidate', evidenceIds: ['ev-u1b'] },
+      ],
+    };
+    const result = linkBoardToSchematic(board, aggregated);
+    expect(result.matches.find(match => match.id === 'component:U1')?.status).toBe('ambiguous');
+    expect(result.matches.find(match => match.id === 'component:U1')?.evidence.some(item => item.pageIndexes.includes(1))).toBe(true);
+  });
+
   it('links exact normalized net labels and reports unmatched nets', () => {
     const result = linkBoardToSchematic(board, graph);
     expect(result.matches.find(match => match.id === 'net:PP5V')?.status).toBe('strong_match');
