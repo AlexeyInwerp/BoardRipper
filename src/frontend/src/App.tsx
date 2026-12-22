@@ -10,6 +10,7 @@ import type {
 } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { Toolbar } from './components/Toolbar';
+import { HelpCenter } from './components/HelpCenter';
 import { consumeTextFastGraduationNotice } from './store/render-settings';
 import { StatusBar } from './components/StatusBar';
 import { ContextMenu } from './components/ContextMenu';
@@ -454,6 +455,7 @@ function App() {
           you pressed a handle in the first. */}
       <ResizePopup />
       <ShortcutsOverlay />
+      <HelpCenter />
       <TranslationCorrection />
       {isLiteBuild() && !isOfflineBuild() && <UpdatePrompt />}
       {toasts.length > 0 && (
