@@ -20,17 +20,6 @@ type HardwareIdentity = {
 
 type ActivationResult = { status: string; message?: string };
 
-declare global {
-  interface Window {
-    electronAPI?: {
-      licensing?: {
-        getTrialStatus: () => Promise<TrialStatus>;
-        getHardwareIdentity: () => Promise<HardwareIdentity>;
-        activateLicense: (key: string) => Promise<ActivationResult>;
-      };
-    };
-  }
-}
 
 function formatDate(value: number | null): string {
   if (!value) return '—';
