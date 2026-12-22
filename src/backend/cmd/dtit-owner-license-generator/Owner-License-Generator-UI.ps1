@@ -1,0 +1,87 @@
+# DTIT Owner License Generator — Windows GUI
+# Requires the companion DTIT-Owner-License-Generator.exe in the same folder.
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$base = [AppDomain]::CurrentDomain.BaseDirectory
+$generator = Join-Path $base "DTIT-Owner-License-Generator.exe"
+$form = New-Object Windows.Forms.Form
+$form.Text = "DTIT Repair AI — Owner License Generator"
+$form.Size = New-Object Drawing.Size(760, 650)
+$form.MinimumSize = New-Object Drawing.Size(760, 650)
+$form.StartPosition = "CenterScreen"
+$form.Font = New-Object Drawing.Font("Segoe UI", 9)
+$form.BackColor = [Drawing.Color]::FromArgb(245,247,250)
+
+function Add-Label($text,$x,$y,$w=150) {
+  $l=New-Object Windows.Forms.Label; $l.Text=$text; $l.Location=New-Object Drawing.Point($x,$y); $l.Size=New-Object Drawing.Size($w,24); $form.Controls.Add($l); return $l
+}
+function Add-TextBox($x,$y,$w=400) {
+  $t=New-Object Windows.Forms.TextBox; $t.Location=New-Object Drawing.Point($x,$y); $t.Size=New-Object Drawing.Size($w,25); $form.Controls.Add($t); return $t
+}
+function Add-Button($text,$x,$y,$w=110) {
+  $b=New-Object Windows.Forms.Button; $b.Text=$text; $b.Location=New-Object Drawing.Point($x,$y); $b.Size=New-Object Drawing.Size($w,30); $form.Controls.Add($b); return $b
+}
+$title=New-Object Windows.Forms.Label
+$title.Text="DTIT OWNER LICENSE GENERATOR"; $title.Font=New-Object Drawing.Font("Segoe UI",15,[Drawing.FontStyle]::Bold)
+$title.ForeColor=[Drawing.Color]::FromArgb(25,55,95); $title.Location=New-Object Drawing.Point(24,18); $title.Size=New-Object Drawing.Size(650,34); $form.Controls.Add($title)
+$sub=New-Object Windows.Forms.Label
+$sub.Text="Generate activation keys in the existing DTIT license database. Keys are shown once."
+$sub.Location=New-Object Drawing.Point(26,55); $sub.Size=New-Object Drawing.Size(690,24); $form.Controls.Add($sub)
+
+Add-Label "License database" 26 100 130 | Out-Null
+$db=Add-TextBox 160 96 440
+$db.Text=Join-Path $base "data\dtit-licenses.db"
+$browse=Add-Button "Browse…" 610 94 100
+$browse.Add_Click({
+  $d=New-Object Windows.Forms.OpenFileDialog; $d.Filter="SQLite database (*.db;*.sqlite)|*.db;*.sqlite|All files (*.*)|*.*"; $d.CheckFileExists=$true
+  if($d.ShowDialog() -eq "OK"){$db.Text=$d.FileName}
+})
+Add-Label "License plan" 26 145 130 | Out-Null
+$plan=New-Object Windows.Forms.ComboBox; $plan.Location=New-Object Drawing.Point(160,141); $plan.Size=New-Object Drawing.Size(190,26); $plan.DropDownStyle="DropDownList"; [void]$plan.Items.AddRange(@("standard","professional","enterprise")); $plan.SelectedItem="professional"; $form.Controls.Add($plan)
+Add-Label "Validity (days)" 380 145 100 | Out-Null
+$days=New-Object Windows.Forms.NumericUpDown; $days.Location=New-Object Drawing.Point(485,141); $days.Size=New-Object Drawing.Size(90,25); $days.Minimum=0; $days.Maximum=36500; $days.Value=365; $form.Controls.Add($days)
+Add-Label "0 = lifetime" 585 145 110 | Out-Null
+Add-Label "Device limit" 26 190 130 | Out-Null
+$devices=New-Object Windows.Forms.NumericUpDown; $devices.Location=New-Object Drawing.Point(160,186); $devices.Size=New-Object Drawing.Size(90,25); $devices.Minimum=1; $devices.Maximum=1000; $devices.Value=1; $form.Controls.Add($devices)
+Add-Label "Key count" 380 190 100 | Out-Null
+$count=New-Object Windows.Forms.NumericUpDown; $count.Location=New-Object Drawing.Point(485,186); $count.Size=New-Object Drawing.Size(90,25); $count.Minimum=1; $count.Maximum=100; $count.Value=1; $form.Controls.Add($count)
+
+$generate=Add-Button "Generate keys" 26 235 140
+$generate.BackColor=[Drawing.Color]::FromArgb(25,95,160); $generate.ForeColor=[Drawing.Color]::White; $generate.FlatStyle="Flat"
+$copy=Add-Button "Copy selected" 176 235 120
+$save=Add-Button "Export keys…" 306 235 120
+$clear=Add-Button "Clear results" 436 235 110
+$results=New-Object Windows.Forms.ListBox; $results.Location=New-Object Drawing.Point(26,280); $results.Size=New-Object Drawing.Size(684,220); $results.Font=New-Object Drawing.Font("Consolas",10); $form.Controls.Add($results)
+$status=New-Object Windows.Forms.Label; $status.Location=New-Object Drawing.Point(26,515); $status.Size=New-Object Drawing.Size(684,42); $status.Text="Ready. Keep this utility and database restricted to the DTIT Owner account."; $form.Controls.Add($status)
+$warning=New-Object Windows.Forms.Label; $warning.Location=New-Object Drawing.Point(26,565); $warning.Size=New-Object Drawing.Size(684,35); $warning.ForeColor=[Drawing.Color]::DarkRed; $warning.Text="Security: plaintext keys are not stored by the database. Export only to a protected location."; $form.Controls.Add($warning)
+
+$generate.Add_Click({
+  try {
+    if(!(Test-Path -LiteralPath $generator)){throw "Companion generator EXE not found: $generator"}
+    if([string]::IsNullOrWhiteSpace($db.Text)){throw "Select the license database first."}
+    if(!(Test-Path -LiteralPath $db.Text)){throw "Database file does not exist. Select the existing server database; do not create a new production database by mistake."}
+    $generate.Enabled=$false; $status.Text="Generating keys…"; $form.Refresh()
+    $output = & $generator -db $db.Text -plan ([string]$plan.SelectedItem) -days ([int]$days.Value) -devices ([int]$devices.Value) -count ([int]$count.Value) 2>&1
+    if($LASTEXITCODE -ne 0){throw (($output | Out-String).Trim())}
+    $text=$output | Out-String
+    $keys=[regex]::Matches($text,'ACTIVATION KEY \(shown once\):\s*([A-Z0-9-]+)')
+    if($keys.Count -eq 0){$keys=[regex]::Matches($text,'ACTIVATION KEY \(shown once\):\s*([A-Z0-9-]+)')}
+    if($keys.Count -eq 0){throw "Generator returned no activation key. Output: $text"}
+    $results.Items.Clear()
+    foreach($m in $keys){[void]$results.Items.Add($m.Groups[1].Value)}
+    if($results.Items.Count -gt 0){$results.SelectedIndex=0}
+    $status.Text="Success: $($results.Items.Count) key(s) created. Copy or export now; plaintext keys cannot be recovered later."
+  } catch { [Windows.Forms.MessageBox]::Show($_.Exception.Message,"DTIT License Generator — Error","OK","Error") | Out-Null; $status.Text="Generation failed." }
+  finally {$generate.Enabled=$true}
+})
+$copy.Add_Click({if($results.SelectedItem){[Windows.Forms.Clipboard]::SetText([string]$results.SelectedItem);$status.Text="Selected activation key copied to clipboard."}else{[Windows.Forms.MessageBox]::Show("Select a key first.") | Out-Null}})
+$save.Add_Click({
+  if($results.Items.Count -eq 0){[Windows.Forms.MessageBox]::Show("There are no keys to export.")|Out-Null;return}
+  $d=New-Object Windows.Forms.SaveFileDialog; $d.Filter="Text file (*.txt)|*.txt"; $d.FileName="DTIT-activation-keys.txt"; $d.OverwritePrompt=$true
+  if($d.ShowDialog() -eq "OK"){ $lines=@(); foreach($item in $results.Items){$lines += [string]$item}; [IO.File]::WriteAllLines($d.FileName,$lines,[Text.Encoding]::UTF8); $status.Text="Keys exported. Protect this file and remove it after securely recording the keys." }
+})
+$clear.Add_Click({$results.Items.Clear();$status.Text="Results cleared from this window."})
+[void]$form.ShowDialog()
