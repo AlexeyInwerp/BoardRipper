@@ -3049,7 +3049,7 @@ function LibraryTab() {
 
       <StandaloneCollapsibleSection title={t('settings.obd.title', 'OpenBoardData')} storageKey="obd" searchSectionId="obd">
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4, margin: '0 0 12px' }}>
-          {rich(t('settings.obd.intro', 'Per-net diagnostic measurements (diode / voltage / resistance) and repair notes from {site}. Data is community-contributed under the {licence} license. BoardRipper does not bundle this data; you fetch it on demand. Re-distribution requires keeping the same license — see {terms}.', { site: slot('site'), licence: slot('licence'), terms: slot('terms') }), {
+          {rich(t('settings.obd.intro', 'Per-net diagnostic measurements (diode / voltage / resistance) and repair notes from {site}. Data is community-contributed under the {licence} license. DTIT Repair AI does not bundle this data; you fetch it on demand. Re-distribution requires keeping the same license — see {terms}.', { site: slot('site'), licence: slot('licence'), terms: slot('terms') }), {
             site: <a href="https://openboarddata.org" target="_blank" rel="noopener noreferrer" translate="no">openboarddata.org</a>,
             licence: <strong translate="no">ODbL 1.0</strong>,
             terms: <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">{/* i18n: link text inside the OpenBoardData note; "see the license terms" */ t('settings.obd.licenceTerms', 'the license terms')}</a>,
