@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconBook2, IconKeyboard, IconCpu, IconCpu, IconFileText, IconSearch, IconSettings, IconShieldCheck, IconHelpCircle, IconX } from '@tabler/icons-react';
+import { IconBook2, IconKeyboard, IconCpu, IconFileText, IconSearch, IconSettings, IconShieldCheck, IconHelpCircle, IconX } from '@tabler/icons-react';
 
 type GuideSection = 'start' | 'workspace' | 'board' | 'nets' | 'schematic' | 'library' | 'pdf' | 'settings' | 'shortcuts' | 'troubleshooting' | 'safety';
 
