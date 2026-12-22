@@ -38,3 +38,25 @@ go test ./licensing -count=1
 ```
 
 A successful CI build does not replace testing activation against the deployed HTTPS server and a physical Windows TPM.
+
+
+## L8 feature entitlements
+
+The license server signs an explicit `features` array into every paid license token. The desktop client validates the array against the known feature catalog; missing, duplicate, or unknown feature IDs invalidate the token. Existing SQLite license databases are migrated in place, and legacy rows are backfilled from the explicit plan policy.
+
+| Plan | Features |
+|---|---|
+| Trial | `board_viewer`, `pdf_viewer`, `databank`, `worklists`, `schematic_ai` |
+| Standard | `board_viewer`, `pdf_viewer`, `databank`, `worklists` |
+| Professional | Standard + `schematic_ai`, `mcp` |
+| Enterprise | All catalog features |
+
+Unknown plans receive no default grants. Administrators may override a plan's grants explicitly:
+
+```powershell
+license-admin.exe -plan professional -days 365 -devices 1 -features board_viewer,pdf_viewer,databank,worklists,schematic_ai,mcp
+```
+
+The Electron main process derives the feature set only from a locally verified signed license token or the active trial engine, passes a snapshot to its loopback-only Go sidecar, and restarts that sidecar after successful activation. The sidecar gates protected API families and returns HTTP 403 `feature_not_licensed` when a grant is absent. The React panel gate is a user-interface affordance; the signed token and sidecar middleware remain the enforcement layers.
+
+The Docker/NAS server does not set `DTIT_FEATURE_GATES_ENABLED`, so its existing deployment access model is unchanged. Production deployment must still configure the public verification key and HTTPS license server, and validate the policy against the actual commercial plan matrix before issuing customer licenses.
