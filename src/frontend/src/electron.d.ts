@@ -21,6 +21,7 @@ interface ElectronAPI {
     getHardwareIdentity: () => Promise<{ status: string; fingerprint?: string; publicKey?: string; provider?: string; assurance?: string; code?: string; message?: string; publicKey?: string }>;
     signChallenge: (challengeBase64: string) => Promise<{ status: string; signature?: string; code?: string; message?: string }>;
     activateLicense: (activationKey: string) => Promise<{ status: string; message?: string }>;
+    importOfflineLicense: () => Promise<{ status: string; message?: string; claims?: Record<string, unknown> }>;
   };
   showOpenDialog: () => Promise<void>;
   onOpenHelp?: (callback: (section?: string) => void) => () => void;
