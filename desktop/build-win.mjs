@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build script: produces BoardRipper for Windows (x64).
+ * Build script: produces DTIT Repair AI for Windows (x64).
  *
  * Cross-compilation from macOS requires Wine for code-signing (optional).
  * The app itself packages fine without it.
@@ -42,7 +42,7 @@ const packager = (await import('@electron/packager')).default;
 
 const [appPath] = await packager({
   dir: DESKTOP,
-  name: 'BoardRipper',
+  name: 'DTIT Repair AI',
   platform: 'win32',
   arch: requestedArch,
   out: OUT_DIR,
@@ -52,8 +52,8 @@ const [appPath] = await packager({
     : undefined,
   appVersion: JSON.parse(readFileSync(path.join(FRONTEND, 'package.json'), 'utf8')).version,
   win32metadata: {
-    ProductName: 'BoardRipper',
-    CompanyName: 'BoardRipper',
+    ProductName: 'DTIT Repair AI',
+    CompanyName: 'DTIT Repair AI',
     FileDescription: 'PCB Boardview File Viewer',
   },
   ignore: [
@@ -69,7 +69,7 @@ const [appPath] = await packager({
 });
 
 // Create a zip
-const zipName = `BoardRipper-Windows-${requestedArch}.zip`;
+const zipName = `DTIT Repair AI-Windows-${requestedArch}.zip`;
 const zipPath = path.join(OUT_DIR, zipName);
 console.log(`\n--- Creating ${zipName} ---`);
 execSync(
