@@ -551,14 +551,27 @@ ipcMain.handle('platform', () => process.platform);
 
 // Licensing L1: encrypted local trial status. Activation and server validation
 // are added in later licensing phases; this endpoint never grants a paid license.
+function getFeatureAccess() {
+  const paid = licenseTokenStore.getStatus();
+  if (paid.status === 'license_active' && Array.isArray(paid.claims.features)) {
+    return { status: 'licensed', plan: paid.claims.plan, features: paid.claims.features };
+  }
+  const trial = trialEngine.getStatus();
+  if (trial.status === 'trial_active') {
+    return { status: 'trial', plan: 'trial', features: ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] };
+  }
+  return { status: paid.status === 'no_license' ? trial.status : paid.status, plan: null, features: [] };
+}
+
 ipcMain.handle('licensing:get-trial-status', () => {
   const paid = licenseTokenStore.getStatus();
   if (paid.status === 'license_active') {
-    return { ...paid, plan: paid.claims.plan, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000 };
+    return { ...paid, plan: paid.claims.plan, features: paid.claims.features, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000 };
   }
   const trial = trialEngine.getStatus();
-  return { ...trial, licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
+  return { ...trial, features: trial.status === 'trial_active' ? ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] : [], licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
 });
+ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
 ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
 ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
