@@ -1,4 +1,4 @@
-import type { SchematicDocumentExtraction, SchematicEvidence, SchematicToken } from './types';
+import type { SchematicDocumentExtraction, SchematicToken } from './types';
 import type { CircuitGraph, CircuitGraphEdge, CircuitGraphNode, ExplicitConnectivityInput } from './graph-types';
 
 function uniqueStrings(values: string[]): string[] {
