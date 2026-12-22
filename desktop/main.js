@@ -676,7 +676,7 @@ function netRequest(url, { maxBytes, timeoutMs, file, onProgress }) {
       if (err) { try { req.abort(); } catch {} reject(err); } else resolve(value);
     };
     const req = net.request({ url, redirect: 'follow' });
-    req.setHeader('User-Agent', `DTIT Repair AI-Desktop/${UPDATE_VERSION}`);
+    req.setHeader('User-Agent', `DTIT-Repair-AI-Desktop/${UPDATE_VERSION}`);
     req.setHeader('Cache-Control', 'no-cache');
     const timer = setTimeout(() => finish(new Error('timed out')), timeoutMs);
     req.on('response', (res) => {
