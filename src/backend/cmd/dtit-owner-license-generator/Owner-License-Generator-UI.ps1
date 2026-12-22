@@ -9,8 +9,8 @@ $base = [AppDomain]::CurrentDomain.BaseDirectory
 $generator = Join-Path $base "DTIT-Owner-License-Generator.exe"
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "DTIT Repair AI — Owner License Generator"
-$form.Size = New-Object System.Drawing.Size(760, 650)
-$form.MinimumSize = New-Object System.Drawing.Size(760, 650)
+$form.Size = New-Object System.Drawing.Size(760, 700)
+$form.MinimumSize = New-Object System.Drawing.Size(760, 700)
 $form.StartPosition = "CenterScreen"
 $form.Font = New-Object System.Drawing.Font("Segoe UI", 9)
 $form.BackColor = [System.Drawing.Color]::FromArgb(245,247,250)
@@ -28,7 +28,7 @@ $title=New-Object System.Windows.Forms.Label
 $title.Text="DTIT OWNER LICENSE GENERATOR"; $title.Font=New-Object System.Drawing.Font("Segoe UI",15,[System.Drawing.FontStyle]::Bold)
 $title.ForeColor=[System.Drawing.Color]::FromArgb(25,55,95); $title.Location=New-Object System.Drawing.Point(24,18); $title.Size=New-Object System.Drawing.Size(650,34); $form.Controls.Add($title)
 $sub=New-Object System.Windows.Forms.Label
-$sub.Text="Generate activation keys in the existing DTIT license database. Keys are shown once."
+$sub.Text="Generate activation keys. Optionally bind a key to one DTIT installation. Keys are shown once."
 $sub.Location=New-Object System.Drawing.Point(26,55); $sub.Size=New-Object System.Drawing.Size(690,24); $form.Controls.Add($sub)
 
 Add-Label "License database" 26 100 130 | Out-Null
@@ -39,24 +39,28 @@ $browse.Add_Click({
   $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Filter="SQLite database (*.db;*.sqlite)|*.db;*.sqlite|All files (*.*)|*.*"; $d.CheckFileExists=$true
   if($d.ShowDialog() -eq "OK"){$db.Text=$d.FileName}
 })
-Add-Label "License plan" 26 145 130 | Out-Null
+Add-Label "Installation fingerprint (optional)" 26 135 220 | Out-Null
+$fingerprint=Add-TextBox 250 131 460
+$fingerprint.Text=""
+Add-Label "Paste the 64-character Device ID copied from DTIT Repair AI to bind this key to that installation." 250 157 470 | Out-Null
+Add-Label "License plan" 26 190 130 | Out-Null
 $plan=New-Object System.Windows.Forms.ComboBox; $plan.Location=New-Object System.Drawing.Point(160,141); $plan.Size=New-Object System.Drawing.Size(190,26); $plan.DropDownStyle="DropDownList"; [void]$plan.Items.AddRange(@("standard","professional","enterprise")); $plan.SelectedItem="professional"; $form.Controls.Add($plan)
-Add-Label "Validity (days)" 380 145 100 | Out-Null
-$days=New-Object System.Windows.Forms.NumericUpDown; $days.Location=New-Object System.Drawing.Point(485,141); $days.Size=New-Object System.Drawing.Size(90,25); $days.Minimum=0; $days.Maximum=36500; $days.Value=365; $form.Controls.Add($days)
+Add-Label "Validity (days)" 380 190 100 | Out-Null
+$days=New-Object System.Windows.Forms.NumericUpDown; $days.Location=New-Object System.Drawing.Point(485,231); $days.Size=New-Object System.Drawing.Size(90,25); $days.Minimum=0; $days.Maximum=36500; $days.Value=365; $form.Controls.Add($days)
 Add-Label "0 = lifetime" 585 145 110 | Out-Null
-Add-Label "Device limit" 26 190 130 | Out-Null
-$devices=New-Object System.Windows.Forms.NumericUpDown; $devices.Location=New-Object System.Drawing.Point(160,186); $devices.Size=New-Object System.Drawing.Size(90,25); $devices.Minimum=1; $devices.Maximum=1000; $devices.Value=1; $form.Controls.Add($devices)
-Add-Label "Key count" 380 190 100 | Out-Null
+Add-Label "Device limit" 26 235 130 | Out-Null
+$devices=New-Object System.Windows.Forms.NumericUpDown; $devices.Location=New-Object System.Drawing.Point(160,231); $devices.Size=New-Object System.Drawing.Size(90,25); $devices.Minimum=1; $devices.Maximum=1000; $devices.Value=1; $form.Controls.Add($devices)
+Add-Label "Key count" 380 235 100 | Out-Null
 $count=New-Object System.Windows.Forms.NumericUpDown; $count.Location=New-Object System.Drawing.Point(485,186); $count.Size=New-Object System.Drawing.Size(90,25); $count.Minimum=1; $count.Maximum=100; $count.Value=1; $form.Controls.Add($count)
 
-$generate=Add-Button "Generate keys" 26 235 140
+$generate=Add-Button "Generate keys" 26 280 140
 $generate.BackColor=[System.Drawing.Color]::FromArgb(25,95,160); $generate.ForeColor=[System.Drawing.Color]::White; $generate.FlatStyle="Flat"
-$copy=Add-Button "Copy selected" 176 235 120
-$save=Add-Button "Export keys…" 306 235 120
-$clear=Add-Button "Clear results" 436 235 110
-$results=New-Object System.Windows.Forms.ListBox; $results.Location=New-Object System.Drawing.Point(26,280); $results.Size=New-Object System.Drawing.Size(684,220); $results.Font=New-Object System.Drawing.Font("Consolas",10); $form.Controls.Add($results)
-$status=New-Object System.Windows.Forms.Label; $status.Location=New-Object System.Drawing.Point(26,515); $status.Size=New-Object System.Drawing.Size(684,42); $status.Text="Ready. Keep this utility and database restricted to the DTIT Owner account."; $form.Controls.Add($status)
-$warning=New-Object System.Windows.Forms.Label; $warning.Location=New-Object System.Drawing.Point(26,565); $warning.Size=New-Object System.Drawing.Size(684,35); $warning.ForeColor=[System.Drawing.Color]::DarkRed; $warning.Text="Security: plaintext keys are not stored by the database. Export only to a protected location."; $form.Controls.Add($warning)
+$copy=Add-Button "Copy selected" 176 280 120
+$save=Add-Button "Export keys…" 306 280 120
+$clear=Add-Button "Clear results" 436 280 110
+$results=New-Object System.Windows.Forms.ListBox; $results.Location=New-Object System.Drawing.Point(26,325); $results.Size=New-Object System.Drawing.Size(684,220); $results.Font=New-Object System.Drawing.Font("Consolas",10); $form.Controls.Add($results)
+$status=New-Object System.Windows.Forms.Label; $status.Location=New-Object System.Drawing.Point(26,560); $status.Size=New-Object System.Drawing.Size(684,42); $status.Text="Ready. Keep this utility and database restricted to the DTIT Owner account."; $form.Controls.Add($status)
+$warning=New-Object System.Windows.Forms.Label; $warning.Location=New-Object System.Drawing.Point(26,610); $warning.Size=New-Object System.Drawing.Size(684,35); $warning.ForeColor=[System.Drawing.Color]::DarkRed; $warning.Text="Security: plaintext keys are not stored by the database. Export only to a protected location."; $form.Controls.Add($warning)
 
 $generate.Add_Click({
   try {
@@ -64,7 +68,7 @@ $generate.Add_Click({
     if([string]::IsNullOrWhiteSpace($db.Text)){throw "Select the license database first."}
     if(!(Test-Path -LiteralPath $db.Text)){throw "Database file does not exist. Select the existing server database; do not create a new production database by mistake."}
     $generate.Enabled=$false; $status.Text="Generating keys…"; $form.Refresh()
-    $output = & $generator -db $db.Text -plan ([string]$plan.SelectedItem) -days ([int]$days.Value) -devices ([int]$devices.Value) -count ([int]$count.Value) 2>&1
+    $output = & $generator -db $db.Text -plan ([string]$plan.SelectedItem) -days ([int]$days.Value) -devices ([int]$devices.Value) -count ([int]$count.Value) -fingerprint ([string]$fingerprint.Text).Trim() 2>&1
     if($LASTEXITCODE -ne 0){throw (($output | Out-String).Trim())}
     $text=$output | Out-String
     $keys=[regex]::Matches($text,'ACTIVATION KEY \(shown once\):\s*([A-Z0-9-]+)')
