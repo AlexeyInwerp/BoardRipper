@@ -38,6 +38,16 @@ export function SchematicIntelligencePanel() {
 
   const openPage = (pageIndex: number) => {
     // Schematic evidence stores zero-based page indexes; PdfStore navigation is 1-based.
+    if (pdfName && pdfStore.fileName !== pdfName) pdfStore.switchTo(pdfName);
+    pdfStore.goToPage(pageIndex + 1);
+  };
+
+  const highlightComponent = (componentName: string, pageIndex: number) => {
+    if (!pdfName) return;
+    if (pdfStore.fileName !== pdfName) pdfStore.switchTo(pdfName);
+    // Reuse the PDF viewer's native text-search overlay. This highlights all
+    // exact text occurrences; the selected evidence page is then brought into view.
+    pdfStore.searchText(componentName, 'lookup');
     pdfStore.goToPage(pageIndex + 1);
   };
 
@@ -72,7 +82,11 @@ export function SchematicIntelligencePanel() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {pagesFor(selectedMatch).map(pageIndex => <button key={pageIndex} type="button" onClick={() => openPage(pageIndex)}
                 style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
-                Open schematic page {pageIndex + 1}
+                Open page {pageIndex + 1}
+              </button>)}
+              {pagesFor(selectedMatch).map(pageIndex => <button key={'hl-' + pageIndex} type="button" onClick={() => highlightComponent(selectedPart.name, pageIndex)}
+                style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                Highlight {selectedPart.name} · page {pageIndex + 1}
               </button>)}
             </div>
           </>}
@@ -98,6 +112,10 @@ export function SchematicIntelligencePanel() {
                 {pageIndexes.map(pageIndex => <button key={pageIndex} type="button" onClick={() => openPage(pageIndex)}
                   style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
                   Page {pageIndex + 1}
+                </button>)}
+                {pageIndexes.map(pageIndex => <button key={'hl-' + pageIndex} type="button" onClick={() => highlightComponent(match.boardLabel, pageIndex)}
+                  style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Highlight on page {pageIndex + 1}
                 </button>)}
               </div>}
               {match.warnings.length > 0 && <small style={{ opacity: 0.75 }}>{match.warnings[0]}</small>}
