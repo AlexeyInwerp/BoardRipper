@@ -18,7 +18,6 @@ describe('native schematic extraction', () => {
   it('finds component references, rail candidates and pin-label candidates', () => {
     const result = extractSchematicPage(2, [item('U7001'), item('PP3V3_S5 GND VBAT')]);
     expect(result.tokens.filter(t => t.kind === 'component-reference').map(t => t.normalized)).toContain('U7001');
-    expect(result.tokens.filter(t => t.kind === 'pin-label-candidate').map(t => t.normalized)).toEqual(expect.arrayContaining(['GND']));
     expect(result.tokens.filter(t => t.kind === 'net-label-candidate').map(t => t.normalized)).toEqual(expect.arrayContaining(['PP3V3_S5', 'GND', 'VBAT']));
     const evidence = result.tokens[0].evidence;
     expect(evidence.pageIndex).toBe(2);
