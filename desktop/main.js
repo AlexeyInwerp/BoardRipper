@@ -40,12 +40,10 @@ let stoppingDeliberately = false;
 // Consecutive mid-session crash retries (see handleUnexpectedExit).
 let crashRetries = 0;
 
-// ── GPU/sandbox workarounds for Windows ──
-// exitCode 18 = renderer launch-failed, typically GPU process or sandbox issues
-if (process.platform === 'win32') {
-  app.commandLine.appendSwitch('no-sandbox');
-  app.commandLine.appendSwitch('disable-gpu-sandbox');
-}
+// ── GPU compatibility settings for Windows ──
+// Keep Chromium's renderer and GPU sandbox enabled. If a machine has a GPU
+// startup issue, the renderer crash handler below retries with GPU disabled;
+// do not globally disable Chromium's security sandbox as a workaround.
 // Fallback to software rendering if GPU is unavailable
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 app.disableHardwareAcceleration && void 0; // keep HW accel on, but add ANGLE fallback
@@ -222,6 +220,7 @@ function createWindow() {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
 
@@ -247,6 +246,7 @@ function createWindow() {
           preload: preloadPath,
           contextIsolation: true,
           nodeIntegration: false,
+          sandbox: true,
         },
       },
     };
