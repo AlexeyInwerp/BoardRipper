@@ -5,9 +5,8 @@ import { extractSchematicFromPdfStore } from '../schematic/extractor';
 import { buildCircuitGraph } from '../schematic/graph-engine';
 import { linkBoardToSchematic } from '../schematic/board-linker';
 
-/** First integrated read-only analyzer panel. It consumes only the active
- * BoardView and PDF text already cached by PdfStore; it never starts a second
- * PDF load or extraction pipeline. */
+/** Read-only schematic intelligence view over the active BoardView and the
+ * already-cached PDF text. Navigation uses PdfStore's existing page API. */
 export function SchematicIntelligencePanel() {
   const boardVersion = useSyncExternalStore(
     (notify) => boardStore.subscribe(notify),
@@ -15,19 +14,32 @@ export function SchematicIntelligencePanel() {
   );
   const pdfVersion = useSyncExternalStore(
     (notify) => pdfStore.subscribe(notify),
-    () => pdfStore.fileName + ':' + pdfStore.currentPage + ':' + pdfStore.pageCount,
+    () => pdfStore.fileName + ':' + pdfStore.currentPage + ':' + pdfStore.pageCount + ':' + pdfStore.textExtractProgress,
   );
   void boardVersion;
   void pdfVersion;
 
   const board = boardStore.board;
+  const selectedPart = boardStore.selectedPart;
   const pdfName = pdfStore.fileName;
   const extraction = useMemo(() => {
     if (!pdfName || !pdfStore.documentByName(pdfName)) return null;
     return extractSchematicFromPdfStore(pdfStore, pdfName);
-  }, [pdfName, pdfStore.pageCount, pdfStore.currentPage]);
+  }, [pdfName, pdfStore.pageCount, pdfStore.textExtractProgress]);
   const graph = useMemo(() => extraction ? buildCircuitGraph(extraction) : null, [extraction]);
   const linked = useMemo(() => board && graph ? linkBoardToSchematic(board, graph) : null, [board, graph]);
+
+  const selectedMatch = selectedPart && linked
+    ? linked.matches.find(match => match.entityKind === 'component' && match.boardEntityId === selectedPart.name)
+    : undefined;
+  const pagesFor = (match: typeof selectedMatch) => [...new Set(
+    (match?.evidence ?? []).filter(item => item.source === 'schematic').flatMap(item => item.pageIndexes),
+  )].sort((a, b) => a - b);
+
+  const openPage = (pageIndex: number) => {
+    // Schematic evidence stores zero-based page indexes; PdfStore navigation is 1-based.
+    pdfStore.goToPage(pageIndex + 1);
+  };
 
   if (!board) {
     return <section style={{ padding: 16, color: 'var(--dv-color)' }}>
@@ -51,26 +63,45 @@ export function SchematicIntelligencePanel() {
           <ul>{extraction.warnings.slice(0, 20).map((warning, index) => <li key={index}>{warning}</li>)}</ul>
         </details>}
       </>}
+      {selectedPart && <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+        <h3 style={{ marginTop: 0 }}>Selected BoardView component: {selectedPart.name}</h3>
+        {!selectedMatch || pagesFor(selectedMatch).length === 0
+          ? <p>No exact schematic page match is currently available for this component.</p>
+          : <>
+            <p>Match status: <strong>{selectedMatch.status}</strong>. Matching is lexical evidence, not proof of electrical connectivity.</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {pagesFor(selectedMatch).map(pageIndex => <button key={pageIndex} type="button" onClick={() => openPage(pageIndex)}
+                style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                Open schematic page {pageIndex + 1}
+              </button>)}
+            </div>
+          </>}
+      </section>}
       {linked && <>
         <h3>Matching summary</h3>
         <p>Components: {linked.summary.components.matched} matched · {linked.summary.components.ambiguous} ambiguous · {linked.summary.components.unmatched} unmatched</p>
         <p>Nets: {linked.summary.nets.matched} matched · {linked.summary.nets.ambiguous} ambiguous · {linked.summary.nets.unmatched} unmatched</p>
         <p>Pins: {linked.summary.pins.matched} candidate · {linked.summary.pins.ambiguous} ambiguous · {linked.summary.pins.unmatched} unmatched</p>
-        <p style={{ color: 'var(--dv-color)' }}>Matches are lexical evidence only. They do not prove electrical connectivity.</p>
+        <p>All matches are lexical evidence only. They do not prove pin-to-net or electrical connectivity.</p>
         <h3>Component matches</h3>
         <div style={{ display: 'grid', gap: 6 }}>
           {linked.matches.filter(match => match.entityKind === 'component').map(match => {
             const partIndex = board.parts.findIndex(part => part.name === match.boardEntityId);
-            return <button
-              key={match.id}
-              type="button"
-              disabled={partIndex < 0}
-              onClick={() => { if (partIndex >= 0) boardStore.selectPart(partIndex, { cause: 'search' }); }}
-              style={{ textAlign: 'left', padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: partIndex < 0 ? 'default' : 'pointer' }}
-            >
-              <strong>{match.boardLabel}</strong> — {match.status} · {match.schematicNodeIds.length} schematic occurrence(s)
-              {match.warnings.length > 0 && <small style={{ display: 'block', opacity: 0.75 }}>{match.warnings[0]}</small>}
-            </button>;
+            const pageIndexes = pagesFor(match);
+            return <div key={match.id} style={{ display: 'grid', gap: 5, padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)' }}>
+              <button type="button" disabled={partIndex < 0}
+                onClick={() => { if (partIndex >= 0) boardStore.selectPart(partIndex, { cause: 'search' }); }}
+                style={{ textAlign: 'left', padding: 0, border: 0, background: 'transparent', color: 'var(--dv-color)', cursor: partIndex < 0 ? 'default' : 'pointer' }}>
+                <strong>{match.boardLabel}</strong> — {match.status} · {pageIndexes.length} page occurrence(s)
+              </button>
+              {pageIndexes.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {pageIndexes.map(pageIndex => <button key={pageIndex} type="button" onClick={() => openPage(pageIndex)}
+                  style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Page {pageIndex + 1}
+                </button>)}
+              </div>}
+              {match.warnings.length > 0 && <small style={{ opacity: 0.75 }}>{match.warnings[0]}</small>}
+            </div>;
           })}
         </div>
       </>}
