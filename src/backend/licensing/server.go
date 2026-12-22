@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/binary"
 	"math/big"
 	"encoding/json"
 	"errors"
@@ -116,7 +117,8 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 // validateBoundDevicePublicKey supports software Installation ID keys and legacy TPM CNG blobs.
 func validateBoundDevicePublicKey(installationID, encoded, suppliedFingerprint string) ([]byte, string, error) {
 	if installationID == "" { return validateLegacyTPMKey(encoded, suppliedFingerprint) }
-	if _, err := uuid.Parse(installationID); err != nil { return nil, "", errors.New("invalid_installation_id") }
+	parsedID, err := uuid.Parse(installationID)
+	if err != nil || parsedID.Version() != 4 { return nil, "", errors.New("invalid_installation_id") }
 	pub, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil || len(pub) < 64 || len(pub) > 512 { return nil, "", errors.New("invalid_public_key") }
 	parsed, err := x509.ParsePKIXPublicKey(pub)
@@ -131,7 +133,7 @@ func validateBoundDevicePublicKey(installationID, encoded, suppliedFingerprint s
 
 func validateLegacyTPMKey(encoded, suppliedFingerprint string) ([]byte, string, error) {
 	pub, err := base64.StdEncoding.DecodeString(encoded)
-	if err != nil || len(pub) != 72 { return nil, "", errors.New("invalid_public_key") }
+	if err != nil || len(pub) != 72 || binary.LittleEndian.Uint32(pub[:4]) != 0x31534345 || binary.LittleEndian.Uint32(pub[4:8]) != 32 { return nil, "", errors.New("invalid_public_key") }
 	x, y := elliptic.Unmarshal(elliptic.P256(), append([]byte{4}, pub[8:]...))
 	if x == nil || y == nil { return nil, "", errors.New("invalid_public_key") }
 	sum := sha256.Sum256(pub); fingerprint := hex.EncodeToString(sum[:])
