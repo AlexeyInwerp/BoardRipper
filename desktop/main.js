@@ -577,6 +577,7 @@ ipcMain.handle('licensing:get-trial-status', () => {
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
+ipcMain.handle('licensing:get-configuration', () => ({ offlineAvailable: licenseConfig.offlineConfigured, onlineAvailable: licenseConfig.configured }));
 ipcMain.handle('licensing:import-offline-license', async () => {
   if (!licenseConfig.offlineConfigured) {
     return { status: 'verification_not_configured', message: 'This build has no DTIT license verification public key. Install a correctly configured build.' };
