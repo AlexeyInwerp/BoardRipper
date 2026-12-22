@@ -8,7 +8,8 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-		"encoding/hex"
+	"encoding/hex"
+	"math/big"
 	"encoding/json"
 	"errors"
 		"net/http"
@@ -84,7 +85,7 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 		if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_request"}); return }
 		key := strings.ToUpper(strings.TrimSpace(req.ActivationKey))
 		if len(key) < 12 || len(key) > 80 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_activation_key"}); return }
-		pub, fingerprint, err := validateDevicePublicKey(req.PublicKey, req.Fingerprint)
+		pub, fingerprint, err := validateBoundDevicePublicKey(req.InstallationID, req.PublicKey, req.Fingerprint)
 		if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":err.Error()}); return }
 		nonce, err := base64.StdEncoding.DecodeString(req.Challenge)
 		if err != nil || len(nonce) != 32 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_challenge"}); return }
