@@ -11,7 +11,6 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
-	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -92,4 +91,3 @@ func TestTPMChallengeRejectsInvalidSignature(t *testing.T) {
 	if verifyTPMSignature(blob, nonce, signP1363(t, key, []byte("different nonce"))) { t.Fatal("signature for another challenge accepted") }
 }
 
-var _ = big.NewInt
