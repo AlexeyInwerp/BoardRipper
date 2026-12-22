@@ -27,7 +27,7 @@ function verifyLicenseToken(token, publicKey, fingerprint, now = Date.now()) {
     const claims = JSON.parse(payloadBytes.toString('utf8'));
     if (claims.product !== PRODUCT || claims.type !== 'license') return { status: 'wrong_product' };
     if (claims.device_fingerprint !== fingerprint) return { status: 'wrong_device' };
-    if (!claims.license_id || !claims.plan || !Array.isArray(claims.features) || claims.features.some(feature => typeof feature !== 'string' || !KNOWN_FEATURES.has(feature)) || new Set(claims.features).size !== claims.features.length || !Number.isSafeInteger(claims.issued_at) ||
+    if (!claims.license_id || !claims.plan || (claims.activation_mode !== undefined && !['online', 'offline'].includes(claims.activation_mode)) || !Array.isArray(claims.features) || claims.features.some(feature => typeof feature !== 'string' || !KNOWN_FEATURES.has(feature)) || new Set(claims.features).size !== claims.features.length || !Number.isSafeInteger(claims.issued_at) ||
         !Number.isSafeInteger(claims.expires_at) || !Number.isSafeInteger(claims.offline_grace_until) ||
         claims.expires_at <= claims.issued_at || claims.offline_grace_until < claims.issued_at) return { status: 'invalid_claims' };
     const nowSeconds = Math.floor(now / 1000);
@@ -58,7 +58,7 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
   function save(token) {
     const result = verifyLicenseToken(token, publicKey, getFingerprint(), now());
     if (result.status !== 'license_active') return result;
-    write({ version: 1, token, lastOnlineAt: now(), lastSeenAt: now() });
+    write({ version: 1, token, activationMode: result.claims.activation_mode || 'online', lastOnlineAt: now(), lastSeenAt: now() });
     return result;
   }
   function getStatus() {
@@ -82,7 +82,7 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
         stored.lastOnlineAt > current + CLOCK_TOLERANCE_MS) {
       return { status: 'local_license_state_invalid' };
     }
-    if (current >= offlineGraceUntil) return { status: 'offline_grace_expired', claims: verified.claims };
+    if (!isOfflineIssued && current >= offlineGraceUntil) return { status: 'offline_grace_expired', claims: verified.claims };
     if (current > stored.lastSeenAt) write({ ...stored, lastSeenAt: current });
     return { status: 'license_active', claims: verified.claims, offlineGraceUntil };
   }
