@@ -5,15 +5,17 @@ const { registerWorklistIpc } = require('./worklist-files');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
 const { createTrialEngine } = require('./trial-engine');
 const { createHardwareIdentity } = require('./hardware-identity');
+const { createInstallationIdentity } = require('./installation-identity');
 const { createLicenseTokenStore } = require('./license-token');
 const { loadLicenseConfig } = require('./license-config');
 const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
 const trialEngine = createTrialEngine({ app, safeStorage });
-const hardwareIdentity = createHardwareIdentity();
+const hardwareIdentity = createHardwareIdentity(); // retained for legacy TPM diagnostics
+const installationIdentity = createInstallationIdentity({ app, safeStorage });
 const licenseTokenStore = createLicenseTokenStore({
   app, safeStorage,
   publicKey: licenseConfig.publicKey,
-  getFingerprint: () => hardwareIdentity.getIdentity().fingerprint || '',
+  getFingerprint: () => installationIdentity.getIdentity().fingerprint || '',
 });
 const fs = require('fs');
 const {
@@ -574,8 +576,9 @@ ipcMain.handle('licensing:get-trial-status', () => {
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
-ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
-ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
+ipcMain.handle('licensing:get-hardware-identity', () => installationIdentity.getIdentity());
+ipcMain.handle('licensing:get-installation-identity', () => installationIdentity.getIdentity());
+ipcMain.handle('licensing:sign-challenge', (_event, challenge) => installationIdentity.signChallenge(challenge));
 
 ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
   if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) return { status: 'invalid_input', message: 'Enter a valid activation key.' };
@@ -584,16 +587,16 @@ ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
   let base;
   try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
   if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) return { status: 'insecure_server_url', message: 'License activation requires HTTPS.' };
-  const identity = hardwareIdentity.getIdentity();
-  if (identity.status !== 'ok') return { status: 'device_identity_unavailable', message: 'A supported TPM device identity is required for activation.' };
+  const identity = installationIdentity.getIdentity();
+  if (identity.status !== 'ok') return { status: 'device_identity_unavailable', message: 'The installation identity is unavailable. Check Windows secure storage and do not delete the licensing identity file.' };
   try {
     const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-    const challengeResponse = await net.fetch(new URL('/v1/license/challenge', base).toString(), { method: 'POST', headers, body: JSON.stringify({ public_key: identity.publicKey, fingerprint: identity.fingerprint }) });
+    const challengeResponse = await net.fetch(new URL('/v1/license/challenge', base).toString(), { method: 'POST', headers, body: JSON.stringify({ installation_id: identity.installationId, public_key: identity.publicKey, fingerprint: identity.fingerprint }) });
     const challenge = await challengeResponse.json();
     if (!challengeResponse.ok || typeof challenge.challenge_id !== 'string' || typeof challenge.challenge !== 'string') return { status: 'challenge_failed', message: challenge.error || 'The licensing server could not issue a device challenge.' };
-    const proof = hardwareIdentity.signChallenge(challenge.challenge);
-    if (proof.status !== 'ok' || typeof proof.signature !== 'string') return { status: 'tpm_proof_failed', message: proof.message || 'The TPM could not sign the activation challenge.' };
-    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), { method: 'POST', headers, body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), public_key: identity.publicKey, fingerprint: identity.fingerprint, challenge_id: challenge.challenge_id, challenge: challenge.challenge, signature: proof.signature }) });
+    const proof = installationIdentity.signChallenge(challenge.challenge);
+    if (proof.status !== 'ok' || typeof proof.signature !== 'string') return { status: 'device_proof_failed', message: proof.message || proof.code || 'The installation key could not sign the activation challenge.' };
+    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), { method: 'POST', headers, body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), installation_id: identity.installationId, public_key: identity.publicKey, fingerprint: identity.fingerprint, challenge_id: challenge.challenge_id, challenge: challenge.challenge, signature: proof.signature }) });
     const payload = await response.json();
     if (!response.ok) return { status: 'rejected', message: payload.message || payload.error || 'The licensing server rejected this activation.' };
     if (typeof payload.token !== 'string') return { status: 'verification_failed', message: 'Server response did not contain a signed license token.' };
@@ -608,7 +611,7 @@ ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
       const restarted = await startBackendAndLoad();
       if (!restarted) return { status: 'activated_backend_restart_failed', message: 'License is active, but the local backend could not restart with the new permissions. Restart the application.' };
     }
-    return { status: 'activated', message: 'TPM challenge, license signature, device binding and feature entitlements verified.' };
+    return { status: 'activated', message: 'Installation-key challenge, license signature, installation binding and feature entitlements verified.' };
   } catch { return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' }; }
 });
 
