@@ -3,7 +3,7 @@
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-[System.System.Windows.Forms.Application]::EnableVisualStyles()
+[System.Windows.Forms.Application]::EnableVisualStyles()
 
 $base = [AppDomain]::CurrentDomain.BaseDirectory
 $generator = Join-Path $base "DTIT-Owner-License-Generator.exe"
