@@ -77,3 +77,30 @@ test('fails closed when OS secure storage is unavailable', () => {
     assert.equal(engine.getStatus().status, 'secure_storage_unavailable');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('rejects a structurally invalid trial record instead of restarting it', () => {
+  const f = fixture();
+  try {
+    f.engine.getStatus();
+    const statePath = path.join(f.dir, 'licensing', 'trial-state.bin');
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    state.trialId = 'not-a-uuid';
+    fs.writeFileSync(statePath, JSON.stringify(state));
+    assert.equal(f.engine.getStatus().status, 'trial_state_invalid');
+  } finally { f.cleanup(); }
+});
+
+test('requires online validation when persisted trial start time is ahead of system time', () => {
+  const f = fixture();
+  try {
+    const first = f.engine.getStatus();
+    const statePath = path.join(f.dir, 'licensing', 'trial-state.bin');
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    state.startedAt += 10 * 60 * 1000;
+    state.expiresAt += 10 * 60 * 1000;
+    state.lastSeenAt += 10 * 60 * 1000;
+    fs.writeFileSync(statePath, JSON.stringify(state));
+    assert.equal(f.engine.getStatus().status, 'clock_rollback_detected');
+    assert.equal(first.status, 'trial_active');
+  } finally { f.cleanup(); }
+});
