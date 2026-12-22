@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
-  // Request native open-file dialog
+  // Open the in-app Help Center from the native application menu.\n  onOpenHelp: (callback) => {\n    const listener = (_event, section) => callback(section);\n    ipcRenderer.on('app:open-help', listener);\n    return () => ipcRenderer.removeListener('app:open-help', listener);\n  },\n\n  // Request native open-file dialog
   showOpenDialog: () => ipcRenderer.invoke('show-open-dialog'),
 
   // Read a file from an absolute path → { name, size, lastModified, buffer }
