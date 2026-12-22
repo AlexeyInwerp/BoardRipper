@@ -89,3 +89,16 @@ test('rejects unknown or duplicate feature claims', () => {
     }
   } finally { f.cleanup(); }
 });
+
+test('offline-issued license remains valid beyond online grace while unexpired', () => {
+  const f = fixture(); try {
+    const offlineClaims = { ...f.claims, activation_mode: 'offline', expires_at: Math.floor((1_800_000_000_000 + 30 * 86400000) / 1000), offline_grace_until: Math.floor((1_800_000_000_000 + 30 * 86400000) / 1000) };
+    const bytes = Buffer.from(JSON.stringify(offlineClaims));
+    const token = bytes.toString('base64url') + '.' + crypto.sign(null, bytes, f.pair.privateKey).toString('base64url');
+    assert.equal(f.store.save(token).status, 'license_active');
+    f.setNow(1_800_000_000_000 + 10 * 86400000);
+    assert.equal(f.store.getStatus().status, 'license_active');
+    f.setNow(1_800_000_000_000 + 31 * 86400000);
+    assert.equal(f.store.getStatus().status, 'license_expired');
+  } finally { f.cleanup(); }
+});
