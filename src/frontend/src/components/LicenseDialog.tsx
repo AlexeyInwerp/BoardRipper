@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react';
+
+type TrialStatus = {
+  status: string;
+  trialDays: number;
+  startedAt: number | null;
+  expiresAt: number | null;
+  remainingDays: number;
+  reason?: string | null;
+  plan?: string;
+  offlineGraceUntil?: number;
+  licenseStatus?: string;
+};
+
+type HardwareIdentity = {
+  status: string;
+  fingerprint?: string;
+  provider?: string;
+  assurance?: string;
+  code?: string;
+  message?: string;
+};
+
+type ActivationResult = { status: string; message?: string };
+
+
+
+function licenseStatusMessage(status?: string): string | null {
+  const messages: Record<string, string> = {
+    verification_not_configured: 'License verification is not configured in this build. Contact the DTIT administrator.',
+    invalid_signature: 'The license signature is invalid. Do not use this license token; contact the DTIT administrator.',
+    invalid_token: 'The stored license token is invalid or corrupted. Activate again with a valid key.',
+    invalid_claims: 'The license token contains invalid claims. Contact the DTIT administrator.',
+    wrong_product: 'This license was issued for a different product.',
+    wrong_device: 'This license is bound to a different device.',
+    license_expired: 'This license has expired. Enter a renewed activation key.',
+    offline_grace_expired: 'The offline grace period has ended. Connect to the licensing server and reactivate.',
+    clock_rollback_detected: 'The system clock moved backwards. Correct the Windows date and time, then refresh.',
+    not_yet_valid: 'This license is not valid yet. Check the activation date with the administrator.',
+  };
+  return status ? messages[status] || null : null;
+}
+
+function formatDate(value: number | null): string {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString();
+}
+
+export function LicenseDialog() {
+  const [open, setOpen] = useState(false);
+  const [trial, setTrial] = useState<TrialStatus | null>(null);
+  const [device, setDevice] = useState<HardwareIdentity | null>(null);
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const refresh = async () => {
+    const api = window.electronAPI?.licensing;
+    if (!api) return;
+    try {
+      const [status, identity] = await Promise.all([api.getTrialStatus(), api.getHardwareIdentity()]);
+      setTrial(status);
+      setDevice(identity);
+      if (status.status !== 'trial_active') setOpen(true);
+    } catch {
+      setError('Licensing service is unavailable in this application build.');
+    }
+  };
+
+  useEffect(() => { void refresh(); }, []);
+
+  const activate = async () => {
+    if (!key.trim() || busy) return;
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      const result = await window.electronAPI?.licensing?.activateLicense(key.trim());
+      if (!result || result.status !== 'activated') {
+        setError(result?.message || 'Activation could not be completed.');
+      } else {
+        setNotice('License activated successfully.');
+        setKey('');
+        await refresh();
+      }
+    } catch {
+      setError('Could not contact the licensing service. Check your internet connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const expired = trial && trial.status !== 'trial_active';
+  return (
+    <>
+      <button
+        type="button"
+        className="license-status-trigger"
+        onClick={() => setOpen(true)}
+        title="View trial and activation status"
+      >
+        {trial?.status === 'license_active' ? `License: ${trial.plan || 'Active'}` : trial?.status === 'trial_active' ? `Trial: ${trial.remainingDays}d left` : 'Activate DTIT Repair AI'}
+      </button>
+      {open && (
+        <div className="library-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dtit-license-title">
+          <div className="library-modal library-modal-wide dtit-license-modal">
+            <div className="library-modal-title" id="dtit-license-title">DTIT Repair AI — License & Activation</div>
+            <div className="library-modal-filename">
+              {trial?.status === 'license_active'
+                ? `Your ${trial.plan || 'paid'} license is active and bound to this device.`
+                : trial?.status === 'trial_active'
+                  ? 'Your free trial is active. You can continue using the application during this period.'
+                  : expired
+                    ? 'Your trial or license is no longer active. Enter a valid activation key to continue.'
+                    : 'Checking your license status…'}
+            </div>
+
+            <div className="dtit-license-summary">
+              <div><span>License status</span><strong>{trial?.status || 'Checking'}</strong></div>
+              <div><span>Plan / trial</span><strong>{trial?.status === 'license_active' ? (trial.plan || 'Licensed') : trial ? `${trial.trialDays} days` : '—'}</strong></div>
+              <div><span>Trial expires</span><strong>{formatDate(trial?.expiresAt ?? null)}</strong></div>
+              <div><span>Days remaining</span><strong>{trial?.remainingDays ?? '—'}</strong></div>
+              {trial?.offlineGraceUntil && <div><span>Offline grace until</span><strong>{formatDate(trial.offlineGraceUntil)}</strong></div>}
+            </div>
+
+            <div className="library-modal-field">
+              <span>Activation key</span>
+              <input
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="DTIT-XXXX-XXXX-XXXX-XXXX"
+                value={key}
+                onChange={(event) => setKey(event.target.value.toUpperCase())}
+                disabled={busy}
+              />
+              <small>Enter the activation key issued by your DTIT administrator.</small>
+            </div>
+
+            <div className="library-modal-field">
+              <span>Device binding</span>
+              <div className="dtit-license-device">
+                <strong>{device?.status === 'ok' ? 'TPM identity available' : 'TPM identity unavailable'}</strong>
+                <code>{device?.fingerprint || device?.message || device?.code || 'Not detected'}</code>
+                {device?.fingerprint && <button type="button" onClick={() => void navigator.clipboard?.writeText(device.fingerprint!)}>Copy Device ID</button>}
+              </div>
+            </div>
+
+            {trial?.licenseStatus && licenseStatusMessage(trial.licenseStatus) && (
+              <div className="library-modal-message-err" role="alert">{licenseStatusMessage(trial.licenseStatus)}</div>
+            )}
+            {error && <div className="library-modal-message-err" role="alert">{error}</div>}
+            {notice && <div className="library-modal-message-ok" role="status">{notice}</div>}
+
+            <div className="library-modal-actions">
+              <button type="button" onClick={() => void refresh()} disabled={busy}>Refresh status</button>
+              <button type="button" onClick={() => setOpen(false)} disabled={busy}>Close</button>
+              <button type="button" className="library-modal-save" onClick={() => void activate()} disabled={busy || key.trim().length < 8 || device?.status !== 'ok'}>
+                {busy ? 'Activating…' : 'Activate license'}
+              </button>
+            </div>
+            <div className="dtit-license-footnote">
+              Device identity is used to bind the license to this PC. Activation requires an internet connection.
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

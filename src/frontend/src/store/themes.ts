@@ -80,7 +80,7 @@ export interface Theme {
    * render-setting overrides by `paletteOverrides`, applied over the user's
    * own pin groups and part types so their keywords and prefixes stay theirs
    * and only the colours change. Absent = the theme leaves pin and part
-   * colours to the render settings (BoardRipper Default).
+   * colours to the render settings (DTIT Repair AI Default).
    */
   palette?: ThemePalette;
 
@@ -163,7 +163,7 @@ const DARK_UI: Theme['ui'] = {
 export const THEMES: Record<string, Theme> = {
   default: {
     id: 'default',
-    label: 'BoardRipper Default',
+    label: 'DTIT Repair AI Default',
     // Note for future palette work: avoid AI-cliché colour schemes —
     // saturated cyan-blue dashboards and warm amber/orange "cyberpunk"
     // accents are both visually generic now. When picking a new default
@@ -325,6 +325,94 @@ export const THEMES: Record<string, Theme> = {
   },
 };
 
+
+/** Additional curated board palettes and low-glare eye-comfort presets. */
+function makeBoardTheme(
+  id: string, label: string, ui: Theme['ui'], board: Theme['board'],
+): Theme {
+  return { id, label, ui, board, palette: undefined, boardOverrides: undefined };
+}
+
+Object.assign(THEMES, {
+  midnightBlue: makeBoardTheme('midnightBlue', 'Midnight Blue', {
+    bgPrimary: '#080f1c', bgSecondary: '#101b2c', bgTertiary: '#14243a',
+    textPrimary: '#e3edf8', textSecondary: '#9db1c9', accent: '#55a9ef',
+    border: '#263b55', iconBoardBg: '#4aa879', iconPdfBg: '#d16b70',
+  }, {
+    canvasBackground: '#07101c', boardFill: '#13243a', outline: '#4b91c9',
+    selection: '#ffd166', butterflySelection: '#55b8e8', selectedPart: '#ff8066',
+    labelText: '#e8f1fc', labelPart: '#d7e8fa', labelNet: '#81c8f2',
+    netLabelBg: '#07101c', netLabelBgOpacity: 0.82,
+    partOutlineTop: '#6c9ec5', partOutlineBottom: '#b48d63', copperTop: '#4aa8e8', copperBottom: '#d58b52',
+  }),
+  forestPcb: makeBoardTheme('forestPcb', 'Forest PCB', {
+    bgPrimary: '#091610', bgSecondary: '#102219', bgTertiary: '#183326',
+    textPrimary: '#e1f0e5', textSecondary: '#a0b9a8', accent: '#61bd83',
+    border: '#294b37', iconBoardBg: '#66bb6a', iconPdfBg: '#d87970',
+  }, {
+    canvasBackground: '#08150f', boardFill: '#183b2b', outline: '#75b78a',
+    selection: '#f2d36b', butterflySelection: '#6fc8bd', selectedPart: '#ff8a65',
+    labelText: '#f0f7ef', labelPart: '#e0f0e3', labelNet: '#a7e3c0',
+    netLabelBg: '#07120c', netLabelBgOpacity: 0.8,
+    partOutlineTop: '#8bc49a', partOutlineBottom: '#c59a62', copperTop: '#64b9a0', copperBottom: '#c78b54',
+  }),
+  graphitePro: makeBoardTheme('graphitePro', 'Graphite Pro', {
+    bgPrimary: '#14171b', bgSecondary: '#1d2228', bgTertiary: '#272e36',
+    textPrimary: '#edf0f3', textSecondary: '#b0bac4', accent: '#a5b4c4',
+    border: '#3a444f', iconBoardBg: '#7eb58a', iconPdfBg: '#d17b78',
+  }, {
+    canvasBackground: '#101317', boardFill: '#252b31', outline: '#7d8995',
+    selection: '#f2cf62', butterflySelection: '#7dbce0', selectedPart: '#ff8068',
+    labelText: '#f2f4f6', labelPart: '#e1e6eb', labelNet: '#a9d2ef',
+    netLabelBg: '#101317', netLabelBgOpacity: 0.82,
+    partOutlineTop: '#9ba6b1', partOutlineBottom: '#b59a70', copperTop: '#7ab6df', copperBottom: '#d19a63',
+  }),
+  warmPaper: makeBoardTheme('warmPaper', 'Warm Paper', {
+    bgPrimary: '#f1ede3', bgSecondary: '#e6dfd1', bgTertiary: '#ddd4c3',
+    textPrimary: '#29261f', textSecondary: '#625c50', accent: '#8b6842',
+    border: '#c8bda9', iconBoardBg: '#648b62', iconPdfBg: '#b65d52',
+  }, {
+    canvasBackground: '#d9d0bf', boardFill: '#f4efdf', outline: '#756b5c',
+    selection: '#b75b25', butterflySelection: '#477e9d', selectedPart: '#8c302c',
+    labelText: '#29261f', labelPart: '#393329', labelNet: '#315e78',
+    netLabelBg: '#fffaf0', netLabelBgOpacity: 0.9,
+    partOutlineTop: '#82745e', partOutlineBottom: '#a16b3d', copperTop: '#397b9c', copperBottom: '#b66a36',
+  }),
+  highContrast: makeBoardTheme('highContrast', 'High Contrast', {
+    bgPrimary: '#000000', bgSecondary: '#111111', bgTertiary: '#202020',
+    textPrimary: '#ffffff', textSecondary: '#dddddd', accent: '#00d7ff',
+    border: '#555555', iconBoardBg: '#00e676', iconPdfBg: '#ff5252',
+  }, {
+    canvasBackground: '#000000', boardFill: '#111111', outline: '#ffffff',
+    selection: '#ffff00', butterflySelection: '#00e5ff', selectedPart: '#ff3b30',
+    labelText: '#ffffff', labelPart: '#ffffff', labelNet: '#00e5ff',
+    netLabelBg: '#000000', netLabelBgOpacity: 0.95,
+    partOutlineTop: '#ffffff', partOutlineBottom: '#00e5ff', copperTop: '#00e5ff', copperBottom: '#ffb300',
+  }),
+  eyeComfortSage: makeBoardTheme('eyeComfortSage', 'Eye Comfort · Sage', {
+    bgPrimary: '#101a16', bgSecondary: '#18251f', bgTertiary: '#22332a',
+    textPrimary: '#e0e9df', textSecondary: '#b1c0b2', accent: '#91b79a',
+    border: '#344a3b', iconBoardBg: '#7fae83', iconPdfBg: '#bd8178',
+  }, {
+    canvasBackground: '#142019', boardFill: '#26382d', outline: '#819c85',
+    selection: '#d7c77a', butterflySelection: '#91c4ad', selectedPart: '#e08c70',
+    labelText: '#edf3e9', labelPart: '#dce8dc', labelNet: '#b4d7c1',
+    netLabelBg: '#101a14', netLabelBgOpacity: 0.88,
+    partOutlineTop: '#9bb8a0', partOutlineBottom: '#b3a078', copperTop: '#85b8a1', copperBottom: '#c29a68',
+  }),
+  eyeComfortAmber: makeBoardTheme('eyeComfortAmber', 'Eye Comfort · Warm Amber', {
+    bgPrimary: '#1a1711', bgSecondary: '#252016', bgTertiary: '#332b1d',
+    textPrimary: '#f0e7d5', textSecondary: '#c9b99b', accent: '#d3ad70',
+    border: '#51432d', iconBoardBg: '#9aa66a', iconPdfBg: '#c47b63',
+  }, {
+    canvasBackground: '#1b1812', boardFill: '#342d20', outline: '#a18a63',
+    selection: '#e6c66d', butterflySelection: '#b4a078', selectedPart: '#e28c67',
+    labelText: '#f5eddc', labelPart: '#e9ddc5', labelNet: '#e0c28a',
+    netLabelBg: '#17140f', netLabelBgOpacity: 0.9,
+    partOutlineTop: '#b9a47d', partOutlineBottom: '#d08a55', copperTop: '#d0a96a', copperBottom: '#9d7951',
+  }),
+});
+
 const STORAGE_KEY = 'boardripper-theme';
 const ACCENT_OVERRIDE_KEY = 'boardripper-accent-override';
 const BACKGROUND_OVERRIDE_KEY = 'boardripper-background-override';
@@ -432,7 +520,7 @@ export function applyUiScaleToDOM(scale: number) {
  */
 /**
  * Display names of the built-in schemes that are words, not names: `Dark` and
- * `Light` translate; `BoardRipper Default` and `Landrex Classic` are product
+ * `Light` translate; `DTIT Repair AI Default` and `Landrex Classic` are product
  * names and stay as `theme.label`. `Theme.label` itself stays a string — it is
  * also the user-typed name of a custom theme, persisted as such. Render with
  * `themeDisplayName(theme)`: `ref ? t(ref) : theme.label`.
@@ -453,7 +541,7 @@ export function themeDisplayName(theme: Pick<Theme, 'id' | 'label'>): MessageRef
 }
 
 export const ACCENT_PRESETS: ReadonlyArray<{ hex: string; label: string }> = [
-  { hex: '#4a9eff', label: 'BoardRipper default' },
+  { hex: '#4a9eff', label: 'DTIT blue' },
   // Pantone Bright Red C — the canonical post-2002 Atari Fuji red.
   { hex: '#e5141e', label: 'ATARI Red (Pantone Bright Red C)' },
   // Atari 2600 silver-label rainbow stripe (1983) — five-bar packaging

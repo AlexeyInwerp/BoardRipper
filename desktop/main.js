@@ -1,8 +1,20 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell, net } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, net, safeStorage } = require('electron');
 const path = require('path');
 const os = require('os');
 const { registerWorklistIpc } = require('./worklist-files');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
+const { createTrialEngine } = require('./trial-engine');
+const { createHardwareIdentity } = require('./hardware-identity');
+const { createLicenseTokenStore } = require('./license-token');
+const { loadLicenseConfig } = require('./license-config');
+const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
+const trialEngine = createTrialEngine({ app, safeStorage });
+const hardwareIdentity = createHardwareIdentity();
+const licenseTokenStore = createLicenseTokenStore({
+  app, safeStorage,
+  publicKey: licenseConfig.publicKey,
+  getFingerprint: () => hardwareIdentity.getIdentity().fingerprint || '',
+});
 const fs = require('fs');
 const {
   pickFreePort,
@@ -42,7 +54,7 @@ app.commandLine.appendSwitch('use-angle', 'default');
 // ── Crash logging ──
 const LOG_DIR = path.join(app.getPath('userData'), 'logs');
 try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch {}
-const LOG_FILE = path.join(LOG_DIR, 'boardripper.log');
+const LOG_FILE = path.join(LOG_DIR, 'dtit-repair-ai.log');
 
 function log(level, msg) {
   const line = `[${new Date().toISOString()}] [${level}] ${msg}\n`;
@@ -56,7 +68,7 @@ function logFatal(context, err) {
   log('FATAL', msg);
   try {
     dialog.showErrorBox(
-      `BoardRipper — Fatal Error`,
+      `DTIT Repair AI — Fatal Error`,
       `${context}\n\n${err?.stack || err?.message || String(err)}\n\nLog file: ${LOG_FILE}`,
     );
   } catch {}
@@ -70,7 +82,7 @@ process.on('unhandledRejection', (reason) => {
   logFatal('Unhandled rejection in main process', reason);
 });
 
-log('INFO', '═══ BoardRipper starting ═══');
+log('INFO', '═══ DTIT Repair AI starting ═══');
 log('INFO', `Electron ${process.versions.electron}, Chrome ${process.versions.chrome}, Node ${process.versions.node}`);
 log('INFO', `Platform: ${process.platform} ${process.arch}`);
 log('INFO', `App path: ${app.getAppPath()}`);
@@ -203,7 +215,9 @@ function createWindow() {
     height: 900,
     minWidth: 800,
     minHeight: 600,
-    title: 'BoardRipper',
+    title: 'DTIT Repair AI',
+    // Canonical DTIT Repair AI Windows icon (multi-size ICO).
+    icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -213,10 +227,10 @@ function createWindow() {
 
   // 2-Window Mode: Dockview pops out the PDF group via window.open(). Override
   // child BrowserWindow options so the detached window has a sensible title,
-  // no menu bar, the BoardRipper icon, and the same preload as the main window.
+  // no menu bar, the DTIT Repair AI icon, and the same preload as the main window.
   // Without this handler, Electron's default child window has the application
-  // menu and a "BoardRipper" title (inherited from the loaded page title).
-  const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
+  // menu and a "DTIT Repair AI" title (inherited from the loaded page title).
+  const childIconPath = path.join(__dirname, 'icon.ico');
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     log('INFO', `Popout requested: ${url}`);
     return {
@@ -226,7 +240,7 @@ function createWindow() {
         height: 1200,
         minWidth: 400,
         minHeight: 400,
-        title: 'BoardRipper PDF',
+        title: 'DTIT Repair AI PDF',
         autoHideMenuBar: true,
         icon: fs.existsSync(childIconPath) ? childIconPath : undefined,
         webPreferences: {
@@ -263,7 +277,7 @@ function createWindow() {
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     log('ERROR', `Failed to load: ${errorDescription} (code ${errorCode}) URL: ${validatedURL}`);
     dialog.showErrorBox(
-      'BoardRipper — Load Failed',
+      'DTIT Repair AI — Load Failed',
       `Failed to load the app.\n\n${errorDescription} (code ${errorCode})\nURL: ${validatedURL}\n\nLog: ${LOG_FILE}`,
     );
   });
@@ -339,12 +353,15 @@ function createWindow() {
         { role: 'front' },
       ],
     },
-    ...(isMac ? [] : [{
+    {
       label: 'Help',
       submenu: [
+        { label: 'User Guide', accelerator: 'F1', click: () => mainWindow?.webContents.send('app:open-help', 'start') },
+        { label: 'Keyboard Shortcuts', click: () => mainWindow?.webContents.send('app:open-help', 'shortcuts') },
+        { type: 'separator' },
         { label: 'Check for Updates…', click: () => checkForUpdatesFromMenu() },
       ],
-    }]),
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -421,7 +438,7 @@ async function startBackendAndLoad() {
     s.mcpEnabled = false;
     saveSettings(s);
     dialog.showErrorBox(
-      'BoardRipper — MCP server failed to start',
+      'DTIT Repair AI — MCP server failed to start',
       `The local server did not become healthy in time. MCP has been disabled.\n\nLog: ${LOG_FILE}`,
     );
     return false;
@@ -531,6 +548,46 @@ ipcMain.handle('show-item-in-folder', (_event, relativePath) => {
 
 // Return process.platform — used by the renderer for label formatting.
 ipcMain.handle('platform', () => process.platform);
+
+// Licensing L1: encrypted local trial status. Activation and server validation
+// are added in later licensing phases; this endpoint never grants a paid license.
+ipcMain.handle('licensing:get-trial-status', () => {
+  const paid = licenseTokenStore.getStatus();
+  if (paid.status === 'license_active') {
+    return { ...paid, plan: paid.claims.plan, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000 };
+  }
+  const trial = trialEngine.getStatus();
+  return { ...trial, licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
+});
+ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
+ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
+ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
+
+ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
+  if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) return { status: 'invalid_input', message: 'Enter a valid activation key.' };
+  const serverUrl = licenseConfig.serverUrl;
+  if (!serverUrl) return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
+  let base;
+  try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
+  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) return { status: 'insecure_server_url', message: 'License activation requires HTTPS.' };
+  const identity = hardwareIdentity.getIdentity();
+  if (identity.status !== 'ok') return { status: 'device_identity_unavailable', message: 'A supported TPM device identity is required for activation.' };
+  try {
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    const challengeResponse = await net.fetch(new URL('/v1/license/challenge', base).toString(), { method: 'POST', headers, body: JSON.stringify({ public_key: identity.publicKey, fingerprint: identity.fingerprint }) });
+    const challenge = await challengeResponse.json();
+    if (!challengeResponse.ok || typeof challenge.challenge_id !== 'string' || typeof challenge.challenge !== 'string') return { status: 'challenge_failed', message: challenge.error || 'The licensing server could not issue a device challenge.' };
+    const proof = hardwareIdentity.signChallenge(challenge.challenge);
+    if (proof.status !== 'ok' || typeof proof.signature !== 'string') return { status: 'tpm_proof_failed', message: proof.message || 'The TPM could not sign the activation challenge.' };
+    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), { method: 'POST', headers, body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), public_key: identity.publicKey, fingerprint: identity.fingerprint, challenge_id: challenge.challenge_id, challenge: challenge.challenge, signature: proof.signature }) });
+    const payload = await response.json();
+    if (!response.ok) return { status: 'rejected', message: payload.message || payload.error || 'The licensing server rejected this activation.' };
+    if (typeof payload.token !== 'string') return { status: 'verification_failed', message: 'Server response did not contain a signed license token.' };
+    const verified = licenseTokenStore.save(payload.token);
+    if (verified.status !== 'license_active') return { status: 'verification_failed', message: 'Signed license rejected: ' + verified.status + '.' };
+    return { status: 'activated', message: 'TPM challenge, license signature and device binding verified.' };
+  } catch { return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' }; }
+});
 
 // Worklists: <userData>/worklists/<id>.json — the same directory and format
 // the backend sidecar serves (its DATA_DIR is userData), so worklists are the
@@ -675,7 +732,7 @@ function netRequest(url, { maxBytes, timeoutMs, file, onProgress }) {
       if (err) { try { req.abort(); } catch {} reject(err); } else resolve(value);
     };
     const req = net.request({ url, redirect: 'follow' });
-    req.setHeader('User-Agent', `BoardRipper-Desktop/${UPDATE_VERSION}`);
+    req.setHeader('User-Agent', `DTIT-Repair-AI-Desktop/${UPDATE_VERSION}`);
     req.setHeader('Cache-Control', 'no-cache');
     const timer = setTimeout(() => finish(new Error('timed out')), timeoutMs);
     req.on('response', (res) => {
@@ -757,7 +814,7 @@ async function offerRestart() {
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'info',
     message: 'The update is ready',
-    detail: 'BoardRipper installs it when it quits. Restart now?',
+    detail: 'DTIT Repair AI installs it when it quits. Restart now?',
     buttons: ['Restart Now', 'Later'],
     defaultId: 0,
     cancelId: 1,
@@ -783,12 +840,12 @@ async function checkForUpdatesFromMenu() {
     return;
   }
   if (st.phase !== 'available') {
-    await dialog.showMessageBox(mainWindow, { type: 'info', message: 'BoardRipper is up to date', detail: `You are running ${st.current}.` });
+    await dialog.showMessageBox(mainWindow, { type: 'info', message: 'DTIT Repair AI is up to date', detail: `You are running ${st.current}.` });
     return;
   }
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'info',
-    message: `BoardRipper ${st.latest.version} is available`,
+    message: `DTIT Repair AI ${st.latest.version} is available`,
     detail: `You are running ${st.current}.`,
     buttons: ['Download and Install', 'Release Notes', 'Later'],
     defaultId: 0,

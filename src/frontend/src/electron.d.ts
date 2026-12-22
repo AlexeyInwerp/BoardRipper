@@ -15,7 +15,14 @@ interface ElectronScanResult {
 }
 
 interface ElectronAPI {
+  licensing?: {
+    getTrialStatus: () => Promise<{ status: string; trialDays: number; startedAt: number | null; expiresAt: number | null; remainingDays: number; reason?: string | null }>;
+    getHardwareIdentity: () => Promise<{ status: string; fingerprint?: string; publicKey?: string; provider?: string; assurance?: string; code?: string; message?: string; publicKey?: string }>;
+    signChallenge: (challengeBase64: string) => Promise<{ status: string; signature?: string; code?: string; message?: string }>;
+    activateLicense: (activationKey: string) => Promise<{ status: string; message?: string }>;
+  };
   showOpenDialog: () => Promise<void>;
+  onOpenHelp?: (callback: (section?: string) => void) => () => void;
   readFile: (filePath: string) => Promise<ElectronFileResult>;
   onOpenFiles: (callback: (filePaths: string[]) => void) => void;
 

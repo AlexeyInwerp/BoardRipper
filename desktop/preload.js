@@ -1,6 +1,19 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  licensing: {
+    getTrialStatus: () => ipcRenderer.invoke('licensing:get-trial-status'),
+    getHardwareIdentity: () => ipcRenderer.invoke('licensing:get-hardware-identity'),
+    signChallenge: (challengeBase64) => ipcRenderer.invoke('licensing:sign-challenge', challengeBase64),
+    activateLicense: (activationKey) => ipcRenderer.invoke('licensing:activate-license', activationKey),
+  },
+  // Open the in-app Help Center from the native application menu.
+  onOpenHelp: (callback) => {
+    const listener = (_event, section) => callback(section);
+    ipcRenderer.on('app:open-help', listener);
+    return () => ipcRenderer.removeListener('app:open-help', listener);
+  },
+
   // Request native open-file dialog
   showOpenDialog: () => ipcRenderer.invoke('show-open-dialog'),
 

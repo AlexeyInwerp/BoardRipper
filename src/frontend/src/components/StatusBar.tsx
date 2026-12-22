@@ -21,7 +21,7 @@ export function StatusBar() {
             {board.formatVersion ? `${board.format} (${board.formatVersion})` : board.format}
           </span>
           <span className="statusbar-sep">|</span>
-          <span title={t('status.version.title', 'BoardRipper version')}>v{__APP_VERSION__}</span>
+          <span title={t('status.version.title', 'DTIT Repair AI version')}>v{__APP_VERSION__}</span>
           <span className="statusbar-sep">|</span>
           <span>{t('status.components', 'Components: {n}', { n: board.parts.length })}</span>
           <span className="statusbar-sep">|</span>
@@ -58,7 +58,7 @@ export function StatusBar() {
           )}
         </>
       ) : (
-        <span>{t('status.idle', 'BoardRipper v{version} — Supports {formats} formats. Vibecoded by RipperDoc', { version: __APP_VERSION__, formats: getAllExtensions().join(', ') })}</span>
+        <span>{t('status.idle', 'DTIT Repair AI v{version} — Supports {formats} board formats.', { version: __APP_VERSION__, formats: getAllExtensions().join(', ') })}</span>
       )}
       {mem && (
         <>

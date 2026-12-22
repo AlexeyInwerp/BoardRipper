@@ -5,7 +5,7 @@
  * PDF Pan/Zoom) and performs the gesture they want for it in a shared test
  * window. We detect the gesture, bind it, auto-fill its opposite, tick the
  * chip, and auto-advance to the next surface. OS momentum is detected live and
- * leaves BoardRipper's own glide OFF so the two don't compound. Everything is
+ * leaves DTIT Repair AI's own glide OFF so the two don't compound. Everything is
  * applied on Save; the verbose Debug-panel recognizer remains for inspection.
  *
  * Styling reuses the .library-modal-* shell plus .welcome-* additions.
@@ -231,7 +231,7 @@ function WelcomeSetupBody() {
   return (
     <div className="library-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="library-modal library-modal-wide welcome-modal">
-        <div className="library-modal-title" id="welcome-title">{t('welcome.title', 'Welcome to BoardRipper')}</div>
+        <div className="library-modal-title" id="welcome-title">{t('welcome.title', 'Welcome to DTIT Repair AI')}</div>
         <div className="library-modal-filename">
           {t('welcome.intro', 'The most important step is navigation setup. Pick an action, then do the gesture you want for it in the box. You can change everything later in Settings.')}
         </div>
@@ -272,7 +272,7 @@ function WelcomeSetupBody() {
           <span className="welcome-check-text">
             {/* i18n: {title} is the bold lead "BoardRipper momentum" */
               rich(t('welcome.momentum.text', '{title} — adds glide after a flick. Leave off if your device already scrolls with momentum.', { title: slot('title') }), {
-                title: <b>{t('welcome.momentum.title', 'BoardRipper momentum')}</b>,
+                title: <b>{t('welcome.momentum.title', 'DTIT Repair AI momentum')}</b>,
               })}
             {osMomentum && <span className="welcome-check-note"> {/* i18n: follows "Leave off if your device already scrolls with momentum." — the OS momentum was detected and the option was switched off */ t('welcome.momentum.detected', 'Your device already does — left off.')}</span>}
           </span>

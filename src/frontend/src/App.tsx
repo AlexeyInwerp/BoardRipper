@@ -10,6 +10,7 @@ import type {
 } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { Toolbar } from './components/Toolbar';
+import { HelpCenter } from './components/HelpCenter';
 import { consumeTextFastGraduationNotice } from './store/render-settings';
 import { StatusBar } from './components/StatusBar';
 import { ContextMenu } from './components/ContextMenu';
@@ -24,6 +25,7 @@ import { BoardViewerPanel } from './panels/BoardViewerPanel';
 import { PdfViewerPanel } from './panels/PdfViewerPanel';
 import { DatabaseEditorPanel } from './panels/DatabaseEditorPanel';
 import { WorklistPanel } from './panels/WorklistPanel';
+import { SchematicIntelligencePanel } from './panels/SchematicIntelligencePanel';
 import { BoardTab } from './components/BoardTab';
 import { PdfTab } from './components/PdfTab';
 import { HomeBackdrop } from './components/home/HomeBackdrop';
@@ -34,6 +36,7 @@ import { PeekHintChip } from './components/PeekHintChip';
 import { FZKeyDialog } from './components/FZKeyDialog';
 import { WelcomeSetup } from './components/WelcomeSetup';
 import { FirstRunSetup } from './components/FirstRunSetup';
+import { LicenseDialog } from './components/LicenseDialog';
 import { SessionRestorePrompt } from './components/SessionRestorePrompt';
 import { setDockviewApi, ensureBoardPanel, boardPanelId, isRedockingPdf } from './store/dockview-api';
 import { boardStore } from './store/board-store';
@@ -70,6 +73,11 @@ const components: Record<string, React.FC<IDockviewPanelProps>> = {
   databaseEditor: (props) => (
     <PanelErrorBoundary label={msg('panel.databaseEditor.title', 'Database Editor')}>
       <DatabaseEditorPanel {...props} />
+    </PanelErrorBoundary>
+  ),
+  schematicIntelligence: () => (
+    <PanelErrorBoundary label="AI Schematic Analyzer">
+      <SchematicIntelligencePanel />
     </PanelErrorBoundary>
   ),
   worklist: () => (
@@ -278,7 +286,7 @@ function App() {
         // Friendly redirect — same directory ships both files and the
         // alphabetised listing puts the image first.
         boardStore.addToast(
-          t('drop.dockerTarball', "'{file}' is the Docker image tarball, not the drop-to-update bundle. Download 'boardripper-update-v*.tar' (or the 'latest-update.tar' alias) from the releases directory and drop that instead.", { file: file.name }),
+          t('drop.dockerTarball', "'{file}' is the Docker image tarball, not the drop-to-update bundle. Download 'app-update-v*.tar' (or the 'latest-update.tar' alias) from the releases directory and drop that instead.", { file: file.name }),
           'error',
         );
         return;
@@ -304,7 +312,7 @@ function App() {
       // i18n: appended to a list of up to three file names when more were dropped
       const more = skipped.length > 3 ? ' ' + t('drop.andMore', '(+{n} more)', { n: skipped.length - 3 }) : '';
       boardStore.addToast(
-        t('drop.ignoredUnsupported', '{n, plural, one {Ignored unsupported file: {list}} other {Ignored # unsupported files: {list}}}. BoardRipper opens boardview files and PDFs.', { n: skipped.length, list: shown + more }),
+        t('drop.ignoredUnsupported', '{n, plural, one {Ignored unsupported file: {list}} other {Ignored # unsupported files: {list}}}. DTIT Repair AI opens boardview files and PDFs.', { n: skipped.length, list: shown + more }),
         'error',
       );
     }
@@ -448,6 +456,7 @@ function App() {
           you pressed a handle in the first. */}
       <ResizePopup />
       <ShortcutsOverlay />
+      <HelpCenter />
       <TranslationCorrection />
       {isLiteBuild() && !isOfflineBuild() && <UpdatePrompt />}
       {toasts.length > 0 && (
@@ -491,7 +500,7 @@ function App() {
           <div className="drop-overlay-content">
             {t('drop.overlay.title', 'Drop board files, PDFs, archives, or an update bundle')}
             <div className="drop-overlay-hint" translate="no">
-              {/* i18n: file kinds and names; translate only the two words boards and pdfs, keep the names and arrows */ t('drop.overlay.hint', 'boards · pdfs · zip / 7z / rar → incoming/ · boardripper-update-v*.tar · latest-update.tar · *.brupdate')}
+              {/* i18n: file kinds and names; translate only the two words boards and pdfs, keep the names and arrows */ t('drop.overlay.hint', 'boards · pdfs · zip / 7z / rar → incoming/ · app-update-v*.tar · latest-update.tar · *.brupdate')}
             </div>
           </div>
         </div>
@@ -503,6 +512,7 @@ function App() {
       <WelcomeSetup />
       <FirstRunSetup />
       <SessionRestorePrompt />
+      {isElectron() && <LicenseDialog />}
     </div>
   );
 }
