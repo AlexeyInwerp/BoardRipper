@@ -108,3 +108,25 @@ export function extractSchematicDocument(
     warnings,
   };
 }
+
+/** Minimal structural contract implemented by the existing PdfStore. */
+export interface PdfStoreSchematicSource {
+  documentByName(fileName: string): {
+    pageCount: number;
+    textPages: SchematicPdfTextItem[][];
+  } | null;
+}
+
+/**
+ * Read only text already present in PdfStore's extraction cache.
+ * Returns null when the named PDF is not open. It never triggers PDF loading
+ * or extraction, so callers can wait for PdfStore.textExtracting to become false.
+ */
+export function extractSchematicFromPdfStore(
+  store: PdfStoreSchematicSource,
+  fileName: string,
+): SchematicDocumentExtraction | null {
+  const document = store.documentByName(fileName);
+  if (!document) return null;
+  return extractSchematicDocument(fileName, document.textPages, document.pageCount);
+}
