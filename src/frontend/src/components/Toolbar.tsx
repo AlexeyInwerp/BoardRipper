@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle } from '@tabler/icons-react';
+import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconCpu } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useUpdateStore } from '../hooks/useUpdateStore';
@@ -27,6 +27,7 @@ import { countInBoardTab, countInPdf, findInBoardTab, findInPdf } from '../store
 import { SearchScopeBadge, type SearchScope } from './SearchScopeBadge';
 import { isTwoWindowMode, toggleTwoWindowMode, onTwoWindowModeChange } from '../store/two-window-mode';
 import { uiZoom } from '../store/ui-zoom';
+import { ensureSchematicIntelligencePanel } from '../store/dockview-api';
 
 declare const __APP_VERSION__: string;
 
@@ -685,6 +686,16 @@ export function Toolbar() {
         data-tooltip={isElectron() ? t('toolbar.open.tooltip', 'Open boards or PDFs') : t('toolbar.open.tooltipDevice', 'Open boards or PDFs from your device')}
       >
         <IconUpload size={16} stroke={1.75} />{t('toolbar.open', 'Open')}
+      </button>
+
+      <button
+        onClick={ensureSchematicIntelligencePanel}
+        className="toolbar-btn toolbar-quiet"
+        data-testid="schematic-intelligence-open"
+        data-tooltip="Open AI Schematic Analyzer"
+      >
+        <IconCpu size={16} stroke={1.75} />
+        <span>AI Analyzer</span>
       </button>
 
       {/* ── Search, centred ── */}
