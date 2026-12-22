@@ -68,11 +68,25 @@ jobs:
       - name: Verify generator executables
         shell: pwsh
         run: |
-          foreach ($name in @("DTIT-Owner-License-Generator.exe", "DTIT-Owner-License-Generator-UI.exe")) {
-            $path = Join-Path "release-artifacts" $name
+          $checks = @(
+            @{ Name = "DTIT-Owner-License-Generator.exe"; MinimumBytes = 100000 },
+            # PS2EXE GUI launchers can legitimately be much smaller than a Go binary.
+            @{ Name = "DTIT-Owner-License-Generator-UI.exe"; MinimumBytes = 10000 }
+          )
+          foreach ($check in $checks) {
+            $path = Join-Path "release-artifacts" $check.Name
             if (!(Test-Path $path)) { throw "EXE missing: $path" }
             $item = Get-Item $path
-            if ($item.Length -lt 100000) { throw "EXE unexpectedly small: $path" }
+            if ($item.Length -lt $check.MinimumBytes) {
+              throw "EXE unexpectedly small ($($item.Length) bytes): $path"
+            }
+            $stream = [System.IO.File]::OpenRead($path)
+            try {
+              $header = New-Object byte[] 2
+              if ($stream.Read($header, 0, 2) -ne 2 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) {
+                throw "Invalid Windows executable header: $path"
+              }
+            } finally { $stream.Dispose() }
             Get-FileHash $path -Algorithm SHA256 | Format-List
           }
       - uses: actions/upload-artifact@v4
