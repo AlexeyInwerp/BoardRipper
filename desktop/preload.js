@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     signChallenge: (challengeBase64) => ipcRenderer.invoke('licensing:sign-challenge', challengeBase64),
     activateLicense: (activationKey) => ipcRenderer.invoke('licensing:activate-license', activationKey),
     importOfflineLicense: () => ipcRenderer.invoke('licensing:import-offline-license'),
+    getConfiguration: () => ipcRenderer.invoke('licensing:get-configuration'),
   },
   // Open the in-app Help Center from the native application menu.
   onOpenHelp: (callback) => {
