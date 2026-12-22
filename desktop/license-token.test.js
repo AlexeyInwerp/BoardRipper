@@ -14,7 +14,7 @@ function fixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dtit-license-'));
   let now = 1_800_000_000_000;
   const safeStorage = { isEncryptionAvailable: () => true, encryptString: s => Buffer.from(s), decryptString: b => b.toString() };
-  const claims = { type:'license', product:'DTIT_REPAIR_AI', license_id:'lic-1', plan:'professional',
+  const claims = { type:'license', product:'DTIT_REPAIR_AI', license_id:'lic-1', plan:'professional', features:['board_viewer','pdf_viewer','databank','worklists','schematic_ai','mcp'],
     device_fingerprint:fingerprint, issued_at:Math.floor(now/1000), expires_at:Math.floor((now+30*86400000)/1000),
     offline_grace_until:Math.floor((now+OFFLINE_GRACE_MS)/1000) };
   const bytes = Buffer.from(JSON.stringify(claims));
@@ -68,5 +68,24 @@ test('enforces the earlier signed offline-grace deadline', () => {
     assert.equal(f.store.save(shortToken).status, 'license_active');
     f.setNow(1_800_000_000_000 + 2 * 86400000);
     assert.equal(f.store.getStatus().status, 'offline_grace_expired');
+  } finally { f.cleanup(); }
+});
+
+test('rejects licenses with missing feature claims', () => {
+  const f = fixture(); try {
+    const { features, ...claims } = f.claims;
+    const bytes = Buffer.from(JSON.stringify(claims));
+    const token = bytes.toString('base64url') + '.' + crypto.sign(null, bytes, f.pair.privateKey).toString('base64url');
+    assert.equal(verifyLicenseToken(token, f.publicKey, f.fingerprint, f.getNow()).status, 'invalid_claims');
+  } finally { f.cleanup(); }
+});
+
+test('rejects unknown or duplicate feature claims', () => {
+  const f = fixture(); try {
+    for (const features of [['unknown_feature'], ['mcp','mcp']]) {
+      const bytes = Buffer.from(JSON.stringify({ ...f.claims, features }));
+      const token = bytes.toString('base64url') + '.' + crypto.sign(null, bytes, f.pair.privateKey).toString('base64url');
+      assert.equal(verifyLicenseToken(token, f.publicKey, f.fingerprint, f.getNow()).status, 'invalid_claims');
+    }
   } finally { f.cleanup(); }
 });
