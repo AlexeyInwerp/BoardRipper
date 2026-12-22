@@ -10,6 +10,7 @@ on:
       - feature/dtit-repair-ai-complete-rebrand-help
       - feature/licensing-hybrid-l1-trial-engine
       - fix/windows-ci-run126
+      - feature/l8-permission-engine
     paths:
       - "desktop/**"
       - "src/frontend/**"
