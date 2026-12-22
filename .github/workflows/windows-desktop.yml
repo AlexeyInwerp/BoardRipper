@@ -1,4 +1,4 @@
-name: Windows Desktop Build
+name: DTIT Repair AI — Windows Desktop Build
 
 on:
   push:
