@@ -75,10 +75,11 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
     const verified = verifyLicenseToken(stored.token, publicKey, getFingerprint(), current);
     if (verified.status === 'license_expired') return verified;
     if (verified.status !== 'license_active') return verified;
+    const isOfflineIssued = verified.claims.activation_mode === 'offline' || stored.activationMode === 'offline';
     const claimGraceUntil = verified.claims.offline_grace_until * 1000;
     const localGraceUntil = stored.lastOnlineAt + OFFLINE_GRACE_MS;
-    const offlineGraceUntil = Math.min(claimGraceUntil, localGraceUntil);
-    if (stored.lastOnlineAt < verified.claims.issued_at * 1000 - CLOCK_TOLERANCE_MS ||
+    const offlineGraceUntil = isOfflineIssued ? claimGraceUntil : Math.min(claimGraceUntil, localGraceUntil);
+    if ((!isOfflineIssued && stored.lastOnlineAt < verified.claims.issued_at * 1000 - CLOCK_TOLERANCE_MS) ||
         stored.lastOnlineAt > current + CLOCK_TOLERANCE_MS) {
       return { status: 'local_license_state_invalid' };
     }
