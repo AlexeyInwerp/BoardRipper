@@ -32,7 +32,7 @@ type activationRequest struct {
 }
 
 type licensePayload struct { Type string `json:"type"`; Product string `json:"product"`; LicenseID string `json:"license_id"`; Plan string `json:"plan"`; Features []string `json:"features"`; DeviceFingerprint string `json:"device_fingerprint"`; IssuedAt int64 `json:"issued_at"`; ExpiresAt int64 `json:"expires_at"`; OfflineGraceUntil int64 `json:"offline_grace_until"` }
-type trialRequest struct { PublicKey string `json:"public_key"`; Fingerprint string `json:"fingerprint"` }
+type trialRequest struct { InstallationID string `json:"installation_id"`; PublicKey string `json:"public_key"`; Fingerprint string `json:"fingerprint"` }
 type trialPayload struct { Type string `json:"type"`; Product string `json:"product"`; TrialID string `json:"trial_id"`; DeviceFingerprint string `json:"device_fingerprint"`; StartedAt int64 `json:"started_at"`; ExpiresAt int64 `json:"expires_at"`; IssuedAt int64 `json:"issued_at"` }
 type trialResponse struct { Payload trialPayload `json:"payload"`; Token string `json:"token"`; Existing bool `json:"existing"` }
 
@@ -48,10 +48,8 @@ func NewHandler(store *Store, privateKey ed25519.PrivateKey) http.Handler {
 		var req trialRequest
 		dec := json.NewDecoder(r.Body); dec.DisallowUnknownFields()
 		if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_request"}); return }
-		pub, err := base64.StdEncoding.DecodeString(req.PublicKey)
-		if err != nil || len(pub) < 64 || len(pub) > 256 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_public_key"}); return }
-		sum := sha256.Sum256(pub); fingerprint := hex.EncodeToString(sum[:])
-		if !strings.EqualFold(req.Fingerprint, fingerprint) { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"fingerprint_mismatch"}); return }
+		pub, fingerprint, err := validateBoundDevicePublicKey(req.InstallationID, req.PublicKey, req.Fingerprint)
+		if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":err.Error()}); return }
 		now := time.Now().UTC()
 		reg, created, err := store.RegisterTrial(fingerprint, pub, uuid.NewString(), now)
 		if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"trial_registration_failed"}); return }
