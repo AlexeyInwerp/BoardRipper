@@ -70,6 +70,7 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
     unknownEdges: 0, rejectedEdges: 0, warnings: [],
   };
   const warnings = [...graph.warnings];
+  const acceptedConnectivityEdgeIds = new Set<string>();
 
   for (const edge of graph.edges) {
     if (edge.status === 'candidate') {
@@ -80,9 +81,6 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
       connectivity.unknownEdges++;
       continue;
     }
-    if (edge.status === 'verified') connectivity.verifiedEdges++;
-    else if (edge.status === 'manual_confirmed') connectivity.manualConfirmedEdges++;
-
     const from = nodeById.get(edge.from);
     const to = nodeById.get(edge.to);
     const hasExplicitRelation = edge.relation === 'pin-on-net' || edge.relation === 'wire-connects' || edge.relation === 'cross-page-reference';
@@ -93,7 +91,11 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
     if (!from || !to || !hasExplicitRelation || !hasEvidence || !validProvenance) {
       connectivity.rejectedEdges++;
       connectivity.warnings.push('Rejected malformed explicit-connectivity edge: ' + edge.id);
+      continue;
     }
+    acceptedConnectivityEdgeIds.add(edge.id);
+    if (edge.status === 'verified') connectivity.verifiedEdges++;
+    else if (edge.status === 'manual_confirmed') connectivity.manualConfirmedEdges++;
   }
 
   const rails: PowerRailFinding[] = graph.nodes
@@ -104,7 +106,7 @@ export function analyzePowerRails(graph: CircuitGraph): PowerAnalysisResult {
       const evidenceIds = new Set(node.evidenceIds);
       const railWarnings: string[] = [];
       for (const edge of graph.edges) {
-        if (edge.status !== 'verified' && edge.status !== 'manual_confirmed') continue;
+        if (!acceptedConnectivityEdgeIds.has(edge.id)) continue;
         if (edge.to !== node.id && edge.from !== node.id) continue;
         const otherId = edge.from === node.id ? edge.to : edge.from;
         const other = nodeById.get(otherId);
