@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconBook2, IconKeyboard, IconCpu, IconCircuitBoard, IconFileText, IconSearch, IconSettings, IconShieldCheck, IconHelpCircle, IconX } from '@tabler/icons-react';
-import { useT } from '../i18n/react';
 
 type GuideSection = 'start' | 'workspace' | 'board' | 'nets' | 'schematic' | 'library' | 'pdf' | 'settings' | 'shortcuts' | 'troubleshooting' | 'safety';
 
@@ -43,7 +42,6 @@ export function HelpCenter() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<GuideSection>('start');
   const [query, setQuery] = useState('');
-  const t = useT();
   const filtered = useMemo(() => sections.filter(s => s.title.toLowerCase().includes(query.toLowerCase()) || copy[s.id].intro.toLowerCase().includes(query.toLowerCase())), [query]);
   useEffect(() => {
     const openHelp = (section?: string) => {
