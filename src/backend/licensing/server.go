@@ -26,6 +26,7 @@ type activationRequest struct {
 	PublicKey string `json:"public_key"`
 	Fingerprint string `json:"fingerprint"`
 	ChallengeID string `json:"challenge_id"`
+	Challenge string `json:"challenge"`
 	Signature string `json:"signature"`
 }
 
