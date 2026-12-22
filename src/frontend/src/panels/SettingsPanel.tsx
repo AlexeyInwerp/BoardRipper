@@ -2230,7 +2230,7 @@ export function SettingsPanel() {
         </div>
         {themeStore.activeTheme().palette && (
           <p className="settings-hint">
-            {/* i18n: {scheme} is a colour-scheme name (Light, Atari…); "BoardRipper Default" is the default scheme's name */ t('settings.netLines.schemeNote', 'The {scheme} scheme sets the line colours; these apply on BoardRipper Default.', { scheme: (() => { const th = themeStore.activeTheme(); const ref = themeDisplayName(th); return ref ? t(ref) : th.label; })() })}
+            {/* i18n: {scheme} is a colour-scheme name (Light, Atari…); "DTIT Repair AI Default" is the default scheme's name */ t('settings.netLines.schemeNote', 'The {scheme} scheme sets the line colours; these apply on DTIT Repair AI Default.', { scheme: (() => { const th = themeStore.activeTheme(); const ref = themeDisplayName(th); return ref ? t(ref) : th.label; })() })}
           </p>
         )}
         <Slider label={t('settings.netLines.netLineWidth.label', 'Line Width')} value={draft.netLineWidth} min={0.5} max={5} step={0.5} field="netLineWidth" onUpdate={updateDraft}
@@ -2737,7 +2737,7 @@ function CustomThemeStrip() {
       <span>{themeStore.isCustomActive ? t('settings.theme.customThemeActive', 'Custom theme (active)') : t('settings.theme.customTheme', 'Custom theme')}</span>
       <button
         type="button"
-        onClick={() => { if (confirm(t('settings.theme.confirmDeleteCustom', 'Delete the custom theme? This reverts to BoardRipper Default.'))) themeStore.resetCustom(); }}
+        onClick={() => { if (confirm(t('settings.theme.confirmDeleteCustom', 'Delete the custom theme? This reverts to DTIT Repair AI Default.'))) themeStore.resetCustom(); }}
         style={{ marginLeft: 'auto', background: 'none', border: '1px solid var(--border)', color: 'var(--danger)', fontSize: 10, padding: '2px 8px', borderRadius: 3, cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }}
         title={t('settings.theme.deleteCustomTitle', 'Delete the custom theme')}
       >
