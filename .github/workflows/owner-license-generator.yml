@@ -13,8 +13,6 @@ on:
       - 'desktop/offline-license.js'
       - 'desktop/offline-license.test.js'
       - 'desktop/license-token.test.js'
-      - 'desktop/offline-license.js'
-      - 'desktop/offline-license.test.js'
       - 'desktop/license-config.js'
       - 'desktop/build-all.mjs'
       - 'src/frontend/src/electron.d.ts'
@@ -32,7 +30,14 @@ on:
       - 'desktop/installation-identity.test.js'
       - 'desktop/main.js'
       - 'desktop/license-token.js'
+      - 'desktop/offline-license.js'
+      - 'desktop/offline-license.test.js'
+      - 'desktop/license-token.test.js'
+      - 'desktop/license-config.js'
+      - 'desktop/build-all.mjs'
       - 'desktop/preload.js'
+      - 'src/frontend/src/electron.d.ts'
+      - 'src/frontend/src/components/LicenseDialog.tsx'
       - '.github/workflows/owner-license-generator.yml'
   workflow_dispatch:
 
@@ -65,6 +70,9 @@ jobs:
       - name: Test licensing package
         working-directory: src/backend
         run: go test ./licensing -count=1
+      - name: Test Owner offline issuer
+        working-directory: src/backend
+        run: go test ./cmd/dtit-owner-license-generator -count=1
       - name: Build portable Windows x64 CLI engine
         working-directory: src/backend
         run: |
