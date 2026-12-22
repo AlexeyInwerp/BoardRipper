@@ -80,7 +80,7 @@ export function addExplicitConnectivity(graph: CircuitGraph, input: ExplicitConn
     throw new Error('Connectivity evidence must be present and match the requested verified status.');
   }
   if (input.status !== 'verified' && input.status !== 'manual_confirmed') {
-    throw new Error('Connectivity status must be verified or manual_confirmed; candidate evidence cannot establish connectivity.');
+    throw new Error('Connectivity evidence status must match a verified or manual_confirmed request; candidate evidence cannot establish connectivity.');
   }
   if (input.status === 'verified' && input.evidence.method === 'ocr') {
     throw new Error('OCR-only evidence cannot establish verified electrical connectivity.');
