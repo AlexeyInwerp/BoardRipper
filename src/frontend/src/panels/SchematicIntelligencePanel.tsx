@@ -165,8 +165,12 @@ export function SchematicIntelligencePanel() {
             : <div style={{ display: 'grid', gap: 6 }}>
               {powerAnalysis.rails.map(rail => <div key={rail.netNodeId} style={{ padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)' }}>
                 <strong>{rail.label}</strong> — {rail.kind}
-                <div>Page(s): {rail.pageIndexes.map(page => page + 1).join(', ') || 'Unknown'}</div>
+                <div>Page(s): {rail.pageIndexes.length > 0 ? rail.pageIndexes.map(page => <button key={page} type="button" onClick={() => openAndHighlightSchematic(rail.label, page)}
+                  style={{ margin: '2px 4px 2px 0', padding: '3px 6px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Open page {page + 1}
+                </button>) : 'Unknown'}</div>
                 <div>Explicit component connections: {rail.connections.length}</div>
+                <div>Evidence records: {rail.evidenceIds.length}</div>
                 {rail.connections.length > 0 && <div>{rail.connections.map(item => item.component + ' [' + item.status + ']').join(', ')}</div>}
                 {rail.warnings.map((warning, index) => <small key={index} style={{ display: 'block', opacity: 0.75 }}>{warning}</small>)}
               </div>)}
