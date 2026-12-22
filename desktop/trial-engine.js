@@ -41,15 +41,21 @@ function createTrialEngine({ app, safeStorage, now = () => Date.now(), statePath
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     const encrypted = safeStorage.encryptString(JSON.stringify(state));
     const tempPath = filePath + '.tmp';
-    fs.writeFileSync(tempPath, encrypted, { mode: 0o600 });
-    fs.renameSync(tempPath, filePath);
+    try {
+      fs.writeFileSync(tempPath, encrypted, { mode: 0o600 });
+      fs.renameSync(tempPath, filePath);
+    } catch (error) {
+      try { fs.rmSync(tempPath, { force: true }); } catch {}
+      throw error;
+    }
   }
 
   function isValidState(s) {
     return !!s && s.version === STATE_VERSION &&
-      typeof s.trialId === 'string' && /^[a-f0-9-]{36}$/i.test(s.trialId) &&
-      Number.isFinite(s.startedAt) && Number.isFinite(s.expiresAt) &&
-      Number.isFinite(s.lastSeenAt) && s.expiresAt === s.startedAt + TRIAL_DAYS * DAY_MS &&
+      typeof s.trialId === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(s.trialId) &&
+      Number.isSafeInteger(s.startedAt) && Number.isSafeInteger(s.expiresAt) &&
+      Number.isSafeInteger(s.lastSeenAt) && s.startedAt > 0 &&
+      s.expiresAt === s.startedAt + TRIAL_DAYS * DAY_MS &&
       s.lastSeenAt >= s.startedAt;
   }
 
@@ -96,8 +102,9 @@ function createTrialEngine({ app, safeStorage, now = () => Date.now(), statePath
 
     const state = result.state;
     const current = now();
-    if (current + CLOCK_ROLLBACK_TOLERANCE_MS < state.lastSeenAt) {
-      return publicStatus('clock_rollback_detected', state, 'System clock moved backwards. Online validation or activation is required.');
+    if (current + CLOCK_ROLLBACK_TOLERANCE_MS < state.lastSeenAt ||
+        state.startedAt > current + CLOCK_ROLLBACK_TOLERANCE_MS) {
+      return publicStatus('clock_rollback_detected', state, 'System clock moved backwards or trial timestamps are ahead of system time. Online validation or activation is required.');
     }
     if (current >= state.expiresAt) {
       return publicStatus('trial_expired', state, 'The 15-day free trial has expired.');
