@@ -547,6 +547,35 @@ ipcMain.handle('licensing:get-trial-status', () => trialEngine.getStatus());
 ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
 ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
 
+ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
+  if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) {
+    return { status: 'invalid_input', message: 'Enter a valid activation key.' };
+  }
+  const serverUrl = process.env.DTIT_LICENSE_SERVER_URL;
+  if (!serverUrl) {
+    return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
+  }
+  let base;
+  try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
+  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) {
+    return { status: 'insecure_server_url', message: 'License activation requires HTTPS.' };
+  }
+  const identity = hardwareIdentity.getIdentity();
+  if (identity.status !== 'ok') return { status: 'device_identity_unavailable', message: 'A supported TPM device identity is required for activation.' };
+  try {
+    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), public_key: identity.publicKey, fingerprint: identity.fingerprint }),
+    });
+    const payload = await response.json();
+    if (!response.ok) return { status: 'rejected', message: payload.message || payload.error || 'The licensing server rejected this activation.' };
+    return { status: payload.status || 'pending_verification', message: payload.message || 'The licensing server response requires verification.' };
+  } catch {
+    return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' };
+  }
+});
+
 // Worklists: <userData>/worklists/<id>.json — the same directory and format
 // the backend sidecar serves (its DATA_DIR is userData), so worklists are the
 // same with MCP on or off. The renderer only calls these when no backend
