@@ -72,7 +72,7 @@ export function extractSchematicPage(
     textItemCount++;
     const text = item.str;
     tokens.push(...tokenMatches(text, COMPONENT_REFERENCE, pageIndex, itemIndex, item, 'component-reference'));
-    tokens.push(...tokenMatches(text, RAIL_LABEL, pageIndex, itemIndex, item, 'net-label-candidate'));
+    tokens.push(...tokenMatches(text, RAIL_LABEL, pageIndex, itemIndex, item, 'net-label-candidate'));\n    tokens.push(...tokenMatches(text, PIN_LABEL, pageIndex, itemIndex, item, 'pin-label-candidate'));
   }
 
   const seen = new Set<string>();
