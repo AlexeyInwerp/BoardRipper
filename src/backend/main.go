@@ -22,6 +22,7 @@ import (
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
+	"boardripper/licensing"
 	"boardripper/assistant"
 	"boardripper/mcpserver"
 	"boardripper/obd"
@@ -662,6 +663,11 @@ func main() {
 	// CSRF check has to see the request before mux dispatches; gzip wraps
 	// only the inner handler so headers go on the un-compressed response.
 	handler := withSecurityHeaders(withCSRFCheck(gzipMiddleware(mux)))
+	// Desktop sidecars opt into signed-license feature enforcement. Container
+	// deployments do not set this flag and retain their existing access model.
+	if os.Getenv("DTIT_FEATURE_GATES_ENABLED") == "1" {
+		handler = licensing.FeatureGateMiddleware(os.Getenv("DTIT_FEATURES_JSON"), handler)
+	}
 	// Protocol-level timeouts (slowloris defence). ReadHeaderTimeout caps
 	// how long a client can drip-feed headers; ReadTimeout caps the whole
 	// request including body (file uploads up to ~5 min); WriteTimeout
