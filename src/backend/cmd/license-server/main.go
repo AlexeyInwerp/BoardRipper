@@ -19,6 +19,7 @@ func main() {
 	}
 	dbPath := os.Getenv("DTIT_LICENSE_DB")
 	if dbPath == "" { dbPath = "./data/dtit-licenses.db" }
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0700); err != nil { log.Fatalf("create license data directory: %v", err) }
 	store, err := licensing.OpenStore(dbPath)
 	if err != nil { log.Fatalf("open license database: %v", err) }
 	defer store.Close()
