@@ -6,6 +6,7 @@ import { buildCircuitGraph } from '../schematic/graph-engine';
 import { linkBoardToSchematic } from '../schematic/board-linker';
 import { analyzePowerRails } from '../schematic/power-analysis';
 import { assessRailVoltage } from '../schematic/voltage-assessment';
+import { buildComponentDiagnosis } from '../schematic/component-diagnosis';
 import { boardPanelId, pdfPanelId, getDockviewApi } from '../store/dockview-api';
 
 /** Read-only schematic intelligence view over the active BoardView and the
@@ -41,6 +42,17 @@ export function SchematicIntelligencePanel() {
   const graph = useMemo(() => extraction ? buildCircuitGraph(extraction) : null, [extraction]);
   const linked = useMemo(() => board && graph ? linkBoardToSchematic(board, graph) : null, [board, graph]);
   const powerAnalysis = useMemo(() => graph ? analyzePowerRails(graph) : null, [graph]);
+  const componentDiagnosis = useMemo(() => {
+    if (!selectedPart || !powerAnalysis) return null;
+    const measurements: Record<string, { expectedMinV: number | null; expectedMaxV: number | null; measuredV: number | null }> = {};
+    for (const rail of powerAnalysis.rails) {
+      const values = railMeasurements[boardStore.fileName + '::' + rail.netNodeId];
+      if (!values) continue;
+      const parse = (value: string) => value.trim() === '' ? null : Number(value);
+      measurements[rail.netNodeId] = { expectedMinV: parse(values.min), expectedMaxV: parse(values.max), measuredV: parse(values.measured) };
+    }
+    return buildComponentDiagnosis(selectedPart.name, powerAnalysis.rails, measurements);
+  }, [selectedPart?.name, powerAnalysis, railMeasurements, boardStore.fileName]);
 
   const selectedMatch = selectedPart && linked
     ? linked.matches.find(match => match.entityKind === 'component' && match.boardEntityId === selectedPart.name)
@@ -225,6 +237,21 @@ export function SchematicIntelligencePanel() {
           </details>}
         </section>
       </>}
+      {componentDiagnosis && selectedPart && <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+        <h3 style={{ marginTop: 0 }}>Evidence-based component diagnosis · {selectedPart.name}</h3>
+        <p>Diagnostic support only. It uses measured rail values and explicit verified/manual-confirmed schematic connectivity; it does not automatically identify a defective component.</p>
+        {componentDiagnosis.hypotheses.length === 0
+          ? <p>No supported out-of-range rail hypothesis is available. {componentDiagnosis.warnings.join(' ')}</p>
+          : componentDiagnosis.hypotheses.map(item => <div key={item.id} style={{ marginTop: 8, padding: 8, border: '1px solid var(--dv-separator-color)', borderRadius: 4 }}>
+            <strong>{item.title}</strong>
+            <p>{item.observation}</p>
+            <small>Evidence: {item.supportingEvidenceIds.join(', ') || 'Not available'} · {item.evidenceStrength}</small>
+            <p><strong>Recommended verification:</strong></p>
+            <ol>{item.nextChecks.map((check, index) => <li key={index}>{check}</li>)}</ol>
+            <small>{item.limitation}</small>
+          </div>)}
+        {componentDiagnosis.railAssessments.length > 0 && <p>Evaluated explicit rail connections: {componentDiagnosis.railAssessments.length}</p>}
+      </section>}
       {linked && <>
         <h3>Matching summary</h3>
         <p>Components: {linked.summary.components.matched} matched · {linked.summary.components.ambiguous} ambiguous · {linked.summary.components.unmatched} unmatched</p>
