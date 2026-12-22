@@ -7,6 +7,7 @@ on:
       - feature/p8-evidence-based-diagnosis
       - feature/rebrand-dtit-repair-ai
       - feature/dtit-repair-ai-complete-rebrand-help
+      - feature/licensing-hybrid-l1-trial-engine
     paths:
       - "desktop/**"
       - "src/frontend/**"
