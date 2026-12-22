@@ -43,9 +43,9 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
   function read() {
     try {
       if (!fs.existsSync(filePath)) return null;
-      if (!safeStorage.isEncryptionAvailable()) return null;
+      if (!safeStorage.isEncryptionAvailable()) return { __invalidLocalState: true };
       return JSON.parse(safeStorage.decryptString(fs.readFileSync(filePath)));
-    } catch { return null; }
+    } catch { return { __invalidLocalState: true }; }
   }
   function write(value) {
     if (!safeStorage.isEncryptionAvailable()) throw new Error('OS secure storage unavailable.');
@@ -62,16 +62,28 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
   }
   function getStatus() {
     const stored = read();
-    if (!stored || stored.version !== 1 || typeof stored.token !== 'string' ||
-        !Number.isFinite(stored.lastOnlineAt) || !Number.isFinite(stored.lastSeenAt)) return { status: 'no_license' };
+    if (stored?.__invalidLocalState) return { status: 'local_license_state_invalid' };
+    if (!stored) return { status: 'no_license' };
+    if (stored.version !== 1 || typeof stored.token !== 'string' ||
+        !Number.isSafeInteger(stored.lastOnlineAt) || !Number.isSafeInteger(stored.lastSeenAt) ||
+        stored.lastOnlineAt <= 0 || stored.lastSeenAt < stored.lastOnlineAt) {
+      return { status: 'local_license_state_invalid' };
+    }
     const current = now();
     if (current + CLOCK_TOLERANCE_MS < stored.lastSeenAt) return { status: 'clock_rollback_detected' };
     const verified = verifyLicenseToken(stored.token, publicKey, getFingerprint(), current);
     if (verified.status === 'license_expired') return verified;
     if (verified.status !== 'license_active') return verified;
-    if (current - stored.lastOnlineAt > OFFLINE_GRACE_MS) return { status: 'offline_grace_expired', claims: verified.claims };
+    const claimGraceUntil = verified.claims.offline_grace_until * 1000;
+    const localGraceUntil = stored.lastOnlineAt + OFFLINE_GRACE_MS;
+    const offlineGraceUntil = Math.min(claimGraceUntil, localGraceUntil);
+    if (stored.lastOnlineAt < verified.claims.issued_at * 1000 - CLOCK_TOLERANCE_MS ||
+        stored.lastOnlineAt > current + CLOCK_TOLERANCE_MS) {
+      return { status: 'local_license_state_invalid' };
+    }
+    if (current >= offlineGraceUntil) return { status: 'offline_grace_expired', claims: verified.claims };
     if (current > stored.lastSeenAt) write({ ...stored, lastSeenAt: current });
-    return { status: 'license_active', claims: verified.claims, offlineGraceUntil: stored.lastOnlineAt + OFFLINE_GRACE_MS };
+    return { status: 'license_active', claims: verified.claims, offlineGraceUntil };
   }
   return Object.freeze({ save, getStatus });
 }
