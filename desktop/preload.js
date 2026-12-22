@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getTrialStatus: () => ipcRenderer.invoke('licensing:get-trial-status'),
     getHardwareIdentity: () => ipcRenderer.invoke('licensing:get-hardware-identity'),
     signChallenge: (challengeBase64) => ipcRenderer.invoke('licensing:sign-challenge', challengeBase64),
+    activateLicense: (activationKey) => ipcRenderer.invoke('licensing:activate-license', activationKey),
   },
   // Open the in-app Help Center from the native application menu.
   onOpenHelp: (callback) => {
