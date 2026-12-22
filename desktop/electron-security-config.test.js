@@ -20,4 +20,5 @@ test('main and pop-out BrowserWindows explicitly enable renderer sandbox', () =>
     assert.match(options, /nodeIntegration:\s*false/);
     assert.match(options, /sandbox:\s*true/);
   }
+  assert.ok((mainSource.match(/sandbox:\s*true/g) || []).length >= 2, 'main and PDF pop-out windows must both be sandboxed');
 });
