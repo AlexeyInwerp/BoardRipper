@@ -21,9 +21,6 @@ type HardwareIdentity = {
   message?: string;
 };
 
-type ActivationResult = { status: string; message?: string };
-
-
 
 function licenseStatusMessage(status?: string): string | null {
   const messages: Record<string, string> = {
