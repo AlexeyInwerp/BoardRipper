@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('electronAPI', {
   licensing: {
     getTrialStatus: () => ipcRenderer.invoke('licensing:get-trial-status'),
+    getHardwareIdentity: () => ipcRenderer.invoke('licensing:get-hardware-identity'),
+    signChallenge: (challengeBase64) => ipcRenderer.invoke('licensing:sign-challenge', challengeBase64),
   },
   // Open the in-app Help Center from the native application menu.
   onOpenHelp: (callback) => {
