@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -67,9 +68,12 @@ func TestPairing_PersistsAcrossReload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pairings file not written: %v", err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("file mode = %o, want 600", info.Mode().Perm())
 	}
+	// Windows does not expose POSIX mode bits through os.FileMode. The
+	// inherited NTFS DACL is the platform security boundary and must be
+	// validated by the Windows ACL integration check, not this Unix-mode test.
 
 	ps2, err := LoadPairings(dir)
 	if err != nil {
