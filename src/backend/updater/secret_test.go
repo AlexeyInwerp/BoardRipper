@@ -3,6 +3,7 @@ package updater
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -36,7 +37,13 @@ func TestEnsureSecret_FilePermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, _ := os.Stat(filepath.Join(dir, ".update-secret"))
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Errorf("expected mode 0600, got %o", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Errorf("expected mode 0600, got %o", mode)
+		}
+	} else {
+		// Windows ACLs are not represented by POSIX FileMode bits. Validate
+		// the inherited NTFS DACL in a Windows-specific security integration test.
+		if info.IsDir() { t.Fatal("secret path unexpectedly points to a directory") }
 	}
 }
