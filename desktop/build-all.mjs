@@ -90,7 +90,7 @@ const IGNORE_PATTERNS = [
 // Step 1: Build frontend (once)
 // ═══════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-console.log(`  BoardRipper v${APP_VERSION} — Desktop Build`);
+console.log(`  DTIT Repair AI v${APP_VERSION} — Desktop Build`);
 console.log(`${'═'.repeat(60)}`);
 
 const targets = [
@@ -197,14 +197,14 @@ if (buildMac) {
 
   const commonOpts = {
     dir: DESKTOP,
-    name: 'BoardRipper',
+    name: 'DTIT Repair AI',
     platform: 'darwin',
     out: OUT_DIR,
     overwrite: true,
     icon: existsSync(path.join(DESKTOP, 'icon.icns'))
       ? path.join(DESKTOP, 'icon.icns')
       : undefined,
-    appBundleId: 'com.boardripper.app',
+    appBundleId: 'com.dtit.repairai',
     appVersion: APP_VERSION,
     ignore: [...IGNORE_PATTERNS, /^\/bin\/win32($|\/)/],
   };
@@ -216,14 +216,14 @@ if (buildMac) {
   const [x64Path] = await packager({ ...commonOpts, arch: 'x64' });
 
   const { makeUniversalApp } = await import('@electron/universal');
-  const universalDir = path.join(OUT_DIR, 'BoardRipper-darwin-universal');
+  const universalDir = path.join(OUT_DIR, 'DTIT Repair AI-darwin-universal');
   mkdirSync(universalDir, { recursive: true });
-  const universalAppPath = path.join(universalDir, 'BoardRipper.app');
+  const universalAppPath = path.join(universalDir, 'DTIT Repair AI.app');
 
   console.log('  --- Merging into universal binary ---');
   await makeUniversalApp({
-    x64AppPath: path.join(x64Path, 'BoardRipper.app'),
-    arm64AppPath: path.join(arm64Path, 'BoardRipper.app'),
+    x64AppPath: path.join(x64Path, 'DTIT Repair AI.app'),
+    arm64AppPath: path.join(arm64Path, 'DTIT Repair AI.app'),
     outAppPath: universalAppPath,
     force: true,
   });
@@ -231,7 +231,7 @@ if (buildMac) {
   rmSync(arm64Path, { recursive: true });
   rmSync(x64Path, { recursive: true });
 
-  const zipName = `BoardRipper-macOS-universal-v${APP_VERSION}.zip`;
+  const zipName = `DTIT Repair AI-macOS-universal-v${APP_VERSION}.zip`;
   const zipPath = path.join(OUT_DIR, zipName);
   console.log(`  --- Creating ${zipName} ---`);
   zipApp(universalAppPath, zipPath);
@@ -252,7 +252,7 @@ if (buildLegacy) {
 
   const [appPath] = await packager({
     dir: DESKTOP,
-    name: 'BoardRipper Legacy',
+    name: 'DTIT Repair AI Legacy',
     platform: 'darwin',
     arch: 'x64',
     electronVersion: LEGACY_ELECTRON_VERSION,
@@ -261,16 +261,16 @@ if (buildLegacy) {
     icon: existsSync(path.join(DESKTOP, 'icon.icns'))
       ? path.join(DESKTOP, 'icon.icns')
       : undefined,
-    appBundleId: 'com.boardripper.app',
+    appBundleId: 'com.dtit.repairai',
     appVersion: APP_VERSION,
     // Ship the fat darwin/server (macOS runs its x64 slice on legacy).
     ignore: [...IGNORE_PATTERNS, /^\/bin\/win32($|\/)/],
   });
 
-  const zipName = `BoardRipper-Legacy-macOS-x64-v${APP_VERSION}.zip`;
+  const zipName = `DTIT Repair AI-Legacy-macOS-x64-v${APP_VERSION}.zip`;
   const zipPath = path.join(OUT_DIR, zipName);
   console.log(`  --- Creating ${zipName} ---`);
-  zipApp(path.join(appPath, 'BoardRipper Legacy.app'), zipPath);
+  zipApp(path.join(appPath, 'DTIT Repair AI Legacy.app'), zipPath);
 
   results.push({ target: 'macOS legacy (x64)', path: zipPath, time: elapsed(t2) });
 }
@@ -288,7 +288,7 @@ if (buildWin) {
 
   const [appPath] = await packager({
     dir: DESKTOP,
-    name: 'BoardRipper',
+    name: 'DTIT Repair AI',
     platform: 'win32',
     arch: 'x64',
     out: OUT_DIR,
@@ -298,14 +298,14 @@ if (buildWin) {
       : undefined,
     appVersion: APP_VERSION,
     win32metadata: {
-      ProductName: 'BoardRipper',
-      CompanyName: 'BoardRipper',
+      ProductName: 'DTIT Repair AI',
+      CompanyName: 'DTIT Repair AI',
       FileDescription: 'PCB Boardview File Viewer',
     },
     ignore: [...IGNORE_PATTERNS, /^\/bin\/darwin($|\/)/],
   });
 
-  const zipName = `BoardRipper-Windows-x64-v${APP_VERSION}.zip`;
+  const zipName = `DTIT Repair AI-Windows-x64-v${APP_VERSION}.zip`;
   const zipPath = path.join(OUT_DIR, zipName);
   console.log(`  --- Creating ${zipName} ---`);
   zipApp(appPath, zipPath);
@@ -319,7 +319,7 @@ rmSync(BUILD_INFO, { force: true });
 // Summary
 // ═══════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-console.log(`  Build complete — BoardRipper v${APP_VERSION}  (${elapsed(t0)} total)`);
+console.log(`  Build complete — DTIT Repair AI v${APP_VERSION}  (${elapsed(t0)} total)`);
 console.log(`${'═'.repeat(60)}`);
 for (const r of results) {
   console.log(`  ✅  ${r.target.padEnd(22)} ${r.time.padStart(7)}  →  ${r.path}`);
