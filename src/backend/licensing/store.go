@@ -18,6 +18,8 @@ type TrialRegistration struct {
 
 type Store struct { db *sql.DB }
 
+type LicenseRecord struct { LicenseID string; KeyHash string; Plan string; ExpiresAt *time.Time; MaxDevices int; Status string }
+
 func OpenStore(path string) (*Store, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil { return nil, err }
@@ -31,6 +33,15 @@ CREATE TABLE IF NOT EXISTS trial_registrations (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_trial_expiry ON trial_registrations(expires_at);
+CREATE TABLE IF NOT EXISTS license_keys (
+  license_id TEXT PRIMARY KEY,
+  key_hash TEXT NOT NULL UNIQUE,
+  plan TEXT NOT NULL,
+  expires_at INTEGER,
+  max_devices INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at INTEGER NOT NULL
+);
 `); err != nil { db.Close(); return nil, err }
 	return &Store{db: db}, nil
 }
@@ -56,4 +67,15 @@ func (s *Store) RegisterTrial(fingerprint string, publicKey []byte, trialID stri
 	if err != nil { return TrialRegistration{}, false, err }
 	if err = tx.Commit(); err != nil { return TrialRegistration{}, false, err }
 	return reg, true, nil
+}
+
+func (s *Store) CreateLicense(record LicenseRecord, now time.Time) error {
+	if record.LicenseID == "" || record.KeyHash == "" || record.Plan == "" || record.MaxDevices < 1 {
+		return errors.New("invalid license record")
+	}
+	var expiry any
+	if record.ExpiresAt != nil { expiry = record.ExpiresAt.UTC().Unix() }
+	_, err := s.db.Exec("INSERT INTO license_keys(license_id,key_hash,plan,expires_at,max_devices,status,created_at) VALUES(?,?,?,?,?,?,?)",
+		record.LicenseID, record.KeyHash, record.Plan, expiry, record.MaxDevices, "active", now.UTC().Unix())
+	return err
 }
