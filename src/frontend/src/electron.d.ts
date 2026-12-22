@@ -16,7 +16,7 @@ interface ElectronScanResult {
 
 interface ElectronAPI {
   licensing?: {
-    getTrialStatus: () => Promise<{ status: string; trialDays: number; startedAt: number | null; expiresAt: number | null; remainingDays: number; reason?: string | null; features?: string[] }>;
+    getTrialStatus: () => Promise<{ status: string; trialDays: number; startedAt: number | null; expiresAt: number | null; remainingDays: number; reason?: string | null; features?: string[]; activationMode?: string }>;
     getFeatureAccess: () => Promise<{ status: string; plan: string | null; features: string[] }>;
     getHardwareIdentity: () => Promise<{ status: string; fingerprint?: string; publicKey?: string; provider?: string; assurance?: string; code?: string; message?: string; publicKey?: string }>;
     signChallenge: (challengeBase64: string) => Promise<{ status: string; signature?: string; code?: string; message?: string }>;
