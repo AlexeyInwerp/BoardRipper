@@ -27,7 +27,13 @@ export function SchematicIntelligencePanel() {
   const selectedPin = boardStore.selectedPin;
   const selectedNetName = selectedPin?.net || boardStore.selection.highlightedNet;
   const pdfName = pdfStore.fileName;
-  const [railMeasurements, setRailMeasurements] = useState<Record<string, { min: string; max: string; measured: string }>>({});
+  const [railMeasurements, setRailMeasurements] = useState<Record<string, { min: string; max: string; measured: string }>>(() => {
+    try {
+      if (typeof localStorage === 'undefined') return {};
+      const saved = localStorage.getItem('dtit-boardripper-rail-measurements-v1');
+      return saved ? JSON.parse(saved) as Record<string, { min: string; max: string; measured: string }> : {};
+    } catch { return {}; }
+  });
   const extraction = useMemo(() => {
     if (!pdfName || !pdfStore.documentByName(pdfName)) return null;
     return extractSchematicFromPdfStore(pdfStore, pdfName);
@@ -176,7 +182,8 @@ export function SchematicIntelligencePanel() {
                 <details>
                   <summary>Compare measured voltage (V)</summary>
                   {(() => {
-                    const values = railMeasurements[rail.netNodeId] ?? { min: '', max: '', measured: '' };
+                    const measurementKey = boardStore.fileName + '::' + rail.netNodeId;
+                    const values = railMeasurements[measurementKey] ?? { min: '', max: '', measured: '' };
                     const parse = (value: string) => value.trim() === '' ? null : Number(value);
                     const assessment = assessRailVoltage({
                       expectedMinV: parse(values.min),
@@ -184,10 +191,14 @@ export function SchematicIntelligencePanel() {
                       measuredV: parse(values.measured),
                     });
                     const update = (key: 'min' | 'max' | 'measured', value: string) =>
-                      setRailMeasurements(current => ({
-                        ...current,
-                        [rail.netNodeId]: { ...(current[rail.netNodeId] ?? { min: '', max: '', measured: '' }), [key]: value },
-                      }));
+                      setRailMeasurements(current => {
+                        const next = {
+                          ...current,
+                          [measurementKey]: { ...(current[measurementKey] ?? { min: '', max: '', measured: '' }), [key]: value },
+                        };
+                        try { localStorage.setItem('dtit-boardripper-rail-measurements-v1', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+                        return next;
+                      });
                     return <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
                       <label>Expected minimum (V)
                         <input type="number" min="0" step="any" value={values.min} onChange={event => update('min', event.target.value)} style={{ display: 'block', width: '100%' }} />
@@ -200,7 +211,7 @@ export function SchematicIntelligencePanel() {
                       </label>
                       <strong>Assessment: {assessment.status}</strong>
                       {assessment.warning && <small>{assessment.warning}</small>}
-                      <small>Expected limits must come from the applicable schematic/datasheet. These entries are temporary and are not saved to a report.</small>
+                      <small>Expected limits must come from the applicable schematic/datasheet. Entries are saved locally in this browser profile; they are not uploaded or included in a report.</small>
                     </div>;
                   })()}
                 </details>
