@@ -42,7 +42,7 @@ app.commandLine.appendSwitch('use-angle', 'default');
 // ── Crash logging ──
 const LOG_DIR = path.join(app.getPath('userData'), 'logs');
 try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch {}
-const LOG_FILE = path.join(LOG_DIR, 'boardripper.log');
+const LOG_FILE = path.join(LOG_DIR, 'dtit-repair-ai.log');
 
 function log(level, msg) {
   const line = `[${new Date().toISOString()}] [${level}] ${msg}\n`;
@@ -56,7 +56,7 @@ function logFatal(context, err) {
   log('FATAL', msg);
   try {
     dialog.showErrorBox(
-      `BoardRipper — Fatal Error`,
+      `DTIT Repair AI — Fatal Error`,
       `${context}\n\n${err?.stack || err?.message || String(err)}\n\nLog file: ${LOG_FILE}`,
     );
   } catch {}
@@ -70,7 +70,7 @@ process.on('unhandledRejection', (reason) => {
   logFatal('Unhandled rejection in main process', reason);
 });
 
-log('INFO', '═══ BoardRipper starting ═══');
+log('INFO', '═══ DTIT Repair AI starting ═══');
 log('INFO', `Electron ${process.versions.electron}, Chrome ${process.versions.chrome}, Node ${process.versions.node}`);
 log('INFO', `Platform: ${process.platform} ${process.arch}`);
 log('INFO', `App path: ${app.getAppPath()}`);
@@ -203,7 +203,7 @@ function createWindow() {
     height: 900,
     minWidth: 800,
     minHeight: 600,
-    title: 'BoardRipper',
+    title: 'DTIT Repair AI',
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -213,9 +213,9 @@ function createWindow() {
 
   // 2-Window Mode: Dockview pops out the PDF group via window.open(). Override
   // child BrowserWindow options so the detached window has a sensible title,
-  // no menu bar, the BoardRipper icon, and the same preload as the main window.
+  // no menu bar, the DTIT Repair AI icon, and the same preload as the main window.
   // Without this handler, Electron's default child window has the application
-  // menu and a "BoardRipper" title (inherited from the loaded page title).
+  // menu and a "DTIT Repair AI" title (inherited from the loaded page title).
   const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     log('INFO', `Popout requested: ${url}`);
@@ -226,7 +226,7 @@ function createWindow() {
         height: 1200,
         minWidth: 400,
         minHeight: 400,
-        title: 'BoardRipper PDF',
+        title: 'DTIT Repair AI PDF',
         autoHideMenuBar: true,
         icon: fs.existsSync(childIconPath) ? childIconPath : undefined,
         webPreferences: {
@@ -263,7 +263,7 @@ function createWindow() {
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     log('ERROR', `Failed to load: ${errorDescription} (code ${errorCode}) URL: ${validatedURL}`);
     dialog.showErrorBox(
-      'BoardRipper — Load Failed',
+      'DTIT Repair AI — Load Failed',
       `Failed to load the app.\n\n${errorDescription} (code ${errorCode})\nURL: ${validatedURL}\n\nLog: ${LOG_FILE}`,
     );
   });
@@ -421,7 +421,7 @@ async function startBackendAndLoad() {
     s.mcpEnabled = false;
     saveSettings(s);
     dialog.showErrorBox(
-      'BoardRipper — MCP server failed to start',
+      'DTIT Repair AI — MCP server failed to start',
       `The local server did not become healthy in time. MCP has been disabled.\n\nLog: ${LOG_FILE}`,
     );
     return false;
@@ -675,7 +675,7 @@ function netRequest(url, { maxBytes, timeoutMs, file, onProgress }) {
       if (err) { try { req.abort(); } catch {} reject(err); } else resolve(value);
     };
     const req = net.request({ url, redirect: 'follow' });
-    req.setHeader('User-Agent', `BoardRipper-Desktop/${UPDATE_VERSION}`);
+    req.setHeader('User-Agent', `DTIT Repair AI-Desktop/${UPDATE_VERSION}`);
     req.setHeader('Cache-Control', 'no-cache');
     const timer = setTimeout(() => finish(new Error('timed out')), timeoutMs);
     req.on('response', (res) => {
@@ -757,7 +757,7 @@ async function offerRestart() {
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'info',
     message: 'The update is ready',
-    detail: 'BoardRipper installs it when it quits. Restart now?',
+    detail: 'DTIT Repair AI installs it when it quits. Restart now?',
     buttons: ['Restart Now', 'Later'],
     defaultId: 0,
     cancelId: 1,
@@ -783,12 +783,12 @@ async function checkForUpdatesFromMenu() {
     return;
   }
   if (st.phase !== 'available') {
-    await dialog.showMessageBox(mainWindow, { type: 'info', message: 'BoardRipper is up to date', detail: `You are running ${st.current}.` });
+    await dialog.showMessageBox(mainWindow, { type: 'info', message: 'DTIT Repair AI is up to date', detail: `You are running ${st.current}.` });
     return;
   }
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'info',
-    message: `BoardRipper ${st.latest.version} is available`,
+    message: `DTIT Repair AI ${st.latest.version} is available`,
     detail: `You are running ${st.current}.`,
     buttons: ['Download and Install', 'Release Notes', 'Later'],
     defaultId: 0,
