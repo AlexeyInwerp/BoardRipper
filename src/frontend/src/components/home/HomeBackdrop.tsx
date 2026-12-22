@@ -1037,7 +1037,7 @@ function LibraryStats() {
   if (!backendAvailable) {
     return (
       <p className="home-card-empty">
-        {t('home.stats.backendUnreachable', 'Backend unreachable — library stats will appear once the BoardRipper server is back.')}
+        {t('home.stats.backendUnreachable', 'Backend unreachable — library stats will appear once the DTIT Repair AI server is back.')}
       </p>
     );
   }
@@ -1165,7 +1165,6 @@ function ShortcutList() {
 // ─────────────────────────────────────────────────────────────
 
 function Footer() {
-  const state = useUpdateState();
   return (
     <footer className="home-footer" translate="no">
       DTIT Repair AI
