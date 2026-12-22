@@ -89,7 +89,7 @@ $clear.Add_Click({$results.Items.Clear();$status.Text="Results cleared from this
 ){throw "Offline license requires the customer's exact 64-character Device ID fingerprint."}
       if(!(Test-Path -LiteralPath $signingKey.Text)){throw "Select the Owner's Ed25519 private signing key."}
       if([string]::IsNullOrWhiteSpace($outputFile.Text)){throw "Choose an output .dtitlic file path."}
-      $output = & $generator -offline -signing-key $signingKey.Text -output $outputFile.Text -fingerprint $fingerprintValue -plan ([string]$plan.SelectedItem) -days ([int]$days.Value 2>&1
+      $output = & $generator -offline -signing-key $signingKey.Text -output $outputFile.Text -fingerprint $fingerprintValue -plan ([string]$plan.SelectedItem) -days ([int]$days.Value) 2>&1
       if($LASTEXITCODE -ne 0){throw (($output | Out-String).Trim())}
       $results.Items.Clear(); [void]$results.Items.Add($outputFile.Text); $results.SelectedIndex=0
       $status.Text="Offline signed license created. Deliver the .dtitlic file to the matching customer installation."
