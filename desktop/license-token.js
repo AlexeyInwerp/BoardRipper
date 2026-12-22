@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const PRODUCT = 'DTIT_REPAIR_AI';
 const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
+const KNOWN_FEATURES = new Set(['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai', 'mcp']);
 
 function decodePart(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Malformed license token.');
@@ -26,7 +27,7 @@ function verifyLicenseToken(token, publicKey, fingerprint, now = Date.now()) {
     const claims = JSON.parse(payloadBytes.toString('utf8'));
     if (claims.product !== PRODUCT || claims.type !== 'license') return { status: 'wrong_product' };
     if (claims.device_fingerprint !== fingerprint) return { status: 'wrong_device' };
-    if (!claims.license_id || !claims.plan || !Number.isSafeInteger(claims.issued_at) ||
+    if (!claims.license_id || !claims.plan || !Array.isArray(claims.features) || claims.features.some(feature => typeof feature !== 'string' || !KNOWN_FEATURES.has(feature)) || new Set(claims.features).size !== claims.features.length || !Number.isSafeInteger(claims.issued_at) ||
         !Number.isSafeInteger(claims.expires_at) || !Number.isSafeInteger(claims.offline_grace_until) ||
         claims.expires_at <= claims.issued_at || claims.offline_grace_until < claims.issued_at) return { status: 'invalid_claims' };
     const nowSeconds = Math.floor(now / 1000);
@@ -88,4 +89,4 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
   return Object.freeze({ save, getStatus });
 }
 
-module.exports = { PRODUCT, OFFLINE_GRACE_MS, verifyLicenseToken, createLicenseTokenStore };
+module.exports = { PRODUCT, OFFLINE_GRACE_MS, KNOWN_FEATURES, verifyLicenseToken, createLicenseTokenStore };
