@@ -20,11 +20,11 @@ function fixture() {
   const bytes = Buffer.from(JSON.stringify(claims));
   const token = bytes.toString('base64url') + '.' + crypto.sign(null, bytes, pair.privateKey).toString('base64url');
   const store = createLicenseTokenStore({ app:{getPath:()=>dir}, safeStorage, publicKey, getFingerprint:()=>fingerprint, now:()=>now });
-  return { pair, publicKey, fingerprint, claims, token, store, setNow:v=>now=v, cleanup:()=>fs.rmSync(dir,{recursive:true,force:true}) };
+  return { pair, publicKey, fingerprint, claims, token, store, dir, getNow:()=>now, setNow:v=>now=v, cleanup:()=>fs.rmSync(dir,{recursive:true,force:true}) };
 }
 
 test('accepts valid signed license for matching product and device', () => {
-  const f=fixture(); try { assert.equal(verifyLicenseToken(f.token,f.publicKey,f.fingerprint).status,'license_active'); } finally { f.cleanup(); }
+  const f=fixture(); try { assert.equal(verifyLicenseToken(f.token,f.publicKey,f.fingerprint,f.getNow()).status,'license_active'); } finally { f.cleanup(); }
 });
 test('rejects modified payload/signature', () => {
   const f=fixture(); try { assert.equal(verifyLicenseToken(f.token+'x',f.publicKey,f.fingerprint).status,'invalid_signature'); } finally { f.cleanup(); }
