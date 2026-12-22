@@ -4,6 +4,16 @@ on:
   push:
     branches:
       - feature/schematic-intelligence-panel
+      - feature/p8-evidence-based-diagnosis
+    paths:
+      - "desktop/**"
+      - "src/frontend/**"
+      - "src/backend/**"
+      - ".github/workflows/windows-desktop.yml"
+  pull_request:
+    branches:
+      - feature/p6.1-schematic-board-navigation
+      - main
     paths:
       - "desktop/**"
       - "src/frontend/**"
@@ -48,6 +58,14 @@ jobs:
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm ci
+
+      - name: Run frontend unit tests
+        working-directory: src/frontend
+        run: npm run test:unit
+
+      - name: TypeScript production build
+        working-directory: src/frontend
+        run: npm run build
 
       - name: Build Windows x64 portable application
         working-directory: desktop
