@@ -21,7 +21,7 @@ describe('native schematic extraction', () => {
       item('PP3V3_S5 GND VBAT'),
     ]);
     expect(result.tokens.filter(t => t.kind === 'component-reference').map(t => t.normalized)).toContain('U7001');
-    expect(result.tokens.filter(t => t.kind === 'net-label-candidate').map(t => t.normalized)).toEqual(
+    expect(result.tokens.filter(t => t.kind === 'pin-label-candidate').map(t => t.normalized)).toEqual(\n      expect.arrayContaining(['GND']),\n    );\n    expect(result.tokens.filter(t => t.kind === 'net-label-candidate').map(t => t.normalized)).toEqual(
       expect.arrayContaining(['PP3V3_S5', 'GND', 'VBAT']),
     );
     const evidence = result.tokens[0].evidence;
@@ -49,7 +49,7 @@ describe('native schematic extraction', () => {
     expect(result.tokens).toHaveLength(0);
   });
 
-  it('does not treat ordinary pin numbers as net labels', () => {
+  it('detects common pin-function labels as candidates, not verified pins', () => {\n    const result = extractSchematicPage(0, [item('EN PGOOD SCL SDA')]);\n    expect(result.tokens.filter(t => t.kind === 'pin-label-candidate').map(t => t.normalized)).toEqual(\n      expect.arrayContaining(['EN', 'PGOOD', 'SCL', 'SDA']),\n    );\n    expect(result.tokens.every(token => token.evidence.status === 'candidate')).toBe(true);\n  });\n\n  it('does not treat ordinary pin numbers as net labels', () => {
     const result = extractSchematicPage(0, [item('1 2 3 4 5')]);
     expect(result.tokens.filter(t => t.kind === 'net-label-candidate')).toHaveLength(0);
   });
