@@ -39,7 +39,7 @@ export interface PowerAnalysisResult {
 const GROUND_LABEL = /^(?:GND|AGND|DGND|PGND|SGND|GROUND|VSS|VSSA|VSSD)$/i;
 // Only well-known supply labels, PP* rails, or explicit voltage-style labels.
 // Generic names such as SIG_CLK are signal candidates, not power rails.
-const POWER_LABEL = /^(?:VBAT|VSYS|VIN|VOUT|VCC|VDD|VCORE|VREF|PP[A-Z0-9_+.-]*|[+-]?\\d+(?:V\\d+)?(?:_[A-Z0-9]+)*)$/i;
+const POWER_LABEL = /^(?:VBAT|VSYS|VIN|VOUT|VCC|VDD|VCORE|VREF|PP[A-Z0-9_+.-]*|[+-]?\d+(?:V\d+)?(?:_[A-Z0-9]+)*)$/i;
 
 function classifyRail(label: string): PowerRailKind {
   const value = label.trim();
