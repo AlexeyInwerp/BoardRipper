@@ -6,11 +6,13 @@ const { createUpdater, DEFAULT_FEEDS } = require('./updater');
 const { createTrialEngine } = require('./trial-engine');
 const { createHardwareIdentity } = require('./hardware-identity');
 const { createLicenseTokenStore } = require('./license-token');
+const { loadLicenseConfig } = require('./license-config');
+const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
 const trialEngine = createTrialEngine({ app, safeStorage });
 const hardwareIdentity = createHardwareIdentity();
 const licenseTokenStore = createLicenseTokenStore({
   app, safeStorage,
-  publicKey: process.env.DTIT_LICENSE_PUBLIC_KEY || '',
+  publicKey: licenseConfig.publicKey,
   getFingerprint: () => hardwareIdentity.getIdentity().fingerprint || '',
 });
 const fs = require('fs');
@@ -559,7 +561,7 @@ ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdenti
 
 ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
   if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) return { status: 'invalid_input', message: 'Enter a valid activation key.' };
-  const serverUrl = process.env.DTIT_LICENSE_SERVER_URL;
+  const serverUrl = licenseConfig.serverUrl;
   if (!serverUrl) return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
   let base;
   try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
