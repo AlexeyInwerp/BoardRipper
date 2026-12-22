@@ -407,6 +407,7 @@ async function startBackendAndLoad() {
     staticDir: WEBAPP_DIR,
     boardDbPath: resolveBoardDbPath(),
     port,
+    features: getFeatureAccess().features,
   });
   startingProc = proc;
   proc.stdout.on('data', d => log('INFO', `[backend] ${d.toString().trim()}`));
@@ -598,7 +599,16 @@ ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
     if (typeof payload.token !== 'string') return { status: 'verification_failed', message: 'Server response did not contain a signed license token.' };
     const verified = licenseTokenStore.save(payload.token);
     if (verified.status !== 'license_active') return { status: 'verification_failed', message: 'Signed license rejected: ' + verified.status + '.' };
-    return { status: 'activated', message: 'TPM challenge, license signature and device binding verified.' };
+    // The sidecar snapshots entitlements at process start. Restart it after
+    // successful activation so backend API permissions immediately match the
+    // newly verified signed license claims.
+    if (currentBackend) {
+      stopCurrentBackend();
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const restarted = await startBackendAndLoad();
+      if (!restarted) return { status: 'activated_backend_restart_failed', message: 'License is active, but the local backend could not restart with the new permissions. Restart the application.' };
+    }
+    return { status: 'activated', message: 'TPM challenge, license signature, device binding and feature entitlements verified.' };
   } catch { return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' }; }
 });
 
