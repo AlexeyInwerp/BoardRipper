@@ -12,7 +12,7 @@ type TrialStatus = {
   licenseStatus?: string;
 };
 
-type HardwareIdentity = {
+type InstallationIdentity = {
   status: string;
   fingerprint?: string;
   provider?: string;
@@ -46,7 +46,7 @@ function formatDate(value: number | null): string {
 export function LicenseDialog() {
   const [open, setOpen] = useState(false);
   const [trial, setTrial] = useState<TrialStatus | null>(null);
-  const [device, setDevice] = useState<HardwareIdentity | null>(null);
+  const [device, setDevice] = useState<InstallationIdentity | null>(null);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -137,8 +137,8 @@ export function LicenseDialog() {
             <div className="library-modal-field">
               <span>Device binding</span>
               <div className="dtit-license-device">
-                <strong>{device?.status === 'ok' ? 'TPM identity available' : 'TPM identity unavailable'}</strong>
-                <code>{device?.fingerprint || device?.message || device?.code || 'Not detected'}</code>
+                <strong>{device?.status === 'ok' ? 'Installation identity ready' : 'Installation identity unavailable'}</strong>
+                <code>{device?.fingerprint || (device?.code === 'installation_identity_unavailable' ? 'Windows secure storage is unavailable.' : device?.code === 'installation_identity_corrupt' ? 'Identity data is damaged. Contact DTIT support; do not delete it.' : device?.message || device?.code || 'Not detected')}</code>
                 {device?.fingerprint && <button type="button" onClick={() => void navigator.clipboard?.writeText(device.fingerprint!)}>Copy Device ID</button>}
               </div>
             </div>
@@ -157,7 +157,7 @@ export function LicenseDialog() {
               </button>
             </div>
             <div className="dtit-license-footnote">
-              Device identity is used to bind the license to this PC. Activation requires an internet connection.
+              A software-backed P-256 installation identity binds this license to this installation. TPM is optional. Activation requires an internet connection.
             </div>
           </div>
         </div>
