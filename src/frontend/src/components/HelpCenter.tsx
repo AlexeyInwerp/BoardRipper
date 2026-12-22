@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconBook2, IconKeyboard, IconCpu, IconCircuitBoard, IconFileText, IconSearch, IconSettings, IconShieldCheck, IconHelpCircle, IconX } from '@tabler/icons-react';
+import { IconBook2, IconKeyboard, IconCpu, IconCpu, IconFileText, IconSearch, IconSettings, IconShieldCheck, IconHelpCircle, IconX } from '@tabler/icons-react';
 
 type GuideSection = 'start' | 'workspace' | 'board' | 'nets' | 'schematic' | 'library' | 'pdf' | 'settings' | 'shortcuts' | 'troubleshooting' | 'safety';
 
 const sections: { id: GuideSection; title: string; icon: typeof IconBook2 }[] = [
   { id: 'start', title: 'Quick start', icon: IconBook2 },
-  { id: 'workspace', title: 'Workspace overview', icon: IconCircuitBoard },
+  { id: 'workspace', title: 'Workspace overview', icon: IconCpu },
   { id: 'board', title: 'BoardView navigation', icon: IconSearch },
-  { id: 'nets', title: 'Net tracing', icon: IconCircuitBoard },
+  { id: 'nets', title: 'Net tracing', icon: IconCpu },
   { id: 'schematic', title: 'AI schematic analysis', icon: IconCpu },
   { id: 'library', title: 'Board library', icon: IconBook2 },
   { id: 'pdf', title: 'PDF viewer', icon: IconFileText },
