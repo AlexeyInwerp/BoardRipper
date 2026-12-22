@@ -340,12 +340,15 @@ function createWindow() {
         { role: 'front' },
       ],
     },
-    ...(isMac ? [] : [{
+    {
       label: 'Help',
       submenu: [
+        { label: 'User Guide', accelerator: 'F1', click: () => mainWindow?.webContents.send('app:open-help', 'start') },
+        { label: 'Keyboard Shortcuts', click: () => mainWindow?.webContents.send('app:open-help', 'shortcuts') },
+        { type: 'separator' },
         { label: 'Check for Updates…', click: () => checkForUpdatesFromMenu() },
       ],
-    }]),
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
