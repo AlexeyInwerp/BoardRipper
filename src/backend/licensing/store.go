@@ -50,6 +50,14 @@ CREATE TABLE IF NOT EXISTS license_device_bindings (
   PRIMARY KEY(license_id, fingerprint),
   FOREIGN KEY(license_id) REFERENCES license_keys(license_id)
 );
+CREATE TABLE IF NOT EXISTS license_challenges (
+  challenge_id TEXT PRIMARY KEY,
+  fingerprint TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  challenge BLOB NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_license_challenge_expiry ON license_challenges(expires_at);
 `); err != nil { db.Close(); return nil, err }
 	return &Store{db: db}, nil
 }
