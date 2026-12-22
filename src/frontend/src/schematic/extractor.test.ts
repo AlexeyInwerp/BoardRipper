@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractSchematicDocument, extractSchematicPage } from './extractor';
+import { extractSchematicDocument, extractSchematicFromPdfStore, extractSchematicPage } from './extractor';
 import { normalizeSchematicText } from './normalize';
 import type { SchematicPdfTextItem } from './types';
 
@@ -52,5 +52,21 @@ describe('native schematic extraction', () => {
   it('does not treat ordinary pin numbers as net labels', () => {
     const result = extractSchematicPage(0, [item('1 2 3 4 5')]);
     expect(result.tokens.filter(t => t.kind === 'net-label-candidate')).toHaveLength(0);
+  });
+});
+
+describe('PdfStore cache adapter', () => {
+  it('reads cached text pages without initiating another extraction', () => {
+    const cachedPages = [[item('U2 PP5V_S0')]];
+    const store = {
+      documentByName: (fileName: string) => fileName === 'schematic.pdf'
+        ? { pageCount: 1, textPages: cachedPages }
+        : null,
+    };
+    const result = extractSchematicFromPdfStore(store, 'schematic.pdf');
+    expect(result?.pages[0].tokens.map(token => token.normalized)).toEqual(
+      expect.arrayContaining(['U2', 'PP5V_S0']),
+    );
+    expect(extractSchematicFromPdfStore(store, 'missing.pdf')).toBeNull();
   });
 });
