@@ -44,14 +44,14 @@ $fingerprint=Add-TextBox 250 131 460
 $fingerprint.Text=""
 Add-Label "Paste the 64-character Device ID copied from DTIT Repair AI to bind this key to that installation." 250 157 470 | Out-Null
 Add-Label "License plan" 26 190 130 | Out-Null
-$plan=New-Object System.Windows.Forms.ComboBox; $plan.Location=New-Object System.Drawing.Point(160,141); $plan.Size=New-Object System.Drawing.Size(190,26); $plan.DropDownStyle="DropDownList"; [void]$plan.Items.AddRange(@("standard","professional","enterprise")); $plan.SelectedItem="professional"; $form.Controls.Add($plan)
+$plan=New-Object System.Windows.Forms.ComboBox; $plan.Location=New-Object System.Drawing.Point(160,186); $plan.Size=New-Object System.Drawing.Size(190,26); $plan.DropDownStyle="DropDownList"; [void]$plan.Items.AddRange(@("standard","professional","enterprise")); $plan.SelectedItem="professional"; $form.Controls.Add($plan)
 Add-Label "Validity (days)" 380 190 100 | Out-Null
-$days=New-Object System.Windows.Forms.NumericUpDown; $days.Location=New-Object System.Drawing.Point(485,231); $days.Size=New-Object System.Drawing.Size(90,25); $days.Minimum=0; $days.Maximum=36500; $days.Value=365; $form.Controls.Add($days)
+$days=New-Object System.Windows.Forms.NumericUpDown; $days.Location=New-Object System.Drawing.Point(485,186); $days.Size=New-Object System.Drawing.Size(90,25); $days.Minimum=0; $days.Maximum=36500; $days.Value=365; $form.Controls.Add($days)
 Add-Label "0 = lifetime" 585 145 110 | Out-Null
 Add-Label "Device limit" 26 235 130 | Out-Null
 $devices=New-Object System.Windows.Forms.NumericUpDown; $devices.Location=New-Object System.Drawing.Point(160,231); $devices.Size=New-Object System.Drawing.Size(90,25); $devices.Minimum=1; $devices.Maximum=1000; $devices.Value=1; $form.Controls.Add($devices)
 Add-Label "Key count" 380 235 100 | Out-Null
-$count=New-Object System.Windows.Forms.NumericUpDown; $count.Location=New-Object System.Drawing.Point(485,186); $count.Size=New-Object System.Drawing.Size(90,25); $count.Minimum=1; $count.Maximum=100; $count.Value=1; $form.Controls.Add($count)
+$count=New-Object System.Windows.Forms.NumericUpDown; $count.Location=New-Object System.Drawing.Point(485,231); $count.Size=New-Object System.Drawing.Size(90,25); $count.Minimum=1; $count.Maximum=100; $count.Value=1; $form.Controls.Add($count)
 
 $generate=Add-Button "Generate keys" 26 280 140
 $generate.BackColor=[System.Drawing.Color]::FromArgb(25,95,160); $generate.ForeColor=[System.Drawing.Color]::White; $generate.FlatStyle="Flat"
@@ -68,7 +68,8 @@ $generate.Add_Click({
     if([string]::IsNullOrWhiteSpace($db.Text)){throw "Select the license database first."}
     if(!(Test-Path -LiteralPath $db.Text)){throw "Database file does not exist. Select the existing server database; do not create a new production database by mistake."}
     $generate.Enabled=$false; $status.Text="Generating keys…"; $form.Refresh()
-    $output = & $generator -db $db.Text -plan ([string]$plan.SelectedItem) -days ([int]$days.Value) -devices ([int]$devices.Value) -count ([int]$count.Value) -fingerprint ([string]$fingerprint.Text).Trim() 2>&1
+    $fingerprintValue = $fingerprint.Text.Trim()
+    $output = & $generator -db $db.Text -plan ([string]$plan.SelectedItem) -days ([int]$days.Value) -devices ([int]$devices.Value) -count ([int]$count.Value) -fingerprint ([string]$fingerprintValue 2>&1
     if($LASTEXITCODE -ne 0){throw (($output | Out-String).Trim())}
     $text=$output | Out-String
     $keys=[regex]::Matches($text,'ACTIVATION KEY \(shown once\):\s*([A-Z0-9-]+)')
