@@ -204,6 +204,7 @@ function createWindow() {
     minWidth: 800,
     minHeight: 600,
     title: 'DTIT Repair AI',
+    // Canonical DTIT Repair AI Windows icon (multi-size ICO).
     icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
       preload: preloadPath,
