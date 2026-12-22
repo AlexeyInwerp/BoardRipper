@@ -1,0 +1,49 @@
+name: DTIT Owner License Generator
+on:
+  push:
+    branches:
+      - feature/owner-license-generator-exe
+    paths:
+      - 'src/backend/cmd/dtit-owner-license-generator/**'
+      - 'src/backend/licensing/**'
+      - '.github/workflows/owner-license-generator.yml'
+  pull_request:
+    branches:
+      - feature/l9-security-release-audit
+    paths:
+      - 'src/backend/cmd/dtit-owner-license-generator/**'
+      - 'src/backend/licensing/**'
+      - '.github/workflows/owner-license-generator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/backend/go.mod
+          cache-dependency-path: src/backend/go.sum
+      - name: Test licensing package
+        working-directory: src/backend
+        run: go test ./licensing -count=1
+      - name: Build portable Windows x64 executable
+        working-directory: src/backend
+        run: go build -trimpath -ldflags="-s -w" -o ../../DTIT-Owner-License-Generator.exe ./cmd/dtit-owner-license-generator
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          if (!(Test-Path "DTIT-Owner-License-Generator.exe")) { throw "EXE missing" }
+          $item = Get-Item "DTIT-Owner-License-Generator.exe"
+          if ($item.Length -lt 100000) { throw "EXE unexpectedly small" }
+          Get-FileHash "DTIT-Owner-License-Generator.exe" -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DTIT-Owner-License-Generator-Windows-x64
+          path: DTIT-Owner-License-Generator.exe
+          if-no-files-found: error
+          retention-days: 14
