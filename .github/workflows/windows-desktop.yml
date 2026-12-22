@@ -1,3 +1,4 @@
+# Revalidate Windows packaging after the URL-regex correction.
 name: DTIT Repair AI — Windows Desktop Build
 
 on:
