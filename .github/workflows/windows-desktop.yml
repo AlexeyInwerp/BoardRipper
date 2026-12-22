@@ -55,6 +55,10 @@ jobs:
           go-version: "1.25"
           cache-dependency-path: src/backend/go.sum
 
+      - name: Run backend licensing and regression tests
+        working-directory: src/backend
+        run: go test ./... -count=1
+
       - name: Install frontend dependencies
         working-directory: src/frontend
         run: npm ci
