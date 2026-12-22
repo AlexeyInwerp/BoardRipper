@@ -30,7 +30,7 @@ function loadLicenseConfig({ appPath, env = process.env, isPackaged = false } = 
   } catch {}
   const publicKey = validatePublicKey(isPackaged ? fileConfig.publicKey : (env.DTIT_LICENSE_PUBLIC_KEY || fileConfig.publicKey));
   const serverUrl = validateServerUrl(isPackaged ? fileConfig.serverUrl : (env.DTIT_LICENSE_SERVER_URL || fileConfig.serverUrl));
-  return Object.freeze({ publicKey, serverUrl, configured: !!(publicKey && serverUrl) });
+  return Object.freeze({ publicKey, serverUrl, configured: !!(publicKey && serverUrl), offlineConfigured: !!publicKey });
 }
 
 module.exports = { validatePublicKey, validateServerUrl, loadLicenseConfig };
