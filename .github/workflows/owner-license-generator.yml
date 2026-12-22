@@ -9,7 +9,15 @@ on:
       - 'desktop/installation-identity.js'
       - 'desktop/installation-identity.test.js'
       - 'desktop/main.js'
-      - 'desktop/license-token.js'\n      - 'desktop/offline-license.js'\n      - 'desktop/offline-license.test.js'\n      - 'desktop/license-token.test.js'\n      - 'desktop/offline-license.js'\n      - 'desktop/offline-license.test.js'\n      - 'desktop/license-config.js'\n      - 'desktop/build-all.mjs'\n      - 'src/frontend/src/electron.d.ts'
+      - 'desktop/license-token.js'
+      - 'desktop/offline-license.js'
+      - 'desktop/offline-license.test.js'
+      - 'desktop/license-token.test.js'
+      - 'desktop/offline-license.js'
+      - 'desktop/offline-license.test.js'
+      - 'desktop/license-config.js'
+      - 'desktop/build-all.mjs'
+      - 'src/frontend/src/electron.d.ts'
       - 'desktop/preload.js'
       - 'src/frontend/src/components/LicenseDialog.tsx'
       - 'src/backend/cmd/dtit-owner-license-generator/Owner-License-Generator-UI.ps1'
@@ -47,9 +55,12 @@ jobs:
         run: |
           node --check desktop/main.js
           node --check desktop/preload.js
-          node --check desktop/license-token.js\n          node --check desktop/offline-license.js
+          node --check desktop/license-token.js
+          node --check desktop/offline-license.js
           node --check desktop/installation-identity.js
-      - name: Test offline license import\n        run: node --test desktop/offline-license.test.js desktop/license-token.test.js\n      - name: Test desktop installation identity
+      - name: Test offline license import
+        run: node --test desktop/offline-license.test.js desktop/license-token.test.js
+      - name: Test desktop installation identity
         run: node --test desktop/installation-identity.test.js
       - name: Test licensing package
         working-directory: src/backend
