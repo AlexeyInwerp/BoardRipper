@@ -5,8 +5,14 @@ const { registerWorklistIpc } = require('./worklist-files');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
 const { createTrialEngine } = require('./trial-engine');
 const { createHardwareIdentity } = require('./hardware-identity');
+const { createLicenseTokenStore } = require('./license-token');
 const trialEngine = createTrialEngine({ app, safeStorage });
 const hardwareIdentity = createHardwareIdentity();
+const licenseTokenStore = createLicenseTokenStore({
+  app, safeStorage,
+  publicKey: process.env.DTIT_LICENSE_PUBLIC_KEY || '',
+  getFingerprint: () => hardwareIdentity.getIdentity().fingerprint || '',
+});
 const fs = require('fs');
 const {
   pickFreePort,
@@ -543,7 +549,11 @@ ipcMain.handle('platform', () => process.platform);
 
 // Licensing L1: encrypted local trial status. Activation and server validation
 // are added in later licensing phases; this endpoint never grants a paid license.
-ipcMain.handle('licensing:get-trial-status', () => trialEngine.getStatus());
+ipcMain.handle('licensing:get-trial-status', () => {
+  const paid = licenseTokenStore.getStatus();
+  return paid.status === 'license_active' ? { ...paid, trialDays: 15, remainingDays: 0, expiresAt: paid.claims.expires_at * 1000 } : trialEngine.getStatus();
+});
+ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
 ipcMain.handle('licensing:get-hardware-identity', () => hardwareIdentity.getIdentity());
 ipcMain.handle('licensing:sign-challenge', (_event, challenge) => hardwareIdentity.signChallenge(challenge));
 
@@ -570,7 +580,10 @@ ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
     });
     const payload = await response.json();
     if (!response.ok) return { status: 'rejected', message: payload.message || payload.error || 'The licensing server rejected this activation.' };
-    return { status: payload.status || 'pending_verification', message: payload.message || 'The licensing server response requires verification.' };
+    if (typeof payload.token !== 'string') return { status: 'verification_failed', message: 'Server response did not contain a signed license token.' };
+    const verified = licenseTokenStore.save(payload.token);
+    if (verified.status !== 'license_active') return { status: 'verification_failed', message: `Signed license rejected: ${verified.status}.` };
+    return { status: 'activated', message: 'License signature and device binding verified.' };
   } catch {
     return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' };
   }
