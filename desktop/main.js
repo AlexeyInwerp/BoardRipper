@@ -8,6 +8,7 @@ const { createHardwareIdentity } = require('./hardware-identity');
 const { createInstallationIdentity } = require('./installation-identity');
 const { createLicenseTokenStore } = require('./license-token');
 const { loadLicenseConfig } = require('./license-config');
+const { importOfflineLicense } = require('./offline-license');
 const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
 const trialEngine = createTrialEngine({ app, safeStorage });
 const hardwareIdentity = createHardwareIdentity(); // retained for legacy TPM diagnostics
@@ -576,6 +577,49 @@ ipcMain.handle('licensing:get-trial-status', () => {
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
+ipcMain.handle('licensing:import-offline-license', async () => {
+  if (!licenseConfig.offlineConfigured) {
+    return { status: 'verification_not_configured', message: 'This build has no DTIT license verification public key. Install a correctly configured build.' };
+  }
+  const identity = installationIdentity.getIdentity();
+  if (identity.status !== 'ok') {
+    return { status: 'device_identity_unavailable', message: 'The installation identity is unavailable. Do not delete the identity file.' };
+  }
+  const selected = await dialog.showOpenDialog(mainWindow, {
+    title: 'Import DTIT Offline License',
+    buttonLabel: 'Import License',
+    properties: ['openFile'],
+    filters: [{ name: 'DTIT Offline License', extensions: ['dtitlic', 'json', 'txt'] }],
+  });
+  if (selected.canceled || !selected.filePaths?.length) return { status: 'cancelled' };
+  let input;
+  try {
+    const stats = fs.statSync(selected.filePaths[0]);
+    if (!stats.isFile() || stats.size < 1 || stats.size > 16 * 1024) {
+      return { status: 'invalid_file', message: 'License file must be a regular file no larger than 16 KB.' };
+    }
+    input = fs.readFileSync(selected.filePaths[0]);
+  } catch {
+    return { status: 'file_read_failed', message: 'Could not read the selected license file.' };
+  }
+  const result = importOfflineLicense({
+    input,
+    publicKey: licenseConfig.publicKey,
+    fingerprint: identity.fingerprint,
+    saveToken: token => licenseTokenStore.save(token),
+  });
+  if (result.status !== 'activated') {
+    return { ...result, message: 'Offline license rejected: ' + result.status + '.' };
+  }
+  if (currentBackend) {
+    stopCurrentBackend();
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const restarted = await startBackendAndLoad();
+    if (!restarted) return { status: 'activated_backend_restart_failed', message: 'License is active, but the local backend could not restart. Restart the application.' };
+  }
+  return { status: 'activated', message: 'Offline license signature, product, expiry, features and installation fingerprint verified.' };
+});
+
 // Backward-compatible IPC name; the payload is the software Installation ID identity, not TPM data.
 ipcMain.handle('licensing:get-hardware-identity', () => installationIdentity.getIdentity());
 ipcMain.handle('licensing:get-installation-identity', () => installationIdentity.getIdentity());
