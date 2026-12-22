@@ -204,6 +204,7 @@ function createWindow() {
     minWidth: 800,
     minHeight: 600,
     title: 'DTIT Repair AI',
+    icon: path.join(__dirname, 'webapp', 'logo.svg'),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
