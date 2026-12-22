@@ -8,6 +8,7 @@ on:
       - feature/rebrand-dtit-repair-ai
       - feature/dtit-repair-ai-complete-rebrand-help
       - feature/licensing-hybrid-l1-trial-engine
+      - fix/windows-ci-run126
     paths:
       - "desktop/**"
       - "src/frontend/**"
