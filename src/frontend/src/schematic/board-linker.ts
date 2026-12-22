@@ -35,6 +35,9 @@ function mentionEvidence(node: CircuitGraphNode, graph: CircuitGraph): LinkEvide
 function statusFor(nodes: CircuitGraphNode[], graph: CircuitGraph): LinkMatchStatus {
   if (nodes.length === 0) return 'unmatched';
   if (nodes.length > 1) return 'ambiguous';
+  // P2 merges repeated identifiers into one graph node. Inspect its page-scoped
+  // mention edges so repeated placements are not incorrectly called unique.
+  if (pageIndexes(nodes[0], graph).length > 1) return 'ambiguous';
   const evidence = mentionEvidence(nodes[0], graph);
   return evidence.evidenceIds.length > 0 ? 'strong_match' : 'candidate';
 }
