@@ -41,6 +41,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check desktop licensing JavaScript syntax
+        run: |
+          node --check desktop/main.js
+          node --check desktop/preload.js
+          node --check desktop/license-token.js
+          node --check desktop/installation-identity.js
       - name: Test desktop installation identity
         run: node --test desktop/installation-identity.test.js
       - name: Test licensing package
