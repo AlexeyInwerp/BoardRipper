@@ -67,6 +67,10 @@ jobs:
         working-directory: src/frontend
         run: npm run test:unit
 
+      - name: Run desktop licensing unit tests
+        working-directory: desktop
+        run: npm test
+
       - name: TypeScript production build
         working-directory: src/frontend
         run: npm run build
