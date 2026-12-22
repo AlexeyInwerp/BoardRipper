@@ -11,6 +11,8 @@ func TestFeatureForPathMapsProtectedAPI(t *testing.T) {
 		"/api/mcp/bridge": FeatureMCP,
 		"/api/agents": FeatureMCP,
 		"/api/worklists/123": FeatureWorklists,
+		"/api/pdfindex/stats": FeaturePDFViewer,
+		"/api/boards/resolve": FeatureBoardViewer,
 		"/api/databank/search": FeatureDatabank,
 		"/api/files/a.brd": FeatureDatabank,
 		"/api/upload": FeatureDatabank,
