@@ -570,7 +570,7 @@ function getFeatureAccess() {
 ipcMain.handle('licensing:get-trial-status', () => {
   const paid = licenseTokenStore.getStatus();
   if (paid.status === 'license_active') {
-    return { ...paid, plan: paid.claims.plan, features: paid.claims.features, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000 };
+    return { ...paid, plan: paid.claims.plan, features: paid.claims.features, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000, features: paid.claims.features, activationMode: paid.claims.activation_mode || 'online' };
   }
   const trial = trialEngine.getStatus();
   return { ...trial, features: trial.status === 'trial_active' ? ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] : [], licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
