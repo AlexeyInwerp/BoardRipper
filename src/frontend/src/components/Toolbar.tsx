@@ -101,17 +101,17 @@ function InfoBadge() {
           </div>
           <div className="update-dropdown-body info-dropdown-body">
             <p>
-              {t('about.intro', 'Built as a tool for my own repair shop, then shared once it turned out useful. Free software under AGPL-3.0 — no accounts, no paywall, no telemetry; your boards stay on your machine.')}
+              {t('about.intro', 'A professional workstation for BoardView inspection, schematic navigation, net tracing and evidence-led repair analysis.')}
             </p>
-            <p className="info-dropdown-author">{t('about.author', 'by Alexey Lavrov — DTIT Repair AI Team, Munich')}</p>
+            <p className="info-dropdown-author">{t('about.author', 'Developed by DigitalTest IT')}</p>
             <p>
               {t('about.support', 'Built for electronics repair professionals. Your board files and local workspaces remain under your control.')}
             </p>
             <div className="info-dropdown-links">
-              <a href="https://buymeacoffee.com/inwerp" target="_blank" rel="noopener noreferrer"
+              <a href="https://github.com/digitaltestkolkata/DTIT_BoardRipper" target="_blank" rel="noopener noreferrer"
                 className="info-dropdown-donate">{t('about.donate', 'Buy me a coffee')}</a>
               <a href="https://github.com/digitaltestkolkata/DTIT_BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the project website */ t('about.website', 'Website')}</a>
-              <a href="https://github.com/AlexeyInwerp/DTIT Repair AI" target="_blank" rel="noopener noreferrer">{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
+              <a href="https://github.com/digitaltestkolkata/DTIT_BoardRipper" target="_blank" rel="noopener noreferrer" >{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
             </div>
           </div>
         </div>
