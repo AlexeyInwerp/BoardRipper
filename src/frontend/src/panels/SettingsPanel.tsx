@@ -322,6 +322,8 @@ function Toggle({ label, value, field, onUpdate, title }: ToggleProps) {
 
 type PartTypeActions = {
   update: (id: string, patch: Partial<PartType>) => void;
+  add?: () => void;
+  remove?: (id: string) => void;
 };
 
 const PAD_SHAPES: PadShape[]  = ['natural', 'round', 'square'];
@@ -361,7 +363,9 @@ function PartTypeRow({ type: pt, actions, hideShapes }: { type: PartType; action
 
   return (
     <div className="part-type-row">
-      {(() => { const ref = partTypeDisplayName(pt); return ref ? <span className="pt-label" title={pt.id}>{t(ref)}</span> : <span className="pt-label" title={pt.id} translate="no">{pt.label}</span>; })()}
+      <input className="pt-label" aria-label={t('settings.partTypeOverrides.typeName', 'Component type name')} value={pt.label}
+        onChange={e => actions.update(pt.id, { label: e.target.value.slice(0, 40) })}
+        title={t('settings.partTypeOverrides.typeNameTitle', 'Editable component category name')} />
       <input
         className="pt-prefixes-input"
         value={editPrefixes}
@@ -434,7 +438,14 @@ function PartTypesSection({ types, actions, hideShapes }: { types: PartType[]; a
       {types.map(it => (
         <PartTypeRow key={it.id} type={it} actions={actions} hideShapes={hideShapes} />
       ))}
+      {actions.add && <button type="button" className="color-rule-add-btn" onClick={actions.add}>{t('settings.partTypeOverrides.addType', '+ Add component type')}</button>}
       <div className="color-rule-hint">{t('settings.partTypeOverrides.longestPrefixHint', 'Longest prefix wins across all types (e.g. FB beats F for FB1).')}</div>
+      {actions.remove && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+        {types.map(it => <button key={it.id} type="button" className="color-rule-remove"
+          title={t('settings.partTypeOverrides.removeTypeTitle', 'Remove component type')}
+          aria-label={t('settings.partTypeOverrides.removeType', 'Remove {name}', { name: it.label })}
+          onClick={() => { if (confirm(t('settings.partTypeOverrides.confirmRemoveType', 'Remove component type {name}?', { name: it.label }))) actions.remove!(it.id); }}>× {it.label}</button>)}
+      </div>}
       <div className="color-rule-hint">{t('settings.partTypeOverrides.bridgeHint', 'Bridge: carry hierarchical (chain + adjacent) net lines through >2-pin parts of this type (e.g. current-sense resistors, transistors).')}</div>
     </div>
   );
@@ -2714,11 +2725,17 @@ function ThemeComponentFillsEditor() {
   const types = settings.partTypes;
   // PartTypeActions only exposes update — the theme editor retints / re-prefixes
   // the standard type set; add/remove of types isn't offered here.
+  const commitTypes = (transform: (items: PartType[]) => PartType[]) => {
+    if (!gateThemeEdit(t)) return;
+    themeStore.setCustomOverride('partTypes', transform(themeStore.activeTheme().partTypes ?? renderSettingsStore.settings.partTypes));
+  };
   const actions: PartTypeActions = {
-    update: (id, patch) => {
-      if (!gateThemeEdit(t)) return;
-      themeStore.setCustomOverride('partTypes', renderSettingsStore.settings.partTypes.map(it => it.id === id ? { ...it, ...patch } : it));
-    },
+    update: (id, patch) => commitTypes(items => items.map(it => it.id === id ? { ...it, ...patch } : it)),
+    add: () => commitTypes(items => [...items, {
+      id: `custom-${Date.now()}`, label: 'Custom type', prefixes: [], color: '#777777',
+      padShape: 'natural', bodyShape: 'natural', hidden: false, hierarchyBridge: false,
+    }]),
+    remove: (id) => commitTypes(items => items.filter(it => it.id !== id)),
   };
   return (
     <div>
@@ -2800,6 +2817,14 @@ function ThemePinGroupsEditor() {
     commit(groups.map((g, i) => i !== gi ? g : { ...g, rules: [...g.rules, { id: `r${Date.now()}`, keywords: '', color: '#888888' }] }));
   const setOutline = (gi: number, on: boolean) =>
     commit(groups.map((g, i) => i !== gi ? g : { ...g, outlineOnly: on }));
+  const addGroup = () => commit([...groups, {
+    id: `custom-group-${Date.now()}`, label: 'Custom group', outlineOnly: false, rules: [],
+  }]);
+  const removeGroup = (gi: number) => {
+    const group = groups[gi];
+    if (!group || !confirm(t('settings.theme.confirmRemoveGroup', 'Remove pin/net group {name}?', { name: group.label }))) return;
+    commit(groups.filter((_, i) => i !== gi));
+  };
 
   return (
     <div>
@@ -2813,7 +2838,9 @@ function ThemePinGroupsEditor() {
       {groups.map((g, gi) => (
         <div key={g.id} style={{ marginBottom: 8, border: '1px solid var(--border)', borderRadius: 5, padding: '6px 8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)' }} translate="no">{g.label}</span>
+            <input aria-label={t('settings.theme.groupName', 'Pin/net group name')} value={g.label}
+              onChange={e => commit(groups.map((item, i) => i === gi ? { ...item, label: e.target.value.slice(0, 40) } : item))}
+              style={{ minWidth: 90, maxWidth: 180, background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 3, padding: '3px 5px', fontSize: 11 }} />
             <label style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--text-secondary)', cursor: 'pointer' }}
               title={t('settings.theme.outlineOnlyTitle', 'Render matching pins as outline-only circles (no fill / no labels) — e.g. no-connect pins.')}>
               <input type="checkbox" checked={g.outlineOnly} onChange={(e) => setOutline(gi, e.target.checked)} />
@@ -2826,9 +2853,13 @@ function ThemePinGroupsEditor() {
               onColor={(c) => editRule(gi, ri, { color: c })}
               onRemove={() => removeRule(gi, ri)} />
           ))}
-          <button type="button" className="color-rule-add-btn" style={{ marginTop: 2 }} onClick={() => addRule(gi)} title={t('settings.theme.addRuleTitle', 'Add a keyword→colour rule to this group')}>{/* i18n: small button that adds a keyword→colour rule */ t('settings.theme.addRule', '+ rule')}</button>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 3 }}>
+            <button type="button" className="color-rule-add-btn" onClick={() => addRule(gi)} title={t('settings.theme.addRuleTitle', 'Add a keyword→colour rule to this group')}>{t('settings.theme.addRule', '+ rule')}</button>
+            <button type="button" className="color-rule-remove" onClick={() => removeGroup(gi)} title={t('settings.theme.removeGroup', 'Remove group')}>× {t('settings.theme.removeGroup', 'Remove group')}</button>
+          </div>
         </div>
       ))}
+      <button type="button" className="color-rule-add-btn" onClick={addGroup}>{t('settings.theme.addGroup', '+ Add pin/net group')}</button>
       <div style={GROUP_LABEL}>{t('settings.theme.defaultPinColour', 'Default pin colour (no group matched)')}</div>
       <MiniColorRow label={t('settings.theme.topSide', 'Top side')} value={settings.defaultPinColorTop}
         onChange={(h) => { if (gateThemeEdit(t)) themeStore.setCustomOverride('defaultPinColorTop', h); }} />
