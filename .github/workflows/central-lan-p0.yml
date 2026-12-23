@@ -83,7 +83,7 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_PUBLIC_KEY)) { throw "Missing GitHub Actions Secret: DTIT_LICENSE_PUBLIC_KEY" }
           if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_SERVER_URL)) { throw "Missing GitHub Actions Variable: DTIT_LICENSE_SERVER_URL" }
-          if ($env:DTIT_LICENSE_SERVER_URL -notmatch '^https://') { throw "DTIT_LICENSE_SERVER_URL must be a public HTTPS URL." }
+          if ($env:DTIT_LICENSE_SERVER_URL -notmatch '^https://') { throw "DTIT_LICENSE_SERVER_URL must be an HTTPS URL reachable by the intended LAN clients." }
       - name: Build Windows client and Go server executable
         working-directory: desktop
         env:
@@ -110,6 +110,7 @@ jobs:
             'desktop/bin/win32/server.exe',
             'desktop/bin/win32/license-server.exe',
             'desktop/bin/win32/license-keygen.exe',
+            'desktop/bin/win32/license-certgen.exe',
             'desktop/out-win/DTIT Repair AI-win32-x64/DTIT Repair AI.exe',
             'desktop/out-installers/DTIT-Central-Server-Setup-x64.exe',
             'desktop/out-installers/DTIT-AI-REPAIR-Client-Setup-x64.exe'
