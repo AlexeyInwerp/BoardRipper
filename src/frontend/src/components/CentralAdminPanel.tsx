@@ -1,0 +1,104 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+
+type AdminUser = { id: number; username: string; role: string; enabled: boolean; created_at: string };
+type AuditEvent = { id: number; occurred_at: string; username: string; role: string; source_ip: string; action: string; resource: string; result_code: number };
+
+const panel: CSSProperties = {
+  position: 'fixed', zIndex: 21000, inset: 0, padding: 22, display: 'grid', placeItems: 'center',
+  background: '#020617bb', color: 'var(--text, #f8fafc)',
+};
+const card: CSSProperties = {
+  width: 'min(100%, 1050px)', maxHeight: '90vh', overflow: 'auto', padding: 22,
+  borderRadius: 14, border: '1px solid var(--border, #475569)', background: 'var(--panel, #111827)',
+  boxShadow: '0 24px 90px #0009', display: 'grid', gap: 16,
+};
+const table: CSSProperties = { width: '100%', borderCollapse: 'collapse', fontSize: 12 };
+const cell: CSSProperties = { padding: '8px 9px', borderBottom: '1px solid var(--border, #334155)', textAlign: 'left', verticalAlign: 'top' };
+
+export function CentralAdminPanel({ role }: { role: string }) {
+  const [open,setOpen]=useState(false);
+  const [users,setUsers]=useState<AdminUser[]>([]);
+  const [events,setEvents]=useState<AuditEvent[]>([]);
+  const [passwords,setPasswords]=useState<Record<number,string>>({});
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+
+  async function load() {
+    setBusy(true); setError('');
+    try {
+      const [ur,ar]=await Promise.all([
+        fetch('/api/central/users',{cache:'no-store'}),
+        fetch('/api/central/audit?limit=200',{cache:'no-store'}),
+      ]);
+      if (!ur.ok || !ar.ok) throw new Error('Unable to load Central LAN administration data.');
+      const u=await ur.json() as {users:AdminUser[]};
+      const a=await ar.json() as {events:AuditEvent[]};
+      setUsers(u.users); setEvents(a.events);
+    } catch(e) { setError(e instanceof Error ? e.message : 'Administration request failed.'); }
+    finally { setBusy(false); }
+  }
+
+  useEffect(()=>{ if(open) void load(); },[open]);
+
+  async function setEnabled(user:AdminUser) {
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/users/'+user.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!user.enabled})});
+      if(!response.ok) throw new Error(await response.text() || 'User update failed.');
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'User update failed.'); setBusy(false); }
+  }
+
+  async function resetPassword(user:AdminUser) {
+    const password=passwords[user.id] || '';
+    if(password.length<12) { setError('New passwords must contain at least 12 characters.'); return; }
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/users/'+user.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+      if(!response.ok) throw new Error(await response.text() || 'Password reset failed.');
+      setPasswords(old=>({...old,[user.id]:''}));
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Password reset failed.'); setBusy(false); }
+  }
+
+  if(role!=='super_admin') return null;
+  return <>
+    <button onClick={()=>setOpen(true)} style={{border:'1px solid #64748b',borderRadius:6,padding:'5px 8px',cursor:'pointer',background:'#1e293b',color:'white'}}>Administration</button>
+    {open && <div style={panel} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
+      <section style={card} role="dialog" aria-modal="true" aria-labelledby="central-admin-title">
+        <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}>
+          <div><div style={{fontSize:10,letterSpacing:1.5,color:'#60a5fa',fontWeight:800}}>SUPER ADMIN</div><h2 id="central-admin-title" style={{margin:'5px 0'}}>Central administration</h2></div>
+          <div style={{display:'flex',gap:8}}><button disabled={busy} onClick={()=>void load()}>Refresh</button><button onClick={()=>setOpen(false)}>Close</button></div>
+        </header>
+        <p style={{margin:0,fontSize:12,color:'var(--text-secondary, #9ca3af)'}}>Five fixed seats: one Super Admin and four Users. Disabling an account or resetting its password revokes all active sessions for that account.</p>
+        {error && <div role="alert" style={{padding:10,borderRadius:7,background:'#7f1d1d33',color:'#fca5a5',fontSize:12}}>{error}</div>}
+        <section style={{display:'grid',gap:8}}>
+          <h3 style={{margin:0,fontSize:14}}>Accounts ({users.length}/5)</h3>
+          <div style={{overflowX:'auto'}}>
+            <table style={table}><thead><tr>{['Username','Role','Status','Reset password','Actions'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
+              <tbody>{users.map(u=><tr key={u.id}>
+                <td style={cell}>{u.username}</td><td style={cell}>{u.role}</td><td style={cell}>{u.enabled?'Enabled':'Disabled'}</td>
+                <td style={cell}>{u.role==='user' ? <div style={{display:'flex',gap:5,minWidth:220}}>
+                  <input type="password" value={passwords[u.id]||''} onChange={e=>setPasswords(old=>({...old,[u.id]:e.target.value}))} placeholder="12+ characters" style={{minWidth:0,width:'100%',padding:6,borderRadius:5,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+                  <button disabled={busy} onClick={()=>void resetPassword(u)}>Reset</button>
+                </div> : 'Managed by owner'}</td>
+                <td style={cell}>{u.role==='user' ? <button disabled={busy} onClick={()=>void setEnabled(u)}>{u.enabled?'Disable':'Enable'}</button> : 'Protected'}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+        <section style={{display:'grid',gap:8}}>
+          <h3 style={{margin:0,fontSize:14}}>Recent activity ({events.length})</h3>
+          <div style={{overflow:'auto',maxHeight:330,border:'1px solid var(--border, #334155)',borderRadius:8}}>
+            <table style={table}><thead><tr>{['UTC time','Account','Action','Resource','Client IP','Result'].map(x=><th key={x} style={{...cell,position:'sticky',top:0,background:'var(--panel, #111827)'}}>{x}</th>)}</tr></thead>
+              <tbody>{events.map(e=><tr key={e.id}>
+                <td style={cell}>{e.occurred_at}</td><td style={cell}>{e.username} ({e.role})</td><td style={cell}>{e.action}</td><td style={{...cell,maxWidth:260,overflowWrap:'anywhere'}}>{e.resource}</td><td style={cell}>{e.source_ip}</td><td style={cell}>{e.result_code}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+        <div style={{fontSize:11,color:'var(--text-secondary, #9ca3af)'}}>Audit entries are server-generated. This panel does not expose password hashes, session tokens, or file contents.</div>
+      </section>
+    </div>}
+  </>;
+}
