@@ -4,6 +4,7 @@
 package centralauth
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -14,6 +15,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
+	"net/url"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -57,7 +62,9 @@ type Store struct {
 }
 
 func Open(dataDir string) (*Store, error) {
-	db, err := sql.Open("sqlite", "file:"+dataDir+"/central-auth.db?_pragma=journal_mode(WAL)&_pragma=foreign_keys(on)&_pragma=busy_timeout(5000)")
+	if err := os.MkdirAll(dataDir, 0700); err != nil { return nil, err }
+	dbPath := (&url.URL{Scheme: "file", Path: filepath.ToSlash(filepath.Join(dataDir, "central-auth.db"))}).String()
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(on)&_pragma=busy_timeout(5000)")
 	if err != nil { return nil, err }
 	db.SetMaxOpenConns(1)
 	s := &Store{db: db}
@@ -334,3 +341,20 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 type statusWriter struct { http.ResponseWriter; code int }
 func (w *statusWriter) WriteHeader(code int) { w.code=code; w.ResponseWriter.WriteHeader(code) }
 func (w *statusWriter) Write(b []byte)(int,error) { return w.ResponseWriter.Write(b) }
+func (w *statusWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok { f.Flush() }
+}
+func (w *statusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	h, ok := w.ResponseWriter.(http.Hijacker)
+	if !ok { return nil, nil, http.ErrNotSupported }
+	return h.Hijack()
+}
+func (w *statusWriter) Push(target string, opts *http.PushOptions) error {
+	if p, ok := w.ResponseWriter.(http.Pusher); ok { return p.Push(target, opts) }
+	return http.ErrNotSupported
+}
+func (w *statusWriter) ReadFrom(r io.Reader) (int64, error) {
+	if rf, ok := w.ResponseWriter.(io.ReaderFrom); ok { return rf.ReadFrom(r) }
+	return io.Copy(struct{ io.Writer }{w.ResponseWriter}, r)
+}
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
