@@ -1,6 +1,10 @@
-# BoardRipper
+# DTIT Repair AI
 
-Web-based PCB boardview viewer for board-level repair. Fifteen boardview formats and the matching PDF schematic, side by side, in a browser. GPU-accelerated rendering, dockable panels, self-hosted via Docker. Free, AGPL-3.0.
+DTIT Repair AI is a DTIT-maintained fork of BoardRipper, a web-based PCB
+boardview viewer for board-level repair. It retains the upstream project's
+AGPL-3.0 licensing and attribution. This fork may be distributed commercially,
+but recipients retain all rights granted by AGPL-3.0. See [NOTICE.md](NOTICE.md),
+[CHANGES.md](CHANGES.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [LICENSE](LICENSE).
 
 ![Boardview and PDF schematic side by side — instant cross-reference](docs/screenshots/01-board-pdf-lookup.png)
 
@@ -139,8 +143,8 @@ Mount your board-file folders under `/library` to expose them in the Library pan
 ### Build from source
 
 ```bash
-git clone https://github.com/AlexeyInwerp/BoardRipper.git
-cd BoardRipper
+git clone https://github.com/digitaltestkolkata/DTIT_BoardRipper.git
+cd DTIT_BoardRipper
 
 # Build the frontend bundle:
 cd src/frontend && npm install && npm run build && cd ../..
@@ -323,9 +327,33 @@ node build-all.mjs --win     # Windows only
 
 Output in `desktop/out/` (macOS), `desktop/out-legacy/` (macOS legacy), `desktop/out-win/` (Windows).
 
-## License
+## License and commercial distribution
 
-BoardRipper is released under the **GNU Affero General Public License v3.0** (AGPL-3.0). See [LICENSE](LICENSE) for the full text.
+DTIT Repair AI is distributed under the **GNU Affero General Public License
+v3.0 (AGPL-3.0)**. The complete license text is in [LICENSE](LICENSE).
+The DTIT fork copyright notice applies only to DTIT's own modifications and
+original contributions; it does not replace upstream copyrights or third-party
+notices.
+
+**Commercial sale is permitted by AGPL-3.0.** Charging for the program, copies,
+support, or warranty services does not make the software proprietary and does
+not remove the recipient's AGPL rights. Do not add an EULA, activation
+restriction, or other term that limits rights granted by AGPL-3.0.
+
+When distributing a binary, provide the Corresponding Source in a manner
+permitted by AGPL-3.0 §6, including the applicable source revision and the
+scripts required to build, install, and run the covered work. If users interact
+with a modified version over a network, AGPL-3.0 §13 requires a prominent
+opportunity to obtain the Corresponding Source at no charge. For every release,
+publish a source link to the exact matching tag or immutable commit; do not
+point only to a moving branch.
+
+- Fork notices and modification record: [NOTICE.md](NOTICE.md) and
+  [CHANGES.md](CHANGES.md).
+- Third-party licenses and attribution: [THIRD_PARTY.md](THIRD_PARTY.md).
+- Source repository: <https://github.com/digitaltestkolkata/DTIT_BoardRipper>
+- Current development branch: `feature/unified-settings-editor-backup`.
+  This branch URL is not a substitute for a release-specific source link.
 
 This project incorporates code derived from KiCad — the Cadence Allegro BRD reader in [`src/frontend/src/parsers/allegro/`](src/frontend/src/parsers/allegro/), transliterated from KiCad's `pcbnew/pcb_io/allegro/` (GPL-3.0), and the Altium reader in [`src/frontend/src/parsers/altium/`](src/frontend/src/parsers/altium/), transliterated from `pcbnew/pcb_io/altium/` (GPL-2.0+, one file GPL-3.0+) — which is why AGPL-3.0 was chosen: it is compatible with GPL-3.0 and additionally closes the "SaaS loophole" by requiring source availability to users who interact with a hosted instance over a network.
 
