@@ -263,6 +263,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if errors.Is(err,ErrAlreadySetup) { http.Error(w,"already configured",409) } else if errors.Is(err,ErrUnauthorized) { http.Error(w,"invalid bootstrap token",401) } else { http.Error(w,err.Error(),400) }
 			return
 		}
+		h.Store.AuditSystem(r.Context(),"system",clientIP(r),"initial_setup","/api/central/setup",201)
 		writeJSON(w,201,map[string]any{"configured":true})
 	case "/api/central/login":
 		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
@@ -273,9 +274,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		token,p,err:=h.Store.Login(r.Context(),req.Username,req.Password)
 		if err!=nil {
 			h.mu.Lock(); h.failures[ip]=append(h.failures[ip],time.Now()); h.mu.Unlock()
+			h.Store.AuditSystem(r.Context(),req.Username,ip,"login_failed","/api/central/login",401)
 			http.Error(w,"invalid username or password",401); return
 		}
 		h.mu.Lock(); delete(h.failures,ip); h.mu.Unlock()
+		h.Store.Audit(r.Context(),p,ip,"login_success","/api/central/login",200)
 		writeJSON(w,200,map[string]any{"token":token,"token_type":"Bearer","expires_in":int(SessionLifetime.Seconds()),"user":p})
 	case "/api/central/logout":
 		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
@@ -287,6 +290,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p,ok:=FromContext(r.Context()); if !ok { http.Error(w,"unauthorized",401); return }
 		writeJSON(w,200,map[string]any{"user":p,"session_hours":12})
 	default:
+		if r.URL.Path=="/api/central/audit" || strings.HasPrefix(r.URL.Path,"/api/central/users") { h.serveAdmin(w,r); return }
 		http.NotFound(w,r)
 	}
 }
