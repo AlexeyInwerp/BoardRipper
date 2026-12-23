@@ -12,6 +12,12 @@ import (
 
 type FolderHandler struct { root string }
 
+func writeJSON(w http.ResponseWriter,code int,value any) {
+	w.Header().Set("Content-Type","application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
 func NewFolderHandler(root string) (*FolderHandler,error) {
 	abs,err:=filepath.Abs(root); if err!=nil { return nil,err }
 	if err:=os.MkdirAll(abs,0750); err!=nil { return nil,err }
