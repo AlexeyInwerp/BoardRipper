@@ -118,6 +118,17 @@ func ensureCentralBootstrapSecret(dataDir string) (string, error) {
 	return token, nil
 }
 
+
+func loadCentralLicensePublicKey(dataDir string) string {
+	if key:=strings.TrimSpace(os.Getenv("DTIT_LICENSE_PUBLIC_KEY")); key!="" { return key }
+	path:=strings.TrimSpace(os.Getenv("DTIT_LICENSE_PUBLIC_CONFIG"))
+	if path=="" { path=filepath.Join(dataDir,"licensing-public-config.json") }
+	raw,err:=os.ReadFile(path); if err!=nil { log.Printf("Central product license key unavailable at %s: %v",path,err); return "" }
+	var cfg map[string]string
+	if err:=json.Unmarshal(raw,&cfg); err!=nil { log.Printf("Central product license config invalid: %v",err); return "" }
+	return strings.TrimSpace(cfg["publicKey"])
+}
+
 func main() {
 	// Derive a soft GOMEMLIMIT from the cgroup cap before any allocation-heavy
 	// work (DB open, board index) so the GC budget is in force from the start.
@@ -156,7 +167,9 @@ func main() {
 		authStore, err := centralauth.Open(dataDir)
 		if err != nil { log.Fatalf("central auth store: %v", err) }
 		defer authStore.Close()
-		centralAuthHandler = centralauth.NewHandler(authStore, bootstrapToken)
+		licensePublicKey:=loadCentralLicensePublicKey(dataDir)
+		if licensePublicKey=="" { log.Printf("WARNING: Central Server product features remain locked until a valid DTIT license public key is installed") }
+		centralAuthHandler = centralauth.NewHandler(authStore, bootstrapToken, licensePublicKey)
 	}
 
 	staticDir := os.Getenv("STATIC_DIR")
