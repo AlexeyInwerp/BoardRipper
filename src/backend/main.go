@@ -22,6 +22,7 @@ import (
 
 	"boardripper/boarddb"
 	"boardripper/centralauth"
+	"boardripper/centralvault"
 	"boardripper/centraltls"
 	"boardripper/databank"
 	"boardripper/handlers"
@@ -250,6 +251,11 @@ func main() {
 		defer pdfIndex.Close()
 	}
 	mux := http.NewServeMux()
+	if centralMode {
+		folderHandler, folderErr := centralvault.NewFolderHandler(scanner.ScanRoot())
+		if folderErr != nil { log.Fatalf("central Vault folder handler: %v", folderErr) }
+		mux.Handle("/api/vault/folders", folderHandler)
+	}
 
 	// Per-route handler timeouts. Reads get 30s (covers full-list queries
 	// at 100k rows + FTS5 search). Writes get 10s. Long-running endpoints
