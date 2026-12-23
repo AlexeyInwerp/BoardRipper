@@ -608,6 +608,7 @@ ipcMain.handle('licensing:get-trial-status', () => {
   return { ...trial, features: trial.status === 'trial_active' ? ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] : [], licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
+ipcMain.handle('licensing:get-license-token', () => licenseTokenStore.getToken());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
 ipcMain.handle('licensing:get-configuration', () => ({ offlineAvailable: licenseConfig.offlineConfigured, onlineAvailable: licenseConfig.configured }));
 ipcMain.handle('licensing:import-offline-license', async () => {
