@@ -46,9 +46,21 @@ jobs:
         working-directory: src/frontend
         run: npm ci
 
+      - name: Run frontend unit tests
+        working-directory: src/frontend
+        run: npm run test:unit
+
+      - name: Run backend tests
+        working-directory: src/backend
+        run: go test ./...
+
       - name: Install desktop packaging dependencies
         working-directory: desktop
         run: npm ci
+
+      - name: Run desktop packaging tests
+        working-directory: desktop
+        run: npm test
 
       - name: Build Windows desktop application
         working-directory: desktop
