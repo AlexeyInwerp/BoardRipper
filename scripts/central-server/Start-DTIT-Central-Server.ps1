@@ -4,7 +4,6 @@ $DataRoot = Join-Path $env:ProgramData 'DTIT\Central'
 $VaultRoot = Join-Path $DataRoot 'Vault'
 $LogRoot = Join-Path $DataRoot 'Logs'
 $PidFile = Join-Path $DataRoot 'central-server.pid'
-$ServerExe = Join-Path (Split-Path -Parent $Root) 'server.exe'
 
 # This script is installed in <Program Files>\DTIT Central Server\scripts.
 $InstallRoot = Split-Path -Parent $Root
@@ -17,8 +16,12 @@ if (Test-Path $PidFile) {
     $oldPid = 0
     [void][int]::TryParse((Get-Content -Raw $PidFile),[ref]$oldPid)
     if ($oldPid -gt 0 -and (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) {
-        Write-Host "DTIT Central Server is already running (PID $oldPid)." -ForegroundColor Green
-        exit 0
+        $health = & curl.exe -k -sS --max-time 3 'https://127.0.0.1:8787/api/health' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $health -match '"status"\s*:\s*"ok"') {
+            Write-Host "DTIT Central Server is already running and healthy (PID $oldPid)." -ForegroundColor Green
+            exit 0
+        }
+        throw "A process recorded as the Central Server (PID $oldPid) is running but its health check failed. Review $LogRoot\central-server-error.log before stopping it."
     }
     Remove-Item $PidFile -Force -ErrorAction SilentlyContinue
 }
@@ -38,14 +41,32 @@ $stdout = Join-Path $LogRoot 'central-server.log'
 $stderr = Join-Path $LogRoot 'central-server-error.log'
 $process = Start-Process -FilePath $ServerExe -WorkingDirectory $InstallRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 Set-Content -Path $PidFile -Value $process.Id -NoNewline
-Start-Sleep -Seconds 2
-$check = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
-if (-not $check) {
-    Remove-Item $PidFile -Force -ErrorAction SilentlyContinue
-    throw "Central Server stopped during startup. Review $stderr"
+
+# Wait for the HTTPS listener to become ready instead of reporting success
+# merely because Windows created the process.
+$healthy = $false
+for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    Start-Sleep -Seconds 1
+    $check = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+    if (-not $check) { break }
+    $health = & curl.exe -k -sS --max-time 3 'https://127.0.0.1:8787/api/health' 2>$null
+    if ($LASTEXITCODE -eq 0 -and $health -match '"status"\s*:\s*"ok"') {
+        $healthy = $true
+        break
+    }
 }
-Write-Host "DTIT Central Server process started (PID $($process.Id))." -ForegroundColor Green
-Write-Host "HTTPS endpoint: https://<server-ip>:8787"
+if (-not $healthy) {
+    $check = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+    if (-not $check) { Remove-Item $PidFile -Force -ErrorAction SilentlyContinue }
+    throw "Central Server did not pass its HTTPS health check. Review $stderr and $stdout"
+}
+
+Write-Host "DTIT Central Server is HEALTHY (PID $($process.Id))." -ForegroundColor Green
+Write-Host 'LAN IPv4 addresses:'
+Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
+    ForEach-Object { Write-Host "  https://$($_.IPAddress):8787" }
+Write-Host "Local health check: https://127.0.0.1:8787/api/health"
 Write-Host "Data and Vault: $DataRoot"
-Write-Host "First-run setup token: $(Join-Path $DataRoot 'central-bootstrap.token')"
-Write-Host "TLS certificate: $(Join-Path $DataRoot 'central-server.crt')"
+Write-Host "First-run setup token: $DataRoot\central-bootstrap.token (server PC only; do not share)"
+Write-Host "TLS certificate: $DataRoot\central-server.crt"
