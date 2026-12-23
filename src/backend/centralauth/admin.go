@@ -1,0 +1,95 @@
+package centralauth
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+func (s *Store) ListUsers(ctx context.Context) ([]map[string]any,error) {
+	rows,err:=s.db.QueryContext(ctx,"SELECT id,username,role,enabled,created_at FROM central_users ORDER BY role DESC,username COLLATE NOCASE")
+	if err!=nil { return nil,err }
+	defer rows.Close()
+	out:=[]map[string]any{}
+	for rows.Next() {
+		var id int64; var username,role,created string; var enabled int
+		if err:=rows.Scan(&id,&username,&role,&enabled,&created); err!=nil { return nil,err }
+		out=append(out,map[string]any{"id":id,"username":username,"role":role,"enabled":enabled==1,"created_at":created})
+	}
+	return out,rows.Err()
+}
+
+func (s *Store) UpdateUser(ctx context.Context,id int64,password string,enabled *bool) error {
+	if id<=0 || (password=="" && enabled==nil) { return fmt.Errorf("invalid user update") }
+	var role string
+	if err:=s.db.QueryRowContext(ctx,"SELECT role FROM central_users WHERE id=?",id).Scan(&role); err!=nil { return err }
+	if role==string(RoleSuperAdmin) && enabled!=nil && !*enabled { return fmt.Errorf("the Super Admin account cannot be disabled") }
+	tx,err:=s.db.BeginTx(ctx,nil); if err!=nil { return err }; defer tx.Rollback()
+	if password!="" {
+		salt:=make([]byte,16); if _,err:=rand.Read(salt); err!=nil { return err }
+		hash:=append(salt,passwordHash(password,salt)...)
+		if _,err:=tx.ExecContext(ctx,"UPDATE central_users SET password_hash=? WHERE id=?",hash,id); err!=nil { return err }
+	}
+	if enabled!=nil {
+		v:=0; if *enabled { v=1 }
+		if _,err:=tx.ExecContext(ctx,"UPDATE central_users SET enabled=? WHERE id=?",v,id); err!=nil { return err }
+	}
+	if _,err:=tx.ExecContext(ctx,"UPDATE central_sessions SET revoked=1 WHERE user_id=?",id); err!=nil { return err }
+	return tx.Commit()
+}
+
+func (s *Store) ListAudit(ctx context.Context,limit int) ([]map[string]any,error) {
+	if limit<1 || limit>500 { limit=200 }
+	rows,err:=s.db.QueryContext(ctx,"SELECT id,occurred_at,user_id,username,role,source_ip,action,resource,result_code FROM central_audit ORDER BY id DESC LIMIT ?",limit)
+	if err!=nil { return nil,err }
+	defer rows.Close()
+	out:=[]map[string]any{}
+	for rows.Next() {
+		var id int64; var occurred,username,role,ip,action,resource string; var uid sql.NullInt64; var code int
+		if err:=rows.Scan(&id,&occurred,&uid,&username,&role,&ip,&action,&resource,&code); err!=nil { return nil,err }
+		var userID any
+		if uid.Valid { userID=uid.Int64 }
+		out=append(out,map[string]any{"id":id,"occurred_at":occurred,"user_id":userID,"username":username,"role":role,"source_ip":ip,"action":action,"resource":resource,"result_code":code})
+	}
+	return out,rows.Err()
+}
+
+func (s *Store) AuditSystem(ctx context.Context,username,ip,action,resource string,code int) {
+	if len(username)>64 { username=username[:64] }
+	_,_ = s.db.ExecContext(ctx,"INSERT INTO central_audit(occurred_at,user_id,username,role,source_ip,action,resource,result_code) VALUES(?,NULL,?,'unknown',?,?,?,?)",time.Now().UTC().Format(time.RFC3339Nano),username,ip,action,resource,code)
+}
+
+func (h *Handler) serveAdmin(w http.ResponseWriter,r *http.Request) {
+	p,ok:=FromContext(r.Context())
+	if !ok || p.Role!=RoleSuperAdmin { http.Error(w,"forbidden",403); return }
+	switch {
+	case r.URL.Path=="/api/central/users" && r.Method==http.MethodGet:
+		users,err:=h.Store.ListUsers(r.Context()); if err!=nil { http.Error(w,"user list failed",500); return }
+		writeJSON(w,200,map[string]any{"users":users,"seat_limit":5})
+	case r.URL.Path=="/api/central/audit" && r.Method==http.MethodGet:
+		limit,_:=strconv.Atoi(r.URL.Query().Get("limit"))
+		events,err:=h.Store.ListAudit(r.Context(),limit); if err!=nil { http.Error(w,"audit query failed",500); return }
+		writeJSON(w,200,map[string]any{"events":events})
+	case strings.HasPrefix(r.URL.Path,"/api/central/users/") && r.Method==http.MethodPatch:
+		id,err:=strconv.ParseInt(strings.TrimPrefix(r.URL.Path,"/api/central/users/"),10,64)
+		if err!=nil || id<=0 { http.Error(w,"invalid user id",400); return }
+		var body map[string]json.RawMessage
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096)).Decode(&body); err!=nil { http.Error(w,"invalid request",400); return }
+		var password string
+		if raw,ok:=body["password"]; ok { if err:=json.Unmarshal(raw,&password); err!=nil { http.Error(w,"invalid password",400); return } }
+		var enabled *bool
+		if raw,ok:=body["enabled"]; ok { var v bool; if err:=json.Unmarshal(raw,&v); err!=nil { http.Error(w,"invalid enabled flag",400); return }; enabled=&v }
+		if password!="" && (len(password)<12 || len(password)>256) { http.Error(w,"password must contain 12 to 256 characters",400); return }
+		if err:=h.Store.UpdateUser(r.Context(),id,password,enabled); err!=nil { http.Error(w,err.Error(),400); return }
+		h.Store.Audit(r.Context(),p,clientIP(r),"user_updated",fmt.Sprintf("user:%d",id),200)
+		writeJSON(w,200,map[string]any{"updated":true,"sessions_revoked":true})
+	default:
+		http.NotFound(w,r)
+	}
+}
