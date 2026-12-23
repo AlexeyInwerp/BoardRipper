@@ -110,7 +110,8 @@ export function LicenseDialog() {
       setBusy(false);
     }
   };
-\n  const expired = trial && trial.status !== 'trial_active';
+
+  const expired = trial && trial.status !== 'trial_active';
   return (
     <>
       <button
