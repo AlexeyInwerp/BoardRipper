@@ -101,7 +101,7 @@ const MANY_FILES_DROP = 4;
 
 /** Dropped files can be copied into the server library (Docker build only). */
 function canUploadToLibrary(): boolean {
-  return !isElectron() && !isLiteBuild();
+  return !isElectron() && !isLiteBuild() && !(window.__dtitCentralMode && window.__dtitCentralUser?.role === 'user');
 }
 
 function isFileDrag(e: React.DragEvent): boolean {
