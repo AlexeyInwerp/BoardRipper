@@ -23,9 +23,9 @@ CloseApplications=yes
 RestartApplications=no
 
 [Dirs]
-Name: "{commonappdata}\DTIT\Central"; Permissions: users-modify
-Name: "{commonappdata}\DTIT\Central\Vault"; Permissions: users-modify
-Name: "{commonappdata}\DTIT\Central\Logs"; Permissions: users-modify
+Name: "{commonappdata}\DTIT\Central"
+Name: "{commonappdata}\DTIT\Central\Vault"
+Name: "{commonappdata}\DTIT\Central\Logs"
 
 [Files]
 Source: "..\desktop\bin\win32\server.exe"; DestDir: "{app}"; Flags: ignoreversion
