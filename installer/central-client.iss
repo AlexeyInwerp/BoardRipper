@@ -1,0 +1,33 @@
+#define AppName "DTIT AI REPAIR Client"
+#define AppVersion "0.56.0"
+#define AppPublisher "DigitalTest IT"
+
+[Setup]
+AppId={{D94E7F21-7F51-4E43-A88A-8E4B2F05A810}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppPublisher={#AppPublisher}
+DefaultDirName={localappdata}\Programs\DTIT AI REPAIR Client
+DefaultGroupName=DTIT AI REPAIR
+OutputDir=..\desktop\out-installers
+OutputBaseFilename=DTIT-AI-REPAIR-Client-Setup-x64
+ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64
+PrivilegesRequired=lowest
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+DisableProgramGroupPage=yes
+UninstallDisplayIcon={app}\DTIT Repair AI.exe
+CloseApplications=yes
+RestartApplications=no
+
+[Files]
+Source: "..\desktop\out-win\DTIT Repair AI-win32-x64\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+
+[Icons]
+Name: "{group}\DTIT AI REPAIR Client"; Filename: "{app}\DTIT Repair AI.exe"
+Name: "{autodesktop}\DTIT AI REPAIR Client"; Filename: "{app}\DTIT Repair AI.exe"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
