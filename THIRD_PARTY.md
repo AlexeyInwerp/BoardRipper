@@ -222,3 +222,54 @@ is cited in the document header (see individual format docs for details).
 If you believe a source has been omitted, misattributed, or that any part of
 BoardRipper violates an upstream license, please open an issue on GitHub.
 Attribution corrections are welcomed and handled as priority fixes.
+
+
+---
+
+## DTIT Repair AI fork additions
+
+This section records the DTIT-maintained fork. It supplements the upstream
+attributions above and does not replace, narrow, or reassign any upstream
+copyright or third-party rights.
+
+### Fork modifications and copyright
+
+- **Fork/product name:** DTIT Repair AI
+- **Fork copyright notice:** Copyright (C) 2026 DTIT — limited to modifications
+  and original contributions authored by DTIT for this fork.
+- **Original work:** BoardRipper original portions remain attributed to their
+  original authors and copyright holders. Existing file headers, notices,
+  license texts, contributor credits, and upstream history must be preserved.
+- **Project license:** GNU Affero General Public License v3.0 (AGPL-3.0), as
+  stated in the repository [LICENSE](LICENSE). No proprietary relicensing or
+  removal of AGPL rights is claimed by this fork notice.
+
+### Commercial distribution and source availability
+
+DTIT intends to distribute DTIT Repair AI commercially. AGPL-3.0 permits
+charging for copies and for support or warranty services, but commercial sale
+does not remove recipients' license rights. When conveying covered object code,
+DTIT must provide Corresponding Source by a method allowed by AGPL-3.0 §6.
+For a modified version used over a network, AGPL-3.0 §13 requires a prominent
+offer to provide the Corresponding Source to remote users interacting with it.
+
+For each binary release, publish or provide the exact corresponding source
+revision, including source files and scripts required to build, install, and
+run that release, subject to the AGPL-3.0 definition of Corresponding Source.
+The source URL must identify the matching tag or immutable commit, not merely
+this moving branch. Record that URL and release identifier in the release
+notes and expose it in the product's legal/about interface where appropriate.
+
+### Items requiring separate clearance or verification
+
+The inherited inventory above identifies items that need additional review
+before making a commercial binary release, including the Honhan BDV decoder
+gist with no explicit license, the Tomu FPGA sample's dual-license wording,
+and third-party manufacturer sample files. This fork does not grant rights in
+those works. Confirm provenance and redistribution permissions, or remove or
+replace affected material before shipping if permission cannot be established.
+
+The npm and Go dependency inventories are based on the repository manifests
+and lockfiles; they are not a substitute for a release-specific automated
+license scan and review of bundled artifacts. Recheck licenses and notices for
+the exact dependency graph and packaging contents of each release.
