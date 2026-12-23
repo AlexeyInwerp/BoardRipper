@@ -551,7 +551,7 @@ ipcMain.handle('central:set-url', (_event, rawUrl) => {
     throw new Error('Central Server URL must be HTTPS and cannot contain credentials or a fragment');
   }
   const settings = loadSettings();
-  settings.centralServerUrl = parsed.toString().replace(/\\/+$/, '');
+  settings.centralServerUrl = parsed.toString().replace(/\/+$/, '');
   saveSettings(settings);
   app.relaunch();
   app.exit(0);
