@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { CentralAdminPanel } from './CentralAdminPanel';
 
 type CentralUser = { id: number; username: string; role: 'super_admin' | 'user' };
 type Mode = 'checking' | 'local' | 'login' | 'setup' | 'ready' | 'error';
@@ -202,6 +203,7 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
 
   return <><div style={{ position: 'fixed', zIndex: 10000, top: 8, right: 12, display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', borderRadius: 8, background: '#111827ee', color: '#f8fafc', border: '1px solid #475569', fontSize: 11 }}>
     <span>{currentUser?.role === 'super_admin' ? 'SUPER ADMIN' : 'USER'} · {currentUser?.username}</span>
+    {currentUser?.role === 'super_admin' && <CentralAdminPanel role={currentUser.role} />}
     <button onClick={() => void logout()} style={{ border: 0, borderRadius: 5, padding: '5px 8px', cursor: 'pointer' }}>Sign out</button>
   </div>{children}</>;
 }
