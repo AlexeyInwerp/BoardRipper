@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: central-lan-p0-${{ github.ref }}
-  cancel-in-progress: true
+  group: central-lan-p0-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   backend-tests:
