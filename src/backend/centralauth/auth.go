@@ -369,6 +369,9 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 				http.Error(w,"product license does not grant this feature or has expired",403); return
 			}
 		}
+		w.Header().Set("Cache-Control","no-store, private")
+		w.Header().Set("Pragma","no-cache")
+		w.Header().Set("X-Content-Type-Options","nosniff")
 		ctx:=context.WithValue(r.Context(),contextKey{},p)
 		rec:=&statusWriter{ResponseWriter:w,code:200}
 		next.ServeHTTP(rec,r.WithContext(ctx))
