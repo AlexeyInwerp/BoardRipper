@@ -20,6 +20,7 @@ import type { RenderSettings, PartType, PadShape, BodyShape, PinGroup, PinGroupR
 import { SettingsMockup } from './SettingsMockup';
 import { QualityPresetCard } from '../components/QualityPresetCard';
 import { resetLocalSettings } from '../store/reset-local-settings';
+import { SettingsBackupSection } from './settings/SettingsBackupSection';
 import { InterfaceScaleSlider } from '../components/InterfaceScaleSlider';
 import { SidebarNavSwitch } from '../components/SidebarNavSwitch';
 import { LanguageSelect } from '../components/LanguageSelect';
@@ -2324,6 +2325,7 @@ export function SettingsPanel() {
             storageKey="troubleshooting" searchSectionId="troubleshooting">
             <CacheControlBar hasBoard={hasBoard} />
             <LocalSettingsResetBar />
+            <SettingsBackupSection />
           </StandaloneCollapsibleSection>
         </>
       )}
