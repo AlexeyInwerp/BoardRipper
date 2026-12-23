@@ -109,7 +109,7 @@ func ensureCentralBootstrapSecret(dataDir string) (string, error) {
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil { return "", err }
-	if _, err = f.WriteString(token + "\\n"); err != nil { f.Close(); return "", err }
+	if _, err = f.WriteString(token + "\n"); err != nil { f.Close(); return "", err }
 	if err = f.Sync(); err != nil { f.Close(); return "", err }
 	if err = f.Close(); err != nil { return "", err }
 	log.Printf("Central LAN first-run bootstrap token created at server-local file: %s (read locally; never share it)", path)
