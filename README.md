@@ -4,7 +4,10 @@ Web-based PCB boardview viewer for board-level repair. Fifteen boardview formats
 
 ![Boardview and PDF schematic side by side — instant cross-reference](docs/screenshots/01-board-pdf-lookup.png)
 
-A polished overview with screenshots lives at <https://www.ripperdoc.de/boardripper/>. This README is the developer- and operator-facing companion: stack details, Docker setup, build instructions, license notes.
+This README is the developer- and operator-facing companion: stack details,
+deployment, build instructions, and license notes. Upstream BoardRipper
+references and credits are retained where they describe the original project;
+they are not DTIT-operated service or support endpoints.
 
 > **Bring your own files.** BoardRipper is the viewer only — it does not ship with any boardview files, schematics, or PDFs. The bundled board database is reference metadata (board numbers and device models), no copyrighted content.
 
