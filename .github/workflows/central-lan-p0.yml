@@ -77,6 +77,9 @@ jobs:
         run: npm test
       - name: Build Windows client and Go server executable
         working-directory: desktop
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+          DTIT_LICENSE_SERVER_URL: ${{ secrets.DTIT_LICENSE_SERVER_URL }}
         run: npm run build:win
       - name: Install Inno Setup
         shell: powershell
