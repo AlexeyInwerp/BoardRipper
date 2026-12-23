@@ -153,9 +153,11 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
       ...users.map(u => ({ ...u, role: 'user' })),
     ];
     try {
+      const licenseToken = await window.electronAPI?.licensing?.getLicenseToken?.();
+      if (!licenseToken) throw new Error('Activate DTIT AI REPAIR on this Windows Client first. A valid signed product license is required to provision the Central Server.');
       const response = await fetch('/api/central/setup', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bootstrap_token: bootstrapToken, accounts }),
+        body: JSON.stringify({ bootstrap_token: bootstrapToken, license_token: licenseToken, accounts }),
       });
       if (!response.ok) {
         const body = await response.text();
@@ -177,7 +179,7 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
   if (mode === 'error') return <Panel title="Server connection unavailable" description="The Central LAN server could not be reached. Check the server address, network connection and TLS certificate, then retry." error={error} busy={false}>
     <button style={{ ...inputStyle, cursor: 'pointer' }} onClick={() => { setError(''); setMode('checking'); window.location.reload(); }}>Retry connection</button>
   </Panel>;
-  if (mode === 'setup') return <Panel title="First-time server setup" description="Create exactly five server accounts: one Super Admin and four Users. Read the one-time bootstrap token from the server's local central-bootstrap.token file. All passwords require at least 12 characters." error={error} busy={busy}>
+  if (mode === 'setup') return <Panel title="First-time server setup" description="Create exactly five server accounts: one Super Admin and four Users. Activate the DTIT product license on this Windows Client first. Read the one-time bootstrap token from the server's local central-bootstrap.token file. All passwords require at least 12 characters." error={error} busy={busy}>
     <form onSubmit={submitSetup} style={{ display: 'grid', gap: 13 }}>
       <Field label="One-time server bootstrap token" value={bootstrapToken} onChange={setBootstrapToken} password />
       <div style={{ padding: 12, borderRadius: 10, background: '#2563eb18', display: 'grid', gap: 10 }}>
