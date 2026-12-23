@@ -240,12 +240,15 @@ func FromContext(ctx context.Context) (Principal, bool) { p, ok := ctx.Value(con
 type Handler struct {
 	Store *Store
 	BootstrapSecret string
+	LicensePublicKey string
 	mu sync.Mutex
 	failures map[string][]time.Time
 }
 
-func NewHandler(s *Store, bootstrapSecret string) *Handler {
-	return &Handler{Store:s, BootstrapSecret:bootstrapSecret, failures:map[string][]time.Time{}}
+func NewHandler(s *Store, bootstrapSecret string, publicKey ...string) *Handler {
+	key:=""
+	if len(publicKey)>0 { key=publicKey[0] }
+	return &Handler{Store:s, BootstrapSecret:bootstrapSecret, LicensePublicKey:key, failures:map[string][]time.Time{}}
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -277,9 +280,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w,200,map[string]any{"configured":configured,"account_limit":5,"session_hours":12})
 	case "/api/central/setup":
 		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
-		var req struct { BootstrapToken string `json:"bootstrap_token"`; Accounts []AccountInput `json:"accounts"` }
+		var req struct { BootstrapToken string `json:"bootstrap_token"`; LicenseToken string `json:"license_token"`; Accounts []AccountInput `json:"accounts"` }
 		if err := json.NewDecoder(http.MaxBytesReader(w,r.Body,32*1024)).Decode(&req); err != nil { http.Error(w,"invalid request",400); return }
-		if err := h.Store.Bootstrap(r.Context(),req.BootstrapToken,h.BootstrapSecret,req.Accounts); err != nil {
+		if err := h.Store.BootstrapLicensed(r.Context(),req.BootstrapToken,h.BootstrapSecret,req.Accounts,req.LicenseToken,h.LicensePublicKey); err != nil {
 			if errors.Is(err,ErrAlreadySetup) { http.Error(w,"already configured",409) } else if errors.Is(err,ErrUnauthorized) { http.Error(w,"invalid bootstrap token",401) } else { http.Error(w,err.Error(),400) }
 			return
 		}
