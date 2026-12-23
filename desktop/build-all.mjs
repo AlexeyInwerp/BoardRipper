@@ -154,7 +154,7 @@ if (buildWin) {
 if (buildWin) {
   const licenseServer = path.join(BIN_DIR, 'win32', 'license-server.exe');
   const keygen = path.join(BIN_DIR, 'win32', 'license-keygen.exe');
-  for (const [name, outFile] of [['license-server', licenseServer], ['license-keygen', keygen]]) {
+  for (const [name, outFile] of [['license-server', licenseServer], ['license-keygen', keygen], ['license-certgen', path.join(BIN_DIR, 'win32', 'license-certgen.exe')]]) {
     console.log(`\\n=== Cross-compiling ${name} windows/amd64 ===`);
     mkdirSync(path.dirname(outFile), { recursive: true });
     execSync(`go build -ldflags="-s -w" -o "${outFile}" ./cmd/${name}`, {
