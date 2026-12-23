@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AUTO_BACKUP_KEY, parseSettingsBackup, restoreSettingsBackup, serializeSettingsBackup } from '../store/settings-backup';
+import { AUTO_BACKUP_KEY, parseSettingsBackup, restoreSettingsBackup, serializeSettingsBackup } from '../../store/settings-backup';
 
 export function SettingsBackupSection() {
   const fileRef = useRef<HTMLInputElement>(null);
