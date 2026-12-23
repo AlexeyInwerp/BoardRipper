@@ -3,6 +3,7 @@ const centralClientMode = process.argv.includes('--dtit-central-client');
 const disabledLocalBridge = () => Promise.reject(new Error('Local filesystem access is disabled in Central Client mode.'));
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  centralClientMode,
   central: {
     getUrl: () => ipcRenderer.invoke('central:get-url'),
     setUrl: (url) => ipcRenderer.invoke('central:set-url', url),
