@@ -207,6 +207,7 @@ let mainWindow;
 
 function createWindow() {
   log('INFO', 'Creating BrowserWindow...');
+  const centralClientMode = Boolean(loadSettings().centralServerUrl);
   const preloadPath = path.join(__dirname, 'preload.js');
   log('INFO', `Preload path: ${preloadPath}`);
   log('INFO', `Preload exists: ${fs.existsSync(preloadPath)}`);
@@ -224,6 +225,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      additionalArguments: centralClientMode ? ['--dtit-central-client'] : [],
     },
   });
 
@@ -317,6 +319,7 @@ function createWindow() {
           accelerator: 'CmdOrCtrl+O',
           click: () => openFileDialog(),
         },
+        { label: 'Central Server Connection…', click: () => mainWindow?.webContents.send('app:open-central-connection') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -507,6 +510,12 @@ function stopCurrentBackend() {
 /** Startup entry point: honours the persisted mcpEnabled setting. */
 async function boot() {
   const settings = loadSettings();
+  if (settings.centralServerUrl) {
+    log('INFO', 'Central client mode: connecting to ' + settings.centralServerUrl);
+    try { await mainWindow.loadURL(settings.centralServerUrl); }
+    catch (err) { log('ERROR', 'Central server load failed: ' + (err?.message || err)); }
+    return; // Never silently fall back to local sidecar or local data.
+  }
   if (settings.mcpEnabled) {
     const ok = await startBackendAndLoad();
     if (ok) return;
@@ -533,6 +542,29 @@ async function openFileDialog() {
 
 // IPC: renderer can also request the open dialog
 ipcMain.handle('show-open-dialog', () => openFileDialog());
+
+ipcMain.handle('central:get-url', () => loadSettings().centralServerUrl || '');
+ipcMain.handle('central:set-url', (_event, rawUrl) => {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) throw new Error('Invalid server URL');
+  const parsed = new URL(rawUrl.trim());
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash) {
+    throw new Error('Central Server URL must be HTTPS and cannot contain credentials or a fragment');
+  }
+  const settings = loadSettings();
+  settings.centralServerUrl = parsed.toString().replace(/\\/+$/, '');
+  saveSettings(settings);
+  app.relaunch();
+  app.exit(0);
+  return true;
+});
+ipcMain.handle('central:disconnect', () => {
+  const settings = loadSettings();
+  delete settings.centralServerUrl;
+  saveSettings(settings);
+  app.relaunch();
+  app.exit(0);
+  return true;
+});
 
 // Reveal a library file in the OS file browser. Path is interpreted
 // relative to the persisted library folder. Guards: relative path must
