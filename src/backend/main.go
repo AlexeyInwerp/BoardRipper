@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log"
@@ -19,6 +21,7 @@ import (
 	"encoding/json"
 
 	"boardripper/boarddb"
+	"boardripper/centralauth"
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
@@ -87,15 +90,40 @@ func plausibleMemLimit(v int64) bool {
 	return v > 0 && v < maxPlausible
 }
 
+
+// ensureCentralBootstrapSecret creates a high-entropy, one-time setup credential
+// in the server-local data directory. It is never returned by an HTTP endpoint.
+func ensureCentralBootstrapSecret(dataDir string) (string, error) {
+	if supplied := os.Getenv("CENTRAL_BOOTSTRAP_TOKEN"); supplied != "" {
+		if len(supplied) < 32 { return "", fmt.Errorf("CENTRAL_BOOTSTRAP_TOKEN must contain at least 32 characters") }
+		return supplied, nil
+	}
+	path := filepath.Join(dataDir, "central-bootstrap.token")
+	if b, err := os.ReadFile(path); err == nil {
+		token := strings.TrimSpace(string(b))
+		if len(token) < 32 { return "", fmt.Errorf("bootstrap token file is invalid: %s", path) }
+		return token, nil
+	} else if !errors.Is(err, os.ErrNotExist) { return "", err }
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil { return "", err }
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil { return "", err }
+	if _, err = f.WriteString(token + "\\n"); err != nil { f.Close(); return "", err }
+	if err = f.Sync(); err != nil { f.Close(); return "", err }
+	if err = f.Close(); err != nil { return "", err }
+	log.Printf("Central LAN first-run bootstrap token created at server-local file: %s (read locally; never share it)", path)
+	return token, nil
+}
+
 func main() {
 	// Derive a soft GOMEMLIMIT from the cgroup cap before any allocation-heavy
 	// work (DB open, board index) so the GC budget is in force from the start.
 	configureMemoryLimit()
 
+	centralMode := os.Getenv("CENTRAL_SERVER_MODE") == "1"
 	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	if port == "" { if centralMode { port = "8787" } else { port = "8080" } }
 
 	dataDir := os.Getenv("DATA_DIR")
 	if dataDir == "" {
@@ -105,6 +133,18 @@ func main() {
 	// Ensure data directory exists
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
 		log.Fatalf("Failed to create data directory: %v", err)
+	}
+
+	var centralAuthHandler *centralauth.Handler
+	if centralMode {
+		if strings.TrimSpace(os.Getenv("BIND_HOST")) == "" { log.Fatal("CENTRAL_SERVER_MODE requires an explicit BIND_HOST") }
+		if os.Getenv("TLS_CERT_FILE") == "" || os.Getenv("TLS_KEY_FILE") == "" { log.Fatal("CENTRAL_SERVER_MODE requires TLS_CERT_FILE and TLS_KEY_FILE; refusing plaintext LAN credentials") }
+		bootstrapToken, err := ensureCentralBootstrapSecret(dataDir)
+		if err != nil { log.Fatalf("central bootstrap token: %v", err) }
+		authStore, err := centralauth.Open(dataDir)
+		if err != nil { log.Fatalf("central auth store: %v", err) }
+		defer authStore.Close()
+		centralAuthHandler = centralauth.NewHandler(authStore, bootstrapToken)
 	}
 
 	staticDir := os.Getenv("STATIC_DIR")
@@ -213,6 +253,7 @@ func main() {
 	ready := func() bool { return true }
 	healthHandler := handlers.NewHealthHandler(ready)
 	mux.HandleFunc("GET /api/health", healthHandler.Serve)
+	if centralMode { mux.Handle("/api/central/", centralAuthHandler) }
 
 	// Worklists: one JSON document per worklist under <dataDir>/worklists/
 	// (docs/specs/2026-11-10-worklist-storage-redesign.md). Shared by every
@@ -668,6 +709,7 @@ func main() {
 	if os.Getenv("DTIT_FEATURE_GATES_ENABLED") == "1" {
 		handler = licensing.FeatureGateMiddleware(os.Getenv("DTIT_FEATURES_JSON"), handler)
 	}
+	if centralMode { handler = centralAuthHandler.Middleware(handler) }
 	// Protocol-level timeouts (slowloris defence). ReadHeaderTimeout caps
 	// how long a client can drip-feed headers; ReadTimeout caps the whole
 	// request including body (file uploads up to ~5 min); WriteTimeout
@@ -692,7 +734,9 @@ func main() {
 	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
 	serverErrCh := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		var serveErr error
+		if centralMode { serveErr = srv.ListenAndServeTLS(os.Getenv("TLS_CERT_FILE"), os.Getenv("TLS_KEY_FILE")) } else { serveErr = srv.ListenAndServe() }
+		if err := serveErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErrCh <- err
 		}
 		close(serverErrCh)
