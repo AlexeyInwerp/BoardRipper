@@ -16,6 +16,7 @@ import { classifyNetName, buildOverview, pageText, searchTextPages } from './mcp
 import { renderPdfPageImage, regionAroundText, clampRegion, type PageRegion } from './pdf-render';
 import { getActiveApp } from '../renderer/renderer-registry';
 import { openLibraryFileById } from './file-actions';
+import { editReadOp, editWriteOp } from './mcp-edit-ops';
 
 type Frame = { id: number; op: string; params: any };
 
@@ -368,6 +369,8 @@ function partInfo(part: BoardData['parts'][number]) {
     angle_deg: part.meta?.angleDeg ?? null,
     mechanical: !!part.mechanical,
     pin_count: part.pins.length,
+    note: part.meta?.note ?? null,
+    origin: { x: Math.round(part.origin.x * 10) / 10, y: Math.round(part.origin.y * 10) / 10 },
     pins: part.pins.map((pn) => ({ name: pn.name, number: pn.number, net: pn.net })),
   };
 }
@@ -597,8 +600,11 @@ async function dispatch(op: string, p: any): Promise<any> {
       for (let i = 0; i < bytes.length; i += CHUNK) bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
       return { base64: btoa(bin), mime: 'application/pdf', name: d.fileName, size: bytes.byteLength };
     }
-    default:
+    default: {
+      const r = await editReadOp(op, p);
+      if (r !== undefined) return r;
       return dispatchDrive(op, p);
+    }
   }
 }
 
@@ -734,8 +740,11 @@ async function dispatchDrive(op: string, p: any): Promise<any> {
       toast(t('toast.agent.worklistMessage', 'Agent posted a message to the worklist'));
       return { ok: true };
     }
-    default:
+    default: {
+      const r = await editWriteOp(op, p, toast);
+      if (r !== undefined) return r;
       throw new Error(`unknown op: ${op}`);
+    }
   }
 }
 

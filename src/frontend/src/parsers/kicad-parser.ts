@@ -33,7 +33,7 @@
  * https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/
  */
 
-import type { BoardData, BBox, Nail, Pad, PadShape, Part, PartMeta, Pin, Point, Surface, Trace, Via } from './types';
+import type { BoardData, BBox, Nail, Pad, PadShape, Part, PartMeta, Pin, Point, SilkscreenPath, Surface, Trace, Via } from './types';
 import {
   computeBBox,
   buildNets,
@@ -543,6 +543,10 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
 
   const version = atom(child(root, 'version'), 1);
   const generator = atom(child(root, 'generator'), 1);
+  // Written by BoardRipper's own editor (`editor/export-kicad.ts`): layer user
+  // names are the board's real layer names, `pinfunction` is the pin name,
+  // net names are verbatim and silkscreen lines are part of the board.
+  const ours = generator === 'boardripper';
 
   // --- copper stack-up ----------------------------------------------------
   // The (layers …) block lists every layer in stacking order; the copper ones
@@ -558,7 +562,8 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
       const name = atom(l, 1);
       if (!name || !COPPER_LAYER_RE.test(name)) continue;
       copperIndex.set(name, layerNames.length);
-      layerNames.push(name);
+      const userName = ours ? atom(l, 3) : '';
+      layerNames.push(userName || name);
     }
   }
 
@@ -575,7 +580,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   const rawNetNames = new Set<string>(netById.values());
   for (const fp of childrenOf(root, 'footprint')) collectPadNetNames(fp, rawNetNames);
   for (const fp of childrenOf(root, 'module')) collectPadNetNames(fp, rawNetNames);
-  const { rename, collided } = buildNetRenamer(rawNetNames);
+  const { rename, collided } = ours ? { rename: (s: string) => s, collided: false } : buildNetRenamer(rawNetNames);
 
   const netName = (n: SNode[] | undefined): string => {
     if (!n) return '';
@@ -671,7 +676,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
       else if (kind === 'smd') anySmd = true;
 
       const pin: Pin = {
-        name: number,
+        name: ours ? atom(child(padNode, 'pinfunction'), 1) : number,
         number,
         position: centre,
         // Pin sprite radius: the inscribed circle of the pad, so oblong and
@@ -720,6 +725,14 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
       },
     };
     const value = footprintValue(fp);
+    if (ours) {
+      for (const prop of childrenOf(fp, 'property')) {
+        const k = atom(prop, 1), v = atom(prop, 2);
+        if (!v) continue;
+        if (k === 'Note') part.meta!.note = v;
+        else if (k === 'PartType') part.meta!.partType = v;
+      }
+    }
     if (value && part.meta) part.meta.value = value;
     Object.assign(part.meta!, footprintBomFields(fp, value));
     parts.push(part);
@@ -944,6 +957,23 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   if (surfaces.length > 0) board.surfaces = surfaces;
   if (layerNames.length > 0) board.layerNames = layerNames;
   if (ghosts.length > 0) board.ghosts = ghosts;
+  if (ours) {
+    // The editor writes each silkscreen path as consecutive gr_lines; join
+    // a line onto the previous path when it starts where that one ended.
+    const silk: SilkscreenPath[] = [];
+    let last: SilkscreenPath | null = null;
+    for (const gl of childrenOf(root, 'gr_line')) {
+      const layer = graphicLayer(gl);
+      if (layer !== 'F.SilkS' && layer !== 'B.SilkS') continue;
+      const side = layer === 'B.SilkS' ? 'bottom' : 'top';
+      const a = toMils(num(child(gl, 'start'), 1), num(child(gl, 'start'), 2));
+      const e = toMils(num(child(gl, 'end'), 1), num(child(gl, 'end'), 2));
+      const tail = last?.points[last.points.length - 1];
+      if (last && last.side === side && tail && Math.abs(tail.x - a.x) < 0.01 && Math.abs(tail.y - a.y) < 0.01) last.points.push(e);
+      else { last = { side, points: [a, e] }; silk.push(last); }
+    }
+    if (silk.length) board.silkscreen = silk;
+  }
   return board;
 }
 

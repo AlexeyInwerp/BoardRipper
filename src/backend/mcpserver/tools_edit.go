@@ -1,0 +1,132 @@
+package mcpserver
+
+import (
+	"context"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+// Board editor tools (frontend: store/mcp-edit-ops.ts → store/board-edit-store.ts).
+//
+// Every write goes through the same edit log the Edit panel uses: logged,
+// undoable with edit_undo, kept in the browser per file, and written out by
+// edit_export_kicad. Writes are gated like every other drive-UI tool.
+
+type editStatusArgs struct {
+	Session string `json:"session,omitempty"`
+}
+
+func (a editStatusArgs) session() string { return a.Session }
+
+type editHistoryArgs struct {
+	Limit   int    `json:"limit,omitempty" jsonschema:"newest edits to return (default 100, max 1000)"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a editHistoryArgs) session() string { return a.Session }
+
+type partGeometryArgs struct {
+	Side    string `json:"side,omitempty" jsonschema:"top or bottom"`
+	MinPins int    `json:"min_pins,omitempty" jsonschema:"only parts with at least this many pins"`
+	MaxPins int    `json:"max_pins,omitempty" jsonschema:"only parts with at most this many pins"`
+	Filter  string `json:"filter,omitempty" jsonschema:"substring of the refdes"`
+	Limit   int    `json:"limit,omitempty" jsonschema:"rows per call (default 500, max 2000)"`
+	Offset  int    `json:"offset,omitempty"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a partGeometryArgs) session() string { return a.Session }
+
+type pdfWordsArgs struct {
+	Page    int    `json:"page,omitempty" jsonschema:"1-based page (default: current page)"`
+	File    string `json:"file,omitempty" jsonschema:"which open PDF, by file name or part of it (default: the active PDF)"`
+	Match   string `json:"match,omitempty" jsonschema:"optional regular expression the word must match, e.g. ^[A-Z]{1,3}[0-9]{3,5}$ for reference designators"`
+	Limit   int    `json:"limit,omitempty" jsonschema:"max words (default 3000, max 10000)"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a pdfWordsArgs) session() string { return a.Session }
+
+type editModeArgs struct {
+	On      *bool  `json:"on,omitempty" jsonschema:"turn edit mode on (default) or off"`
+	Tool    string `json:"tool,omitempty" jsonschema:"select | move | place"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a editModeArgs) session() string { return a.Session }
+
+type editBatchArgs struct {
+	Ops     []map[string]any `json:"ops" jsonschema:"edits, applied in order. Each is an object with op and its fields: {op:'renamePart',part:'N123',to:'C1001'} · {op:'renameNet',from:'Net45',to:'PP1V8',merge?:bool} · {op:'setPartMeta',part,value?,package?,description?,note?,partType?,serial?} (null clears a field) · {op:'setPinNet',part,pin,net} · {op:'setPinName',part,pin,name} · {op:'rotatePart',part,deg} · {op:'setPartSide',part,side} · {op:'deletePart',part}. part is the CURRENT refdes; pin is the pin number (or #n for the n-th pin)."`
+	Session string           `json:"session,omitempty"`
+}
+
+func (a editBatchArgs) session() string { return a.Session }
+
+type movePartArgs struct {
+	Refdes  string   `json:"refdes"`
+	Dx      *float64 `json:"dx,omitempty" jsonschema:"move by, mils, in the board as shown"`
+	Dy      *float64 `json:"dy,omitempty"`
+	X       *float64 `json:"x,omitempty" jsonschema:"or move the part's centre to x,y (mils, as part_geometry reports)"`
+	Y       *float64 `json:"y,omitempty"`
+	Session string   `json:"session,omitempty"`
+}
+
+func (a movePartArgs) session() string { return a.Session }
+
+type addPartPin struct {
+	Number string  `json:"number"`
+	Name   string  `json:"name,omitempty"`
+	Dx     float64 `json:"dx" jsonschema:"offset from the part centre, mils"`
+	Dy     float64 `json:"dy"`
+	Net    string  `json:"net,omitempty"`
+	W      float64 `json:"w,omitempty" jsonschema:"pad width, mils (default 20)"`
+	H      float64 `json:"h,omitempty"`
+}
+
+type addPartArgs struct {
+	Name    string       `json:"name" jsonschema:"refdes of the new part"`
+	X       float64      `json:"x" jsonschema:"centre, mils, the board as shown"`
+	Y       float64      `json:"y"`
+	Side    string       `json:"side,omitempty" jsonschema:"top (default) or bottom"`
+	Pins    []addPartPin `json:"pins,omitempty" jsonschema:"explicit pins; or give count+layout"`
+	Count   int          `json:"count,omitempty" jsonschema:"pin count for a generated layout"`
+	Layout  string       `json:"layout,omitempty" jsonschema:"row | dual | quad | grid"`
+	Pitch   float64      `json:"pitch,omitempty" jsonschema:"pin pitch, mils (default 40)"`
+	PadW    float64      `json:"pad_w,omitempty"`
+	PadH    float64      `json:"pad_h,omitempty"`
+	Nets    []string     `json:"nets,omitempty" jsonschema:"net per generated pin, in pin order"`
+	Value   string       `json:"value,omitempty"`
+	Package string       `json:"package,omitempty"`
+	Session string       `json:"session,omitempty"`
+}
+
+func (a addPartArgs) session() string { return a.Session }
+
+type stepsArgs struct {
+	Steps   int    `json:"steps,omitempty" jsonschema:"how many edits (default 1)"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a stepsArgs) session() string { return a.Session }
+
+type exportArgs struct {
+	SaveToLibrary bool   `json:"save_to_library,omitempty" jsonschema:"also store the file in the library's incoming folder (server installs)"`
+	Session       string `json:"session,omitempty"`
+}
+
+func (a exportArgs) session() string { return a.Session }
+
+func registerEditTools(s *mcp.Server, b *Bridge, gate func(context.Context) bool) {
+	liveTool[editStatusArgs](s, b, "edit_status", "Board editor state on the active board: edit mode on/off, the tool, how many edits are logged, whether they were saved since.", "edit_status", true, nil)
+	liveTool[editHistoryArgs](s, b, "edit_history", "The active board's edit log, newest last, each as one readable line and who made it (user or mcp).", "edit_history", true, nil)
+	liveTool[partGeometryArgs](s, b, "part_geometry", "Positions of parts on the active board as shown (mils, y down): refdes, side, centre x/y, box w/h, pin count, value. Filter by side and pin count; paginate with limit/offset. Use it to match parts against a placement drawing.", "part_geometry", true, nil)
+	liveTool[pdfWordsArgs](s, b, "pdf_page_words", "The words of a page of an open PDF with their positions (PDF points, origin top-left). match filters by regular expression. Use it to read where reference designators sit on a placement drawing, or which labels sit next to which pins on a schematic.", "pdf_page_words", true, nil)
+
+	liveTool[editModeArgs](s, b, "edit_mode", "Turn the board editor on or off for the user, and pick its tool (select, move, place).", "edit_mode", false, gate)
+	liveToolTimeout[editBatchArgs](s, b, "edit_batch", "Apply many edits in one call: rename parts and nets, set value/package/description/note, reassign a pin's net, name pins, rotate, change side, delete. Applied in order; ops that fail are reported by index and the rest still apply. One call can carry thousands of renames. Undo with edit_undo.", "edit_batch", false, gate, bridgeRenderTimeout)
+	liveTool[movePartArgs](s, b, "move_part", "Move a part on the active board, by dx/dy or to x/y (mils, as part_geometry reports). Its pads move with it; traces stay.", "move_part", false, gate)
+	liveTool[addPartArgs](s, b, "add_part", "Add a part to the active board: name, centre x/y, side, and either explicit pins (number, offset, net) or count+layout (row, dual, quad, grid) with optional nets per pin. Nets may be existing names (joins that net) or new ones.", "add_part", false, gate)
+	liveTool[stepsArgs](s, b, "edit_undo", "Undo the last edit(s) on the active board.", "edit_undo", false, gate)
+	liveTool[stepsArgs](s, b, "edit_redo", "Redo edit(s) undone with edit_undo.", "edit_redo", false, gate)
+	liveToolTimeout[exportArgs](s, b, "edit_export_kicad", "Write the edited board as a KiCad .kicad_pcb (all copper layers, traces, vias, parts with nets and values). With save_to_library it is stored in the library's incoming folder and can be opened from there.", "edit_export_kicad", false, gate, bridgeRenderTimeout)
+}

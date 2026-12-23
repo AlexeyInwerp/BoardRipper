@@ -33,10 +33,14 @@ var toolGroup = map[string]string{
 
 	"obd_match": "library", "obd_data": "library", "board_resolve": "library", "file_list": "library",
 	"file_get": "library", "file_download": "library", "kb_search": "library",
+
+	"edit_status": "edit", "edit_history": "edit", "part_geometry": "edit", "pdf_page_words": "pdf",
+	"edit_mode": "edit", "edit_batch": "edit", "move_part": "edit", "add_part": "edit",
+	"edit_undo": "edit", "edit_redo": "edit", "edit_export_kicad": "edit",
 }
 
 // ToolGroups is the list the Settings UI and the recipes offer, in order.
-var ToolGroups = []string{"board", "drive", "pdf", "worklist", "library"}
+var ToolGroups = []string{"board", "drive", "pdf", "worklist", "edit", "library"}
 
 // mutatingTools change the board view, the PDF view or the worklist. Kept in
 // step with the ro(false) registrations by TestToolGroupsCoverEveryTool.
@@ -45,6 +49,8 @@ var mutatingTools = map[string]bool{
 	"pdf_goto": true, "switch_tab": true, "open_file": true,
 	"worklist_add": true, "worklist_update": true, "worklist_set_list_note": true,
 	"request_measurement": true, "post_message": true,
+	"edit_mode": true, "edit_batch": true, "move_part": true, "add_part": true,
+	"edit_undo": true, "edit_redo": true, "edit_export_kicad": true,
 }
 
 // toolFilter reads ?tools= and ?read_only= from the request URL.

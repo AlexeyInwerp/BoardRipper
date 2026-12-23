@@ -116,6 +116,10 @@ export interface Part {
    *  `BoardData.boards`. Set by parsers that split packs (XZZ); absent on
    *  single-board files and on parts outside every board outline. */
   boardIndex?: number;
+  /** Stable identity inside an edit session (`editor/board-edit.ts`):
+   *  `o:<index in the parsed file>` or `n:<id>` for a part the user added.
+   *  Edits refer to parts by it, never by name or array index — both change. */
+  editKey?: string;
   /** Auto-detected or user-marked "mechanical" parts (EMI shields, heatsink
    *  frames, opposite-side connector shadows). The scene builder skips the
    *  fill draw for these so the small components they overlap stay visible.

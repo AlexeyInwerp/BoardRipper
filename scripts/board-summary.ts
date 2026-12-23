@@ -1,0 +1,28 @@
+/** Print what a parsed board carries: counts, layers, naming quality.  npx vite-node ../../scripts/board-summary.ts -- <file> */
+import { readFileSync } from 'fs';
+import { parseBoardFile } from '../src/frontend/src/parsers';
+const f = process.argv.slice(2).filter(a => a !== '--')[0];
+const buf = readFileSync(f);
+const b: any = await parseBoardFile(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), f.split('/').pop()!);
+console.log('format', b.format, 'parts', b.parts.length, 'nets', b.nets?.length, 'layers', b.layerNames, 'traces', b.traces?.length, 'vias', b.vias?.length, 'boards', b.boards?.length);
+const names = b.parts.map((p: any) => p.name);
+console.log('part names sample', names.slice(0, 40).join(' '));
+const nets = [...(b.nets?.values?.() ?? [])].map((n: any) => `${n.name}(${n.pinIndices.length})`);
+console.log('net sample', nets.slice(0, 60).join(' '));
+const pinCounts: Record<number, number> = {};
+for (const p of b.parts) pinCounts[p.pins.length] = (pinCounts[p.pins.length] || 0) + 1;
+console.log('pincount hist', JSON.stringify(Object.entries(pinCounts).sort((a, b) => +b[1] - +a[1]).slice(0, 20)));
+const big = [...b.parts].sort((a: any, c: any) => c.pins.length - a.pins.length).slice(0, 25);
+console.log('biggest', big.map((p: any) => `${p.name}:${p.pins.length}:${p.side}`).join(' '));
+console.log('keys', Object.keys(b));
+console.log('layerNames', JSON.stringify(b.layerNames), 'flipY', b.flipY, 'primarySide', b.primarySide, 'boards', JSON.stringify(b.boards?.map((x: any) => ({ name: x.name, bounds: x.bounds }))));
+const soc = big[0];
+console.log('soc pins sample', JSON.stringify(soc.pins.slice(0, 5)), 'meta', JSON.stringify(soc.meta), 'angle', soc.angleDeg, 'origin', JSON.stringify(soc.origin));
+const two = b.parts.find((p: any) => p.pins.length === 2);
+console.log('2pin', JSON.stringify(two));
+console.log('surfaces', b.surfaces?.length, 'pads', b.pads?.length, 'silk', b.silkscreen?.length, 'nails', b.nails?.length, 'outline', b.outline.length, 'nanInOutline', b.outline.filter((p: any) => isNaN(p.x)).length);
+console.log('trace layers', JSON.stringify([...new Set(b.traces.map((t: any) => t.layer))]));
+console.log('via sample', JSON.stringify(b.vias[0]));
+const lc: Record<string, number> = {}; for (const t of b.traces) lc[t.layer] = (lc[t.layer] || 0) + 1; console.log('perlayer', JSON.stringify(lc));
+const sides: Record<string, number> = {}; for (const p of b.parts) sides[p.side + '/' + p.boardIndex] = (sides[p.side + '/' + p.boardIndex] || 0) + 1; console.log('sides', JSON.stringify(sides));
+console.log('silk sample', JSON.stringify(b.silkscreen[0]).slice(0, 300));

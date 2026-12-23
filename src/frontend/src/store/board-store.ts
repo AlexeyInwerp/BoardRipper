@@ -171,6 +171,9 @@ export interface BoardTab {
    *  returns this) rather than `tab.board` directly. */
   _derivedBoard?: BoardData;
   _derivedBoardKey?: string;
+  /** Bumped by `replaceTabBoard` — the board changed by an edit, not by
+   *  opening another file, so the renderer keeps the camera. */
+  editGen?: number;
 }
 
 export interface PdfEntry {
@@ -1445,6 +1448,28 @@ class BoardStore extends Emitter {
     applyBoardFilters(tab);
     this._tabs.push(tab);
     this._activeTabId = id;
+    this.notify();
+  }
+
+  /** Put an edited board in a tab (`store/board-edit-store.ts`). The parse
+   *  cache keeps the file's own board; this one exists only in the tab. The
+   *  selection survives when the edit kept every part where it was (indices
+   *  line up), and `editGen` tells the renderer to keep the camera. */
+  replaceTabBoard(tabId: number, board: BoardData, opts: { keepSelection?: boolean } = {}) {
+    const tab = this._tabs.find(t => t.id === tabId);
+    if (!tab) return;
+    tab.board = board;
+    invalidateDerivedBoard(tab);
+    tab.editGen = (tab.editGen ?? 0) + 1;
+    const sel = tab.selection;
+    const n = board.parts.length;
+    const stillValid = sel.partIndex === null || (sel.partIndex < n && (sel.pinIndex === null || sel.pinIndex < board.parts[sel.partIndex].pins.length));
+    if (!opts.keepSelection || !stillValid) {
+      tab.selection = { ...emptySelection, adjacentNets: new Set<string>() };
+      tab.searchSelectionActive = false;
+    } else if (sel.highlightedNet && !board.nets.has(sel.highlightedNet)) {
+      tab.selection = { ...sel, highlightedNet: null };
+    }
     this.notify();
   }
 

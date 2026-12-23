@@ -77,6 +77,7 @@ import { fileInputRefs } from '../store/file-inputs';
 import { obdNetIndex, obdBoardNumberFor, obdStore } from '../store/obd-store';
 import { primaryDiodeReading, boardHasDiodeData, formatDiode } from '../store/diode-readings';
 import { stepExpApproach, ZOOM_TWEEN_RATE } from './smooth-zoom';
+import { boardEditStore } from '../store/board-edit-store';
 
 // Alias for local use — all colour references go through board-scene.ts
 const COLORS = BOARD_COLORS;
@@ -725,6 +726,7 @@ export class BoardRenderer {
   /** Bound shift+wheel handler — intercepts before pixi-viewport to implement scroll bindings */
   private boundShiftWheel: ((e: WheelEvent) => void) | null = null;
   private boundDragZoomDown: ((e: PointerEvent) => void) | null = null;
+  private boundEditDown: ((e: PointerEvent) => void) | null = null;
   /** Set to true when a drag-to-zoom gesture actually moved (committed past the
    *  threshold). Consumed by the next `handleClick` to prevent a stale selection:
    *  pixi-viewport's InputManager never sees the pointermoves (drag-zoom
@@ -1000,6 +1002,8 @@ export class BoardRenderer {
   // toggle; a strong Map pinned each abandoned derivation (tens of MB) for
   // the renderer's lifetime (rendering-review-2026-07-12 finding C1).
   private viewportStates = new WeakMap<BoardData, ViewportState>();
+  /** `BoardTab.editGen` at the last board update — see onBoardUpdate. */
+  private lastEditGen = 0;
 
   /** A3 (rendering-review-2026-07-12): renderSelection repaints fire for
    *  hover-dim changes too — only mark net-line geometry dirty when the
@@ -1712,6 +1716,7 @@ export class BoardRenderer {
     this.installShiftWheelHandler();
     this.installTouchPinch();
     this.installDragZoomHandler();
+    this.installEditDragHandler();
     this.viewport.on('moved', () => {
       this.needsRender = true;
       // Do NOT mark netLinesDirty here. Net-line segments are world-space and
@@ -1903,6 +1908,7 @@ export class BoardRenderer {
     this.installShiftWheelHandler();
     this.installTouchPinch();
     this.installDragZoomHandler();
+    this.installEditDragHandler();
 
     // Viewport pan/zoom/decelerate → mark dirty so we render
     this.viewport.on('moved', () => {
@@ -3933,6 +3939,17 @@ export class BoardRenderer {
         return;
       }
       this.lastPartOverrides = curOverrides;
+      // An edit (store/board-edit-store.ts) put a new board in this tab: the
+      // old scenes describe a board that no longer exists — drop them, or
+      // every edit leaks one — and keep the camera where the user had it.
+      const editGen = boardStore.activeTab?.editGen ?? 0;
+      if (board && this.board && board !== this.board && editGen !== this.lastEditGen) {
+        this.saveViewportState();
+        const st = this.viewportStates.get(this.board);
+        this.invalidateAllScenes();
+        if (st) this.viewportStates.set(board, st);
+      }
+      this.lastEditGen = editGen;
       if (board !== this.board) {
         this.lastFollowQuery = '';
         log.render.log('onBoardUpdate: board changed', board ? 'activating' : 'deactivating');
@@ -5043,6 +5060,76 @@ export class BoardRenderer {
    * A 3-px click-vs-drag threshold gates the zoom loop so simple clicks
    * still select parts normally.
    */
+  /**
+   * Editor mode, Move tool: a press on a part drags it. The press is taken in
+   * capture phase before pixi sees it (so the board does not pan), the part
+   * is shown as a dashed box that follows the pointer, and the move is one
+   * edit on release — the scene is rebuilt once, not per frame. The delta is
+   * measured in the board's own (view) frame through the root transform, so
+   * rotation and mirroring of the view do not matter.
+   */
+  private installEditDragHandler(): void {
+    if (this.boundEditDown) this.containerEl.removeEventListener('pointerdown', this.boundEditDown, true);
+    this.boundEditDown = (e: PointerEvent) => {
+      if (!boardEditStore.enabled || boardEditStore.tool !== 'move') return;
+      if (e.button !== 0 || e.shiftKey || !this.activeScene || !this.board) return;
+      const rect = this.containerEl.getBoundingClientRect();
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+      const hit = this.hitTest(this.viewport.toWorld(sx, sy));
+      if (!hit) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      const partIndex = hit.partIndex;
+      if (boardStore.selection.partIndex !== partIndex) boardStore.selectPart(partIndex);
+      const part = this.board.parts[partIndex];
+      const pad = Math.max(8, ...part.pins.map(p => p.radius));
+      const corners = [
+        [part.bounds.minX - pad, part.bounds.minY - pad], [part.bounds.maxX + pad, part.bounds.minY - pad],
+        [part.bounds.minX - pad, part.bounds.maxY + pad], [part.bounds.maxX + pad, part.bounds.maxY + pad],
+      ].map(([x, y]) => this.activeScene!.root.toGlobal({ x, y }));
+      const bx = Math.min(...corners.map(c => c.x)), by = Math.min(...corners.map(c => c.y));
+      const bw = Math.max(...corners.map(c => c.x)) - bx, bh = Math.max(...corners.map(c => c.y)) - by;
+      const box = document.createElement('div');
+      box.className = 'edit-move-ghost';
+      box.dataset.testid = 'edit-move-ghost';
+      Object.assign(box.style, { position: 'absolute', left: `${bx}px`, top: `${by}px`, width: `${Math.max(6, bw)}px`, height: `${Math.max(6, bh)}px`, pointerEvents: 'none', zIndex: '6' });
+      let moved = false;
+      const pointerId = e.pointerId;
+      try { this.containerEl.setPointerCapture(pointerId); } catch { /* ignore */ }
+      const onMove = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+        if (!moved && Math.hypot(dx, dy) < 3) return;
+        if (!moved) { moved = true; this.containerEl.appendChild(box); this.containerEl.style.cursor = 'grabbing'; }
+        box.style.transform = `translate(${dx}px, ${dy}px)`;
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      const done = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', done, true);
+        window.removeEventListener('pointercancel', done, true);
+        try { this.containerEl.releasePointerCapture(pointerId); } catch { /* ignore */ }
+        box.remove();
+        this.containerEl.style.cursor = '';
+        this.dragZoomConsumedClick = true;
+        if (!moved || ev.type === 'pointercancel' || !this.activeScene) return;
+        const a = this.activeScene.root.toLocal({ x: sx, y: sy });
+        const b = this.activeScene.root.toLocal({ x: ev.clientX - rect.left, y: ev.clientY - rect.top });
+        try {
+          boardEditStore.moveInView(partIndex, b.x - a.x, b.y - a.y, this.tabId ?? undefined);
+        } catch (err) {
+          boardStore.addToast(`Move failed: ${(err as Error).message}`);
+        }
+      };
+      window.addEventListener('pointermove', onMove, { capture: true, passive: false });
+      window.addEventListener('pointerup', done, { capture: true });
+      window.addEventListener('pointercancel', done, { capture: true });
+    };
+    this.containerEl.addEventListener('pointerdown', this.boundEditDown, { capture: true });
+  }
+
   private installDragZoomHandler(): void {
     if (this.boundDragZoomDown) {
       this.containerEl.removeEventListener('pointerdown', this.boundDragZoomDown, true);
@@ -8047,6 +8134,15 @@ export class BoardRenderer {
       this.clearPendingCycleAdvance();
       return;
     }
+    // Editor mode, Place tool: the click puts the drafted part here.
+    if (boardEditStore.enabled && boardEditStore.tool === 'place') {
+      this.lastPointerShift = false;
+      this.clickCycle = null;
+      const p = this.worldToScene(world);
+      try { boardEditStore.placeAt(p, this.tabId ?? undefined); }
+      catch (err) { boardStore.addToast(`Could not place the part: ${(err as Error).message}`); }
+      return;
+    }
     // Resize Mode intercepts the click: classify the element under the cursor
     // and open its resize popup instead of selecting. Pan/zoom are unaffected
     // (pixi-viewport only emits 'clicked' when the pointer didn't drag).
@@ -8852,6 +8948,10 @@ export class BoardRenderer {
     if (this.activeDragZoomCleanup) {
       this.activeDragZoomCleanup();
       this.activeDragZoomCleanup = null;
+    }
+    if (this.boundEditDown) {
+      this.containerEl.removeEventListener('pointerdown', this.boundEditDown, true);
+      this.boundEditDown = null;
     }
     if (this.boundDragZoomDown) {
       this.containerEl.removeEventListener('pointerdown', this.boundDragZoomDown, true);

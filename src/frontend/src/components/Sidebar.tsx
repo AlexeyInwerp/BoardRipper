@@ -6,6 +6,7 @@ import { SettingsPanel } from '../panels/SettingsPanel';
 import { ToolsPanel } from '../panels/ToolsPanel';
 import { AssistantPanel } from '../panels/AssistantPanel';
 import { HistoryPanel } from '../panels/HistoryPanel';
+import { EditorPanel } from '../panels/EditorPanel';
 import { PanelErrorBoundary } from './PanelErrorBoundary';
 import { DebugPanel } from '../panels/DebugPanel';
 import {
@@ -204,6 +205,11 @@ export function Sidebar() {
         <div style={{ display: activeTab === 'tools' ? 'flex' : 'none', flex: 1, minHeight: 0, flexDirection: 'column' }}>
           <PanelErrorBoundary label={t('sidebar.tab.tools', 'Tools')}>
             <ToolsPanel />
+          </PanelErrorBoundary>
+        </div>
+        <div style={{ display: activeTab === 'edit' ? 'flex' : 'none', flex: 1, minHeight: 0, flexDirection: 'column' }}>
+          <PanelErrorBoundary label={t('sidebar.tab.edit', 'Edit')}>
+            <EditorPanel visible={activeTab === 'edit'} />
           </PanelErrorBoundary>
         </div>
         {activeTab === 'assistant' && (

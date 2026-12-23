@@ -189,6 +189,8 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: `http://localhost:${BACKEND_PORT}`,
           changeOrigin: true,
+          // The MCP live-board bridge is a WebSocket (/api/mcp/bridge).
+          ws: true,
           // Silence Vite's default ECONNREFUSED logging when the Go backend
           // isn't running (Playwright / pure-frontend dev / CI). The app
           // already swallows the fetch error in update-store.ts etc.; Vite's
@@ -200,6 +202,9 @@ export default defineConfig(({ mode }) => {
             // refused every PUT/POST/DELETE made through the dev server. In a
             // real install page and API share one origin; make the dev proxy
             // look the same. Dev server only.
+            proxy.on('proxyReqWs', (req) => {
+              if (req.getHeader('origin')) req.setHeader('origin', `http://localhost:${BACKEND_PORT}`);
+            });
             proxy.on('proxyReq', (req) => {
               if (req.getHeader('origin')) req.setHeader('origin', `http://localhost:${BACKEND_PORT}`);
               req.removeHeader('referer');

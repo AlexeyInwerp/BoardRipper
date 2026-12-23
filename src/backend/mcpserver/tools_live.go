@@ -22,6 +22,12 @@ const bridgeRenderTimeout = 30 * time.Second
 // false, the tool refuses (used for the drive-UI opt-in so the Settings toggle
 // takes effect without a server restart).
 func liveTool[T any](s *mcp.Server, b *Bridge, name, desc, op string, readOnly bool, gate func(context.Context) bool) {
+	liveToolTimeout[T](s, b, name, desc, op, readOnly, gate, bridgeTimeout)
+}
+
+// liveToolTimeout is liveTool with its own bridge timeout, for ops whose
+// browser-side work is large (an edit batch over thousands of parts).
+func liveToolTimeout[T any](s *mcp.Server, b *Bridge, name, desc, op string, readOnly bool, gate func(context.Context) bool, timeout time.Duration) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        name,
 		Description: desc,
@@ -34,7 +40,7 @@ func liveTool[T any](s *mcp.Server, b *Bridge, name, desc, op string, readOnly b
 			return errResult("bridge unavailable"), nil, nil
 		}
 		sess := extractSession(a)
-		res, err := b.Request(ctx, sess, ScopeFrom(ctx), op, a, bridgeTimeout)
+		res, err := b.Request(ctx, sess, ScopeFrom(ctx), op, a, timeout)
 		if err != nil {
 			return errResult(err.Error()), nil, nil
 		}
@@ -336,6 +342,7 @@ func registerLiveTools(s *mcp.Server, deps *Deps) {
 	liveTool[worklistAddArgs](s, b, "worklist_update", "Update a part/net entry's mark or note on the active worklist (same args as worklist_add).", "worklist_update", false, gate)
 	liveTool[worklistNoteArgs](s, b, "worklist_set_list_note", "Set the worklist's ticket/diagnosis note (compressed summary of your finding; may use [n:]/[p:] chips).", "worklist_set_list_note", false, gate)
 	liveTool[requestMeasurementArgs](s, b, "request_measurement", "Ask the user to take a measurement. target=net → inline net field (kind=voltage|diode|resistance only); target=part/pin → posted to the relay transcript via post_message. prompt=what+how, expected=spec. Read net results later with get_measurements.", "request_measurement", false, gate)
+	registerEditTools(s, b, gate)
 	liveTool[postMessageArgs](s, b, "post_message", "Post a short message into the worklist transcript (your compressed answer; full prose stays in chat). May use [n:]/[p:] chips.", "post_message", false, gate)
 }
 
