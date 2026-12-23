@@ -22,6 +22,7 @@ import (
 
 	"boardripper/boarddb"
 	"boardripper/centralauth"
+	"boardripper/centraltls"
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
@@ -138,7 +139,17 @@ func main() {
 	var centralAuthHandler *centralauth.Handler
 	if centralMode {
 		if strings.TrimSpace(os.Getenv("BIND_HOST")) == "" { log.Fatal("CENTRAL_SERVER_MODE requires an explicit BIND_HOST") }
-		if os.Getenv("TLS_CERT_FILE") == "" || os.Getenv("TLS_KEY_FILE") == "" { log.Fatal("CENTRAL_SERVER_MODE requires TLS_CERT_FILE and TLS_KEY_FILE; refusing plaintext LAN credentials") }
+		certFile, keyFile := os.Getenv("TLS_CERT_FILE"), os.Getenv("TLS_KEY_FILE")
+		if certFile == "" && keyFile == "" {
+			tlsFiles, tlsErr := centraltls.Ensure(dataDir, os.Getenv("CENTRAL_SERVER_HOSTNAME"))
+			if tlsErr != nil { log.Fatalf("central TLS identity: %v", tlsErr) }
+			certFile, keyFile = tlsFiles.Certificate, tlsFiles.PrivateKey
+			log.Printf("Central TLS certificate created: %s (install this public certificate into each client PC's Current User Trusted Root store)", certFile)
+		} else if certFile == "" || keyFile == "" {
+			log.Fatal("set both TLS_CERT_FILE and TLS_KEY_FILE, or leave both unset for automatic certificate generation")
+		}
+		os.Setenv("DTIT_CENTRAL_TLS_CERT", certFile)
+		os.Setenv("DTIT_CENTRAL_TLS_KEY", keyFile)
 		bootstrapToken, err := ensureCentralBootstrapSecret(dataDir)
 		if err != nil { log.Fatalf("central bootstrap token: %v", err) }
 		authStore, err := centralauth.Open(dataDir)
@@ -735,7 +746,7 @@ func main() {
 	serverErrCh := make(chan error, 1)
 	go func() {
 		var serveErr error
-		if centralMode { serveErr = srv.ListenAndServeTLS(os.Getenv("TLS_CERT_FILE"), os.Getenv("TLS_KEY_FILE")) } else { serveErr = srv.ListenAndServe() }
+		if centralMode { serveErr = srv.ListenAndServeTLS(os.Getenv("DTIT_CENTRAL_TLS_CERT"), os.Getenv("DTIT_CENTRAL_TLS_KEY")) } else { serveErr = srv.ListenAndServe() }
 		if err := serveErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErrCh <- err
 		}
