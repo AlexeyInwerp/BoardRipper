@@ -12,8 +12,9 @@
 import { Emitter } from './emitter';
 import { boardStore } from './board-store';
 import { log } from './log-store';
-import { applyEdits, ensureEditKeys, describeOp, EditError, findPinIndex, layoutPins, type EditOp, type LoggedOp, type NewPin } from '../editor/board-edit';
+import { applyEdits, ensureEditKeys, describeOp, EditError, findPinIndex, type EditOp, type LoggedOp, type NewPin } from '../editor/board-edit';
 import { exportToKiCad } from '../editor/export-kicad';
+import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
 import type { BoardData, Part, Point } from '../parsers/types';
 
 export type EditTool = 'select' | 'move' | 'place';
@@ -21,12 +22,10 @@ export type EditTool = 'select' | 'move' | 'place';
 export interface PlaceDraft {
   name: string;
   side: 'top' | 'bottom';
-  layout: 'row' | 'dual' | 'quad' | 'grid';
-  count: number;
-  /** Pin pitch and pad size, mils. */
-  pitch: number;
-  padW: number;
-  padH: number;
+  /** The pin pattern (editor/part-presets.ts). */
+  spec: FootprintSpec;
+  /** The preset the spec came from, '' once edited by hand. */
+  presetId: string;
   value: string;
   package: string;
 }
@@ -80,7 +79,7 @@ async function saveLog(rec: StoredLog): Promise<void> {
   } catch (e) { log.ui.warn('edit log write failed', e); }
 }
 
-const DEFAULT_DRAFT: PlaceDraft = { name: '', side: 'top', layout: 'row', count: 2, pitch: 40, padW: 24, padH: 24, value: '', package: '' };
+const DEFAULT_DRAFT: PlaceDraft = { name: '', side: 'top', spec: { ...presetById('C-0402')!.spec }, presetId: 'C-0402', value: '', package: '0402' };
 
 export interface ApplyResult {
   applied: number;
@@ -108,6 +107,8 @@ class BoardEditStore extends Emitter {
   private bump() { this._version++; this._snap = { version: this._version }; this.notify(); }
 
   get enabled() { return this._enabled; }
+  /** Editing fields always works; `enabled` only says a tool other than
+   *  Select takes the board's clicks (Move, Add part). */
   setEnabled(on: boolean) {
     if (this._enabled === on) return;
     this._enabled = on;
@@ -115,9 +116,22 @@ class BoardEditStore extends Emitter {
     this.bump();
   }
   get tool() { return this._tool; }
-  setTool(t: EditTool) { this._tool = t; this._enabled = true; this.bump(); }
+  setTool(t: EditTool) { this._tool = t; this._enabled = t !== 'select'; this.bump(); }
   get draft(): PlaceDraft { return this._draft; }
   setDraft(d: Partial<PlaceDraft>) { this._draft = { ...this._draft, ...d }; this.bump(); }
+  setDraftSpec(d: Partial<FootprintSpec>) { this._draft = { ...this._draft, spec: { ...this._draft.spec, ...d }, presetId: '' }; this.bump(); }
+  /** Take a preset: its pattern, package and the next free refdes with its prefix. */
+  usePreset(id: string) {
+    const p = presetById(id);
+    if (!p) return;
+    const id0 = boardStore.activeTabId;
+    const raw = id0 != null ? boardStore.getTab(id0)?.board : null;
+    const name = raw ? nextFreeName(raw, `${p.prefix}9000`) : `${p.prefix}9001`;
+    this._draft = { ...this._draft, spec: { ...p.spec }, presetId: id, package: p.package, name };
+    this.bump();
+  }
+  /** The draft's pins, offsets from its centre — what the preview draws. */
+  draftPins(): NewPin[] { return footprintPins(this._draft.spec); }
 
   // ── sessions ──────────────────────────────────────────────────────────
 
@@ -278,6 +292,13 @@ class BoardEditStore extends Emitter {
     return k;
   }
 
+  /** Undo back to (and including) the edit at `index` in the log. */
+  undoTo(index: number, tabId?: number): number {
+    const s = this.sessions.get(this.tabIdOr(tabId));
+    if (!s || index < 0 || index >= s.ops.length) return 0;
+    return this.undo(tabId, s.ops.length - index);
+  }
+
   redo(tabId?: number, n = 1): number {
     const s = this.sessions.get(this.tabIdOr(tabId));
     if (!s || s.redo.length === 0) return 0;
@@ -401,7 +422,7 @@ class BoardEditStore extends Emitter {
     const origin = { x: m.sx * viewPoint.x + m.cx, y: m.sy * viewPoint.y + m.cy };
     let name = d.name.trim();
     if (!name || raw.parts.some(p => p.name === name)) name = nextFreeName(raw, name || 'NEW');
-    const pins: NewPin[] = layoutPins(d.layout, d.count, d.pitch, d.padW, d.padH)
+    const pins: NewPin[] = footprintPins(d.spec)
       .map(p => ({ ...p, dx: p.dx * m.sx, dy: p.dy * m.sy }));
     this.applyOne({
       op: 'addPart', id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,

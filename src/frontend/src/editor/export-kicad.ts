@@ -62,6 +62,7 @@ export function exportToKiCad(board: BoardData, opts: KiCadExportOptions = {}): 
   for (const p of board.parts) for (const pin of p.pins) addNet(pin.net);
   for (const t of board.traces ?? []) addNet(t.net);
   for (const v of board.vias ?? []) addNet(v.net);
+  for (const sf of board.surfaces ?? []) addNet(sf.net);
   const net = (n: string | undefined) => (n && netIds.has(n) ? ` (net ${netIds.get(n)} ${q(n)})` : '');
 
   const out: string[] = [];
@@ -165,6 +166,17 @@ export function exportToKiCad(board: BoardData, opts: KiCadExportOptions = {}): 
     const ls = v.layers && v.layers.length >= 2 ? [Math.min(...v.layers), Math.max(...v.layers)] : [0, nL - 1];
     const size = Math.max(1, v.diameter);
     out.push(`  (via (at ${X(v.position.x)} ${Y(v.position.y)}) (size ${f(size)}) (drill ${f(size * 0.5)}) (layers ${q(cu(ls[0]))} ${q(cu(ls[1]))})${net(v.net)})`);
+  }
+  // Copper pours as zones with their computed fill (one island each). A pour
+  // with holes is written without them: KiCad's own files carry fractured
+  // fills and no hole list, and the parser reads it back the same way.
+  for (const sf of board.surfaces ?? []) {
+    const pts = sf.polygon.filter(p => isFinite(p.x) && isFinite(p.y));
+    if (pts.length < 3) continue;
+    const layer = q(cu(sf.layer));
+    const xy = pts.map(p => `(xy ${X(p.x)} ${Y(p.y)})`).join(' ');
+    const nid = sf.net && netIds.has(sf.net) ? netIds.get(sf.net)! : 0;
+    out.push(`  (zone (net ${nid}) (net_name ${q(sf.net ?? '')}) (layer ${layer}) (hatch edge 0.5) (connect_pads (clearance 0)) (min_thickness 0.1) (fill yes) (polygon (pts ${xy})) (filled_polygon (layer ${layer}) (pts ${xy})))`);
   }
   out.push(`)`);
   return out.join('\n') + '\n';

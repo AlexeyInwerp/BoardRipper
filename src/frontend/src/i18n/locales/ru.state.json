@@ -1223,6 +1223,480 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "edit.bulk.apply": {
+    "state": "machine",
+    "src": "f9ae3407",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.bulk.done": {
+    "state": "machine",
+    "src": "13c3d28e",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.bulk.nets": {
+    "state": "machine",
+    "src": "35191ef1",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.bulk.none": {
+    "state": "machine",
+    "src": "1b66fa22",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.bulk.parts": {
+    "state": "machine",
+    "src": "e3742809",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.bulk.title": {
+    "state": "machine",
+    "src": "0ece85a6",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.cancel": {
+    "state": "machine",
+    "src": "77dfd213",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.delete": {
+    "state": "machine",
+    "src": "f6fdbe48",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.discard": {
+    "state": "machine",
+    "src": "36fff63c",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.discardAll": {
+    "state": "machine",
+    "src": "0402155e",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.discardQ": {
+    "state": "machine",
+    "src": "3b851f8b",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.empty": {
+    "state": "machine",
+    "src": "8a6f2fb8",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.field.description": {
+    "state": "machine",
+    "src": "55f8ebc8",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.field.note": {
+    "state": "machine",
+    "src": "2c924e30",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.field.package": {
+    "state": "machine",
+    "src": "7431e3df",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.field.value": {
+    "state": "machine",
+    "src": "8dce170d",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.hint.move": {
+    "state": "machine",
+    "src": "cf2e1fe2",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.hint.place": {
+    "state": "machine",
+    "src": "7a140714",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.hint.select": {
+    "state": "machine",
+    "src": "98bf4757",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.agent": {
+    "state": "machine",
+    "src": "0608c405",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.byAgent": {
+    "state": "machine",
+    "src": "af3518f1",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.byYou": {
+    "state": "machine",
+    "src": "ebf5f65d",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.empty": {
+    "state": "machine",
+    "src": "cedcdba9",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.more": {
+    "state": "machine",
+    "src": "1f5ce1d4",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.undoBtn": {
+    "state": "machine",
+    "src": "ba6ed29d",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.undoToHere": {
+    "state": "machine",
+    "src": "83b80e51",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.undone": {
+    "state": "machine",
+    "src": "9b239758",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.you": {
+    "state": "machine",
+    "src": "8af56de6",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.net.merge": {
+    "state": "machine",
+    "src": "56ebba29",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.net.title": {
+    "state": "machine",
+    "src": "9bb81c2e",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.delete": {
+    "state": "machine",
+    "src": "35cf18c5",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.deleteQ": {
+    "state": "machine",
+    "src": "4aee3be6",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.rotate": {
+    "state": "machine",
+    "src": "eaa1ae65",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.title": {
+    "state": "machine",
+    "src": "88be9d62",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.pick": {
+    "state": "machine",
+    "src": "dc06784a",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.pins": {
+    "state": "machine",
+    "src": "846e0c6c",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.pins.filter": {
+    "state": "machine",
+    "src": "6d8ee479",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.pins.more": {
+    "state": "machine",
+    "src": "6fe890a7",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.pins.name": {
+    "state": "machine",
+    "src": "709a2322",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.pins.net": {
+    "state": "machine",
+    "src": "9bb81c2e",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.ball": {
+    "state": "machine",
+    "src": "9b094b47",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.custom": {
+    "state": "machine",
+    "src": "081ae3fd",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.dual": {
+    "state": "machine",
+    "src": "606bfc44",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.grid": {
+    "state": "machine",
+    "src": "93a5d772",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.hole": {
+    "state": "machine",
+    "src": "848137f4",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.layout": {
+    "state": "machine",
+    "src": "972ad8d8",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.name": {
+    "state": "machine",
+    "src": "93ecdafb",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.pad": {
+    "state": "machine",
+    "src": "45b9353c",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.pins": {
+    "state": "machine",
+    "src": "76859a91",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.pitch": {
+    "state": "machine",
+    "src": "c48c51c3",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.preset": {
+    "state": "machine",
+    "src": "bca78876",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.quad": {
+    "state": "machine",
+    "src": "47c498aa",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.row": {
+    "state": "machine",
+    "src": "810e4338",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.rowsCols": {
+    "state": "machine",
+    "src": "a34f15f8",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.side": {
+    "state": "machine",
+    "src": "26528381",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.size": {
+    "state": "machine",
+    "src": "01246f99",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.sot": {
+    "state": "machine",
+    "src": "5002a540",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.span": {
+    "state": "machine",
+    "src": "dc137afe",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.title": {
+    "state": "machine",
+    "src": "3354b33a",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.redo": {
+    "state": "machine",
+    "src": "95914ad2",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.done": {
+    "state": "machine",
+    "src": "7f00f331",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.download": {
+    "state": "machine",
+    "src": "a479c9c3",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.incoming": {
+    "state": "machine",
+    "src": "4e2f22bd",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.incomingTip": {
+    "state": "machine",
+    "src": "c3b9c489",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.kicadTip": {
+    "state": "machine",
+    "src": "1b88e768",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.none": {
+    "state": "machine",
+    "src": "1de6477f",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.save.unsaved": {
+    "state": "machine",
+    "src": "f9a4473a",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.side.bottom": {
+    "state": "machine",
+    "src": "cce7f2f2",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.side.top": {
+    "state": "machine",
+    "src": "cae0435c",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.toast.exported": {
+    "state": "machine",
+    "src": "d7ad08a0",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.toast.uploadFailed": {
+    "state": "machine",
+    "src": "75359661",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.toast.uploaded": {
+    "state": "machine",
+    "src": "c858d425",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.tool.add": {
+    "state": "machine",
+    "src": "57b3b6bc",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.tool.move": {
+    "state": "machine",
+    "src": "76cdb950",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.tool.select": {
+    "state": "machine",
+    "src": "85982229",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.tools": {
+    "state": "machine",
+    "src": "92928447",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.undo": {
+    "state": "machine",
+    "src": "b35df2eb",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.view.edit": {
+    "state": "machine",
+    "src": "5301648d",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.view.log": {
+    "state": "machine",
+    "src": "8bf95ea3",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
   "error.panel.generic": {
     "state": "machine",
     "src": "4b5c1bbe",
@@ -13798,6 +14272,12 @@
     "src": "bd604d99",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "sidebar.tab.edit": {
+    "state": "machine",
+    "src": "5301648d",
+    "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
   },
   "sidebar.tab.history": {
     "state": "machine",

@@ -10,7 +10,8 @@
 import { boardStore } from './board-store';
 import { boardEditStore } from './board-edit-store';
 import { pdfStore } from './pdf-store';
-import { ensureEditKeys, layoutPins, type EditOp, type NewPin } from '../editor/board-edit';
+import { ensureEditKeys, type EditOp, type NewPin } from '../editor/board-edit';
+import { footprintPins, presetById } from '../editor/part-presets';
 import type { Part } from '../parsers/types';
 
 type P = Record<string, any>;
@@ -222,8 +223,16 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
           w: q.w ? Number(q.w) : undefined, h: q.h ? Number(q.h) : undefined,
         }));
       } else {
-        const layout = ['row', 'dual', 'quad', 'grid'].includes(p.layout) ? p.layout : 'row';
-        pins = layoutPins(layout, Number(p.count) || 2, Number(p.pitch) || 40, Number(p.pad_w) || 24, Number(p.pad_h) || 24);
+        const pre = typeof p.preset === 'string' ? presetById(p.preset) : undefined;
+        const layout = ['row', 'dual', 'quad', 'grid', 'sot23'].includes(p.layout) ? p.layout : (pre?.spec.layout ?? 'row');
+        pins = footprintPins({
+          ...(pre?.spec ?? {}), layout,
+          count: Number(p.count) || pre?.spec.count || 2, pitch: Number(p.pitch) || pre?.spec.pitch || 40,
+          padW: Number(p.pad_w) || pre?.spec.padW || 24, padH: Number(p.pad_h) || pre?.spec.padH || 24,
+          ...(p.span ? { span: Number(p.span) } : {}), ...(p.rows ? { rows: Number(p.rows) } : {}),
+          ...(p.cols ? { cols: Number(p.cols) } : {}), ...(p.hole ? { hole: Number(p.hole) } : {}),
+        });
+        if (pre && !p.package) p.package = pre.package;
         if (Array.isArray(p.nets)) pins.forEach((q, k) => { if (p.nets[k]) q.net = String(p.nets[k]); });
       }
       boardEditStore.setDraft({ name: String(p.name ?? ''), side, value: String(p.value ?? ''), package: String(p.package ?? '') });

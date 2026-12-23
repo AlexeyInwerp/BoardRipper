@@ -90,7 +90,12 @@ type addPartArgs struct {
 	Side    string       `json:"side,omitempty" jsonschema:"top (default) or bottom"`
 	Pins    []addPartPin `json:"pins,omitempty" jsonschema:"explicit pins; or give count+layout"`
 	Count   int          `json:"count,omitempty" jsonschema:"pin count for a generated layout"`
-	Layout  string       `json:"layout,omitempty" jsonschema:"row | dual | quad | grid"`
+	Preset  string       `json:"preset,omitempty" jsonschema:"a footprint preset: R-0201 R-0402 R-0603 R-0805 R-1206, C-… (same sizes), L-0603 L-0805 L-1008 L-4x4mm, FB-0402, F-0603, D-SOD323, D-SOD523, Q-SOT23, U-SOT23-5, U-SOT23-6, U-SOIC8, U-TSSOP14, U-QFN16, U-QFN32, U-QFN48, U-BGA; other fields override it"`
+	Layout  string       `json:"layout,omitempty" jsonschema:"row | dual | quad | grid | sot23"`
+	Span    float64      `json:"span,omitempty" jsonschema:"dual/sot23: distance between the two pin rows; quad: between opposite sides (mils)"`
+	Rows    int          `json:"rows,omitempty" jsonschema:"grid (BGA): rows"`
+	Cols    int          `json:"cols,omitempty" jsonschema:"grid (BGA): columns"`
+	Hole    int          `json:"hole,omitempty" jsonschema:"grid (BGA): balls a side left out in the centre"`
 	Pitch   float64      `json:"pitch,omitempty" jsonschema:"pin pitch, mils (default 40)"`
 	PadW    float64      `json:"pad_w,omitempty"`
 	PadH    float64      `json:"pad_h,omitempty"`
