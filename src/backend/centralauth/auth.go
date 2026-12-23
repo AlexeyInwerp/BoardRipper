@@ -1,0 +1,336 @@
+// Package centralauth provides the server-authoritative account and session
+// layer for DTIT Central LAN deployments. It is deliberately independent of
+// product licensing and trial activation.
+package centralauth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/crypto/argon2"
+	_ "modernc.org/sqlite"
+)
+
+const SessionLifetime = 12 * time.Hour
+
+var (
+	ErrNotConfigured = errors.New("central accounts are not configured")
+	ErrAlreadySetup  = errors.New("central accounts are already configured")
+	ErrUnauthorized  = errors.New("invalid or expired session")
+	ErrForbidden     = errors.New("permission denied")
+)
+
+type Role string
+
+const (
+	RoleSuperAdmin Role = "super_admin"
+	RoleUser       Role = "user"
+)
+
+type AccountInput struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Role     Role   `json:"role"`
+}
+
+type Principal struct {
+	ID       int64  `json:"id"`
+	Username string `json:"username"`
+	Role     Role   `json:"role"`
+	Session  string `json:"-"`
+}
+
+type Store struct {
+	db *sql.DB
+}
+
+func Open(dataDir string) (*Store, error) {
+	db, err := sql.Open("sqlite", "file:"+dataDir+"/central-auth.db?_pragma=journal_mode(WAL)&_pragma=foreign_keys(on)&_pragma=busy_timeout(5000)")
+	if err != nil { return nil, err }
+	db.SetMaxOpenConns(1)
+	s := &Store{db: db}
+	for _, q := range []string{
+		`CREATE TABLE IF NOT EXISTS central_users (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+			role TEXT NOT NULL CHECK(role IN ('super_admin','user')),
+			password_hash BLOB NOT NULL,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS central_sessions (
+			token_hash BLOB PRIMARY KEY,
+			user_id INTEGER NOT NULL REFERENCES central_users(id),
+			created_at TEXT NOT NULL,
+			expires_at TEXT NOT NULL,
+			revoked INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX IF NOT EXISTS central_sessions_user_idx ON central_sessions(user_id)`,
+		`CREATE TABLE IF NOT EXISTS central_audit (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			occurred_at TEXT NOT NULL,
+			user_id INTEGER,
+			username TEXT NOT NULL,
+			role TEXT NOT NULL,
+			source_ip TEXT NOT NULL,
+			action TEXT NOT NULL,
+			resource TEXT NOT NULL,
+			result_code INTEGER NOT NULL
+		)`,
+	} {
+		if _, err := db.Exec(q); err != nil { db.Close(); return nil, err }
+	}
+	return s, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) Configured(ctx context.Context) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM central_users").Scan(&n)
+	return n == 5, err
+}
+
+func validUsername(v string) bool {
+	if len(v) < 3 || len(v) > 64 { return false }
+	for _, r := range v {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-') { return false }
+	}
+	return true
+}
+
+func passwordHash(password string, salt []byte) []byte {
+	return argon2.IDKey([]byte(password), salt, 3, 64*1024, 2, 32)
+}
+
+// Bootstrap atomically creates the only supported initial topology: one
+// Super Admin and four Users. The caller supplies a one-time server-local
+// bootstrap secret; this is not a product activation key.
+func (s *Store) Bootstrap(ctx context.Context, supplied, expected string, accounts []AccountInput) error {
+	if expected == "" || len(supplied) != len(expected) || subtle.ConstantTimeCompare([]byte(supplied), []byte(expected)) != 1 {
+		return ErrUnauthorized
+	}
+	if len(accounts) != 5 { return fmt.Errorf("exactly five accounts are required") }
+	admins, users := 0, 0
+	seen := map[string]bool{}
+	for i := range accounts {
+		a := &accounts[i]
+		key := strings.ToLower(a.Username)
+		if !validUsername(a.Username) || seen[key] { return fmt.Errorf("invalid or duplicate username") }
+		seen[key] = true
+		if len(a.Password) < 12 || len(a.Password) > 256 { return fmt.Errorf("each password must contain 12 to 256 characters") }
+		switch a.Role {
+		case RoleSuperAdmin: admins++
+		case RoleUser: users++
+		default: return fmt.Errorf("invalid account role")
+		}
+	}
+	if admins != 1 || users != 4 { return fmt.Errorf("initial roles must be one super_admin and four user accounts") }
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil { return err }
+	defer tx.Rollback()
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM central_users").Scan(&count); err != nil { return err }
+	if count != 0 { return ErrAlreadySetup }
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	for _, a := range accounts {
+		salt := make([]byte, 16)
+		if _, err := rand.Read(salt); err != nil { return err }
+		hash := append(salt, passwordHash(a.Password, salt)...)
+		if _, err := tx.ExecContext(ctx, "INSERT INTO central_users(username,role,password_hash,created_at) VALUES(?,?,?,?)", a.Username, a.Role, hash, now); err != nil { return err }
+	}
+	return tx.Commit()
+}
+
+func (s *Store) Login(ctx context.Context, username, password string) (string, Principal, error) {
+	var p Principal
+	var stored []byte
+	var enabled int
+	err := s.db.QueryRowContext(ctx, "SELECT id,username,role,password_hash,enabled FROM central_users WHERE username=? COLLATE NOCASE", username).
+		Scan(&p.ID, &p.Username, &p.Role, &stored, &enabled)
+	if err != nil || enabled != 1 || len(stored) != 48 {
+		return "", Principal{}, ErrUnauthorized
+	}
+	got := passwordHash(password, stored[:16])
+	if subtle.ConstantTimeCompare(got, stored[16:]) != 1 { return "", Principal{}, ErrUnauthorized }
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil { return "", Principal{}, err }
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	digest := sha256.Sum256([]byte(token))
+	now := time.Now().UTC()
+	_, err = s.db.ExecContext(ctx, "INSERT INTO central_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)",
+		digest[:], p.ID, now.Format(time.RFC3339Nano), now.Add(SessionLifetime).Format(time.RFC3339Nano))
+	if err != nil { return "", Principal{}, err }
+	return token, p, nil
+}
+
+func (s *Store) Authenticate(ctx context.Context, token string) (Principal, error) {
+	if token == "" || len(token) > 256 { return Principal{}, ErrUnauthorized }
+	digest := sha256.Sum256([]byte(token))
+	var p Principal
+	var expires string
+	var revoked, enabled int
+	err := s.db.QueryRowContext(ctx, `SELECT u.id,u.username,u.role,s.expires_at,s.revoked,u.enabled
+		FROM central_sessions s JOIN central_users u ON u.id=s.user_id WHERE s.token_hash=?`, digest[:]).
+		Scan(&p.ID, &p.Username, &p.Role, &expires, &revoked, &enabled)
+	if err != nil || revoked != 0 || enabled != 1 { return Principal{}, ErrUnauthorized }
+	exp, err := time.Parse(time.RFC3339Nano, expires)
+	if err != nil || !time.Now().UTC().Before(exp) {
+		_, _ = s.db.ExecContext(ctx, "UPDATE central_sessions SET revoked=1 WHERE token_hash=?", digest[:])
+		return Principal{}, ErrUnauthorized
+	}
+	p.Session = token
+	return p, nil
+}
+
+func (s *Store) Logout(ctx context.Context, token string) error {
+	digest := sha256.Sum256([]byte(token))
+	_, err := s.db.ExecContext(ctx, "UPDATE central_sessions SET revoked=1 WHERE token_hash=?", digest[:])
+	return err
+}
+
+func (s *Store) Audit(ctx context.Context, p Principal, ip, action, resource string, code int) {
+	_, _ = s.db.ExecContext(ctx, `INSERT INTO central_audit(occurred_at,user_id,username,role,source_ip,action,resource,result_code)
+		VALUES(?,?,?,?,?,?,?,?)`, time.Now().UTC().Format(time.RFC3339Nano), p.ID, p.Username, p.Role, ip, action, resource, code)
+}
+
+type contextKey struct{}
+func FromContext(ctx context.Context) (Principal, bool) { p, ok := ctx.Value(contextKey{}).(Principal); return p, ok }
+
+type Handler struct {
+	Store *Store
+	BootstrapSecret string
+	mu sync.Mutex
+	failures map[string][]time.Time
+}
+
+func NewHandler(s *Store, bootstrapSecret string) *Handler {
+	return &Handler{Store:s, BootstrapSecret:bootstrapSecret, failures:map[string][]time.Time{}}
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil { return host }
+	return r.RemoteAddr
+}
+
+func (h *Handler) limited(ip string) bool {
+	h.mu.Lock(); defer h.mu.Unlock()
+	now := time.Now()
+	recent := h.failures[ip][:0]
+	for _, t := range h.failures[ip] { if now.Sub(t) < 15*time.Minute { recent = append(recent,t) } }
+	h.failures[ip] = recent
+	return len(recent) >= 10
+}
+
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/api/central/setup/status":
+		configured, err := h.Store.Configured(r.Context())
+		if err != nil { http.Error(w,"internal error",500); return }
+		writeJSON(w,200,map[string]any{"configured":configured,"account_limit":5,"session_hours":12})
+	case "/api/central/setup":
+		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
+		var req struct { BootstrapToken string `json:"bootstrap_token"`; Accounts []AccountInput `json:"accounts"` }
+		if err := json.NewDecoder(http.MaxBytesReader(w,r.Body,32*1024)).Decode(&req); err != nil { http.Error(w,"invalid request",400); return }
+		if err := h.Store.Bootstrap(r.Context(),req.BootstrapToken,h.BootstrapSecret,req.Accounts); err != nil {
+			if errors.Is(err,ErrAlreadySetup) { http.Error(w,"already configured",409) } else if errors.Is(err,ErrUnauthorized) { http.Error(w,"invalid bootstrap token",401) } else { http.Error(w,err.Error(),400) }
+			return
+		}
+		writeJSON(w,201,map[string]any{"configured":true})
+	case "/api/central/login":
+		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
+		ip:=clientIP(r)
+		if h.limited(ip) { http.Error(w,"too many attempts; try again later",429); return }
+		var req struct { Username string `json:"username"`; Password string `json:"password"` }
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096)).Decode(&req); err!=nil { http.Error(w,"invalid request",400); return }
+		token,p,err:=h.Store.Login(r.Context(),req.Username,req.Password)
+		if err!=nil {
+			h.mu.Lock(); h.failures[ip]=append(h.failures[ip],time.Now()); h.mu.Unlock()
+			http.Error(w,"invalid username or password",401); return
+		}
+		h.mu.Lock(); delete(h.failures,ip); h.mu.Unlock()
+		writeJSON(w,200,map[string]any{"token":token,"token_type":"Bearer","expires_in":int(SessionLifetime.Seconds()),"user":p})
+	case "/api/central/logout":
+		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
+		p,ok:=FromContext(r.Context()); if !ok { http.Error(w,"unauthorized",401); return }
+		if err:=h.Store.Logout(r.Context(),p.Session); err!=nil { http.Error(w,"logout failed",500); return }
+		writeJSON(w,200,map[string]any{"logged_out":true})
+	case "/api/central/me":
+		if r.Method != http.MethodGet { http.Error(w,"method not allowed",405); return }
+		p,ok:=FromContext(r.Context()); if !ok { http.Error(w,"unauthorized",401); return }
+		writeJSON(w,200,map[string]any{"user":p,"session_hours":12})
+	default:
+		http.NotFound(w,r)
+	}
+}
+
+func bearerToken(r *http.Request) string {
+	h := r.Header.Get("Authorization")
+	if len(h)>7 && strings.EqualFold(h[:7],"Bearer ") { return strings.TrimSpace(h[7:]) }
+	return ""
+}
+
+func userReadAllowed(method, path string) bool {
+	if method != http.MethodGet && method != http.MethodHead { return false }
+	switch {
+	case path=="/api/files", strings.HasPrefix(path,"/api/files/path/"):
+		return true
+	case strings.HasPrefix(path,"/api/files/") && path!="/api/files/probe":
+		return true
+	case path=="/api/databank/files", strings.HasPrefix(path,"/api/databank/files/"):
+		return true
+	case path=="/api/databank/tree", path=="/api/databank/search", path=="/api/databank/search/stream", path=="/api/databank/browse":
+		return true
+	case strings.HasPrefix(path,"/api/boards/"):
+		return true
+	case path=="/api/pdfindex/stats", strings.HasPrefix(path,"/api/pdfindex/status/"):
+		return true
+	default:
+		return false
+	}
+}
+
+// Middleware is fail-closed for every API route in Central Server mode.
+// Static frontend assets remain public so the login/setup screen can load.
+func (h *Handler) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path,"/api/") || r.URL.Path=="/api/health" ||
+			r.URL.Path=="/api/central/login" || r.URL.Path=="/api/central/setup" ||
+			r.URL.Path=="/api/central/setup/status" { next.ServeHTTP(w,r); return }
+		token:=bearerToken(r)
+		p,err:=h.Store.Authenticate(r.Context(),token)
+		if err!=nil { http.Error(w,"authentication required",401); return }
+		if p.Role!=RoleSuperAdmin && !userReadAllowed(r.Method,r.URL.Path) {
+			h.Store.Audit(r.Context(),p,clientIP(r),"access_denied",r.Method+" "+r.URL.Path,403)
+			http.Error(w,"permission denied",403); return
+		}
+		ctx:=context.WithValue(r.Context(),contextKey{},p)
+		rec:=&statusWriter{ResponseWriter:w,code:200}
+		next.ServeHTTP(rec,r.WithContext(ctx))
+		h.Store.Audit(r.Context(),p,clientIP(r),"api_request",r.Method+" "+r.URL.Path,rec.code)
+	})
+}
+
+type statusWriter struct { http.ResponseWriter; code int }
+func (w *statusWriter) WriteHeader(code int) { w.code=code; w.ResponseWriter.WriteHeader(code) }
+func (w *statusWriter) Write(b []byte)(int,error) { return w.ResponseWriter.Write(b) }
