@@ -3,6 +3,11 @@ package centralauth
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -26,11 +31,35 @@ func testStore(t *testing.T) (*Store, []AccountInput) {
 	return s,accounts
 }
 
+
+func testLicense(t *testing.T) (string,string) {
+	t.Helper()
+	pub,priv,err:=ed25519.GenerateKey(rand.Reader); if err!=nil { t.Fatal(err) }
+	der,err:=x509.MarshalPKIXPublicKey(pub); if err!=nil { t.Fatal(err) }
+	now:=time.Now().UTC().Unix()
+	claims:=map[string]any{
+		"type":"license","product":"DTIT_REPAIR_AI","license_id":"TEST-CENTRAL-LICENSE",
+		"plan":"professional","features":[]string{"board_viewer","pdf_viewer","databank","worklists","schematic_ai"},
+		"device_fingerprint":"TEST-DEVICE-FINGERPRINT","issued_at":now-60,
+		"expires_at":now+86400,"offline_grace_until":now+86400*8,
+	}
+	raw,err:=json.Marshal(claims); if err!=nil { t.Fatal(err) }
+	token:=base64.RawURLEncoding.EncodeToString(raw)+"."+base64.RawURLEncoding.EncodeToString(ed25519.Sign(priv,raw))
+	return token,base64.StdEncoding.EncodeToString(der)
+}
+
+func testBootstrap(t *testing.T,s *Store,accounts []AccountInput) {
+	t.Helper()
+	token,key:=testLicense(t)
+	if err:=s.BootstrapLicensed(context.Background(),"setup-secret","setup-secret",accounts,token,key); err!=nil { t.Fatal(err) }
+}
+
 func TestBootstrapExactFiveAndLogin(t *testing.T) {
 	s,accounts:=testStore(t)
 	ctx:=context.Background()
-	if err:=s.Bootstrap(ctx,"setup-secret","setup-secret",accounts); err!=nil { t.Fatal(err) }
-	if err:=s.Bootstrap(ctx,"setup-secret","setup-secret",accounts); err!=ErrAlreadySetup { t.Fatalf("expected already setup, got %v",err) }
+	licenseToken,publicKey:=testLicense(t)
+	if err:=s.BootstrapLicensed(ctx,"setup-secret","setup-secret",accounts,licenseToken,publicKey); err!=nil { t.Fatal(err) }
+	if err:=s.BootstrapLicensed(ctx,"setup-secret","setup-secret",accounts,licenseToken,publicKey); err!=ErrAlreadySetup { t.Fatalf("expected already setup, got %v",err) }
 	token,p,err:=s.Login(ctx,"rootadmin",accounts[0].Password)
 	if err!=nil { t.Fatal(err) }
 	if p.Role!=RoleSuperAdmin || token=="" { t.Fatalf("unexpected login result: %#v",p) }
@@ -42,14 +71,15 @@ func TestBootstrapExactFiveAndLogin(t *testing.T) {
 
 func TestBootstrapRejectsWrongTopologyAndSecret(t *testing.T) {
 	s,accounts:=testStore(t)
-	if err:=s.Bootstrap(context.Background(),"wrong","setup-secret",accounts); err!=ErrUnauthorized { t.Fatalf("wrong secret: %v",err) }
-	if err:=s.Bootstrap(context.Background(),"setup-secret","setup-secret",accounts[:4]); err==nil { t.Fatal("accepted four accounts") }
+	licenseToken,publicKey:=testLicense(t)
+	if err:=s.BootstrapLicensed(context.Background(),"wrong","setup-secret",accounts,licenseToken,publicKey); err!=ErrUnauthorized { t.Fatalf("wrong secret: %v",err) }
+	if err:=s.BootstrapLicensed(context.Background(),"setup-secret","setup-secret",accounts[:4],licenseToken,publicKey); err==nil { t.Fatal("accepted four accounts") }
 }
 
 func TestSessionExpiryIsServerEnforced(t *testing.T) {
 	s,accounts:=testStore(t)
 	ctx:=context.Background()
-	if err:=s.Bootstrap(ctx,"setup-secret","setup-secret",accounts); err!=nil { t.Fatal(err) }
+	testBootstrap(t,s,accounts)
 	token,_,err:=s.Login(ctx,"repair1",accounts[1].Password)
 	if err!=nil { t.Fatal(err) }
 	// Expiry is based on the server-side stored UTC timestamp, not a client clock.
@@ -86,7 +116,7 @@ func TestMiddlewareDefaultDenyAndUserReadOnly(t *testing.T) {
 
 func TestLoginRateLimit(t *testing.T) {
 	s,accounts:=testStore(t)
-	if err:=s.Bootstrap(context.Background(),"setup-secret","setup-secret",accounts); err!=nil { t.Fatal(err) }
+	testBootstrap(t,s,accounts)
 	h:=NewHandler(s,"setup-secret")
 	for i:=0;i<10;i++ {
 		req:=httptest.NewRequest("POST","/api/central/login",strings.NewReader(`{"username":"bad","password":"wrong"}`))
