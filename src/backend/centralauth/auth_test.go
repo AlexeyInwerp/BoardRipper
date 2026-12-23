@@ -93,7 +93,7 @@ func sha256Bytes(v string) []byte { h:=sha256.Sum256([]byte(v)); return h[:] }
 func TestMiddlewareDefaultDenyAndUserReadOnly(t *testing.T) {
 	s,accounts:=testStore(t)
 	ctx:=context.Background()
-	if err:=s.Bootstrap(ctx,"setup-secret","setup-secret",accounts); err!=nil { t.Fatal(err) }
+	testBootstrap(t,s,accounts)
 	userToken,_,err:=s.Login(ctx,"repair1",accounts[1].Password)
 	if err!=nil { t.Fatal(err) }
 	adminToken,_,err:=s.Login(ctx,"rootadmin",accounts[0].Password)
