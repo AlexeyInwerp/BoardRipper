@@ -26,6 +26,7 @@ import (
 
 	"golang.org/x/crypto/argon2"
 	_ "modernc.org/sqlite"
+	"boardripper/licensing"
 )
 
 const SessionLifetime = 12 * time.Hour
@@ -85,6 +86,15 @@ func Open(dataDir string) (*Store, error) {
 			revoked INTEGER NOT NULL DEFAULT 0
 		)`,
 		`CREATE INDEX IF NOT EXISTS central_sessions_user_idx ON central_sessions(user_id)`,
+		`CREATE TABLE IF NOT EXISTS central_entitlement (
+			id INTEGER PRIMARY KEY CHECK(id=1),
+			license_id TEXT NOT NULL,
+			plan TEXT NOT NULL,
+			device_fingerprint TEXT NOT NULL,
+			features TEXT NOT NULL,
+			expires_at INTEGER NOT NULL,
+			verified_at TEXT NOT NULL
+		)`,
 		`CREATE TABLE IF NOT EXISTS central_audit (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			occurred_at TEXT NOT NULL,
@@ -125,7 +135,7 @@ func passwordHash(password string, salt []byte) []byte {
 // Bootstrap atomically creates the only supported initial topology: one
 // Super Admin and four Users. The caller supplies a one-time server-local
 // bootstrap secret; this is not a product activation key.
-func (s *Store) Bootstrap(ctx context.Context, supplied, expected string, accounts []AccountInput) error {
+func (s *Store) bootstrap(ctx context.Context, supplied, expected string, accounts []AccountInput, entitlement *licensing.CentralEntitlement) error {
 	if expected == "" || len(supplied) != len(expected) || subtle.ConstantTimeCompare([]byte(supplied), []byte(expected)) != 1 {
 		return ErrUnauthorized
 	}
@@ -159,7 +169,17 @@ func (s *Store) Bootstrap(ctx context.Context, supplied, expected string, accoun
 		hash := append(salt, passwordHash(a.Password, salt)...)
 		if _, err := tx.ExecContext(ctx, "INSERT INTO central_users(username,role,password_hash,created_at) VALUES(?,?,?,?)", a.Username, a.Role, hash, now); err != nil { return err }
 	}
+	if entitlement != nil {
+		features,err:=json.Marshal(entitlement.Features); if err!=nil { return err }
+		_,err=tx.ExecContext(ctx,"INSERT INTO central_entitlement(id,license_id,plan,device_fingerprint,features,expires_at,verified_at) VALUES(1,?,?,?,?,?,?)",
+			entitlement.LicenseID,entitlement.Plan,entitlement.DeviceFingerprint,string(features),entitlement.ExpiresAt,now)
+		if err!=nil { return err }
+	}
 	return tx.Commit()
+}
+
+func (s *Store) Bootstrap(ctx context.Context,supplied,expected string,accounts []AccountInput) error {
+	return s.bootstrap(ctx,supplied,expected,accounts,nil)
 }
 
 func (s *Store) Login(ctx context.Context, username, password string) (string, Principal, error) {
