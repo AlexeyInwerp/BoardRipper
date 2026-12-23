@@ -46,7 +46,7 @@ Name: "{group}\First Start Guide"; Filename: "{app}\README.txt"
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Install-Central-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring the restricted private-LAN firewall rule..."
 
 [UninstallRun]
-Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-NetFirewallRule -DisplayName 'DTIT Central LAN TCP 8787' -ErrorAction SilentlyContinue | Remove-NetFirewallRule"""; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-NetFirewallRule -DisplayName 'DTIT Central LAN TCP 8787' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; Get-NetFirewallRule -DisplayName 'DTIT License LAN TCP 8788' -ErrorAction SilentlyContinue | Remove-NetFirewallRule"""; Flags: runhidden waituntilterminated
 
 [Code]
 function InitializeSetup(): Boolean;
