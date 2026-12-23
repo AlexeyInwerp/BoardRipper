@@ -544,6 +544,23 @@ async function openFileDialog() {
 ipcMain.handle('show-open-dialog', () => openFileDialog());
 
 ipcMain.handle('central:get-url', () => loadSettings().centralServerUrl || '');
+ipcMain.handle('central:provision', async (_event, payload) => {
+  const settings = loadSettings();
+  if (!settings.centralServerUrl) throw new Error('No Central Server is configured.');
+  const targetBase = new URL(settings.centralServerUrl);
+  const current = new URL(mainWindow?.webContents.getURL() || 'file:///');
+  if (current.origin !== targetBase.origin) throw new Error('Provisioning is only allowed from the configured Central Server window.');
+  const licenseToken = licenseTokenStore.getToken();
+  if (!licenseToken) throw new Error('This Windows Client has no active signed DTIT product license.');
+  const target = new URL('/api/central/setup', targetBase).toString();
+  const response = await net.fetch(target, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, license_token: licenseToken }),
+  });
+  return { status: response.status, body: await response.text() };
+});
+
 ipcMain.handle('central:set-url', (_event, rawUrl) => {
   if (typeof rawUrl !== 'string' || rawUrl.length > 2048) throw new Error('Invalid server URL');
   const parsed = new URL(rawUrl.trim());
@@ -608,7 +625,7 @@ ipcMain.handle('licensing:get-trial-status', () => {
   return { ...trial, features: trial.status === 'trial_active' ? ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] : [], licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
-ipcMain.handle('licensing:get-license-token', () => licenseTokenStore.getToken());
+
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
 ipcMain.handle('licensing:get-configuration', () => ({ offlineAvailable: licenseConfig.offlineConfigured, onlineAvailable: licenseConfig.configured }));
 ipcMain.handle('licensing:import-offline-license', async () => {
