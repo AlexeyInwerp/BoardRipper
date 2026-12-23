@@ -153,15 +153,11 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
       ...users.map(u => ({ ...u, role: 'user' })),
     ];
     try {
-      const licenseToken = await window.electronAPI?.licensing?.getLicenseToken?.();
-      if (!licenseToken) throw new Error('Activate DTIT AI REPAIR on this Windows Client first. A valid signed product license is required to provision the Central Server.');
-      const response = await fetch('/api/central/setup', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bootstrap_token: bootstrapToken, license_token: licenseToken, accounts }),
-      });
-      if (!response.ok) {
-        const body = await response.text();
-        throw new Error(response.status === 401 ? 'Bootstrap token is incorrect.' : body || 'Initial setup failed.');
+      const provision = window.electronAPI?.central?.provision;
+      if (!provision) throw new Error('Initial Central Server provisioning must be performed from the DTIT Windows Client.');
+      const result = await provision({ bootstrap_token: bootstrapToken, accounts });
+      if (result.status < 200 || result.status >= 300) {
+        throw new Error(result.status === 401 ? 'Bootstrap token is incorrect.' : result.body || 'Initial setup failed.');
       }
       setUsername(adminName); setPassword(''); setMode('login');
       setError('Five accounts created. Sign in with the Super Admin account.');
