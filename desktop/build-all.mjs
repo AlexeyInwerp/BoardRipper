@@ -339,6 +339,9 @@ if (buildWin) {
   results.push({ target: 'Windows (x64)', path: zipPath, time: elapsed(t3) });
 }
 
+if (existsSync(LICENSE_CONFIG_PATH)) {
+  cpSync(LICENSE_CONFIG_PATH, path.join(BIN_DIR, 'licensing-public-config.json'));
+}
 rmSync(BUILD_INFO, { force: true });
 rmSync(LICENSE_CONFIG_PATH, { force: true });
 
