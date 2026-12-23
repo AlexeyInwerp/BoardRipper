@@ -45,6 +45,7 @@ jobs:
       - name: Build Windows server
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path "dist-package" | Out-Null
           Set-Location src/backend
           $env:CGO_ENABLED = "0"
           $env:GOOS = "windows"
