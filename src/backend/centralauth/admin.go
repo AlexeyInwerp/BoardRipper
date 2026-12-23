@@ -20,14 +20,19 @@ func (s *Store) BootstrapLicensed(ctx context.Context,supplied,expected string,a
 	return s.bootstrap(ctx,supplied,expected,accounts,&entitlement)
 }
 
-func (s *Store) Entitlement(ctx context.Context) ([]string,int64,error) {
-	var raw string; var expires int64
-	if err:=s.db.QueryRowContext(ctx,"SELECT features,expires_at FROM central_entitlement WHERE id=1").Scan(&raw,&expires); err!=nil { return nil,0,err }
+func (s *Store) EntitlementInfo(ctx context.Context) ([]string,int64,string,error) {
+	var raw,plan string; var expires int64
+	if err:=s.db.QueryRowContext(ctx,"SELECT features,expires_at,plan FROM central_entitlement WHERE id=1").Scan(&raw,&expires,&plan); err!=nil { return nil,0,"",err }
 	var features []string
-	if err:=json.Unmarshal([]byte(raw),&features); err!=nil { return nil,0,err }
+	if err:=json.Unmarshal([]byte(raw),&features); err!=nil { return nil,0,"",err }
 	normalized,err:=licensing.NormalizeFeatures(features)
-	if err!=nil { return nil,0,err }
-	return normalized,expires,nil
+	if err!=nil { return nil,0,"",err }
+	return normalized,expires,plan,nil
+}
+
+func (s *Store) Entitlement(ctx context.Context) ([]string,int64,error) {
+	features,expires,_,err:=s.EntitlementInfo(ctx)
+	return features,expires,err
 }
 
 func (s *Store) ListUsers(ctx context.Context) ([]map[string]any,error) {
