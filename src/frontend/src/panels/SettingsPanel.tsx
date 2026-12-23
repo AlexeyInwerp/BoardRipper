@@ -2727,7 +2727,7 @@ function ThemeComponentFillsEditor() {
   // the standard type set; add/remove of types isn't offered here.
   const commitTypes = (transform: (items: PartType[]) => PartType[]) => {
     if (!gateThemeEdit(t)) return;
-    themeStore.setCustomOverride('partTypes', transform(themeStore.activeTheme().partTypes ?? renderSettingsStore.settings.partTypes));
+    themeStore.setCustomOverride('partTypes', transform(themeStore.activeTheme().boardOverrides?.partTypes ?? renderSettingsStore.settings.partTypes));
   };
   const actions: PartTypeActions = {
     update: (id, patch) => commitTypes(items => items.map(it => it.id === id ? { ...it, ...patch } : it)),
