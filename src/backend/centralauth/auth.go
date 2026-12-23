@@ -17,7 +17,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"net/url"
 	"io"
 	"net/http"
 	"strings"
@@ -64,10 +63,13 @@ type Store struct {
 
 func Open(dataDir string) (*Store, error) {
 	if err := os.MkdirAll(dataDir, 0700); err != nil { return nil, err }
-	dbPath := (&url.URL{Scheme: "file", Path: filepath.ToSlash(filepath.Join(dataDir, "central-auth.db"))}).String()
-	db, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(on)&_pragma=busy_timeout(5000)")
+	dbPath := filepath.Join(dataDir, "central-auth.db")
+	db, err := sql.Open("sqlite", dbPath)
 	if err != nil { return nil, err }
 	db.SetMaxOpenConns(1)
+	for _, pragma := range []string{"PRAGMA journal_mode=WAL", "PRAGMA foreign_keys=ON", "PRAGMA busy_timeout=5000"} {
+		if _, err := db.Exec(pragma); err != nil { db.Close(); return nil, err }
+	}
 	s := &Store{db: db}
 	for _, q := range []string{
 		`CREATE TABLE IF NOT EXISTS central_users (
