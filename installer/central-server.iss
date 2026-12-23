@@ -26,24 +26,34 @@ RestartApplications=no
 Name: "{commonappdata}\DTIT\Central"
 Name: "{commonappdata}\DTIT\Central\Vault"
 Name: "{commonappdata}\DTIT\Central\Logs"
+Name: "{commonappdata}\DTIT\License"
+Name: "{commonappdata}\DTIT\License\Logs"
 
 [Files]
 Source: "..\desktop\bin\win32\server.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\desktop\bin\win32\license-server.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\desktop\bin\win32\license-keygen.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\desktop\bin\boards.db"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\desktop\bin\licensing-public-config.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\desktop\webapp\*"; DestDir: "{app}\static"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\scripts\central-server\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "..\scripts\license-server\*.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
+Source: "..\scripts\license-server\README.txt"; DestDir: "{app}\license"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Start DTIT Central Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Start-DTIT-Central-Server.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\server.exe"
 Name: "{group}\Stop DTIT Central Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Stop-DTIT-Central-Server.ps1"""; WorkingDir: "{app}"
+Name: "{group}\Start DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Start-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
+Name: "{group}\Stop DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Stop-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Central Server Data Folder"; Filename: "{commonappdata}\DTIT\Central"
+Name: "{group}\License Server Data Folder"; Filename: "{commonappdata}\DTIT\License"
 Name: "{group}\First Start Guide"; Filename: "{app}\README.txt"
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Install-Central-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring the restricted private-LAN firewall rule..."
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Install-Central-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Central Server private-LAN firewall..."
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Install-DTIT-License-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring License Server private-LAN firewall..."
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-NetFirewallRule -DisplayName 'DTIT Central LAN TCP 8787' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; Get-NetFirewallRule -DisplayName 'DTIT License LAN TCP 8788' -ErrorAction SilentlyContinue | Remove-NetFirewallRule"""; Flags: runhidden waituntilterminated
