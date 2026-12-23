@@ -30,7 +30,7 @@ Name: "{commonappdata}\DTIT\Central\Logs"
 [Files]
 Source: "..\desktop\bin\win32\server.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\desktop\bin\boards.db"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\desktop\licensing-public-config.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedo esnotexist
+Source: "..\desktop\licensing-public-config.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\desktop\webapp\*"; DestDir: "{app}\static"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\scripts\central-server\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
