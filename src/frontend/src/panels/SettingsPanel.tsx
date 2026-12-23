@@ -5,7 +5,7 @@ import { themeStore, THEMES, ACCENT_PRESETS, themeDisplayName } from '../store/t
 import { isHdrCapable, onHdrCapabilityChange } from '../renderer/hdr-selection-outline';
 import { resizeModeStore } from '../store/resize-mode-store';
 import type { Theme } from '../store/themes';
-import { renderSettingsStore, DEFAULTS, computeOverrides, partTypeDisplayName } from '../store/render-settings';
+import { renderSettingsStore, DEFAULTS, computeOverrides } from '../store/render-settings';
 import { colorToHex, hexToColor } from '../store/layer-store';
 import { StandaloneCollapsibleSection } from './settings/StandaloneCollapsibleSection';
 import {
