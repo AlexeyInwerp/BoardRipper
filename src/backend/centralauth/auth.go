@@ -310,7 +310,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/api/central/me":
 		if r.Method != http.MethodGet { http.Error(w,"method not allowed",405); return }
 		p,ok:=FromContext(r.Context()); if !ok { http.Error(w,"unauthorized",401); return }
-		writeJSON(w,200,map[string]any{"user":p,"session_hours":12})
+		features,expires,plan,entErr:=h.Store.EntitlementInfo(r.Context())
+		status:="license_active"
+		if entErr!=nil { status="license_unavailable"; features=[]string{} }
+		if entErr==nil && time.Now().UTC().Unix()>=expires { status="license_expired"; features=[]string{} }
+		writeJSON(w,200,map[string]any{"user":p,"session_hours":12,"features":features,"plan":plan,"license_expires_at":expires,"license_status":status})
 	default:
 		if r.URL.Path=="/api/central/audit" || strings.HasPrefix(r.URL.Path,"/api/central/users") { h.serveAdmin(w,r); return }
 		http.NotFound(w,r)
