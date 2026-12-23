@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 
 type CentralUser = { id: number; username: string; role: 'super_admin' | 'user' };
 type Mode = 'checking' | 'local' | 'login' | 'setup' | 'ready' | 'error';
@@ -31,7 +31,7 @@ function installCentralFetch(token: string, onExpired: () => void) {
   fetchPatched = true;
 }
 
-const inputStyle: React.CSSProperties = {
+const inputStyle: CSSProperties = {
   width: '100%', boxSizing: 'border-box', padding: '11px 12px', borderRadius: 8,
   border: '1px solid var(--border, #3b4655)', background: 'var(--bg, #111827)',
   color: 'var(--text, #f8fafc)', fontSize: 14,
