@@ -86,6 +86,21 @@ jobs:
         working-directory: src/frontend
         run: npm run build
 
+      - name: Validate Owner public signing key
+        shell: pwsh
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_PUBLIC_KEY)) {
+            throw "DTIT_LICENSE_PUBLIC_KEY secret is missing. Generate the Owner Ed25519 key pair, then add the PUBLIC .der.b64 contents as this GitHub Actions secret. Never upload the private key."
+          }
+          try {
+            $bytes = [Convert]::FromBase64String($env:DTIT_LICENSE_PUBLIC_KEY.Trim())
+            if ($bytes.Length -ne 44) { throw "Unexpected DER/SPKI public key length." }
+          } catch {
+            throw "DTIT_LICENSE_PUBLIC_KEY must contain the Base64 DER/SPKI public key from dtit-ed25519-public.der.b64."
+          }
+
       - name: Build Windows x64 portable application
         working-directory: desktop
         env:
