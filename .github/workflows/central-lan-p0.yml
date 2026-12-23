@@ -127,6 +127,9 @@ jobs:
           path: |
             desktop/out-installers/*.exe
             desktop/bin/win32/server.exe
+            desktop/bin/win32/license-server.exe
+            desktop/bin/win32/license-keygen.exe
+            desktop/bin/win32/license-certgen.exe
             desktop/out-win/DTIT Repair AI-win32-x64/
           if-no-files-found: error
           retention-days: 30
