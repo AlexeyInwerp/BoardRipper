@@ -22,6 +22,14 @@ export function FeatureGate({ feature, children }: { feature: FeatureId; childre
   const [checking, setChecking] = useState(true);
   useEffect(() => {
     let mounted = true;
+    if (window.electronAPI?.centralClientMode) {
+      fetch('/api/central/me', { cache: 'no-store' })
+        .then(async response => { if (!response.ok) throw new Error('Central license status unavailable'); return response.json(); })
+        .then(data => { if (mounted) setAccess({ status: data.license_status || 'license_unavailable', plan: data.plan || null, features: Array.isArray(data.features) ? data.features : [] }); })
+        .catch(() => { if (mounted) setAccess({ status: 'license_unavailable', plan: null, features: [] }); })
+        .finally(() => { if (mounted) setChecking(false); });
+      return () => { mounted = false; };
+    }
     const api = window.electronAPI?.licensing?.getFeatureAccess;
     if (!window.electronAPI) {
       setAccess({ status: 'web', plan: 'web', features: Object.keys(LABELS) });
