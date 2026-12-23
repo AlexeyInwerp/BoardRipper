@@ -319,7 +319,7 @@ function createWindow() {
           accelerator: 'CmdOrCtrl+O',
           click: () => openFileDialog(),
         },
-        { label: 'Central Server Connection…', click: () => mainWindow?.webContents.send('app:open-central-connection') },
+        { label: 'Edit Server Address…', click: () => mainWindow?.webContents.send('app:open-central-connection') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
