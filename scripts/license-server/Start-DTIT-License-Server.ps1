@@ -11,10 +11,12 @@ New-Item -ItemType Directory -Force -Path $DataRoot,$LogRoot | Out-Null
 if (-not (Test-Path $Exe)) { throw "License Server executable missing: $Exe" }
 if (-not (Test-Path $PrivateKey)) { throw "Signing key missing. Run the License Server first-time setup." }
 if (-not (Test-Path $Cert) -or -not (Test-Path $TlsKey)) { throw "TLS certificate/key missing. Complete certificate setup before starting." }
-$acl = Get-Acl $PrivateKey
-$allowed = @($acl.Access | Where-Object { $_.AccessControlType -eq 'Allow' } | ForEach-Object { $_.IdentityReference.Value })
-if (-not ($allowed -match 'SYSTEM') -or -not ($allowed -match 'BUILTIN\\Administrators')) {
-    throw "Signing key ACL is not restricted. Run Protect-DTIT-License-Key.ps1 as Administrator."
+foreach ($secretPath in @($PrivateKey,$TlsKey)) {
+    $acl = Get-Acl $secretPath
+    $allowed = @($acl.Access | Where-Object { $_.AccessControlType -eq 'Allow' } | ForEach-Object { $_.IdentityReference.Value })
+    if (-not ($allowed -match 'SYSTEM') -or -not ($allowed -match 'BUILTIN\\Administrators')) {
+        throw "Private key ACL is not restricted: $secretPath. Run Initialize-DTIT-License-Server.ps1 as Administrator."
+    }
 }
 if (Test-Path $PidFile) {
     $old = 0; [void][int]::TryParse((Get-Content -Raw $PidFile),[ref]$old)
