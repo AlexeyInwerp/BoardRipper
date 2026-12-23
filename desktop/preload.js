@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   central: {
     getUrl: () => ipcRenderer.invoke('central:get-url'),
     setUrl: (url) => ipcRenderer.invoke('central:set-url', url),
+    provision: (payload) => ipcRenderer.invoke('central:provision', payload),
     disconnect: () => ipcRenderer.invoke('central:disconnect'),
     onOpenConnection: (callback) => {
       const listener = () => callback();
@@ -17,7 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   licensing: {
     getTrialStatus: () => ipcRenderer.invoke('licensing:get-trial-status'),
     getFeatureAccess: () => ipcRenderer.invoke('licensing:get-feature-access'),
-    getLicenseToken: () => ipcRenderer.invoke('licensing:get-license-token'),
+
     getHardwareIdentity: () => ipcRenderer.invoke('licensing:get-hardware-identity'),
     signChallenge: (challengeBase64) => ipcRenderer.invoke('licensing:sign-challenge', challengeBase64),
     activateLicense: (activationKey) => ipcRenderer.invoke('licensing:activate-license', activationKey),
