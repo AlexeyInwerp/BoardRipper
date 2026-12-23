@@ -75,11 +75,20 @@ jobs:
       - name: Desktop unit tests
         working-directory: desktop
         run: npm test
+      - name: Validate DTIT license build configuration
+        shell: powershell
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+          DTIT_LICENSE_SERVER_URL: ${{ vars.DTIT_LICENSE_SERVER_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_PUBLIC_KEY)) { throw "Missing GitHub Actions Secret: DTIT_LICENSE_PUBLIC_KEY" }
+          if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_SERVER_URL)) { throw "Missing GitHub Actions Variable: DTIT_LICENSE_SERVER_URL" }
+          if ($env:DTIT_LICENSE_SERVER_URL -notmatch '^https://') { throw "DTIT_LICENSE_SERVER_URL must be a public HTTPS URL." }
       - name: Build Windows client and Go server executable
         working-directory: desktop
         env:
           DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
-          DTIT_LICENSE_SERVER_URL: ${{ secrets.DTIT_LICENSE_SERVER_URL }}
+          DTIT_LICENSE_SERVER_URL: ${{ vars.DTIT_LICENSE_SERVER_URL }}
         run: npm run build:win
       - name: Install Inno Setup
         shell: powershell
