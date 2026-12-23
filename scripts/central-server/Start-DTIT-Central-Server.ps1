@@ -32,6 +32,7 @@ $env:DATA_DIR = $DataRoot
 $env:LIBRARY_DIR = $VaultRoot
 $env:STATIC_DIR = $StaticRoot
 $env:BOARDDB_PATH = $BoardDB
+$env:DTIT_LICENSE_PUBLIC_CONFIG = Join-Path $InstallRoot 'licensing-public-config.json'
 
 $stdout = Join-Path $LogRoot 'central-server.log'
 $stderr = Join-Path $LogRoot 'central-server-error.log'
