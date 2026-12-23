@@ -180,9 +180,6 @@ func (s *Store) bootstrap(ctx context.Context, supplied, expected string, accoun
 	return tx.Commit()
 }
 
-func (s *Store) Bootstrap(ctx context.Context,supplied,expected string,accounts []AccountInput) error {
-	return s.bootstrap(ctx,supplied,expected,accounts,nil)
-}
 
 func (s *Store) Login(ctx context.Context, username, password string) (string, Principal, error) {
 	var p Principal
