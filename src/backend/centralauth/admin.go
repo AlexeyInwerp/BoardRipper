@@ -10,7 +10,25 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"boardripper/licensing"
 )
+
+
+func (s *Store) BootstrapLicensed(ctx context.Context,supplied,expected string,accounts []AccountInput,licenseToken,publicKey string) error {
+	entitlement,err:=licensing.VerifyCentralLicenseToken(licenseToken,publicKey,time.Now().UTC())
+	if err!=nil { return fmt.Errorf("product license validation failed: %w",err) }
+	return s.bootstrap(ctx,supplied,expected,accounts,&entitlement)
+}
+
+func (s *Store) Entitlement(ctx context.Context) ([]string,int64,error) {
+	var raw string; var expires int64
+	if err:=s.db.QueryRowContext(ctx,"SELECT features,expires_at FROM central_entitlement WHERE id=1").Scan(&raw,&expires); err!=nil { return nil,0,err }
+	var features []string
+	if err:=json.Unmarshal([]byte(raw),&features); err!=nil { return nil,0,err }
+	normalized,err:=licensing.NormalizeFeatures(features)
+	if err!=nil { return nil,0,err }
+	return normalized,expires,nil
+}
 
 func (s *Store) ListUsers(ctx context.Context) ([]map[string]any,error) {
 	rows,err:=s.db.QueryContext(ctx,"SELECT id,username,role,enabled,created_at FROM central_users ORDER BY role DESC,username COLLATE NOCASE")
