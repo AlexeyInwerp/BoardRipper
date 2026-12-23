@@ -36,25 +36,25 @@ export function CentralConnectionDialog() {
       style={{ width: 'min(100%, 480px)', padding: 24, borderRadius: 14, background: 'var(--panel, #111827)', color: 'var(--text, #f8fafc)', border: '1px solid var(--border, #475569)', boxShadow: '0 20px 80px #0009', display: 'grid', gap: 14 }}>
       <div>
         <div style={{ fontSize: 11, letterSpacing: 1.5, color: '#60a5fa', fontWeight: 800 }}>DTIT CENTRAL LAN</div>
-        <h2 id="central-connect-title" style={{ margin: '7px 0', fontSize: 21 }}>Server connection</h2>
+        <h2 id="central-connect-title" style={{ margin: '7px 0', fontSize: 21 }}>Edit Server Address</h2>
         <p style={{ margin: 0, color: 'var(--text-secondary, #9ca3af)', fontSize: 13, lineHeight: 1.5 }}>
-          Enter the HTTPS address provided by your server administrator. The application restarts after changing the connection.
+          Change the saved Central Server address for this client. DTIT Repair AI will save the new address and restart automatically.
         </p>
       </div>
       <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
         <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
-          Central Server HTTPS URL
+          Server Address (HTTPS)
           <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder="https://192.168.1.10:8787"
             style={{ width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 8, border: '1px solid var(--border, #475569)', background: 'var(--bg, #0f172a)', color: 'inherit' }} />
         </label>
         <p style={{ margin: 0, fontSize: 11, color: 'var(--text-secondary, #9ca3af)' }}>
-          HTTPS only. Install and trust the server certificate on this Windows PC before connecting. Leave the field empty to return to standalone mode.
+          Use the server's HTTPS address. Example: https://192.168.1.105:8787. The server certificate must be trusted on this PC. Leave the field empty only if you want to disconnect from Central Server.
         </p>
         {error && <div role="alert" style={{ color: '#fca5a5', fontSize: 12 }}>{error}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button type="button" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
           <button type="submit" disabled={busy} style={{ padding: '8px 14px', borderRadius: 7, border: 0, background: '#2563eb', color: 'white', fontWeight: 700 }}>
-            {url.trim() ? 'Connect and restart' : 'Disconnect and restart'}
+            {url.trim() ? 'Save Address & Restart' : 'Disconnect & Restart'}
           </button>
         </div>
       </form>
