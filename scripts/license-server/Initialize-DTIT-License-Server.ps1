@@ -27,12 +27,10 @@ if (-not (Test-Path $Cert) -and -not (Test-Path $TlsKey)) {
 } elseif (-not (Test-Path $Cert) -or -not (Test-Path $TlsKey)) {
     throw 'Only one TLS file exists. Stop and investigate; do not overwrite TLS material.'
 }
-$protect = Join-Path $MyInvocation.MyCommand.Path '..\Protect-DTIT-License-Key.ps1'
-$protect = [System.IO.Path]::GetFullPath($protect)
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$protect = Join-Path $scriptDir 'Protect-DTIT-License-Key.ps1'
 & $protect -KeyPath $PrivateKey
-if ($LASTEXITCODE -ne 0) { throw 'Could not protect signing private key.' }
 & $protect -KeyPath $TlsKey
-if ($LASTEXITCODE -ne 0) { throw 'Could not protect TLS private key.' }
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Cert).Hash
 Write-Host ''
 Write-Host 'DTIT License Server cryptographic material is provisioned.' -ForegroundColor Green
