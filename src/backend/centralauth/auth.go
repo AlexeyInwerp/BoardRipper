@@ -298,9 +298,10 @@ func bearerToken(r *http.Request) string {
 }
 
 func userReadAllowed(method, path string) bool {
+	if path == "/api/central/logout" && method == http.MethodPost { return true }
 	if method != http.MethodGet && method != http.MethodHead { return false }
 	switch {
-	case path=="/api/files", strings.HasPrefix(path,"/api/files/path/"):
+	case path=="/api/central/me", path=="/api/files", strings.HasPrefix(path,"/api/files/path/"):
 		return true
 	case strings.HasPrefix(path,"/api/files/") && path!="/api/files/probe":
 		return true
