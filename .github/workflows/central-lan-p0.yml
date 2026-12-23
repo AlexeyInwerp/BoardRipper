@@ -108,6 +108,8 @@ jobs:
         run: |
           $required = @(
             'desktop/bin/win32/server.exe',
+            'desktop/bin/win32/license-server.exe',
+            'desktop/bin/win32/license-keygen.exe',
             'desktop/out-win/DTIT Repair AI-win32-x64/DTIT Repair AI.exe',
             'desktop/out-installers/DTIT-Central-Server-Setup-x64.exe',
             'desktop/out-installers/DTIT-AI-REPAIR-Client-Setup-x64.exe'
