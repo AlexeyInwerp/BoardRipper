@@ -46,7 +46,7 @@ function Field({ label, value, onChange, password = false, placeholder }: {
 }
 
 function Panel({ title, description, children, error, busy }: {
-  title: string; description: string; children: ReactNode; error: string; busy: boolean;
+  title: string; description: string; children?: ReactNode; error: string; busy: boolean;
 }) {
   return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, boxSizing: 'border-box', background: 'var(--bg, #0b1220)', color: 'var(--text, #f8fafc)' }}>
     <section style={{ width: 'min(100%, 540px)', maxHeight: '90vh', overflow: 'auto', padding: 28, borderRadius: 16, border: '1px solid var(--border, #334155)', background: 'var(--panel, #111827)', boxShadow: '0 24px 80px #0006', display: 'grid', gap: 18 }}>
