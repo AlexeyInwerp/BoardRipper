@@ -87,7 +87,13 @@ function createLicenseTokenStore({ app, safeStorage, publicKey, getFingerprint, 
     if (current > stored.lastSeenAt) write({ ...stored, lastSeenAt: current });
     return { status: 'license_active', claims: verified.claims, offlineGraceUntil };
   }
-  return Object.freeze({ save, getStatus });
+  function getToken() {
+    const stored = read();
+    if (!stored || stored.__invalidLocalState || typeof stored.token !== 'string') return null;
+    const status = getStatus();
+    return status.status === 'license_active' ? stored.token : null;
+  }
+  return Object.freeze({ save, getStatus, getToken });
 }
 
 module.exports = { PRODUCT, OFFLINE_GRACE_MS, KNOWN_FEATURES, verifyLicenseToken, createLicenseTokenStore };
