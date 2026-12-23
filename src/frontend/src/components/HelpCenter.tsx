@@ -50,8 +50,7 @@ export function HelpCenter() {
     };
     const listener = (event: Event) => openHelp((event as CustomEvent<string>).detail);
     window.addEventListener('dtit:open-help', listener);
-    const unsubscribe = window.electronAPI?.onOpenHelp?.((section) => openHelp(section));
-    return () => { window.removeEventListener('dtit:open-help', listener); unsubscribe?.(); };
+    return () => { window.removeEventListener('dtit:open-help', listener); };
   }, []);
   useEffect(() => {
     if (!open) return;
