@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { CentralAuthGate } from './components/CentralAuthGate';
 import { RootErrorBoundary } from './components/RootErrorBoundary';
 import { installTranslateGuard } from './dom-translate-guard';
 import { installBrowserZoomBlock } from './store/browser-zoom-block';
@@ -30,7 +31,7 @@ if (!window.__brUnsupported) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <RootErrorBoundary>
-        <App />
+        <CentralAuthGate><App /></CentralAuthGate>
       </RootErrorBoundary>
     </StrictMode>
   );
