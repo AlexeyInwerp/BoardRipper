@@ -359,6 +359,13 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 			h.Store.Audit(r.Context(),p,clientIP(r),"access_denied",r.Method+" "+r.URL.Path,403)
 			http.Error(w,"permission denied",403); return
 		}
+		if feature:=licensing.FeatureForPath(r.URL.Path); feature!="" {
+			features,expires,entErr:=h.Store.Entitlement(r.Context())
+			if entErr!=nil || time.Now().UTC().Unix()>=expires || !licensing.HasFeature(features,feature) {
+				h.Store.Audit(r.Context(),p,clientIP(r),"license_denied",r.Method+" "+r.URL.Path,403)
+				http.Error(w,"product license does not grant this feature or has expired",403); return
+			}
+		}
 		ctx:=context.WithValue(r.Context(),contextKey{},p)
 		rec:=&statusWriter{ResponseWriter:w,code:200}
 		next.ServeHTTP(rec,r.WithContext(ctx))
