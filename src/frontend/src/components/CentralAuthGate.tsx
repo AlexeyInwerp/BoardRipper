@@ -36,7 +36,7 @@ const inputStyle: CSSProperties = {
   border: '1px solid var(--border, #3b4655)', background: 'var(--bg, #111827)',
   color: 'var(--text, #f8fafc)', fontSize: 14,
 };
-const labelStyle: React.CSSProperties = { display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-secondary, #9ca3af)' };
+const labelStyle: CSSProperties = { display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-secondary, #9ca3af)' };
 
 function Field({ label, value, onChange, password = false, placeholder }: {
   label: string; value: string; onChange: (v: string) => void; password?: boolean; placeholder?: string;
