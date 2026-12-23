@@ -20,7 +20,8 @@ func FeatureForPath(path string) string {
 		return FeatureBoardViewer
 	case path == "/api/worklists" || strings.HasPrefix(path, "/api/worklists/"):
 		return FeatureWorklists
-	case path == "/api/databank" || strings.HasPrefix(path, "/api/databank/") ||
+	case path == "/api/vault/folders" ||
+		path == "/api/databank" || strings.HasPrefix(path, "/api/databank/") ||
 		path == "/api/files" || strings.HasPrefix(path, "/api/files/") ||
 		path == "/api/upload":
 		return FeatureDatabank
