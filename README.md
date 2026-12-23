@@ -455,3 +455,39 @@ Treat that as you would any AI-assisted software: it works on the boards I've te
 - Email: <mail@ripperdoc.de>.
 
 If BoardRipper saves you time, [buy me a coffee](https://buymeacoffee.com/inwerp).
+
+
+## Windows desktop installer (DTIT Repair AI)
+
+The feature branch includes a Windows x64 desktop installer pipeline for Windows 10 and Windows 11.
+
+### Build locally
+
+Prerequisites: Node.js 22, Go 1.25, and Inno Setup 6.
+
+```powershell
+cd src/frontend
+npm ci
+cd ../../desktop
+npm ci
+npm run build:win
+cd ..
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.56.0 installer/DTIT-Repair-AI.iss
+```
+
+The setup executable is written to `dist-installer/DTIT-Repair-AI-Setup-x64.exe`.
+The installer creates a Start Menu shortcut, offers an optional Desktop shortcut,
+and registers a standard Windows uninstaller. Application data is kept in the
+current user's Electron user-data directory and is not removed by uninstall.
+
+### GitHub Actions
+
+Open **Actions → Windows Setup Installer → Run workflow** on
+`feature/unified-settings-editor-backup`. The workflow validates the packaged
+Electron executable, Go sidecar, frontend bundle, and board reference database,
+then uploads `DTIT-Repair-AI-Windows-Setup-x64` as a workflow artifact.
+
+This is an x64 installer. Code signing is not configured; Windows SmartScreen
+may show an unknown-publisher warning until a trusted code-signing certificate
+is configured. The app's existing in-window title and some upstream credits
+still use the BoardRipper name.
