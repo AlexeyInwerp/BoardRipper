@@ -1,0 +1,63 @@
+import { useEffect, useState, type FormEvent } from 'react';
+
+export function CentralConnectionDialog() {
+  const api = window.electronAPI?.central;
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!api) return;
+    return api.onOpenConnection(() => {
+      setError('');
+      void api.getUrl().then(setUrl).catch(() => setUrl(''));
+      setOpen(true);
+    });
+  }, [api]);
+
+  if (!api || !open) return null;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try {
+      if (!url.trim()) await api!.disconnect();
+      else await api!.setUrl(url.trim());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to save the server connection.');
+      setBusy(false);
+    }
+  }
+
+  return <div role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}
+    style={{ position: 'fixed', inset: 0, zIndex: 20000, display: 'grid', placeItems: 'center', padding: 20, background: '#020617bb' }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="central-connect-title"
+      style={{ width: 'min(100%, 480px)', padding: 24, borderRadius: 14, background: 'var(--panel, #111827)', color: 'var(--text, #f8fafc)', border: '1px solid var(--border, #475569)', boxShadow: '0 20px 80px #0009', display: 'grid', gap: 14 }}>
+      <div>
+        <div style={{ fontSize: 11, letterSpacing: 1.5, color: '#60a5fa', fontWeight: 800 }}>DTIT CENTRAL LAN</div>
+        <h2 id="central-connect-title" style={{ margin: '7px 0', fontSize: 21 }}>Server connection</h2>
+        <p style={{ margin: 0, color: 'var(--text-secondary, #9ca3af)', fontSize: 13, lineHeight: 1.5 }}>
+          Enter the HTTPS address provided by your server administrator. The application restarts after changing the connection.
+        </p>
+      </div>
+      <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+        <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+          Central Server HTTPS URL
+          <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder="https://192.168.1.10:8787"
+            style={{ width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 8, border: '1px solid var(--border, #475569)', background: 'var(--bg, #0f172a)', color: 'inherit' }} />
+        </label>
+        <p style={{ margin: 0, fontSize: 11, color: 'var(--text-secondary, #9ca3af)' }}>
+          HTTPS only. Install and trust the server certificate on this Windows PC before connecting. Leave the field empty to return to standalone mode.
+        </p>
+        {error && <div role="alert" style={{ color: '#fca5a5', fontSize: 12 }}>{error}</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+          <button type="submit" disabled={busy} style={{ padding: '8px 14px', borderRadius: 7, border: 0, background: '#2563eb', color: 'white', fontWeight: 700 }}>
+            {url.trim() ? 'Connect and restart' : 'Disconnect and restart'}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>;
+}
