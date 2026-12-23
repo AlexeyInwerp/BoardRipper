@@ -15,6 +15,12 @@ interface ElectronScanResult {
 }
 
 interface ElectronAPI {
+  central?: {
+    getUrl: () => Promise<string>;
+    setUrl: (url: string) => Promise<boolean>;
+    disconnect: () => Promise<boolean>;
+    onOpenConnection: (callback: () => void) => () => void;
+  };
   licensing?: {
     getTrialStatus: () => Promise<{ status: string; trialDays: number; startedAt: number | null; expiresAt: number | null; remainingDays: number; reason?: string | null; features?: string[]; activationMode?: string }>;
     getFeatureAccess: () => Promise<{ status: string; plan: string | null; features: string[] }>;
@@ -24,25 +30,25 @@ interface ElectronAPI {
     importOfflineLicense: () => Promise<{ status: string; message?: string; claims?: Record<string, unknown> }>;
     getConfiguration: () => Promise<{ offlineAvailable: boolean; onlineAvailable: boolean }>;
   };
-  showOpenDialog: () => Promise<void>;
+  showOpenDialog?: () => Promise<void>;
   onOpenHelp?: (callback: (section?: string) => void) => () => void;
-  readFile: (filePath: string) => Promise<ElectronFileResult>;
-  onOpenFiles: (callback: (filePaths: string[]) => void) => void;
+  readFile?: (filePath: string) => Promise<ElectronFileResult>;
+  onOpenFiles?: (callback: (filePaths: string[]) => void) => void;
 
   // Library folder
-  getLibraryPath: () => Promise<string | null>;
-  setLibraryPath: (folderPath: string) => Promise<boolean>;
-  selectLibraryFolder: () => Promise<string | null>;
-  scanLibrary: () => Promise<ElectronScanResult>;
-  readLibraryFile: (relativePath: string) => Promise<ElectronFileResult>;
+  getLibraryPath?: () => Promise<string | null>;
+  setLibraryPath?: (folderPath: string) => Promise<boolean>;
+  selectLibraryFolder?: () => Promise<string | null>;
+  scanLibrary?: () => Promise<ElectronScanResult>;
+  readLibraryFile?: (relativePath: string) => Promise<ElectronFileResult>;
 
   // File reveal + platform detection (added for the library Download button)
-  showItemInFolder: (relativePath: string) => Promise<boolean>;
+  showItemInFolder?: (relativePath: string) => Promise<boolean>;
   platform: () => Promise<NodeJS.Platform>;
 
   // MCP server sidecar toggle (see desktop/main.js)
-  getMcpEnabled: () => Promise<boolean>;
-  setMcpEnabled: (on: boolean) => Promise<boolean>;
+  getMcpEnabled?: () => Promise<boolean>;
+  setMcpEnabled?: (on: boolean) => Promise<boolean>;
 
   // Self-update (see desktop/updater.js)
   updates?: {
