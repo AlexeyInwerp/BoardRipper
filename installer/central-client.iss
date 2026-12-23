@@ -24,6 +24,7 @@ RestartApplications=no
 
 [Files]
 Source: "..\desktop\out-win\DTIT Repair AI-win32-x64\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\DTIT AI REPAIR Client"; Filename: "{app}\DTIT Repair AI.exe"
