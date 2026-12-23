@@ -1,0 +1,117 @@
+name: DTIT Central LAN P0 Build
+
+on:
+  push:
+    branches:
+      - feature/dtit-central-lan-p0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-lan-p0-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    name: Go backend tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: src/backend/go.sum
+      - name: Test backend packages
+        working-directory: src/backend
+        run: go test ./... -count=1
+
+  frontend-check:
+    name: Frontend typecheck and production build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+      - name: TypeScript
+        working-directory: src/frontend
+        run: npx tsc -b --noEmit
+      - name: Vite production build
+        working-directory: src/frontend
+        run: npx vite build --base ./
+
+  windows-build:
+    name: Windows server and client installers
+    runs-on: windows-latest
+    needs:
+      - backend-tests
+      - frontend-check
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: src/backend/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            desktop/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Desktop unit tests
+        working-directory: desktop
+        run: npm test
+      - name: Build Windows client and Go server executable
+        working-directory: desktop
+        run: npm run build:win
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+      - name: Compile Windows installers
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/out-installers | Out-Null
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc installer/central-server.iss
+          if ($LASTEXITCODE -ne 0) { throw "Central Server installer compilation failed: $LASTEXITCODE" }
+          & $iscc installer/central-client.iss
+          if ($LASTEXITCODE -ne 0) { throw "Central Client installer compilation failed: $LASTEXITCODE" }
+      - name: Verify release files
+        shell: powershell
+        run: |
+          $required = @(
+            'desktop/bin/win32/server.exe',
+            'desktop/out-win/DTIT Repair AI-win32-x64/DTIT Repair AI.exe',
+            'desktop/out-installers/DTIT-Central-Server-Setup-x64.exe',
+            'desktop/out-installers/DTIT-AI-REPAIR-Client-Setup-x64.exe'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Expected build output missing: $file" }
+            $item = Get-Item $file
+            if ($item.Length -lt 1024) { throw "Build output is unexpectedly small: $file" }
+            Write-Host "$($item.FullName) ($($item.Length) bytes)"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DTIT-Central-LAN-Windows-x64
+          path: |
+            desktop/out-installers/*.exe
+            desktop/bin/win32/server.exe
+            desktop/out-win/DTIT Repair AI-win32-x64/
+          if-no-files-found: error
+          retention-days: 30
