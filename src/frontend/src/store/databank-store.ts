@@ -20,7 +20,7 @@ export type { PdfIndexProgress, PdfIndexStats };
 
 /** Are we running inside Electron with library APIs available? */
 export function isElectron(): boolean {
-  return typeof window !== 'undefined' && !!window.electronAPI?.scanLibrary;
+  return typeof window !== 'undefined' && !!window.electronAPI?.scanLibrary && window.electronAPI?.centralClientMode !== true;
 }
 
 /** True whenever a real Go backend is reachable at the current origin. Always
