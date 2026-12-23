@@ -20,6 +20,10 @@ export function CentralAdminPanel({ role }: { role: string }) {
   const [users,setUsers]=useState<AdminUser[]>([]);
   const [events,setEvents]=useState<AuditEvent[]>([]);
   const [passwords,setPasswords]=useState<Record<number,string>>({});
+  const [createFolder,setCreateFolder]=useState('');
+  const [moveFrom,setMoveFrom]=useState('');
+  const [moveTo,setMoveTo]=useState('');
+  const [deleteFolder,setDeleteFolder]=useState('');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
 
@@ -47,6 +51,16 @@ export function CentralAdminPanel({ role }: { role: string }) {
       if(!response.ok) throw new Error(await response.text() || 'User update failed.');
       await load();
     } catch(e) { setError(e instanceof Error ? e.message : 'User update failed.'); setBusy(false); }
+  }
+
+  async function folderAction(method:string,payload:Record<string,string>) {
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/vault/folders',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if(!response.ok) throw new Error(await response.text() || 'Vault folder operation failed.');
+      setCreateFolder(''); setMoveFrom(''); setMoveTo(''); setDeleteFolder('');
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Vault folder operation failed.'); setBusy(false); }
   }
 
   async function resetPassword(user:AdminUser) {
@@ -86,6 +100,23 @@ export function CentralAdminPanel({ role }: { role: string }) {
               </tr>)}</tbody>
             </table>
           </div>
+        </section>
+        <section style={{display:'grid',gap:9}}>
+          <h3 style={{margin:0,fontSize:14}}>Vault folder management</h3>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <input value={createFolder} onChange={e=>setCreateFolder(e.target.value)} placeholder="New folder path, e.g. Apple/MacBook" style={{flex:'1 1 260px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <button disabled={busy || !createFolder.trim()} onClick={()=>void folderAction('POST',{path:createFolder.trim()})}>Create folder</button>
+          </div>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <input value={moveFrom} onChange={e=>setMoveFrom(e.target.value)} placeholder="Existing folder path" style={{flex:'1 1 200px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <input value={moveTo} onChange={e=>setMoveTo(e.target.value)} placeholder="New folder path" style={{flex:'1 1 200px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <button disabled={busy || !moveFrom.trim() || !moveTo.trim()} onClick={()=>void folderAction('PATCH',{path:moveFrom.trim(),new_path:moveTo.trim()})}>Rename / Move</button>
+          </div>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <input value={deleteFolder} onChange={e=>setDeleteFolder(e.target.value)} placeholder="Empty folder path to delete" style={{flex:'1 1 260px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <button disabled={busy || !deleteFolder.trim()} onClick={()=>void folderAction('DELETE',{path:deleteFolder.trim()})}>Delete empty folder</button>
+          </div>
+          <small style={{color:'var(--text-secondary, #9ca3af)'}}>All paths are relative to the server Vault root. Folder deletion is allowed only when the folder is empty. Every operation is audited.</small>
         </section>
         <section style={{display:'grid',gap:8}}>
           <h3 style={{margin:0,fontSize:14}}>Recent activity ({events.length})</h3>
