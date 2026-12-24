@@ -34,6 +34,8 @@ export interface NewPin {
   w?: number;
   h?: number;
   shape?: PadShape;
+  /** The pad's own turn against the part, raw frame, degrees. */
+  angle?: number;
 }
 
 export type EditOp =
@@ -44,9 +46,11 @@ export type EditOp =
   | { op: 'rotatePart'; part: PartKey; deg: number }
   | { op: 'setPinNet'; part: PartKey; pin: string; net: string }
   | { op: 'setPinName'; part: PartKey; pin: string; name: string }
-  | { op: 'addPart'; id: string; name: string; side: 'top' | 'bottom'; origin: Point; pins: NewPin[]; boardIndex?: number; value?: string; package?: string }
+  | { op: 'addPart'; id: string; name: string; side: 'top' | 'bottom'; origin: Point; pins: NewPin[]; /** Turn of the whole part about its origin, raw frame. */ angleDeg?: number; boardIndex?: number; value?: string; package?: string }
   | { op: 'deletePart'; part: PartKey }
-  | { op: 'setPartSide'; part: PartKey; side: 'top' | 'bottom' };
+  /** `mirror`: turn the part over (its pads mirror left–right) as a real part
+   *  moved to the other side does; without it only the side label changes. */
+  | { op: 'setPartSide'; part: PartKey; side: 'top' | 'bottom'; mirror?: boolean };
 
 /** An op as stored: when and by whom. */
 export type LoggedOp = EditOp & { at: number; by?: 'user' | 'mcp' };
@@ -99,16 +103,107 @@ function rotPt(p: Point, c: Point, cos: number, sin: number): Point {
   return { x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos };
 }
 
-function rotBox(b: BBox, c: Point, cos: number, sin: number): BBox {
-  const pts = [
-    rotPt({ x: b.minX, y: b.minY }, c, cos, sin), rotPt({ x: b.maxX, y: b.minY }, c, cos, sin),
-    rotPt({ x: b.minX, y: b.maxY }, c, cos, sin), rotPt({ x: b.maxX, y: b.maxY }, c, cos, sin),
-  ];
-  return computeBBox(pts);
+/** 0 ≤ angle < 360, with the float dust of repeated turns removed. */
+export function normDeg(a: number): number {
+  const v = ((a % 360) + 360) % 360;
+  const r = Math.round(v * 1e6) / 1e6;
+  return r === 360 ? 0 : r;
+}
+/** Distance of an angle from the nearest multiple of 90°. */
+const offAxis = (a: number) => { const m = ((a % 90) + 90) % 90; return Math.min(m, 90 - m); };
+
+/** The box around a w × h pad turned by `deg` about its centre. A box is
+ *  always taken from the pad's own size: turning a box turns its corners
+ *  outward, so a part turned 45° twice would come back with pads 2× as big. */
+function padBox(c: Point, w: number, h: number, deg: number, round: boolean): BBox {
+  const r = deg * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r));
+  let hw: number, hh: number;
+  if (round) { // a circle, or a stadium when w ≠ h
+    const s = Math.min(w, h), l = Math.max(w, h) - s, alongX = w >= h;
+    hw = (l * (alongX ? cos : sin) + s) / 2;
+    hh = (l * (alongX ? sin : cos) + s) / 2;
+  } else {
+    hw = (w * cos + h * sin) / 2;
+    hh = (w * sin + h * cos) / 2;
+  }
+  return { minX: c.x - hw, maxX: c.x + hw, minY: c.y - hh, maxY: c.y + hh };
+}
+
+/** A pad's own width and height. Files that give only the box have it
+ *  axis-aligned; null when nothing says. */
+function padDims(b: BBox | undefined, w: number | undefined, h: number | undefined, deg: number): { w: number; h: number } | null {
+  if (w && h) return { w, h };
+  if (!b || offAxis(deg) > 0.01) return null;
+  const bw = b.maxX - b.minX, bh = b.maxY - b.minY;
+  if (!(bw > 0 && bh > 0)) return null;
+  return Math.round(normDeg(deg) / 90) % 2 ? { w: bh, h: bw } : { w: bw, h: bh };
+}
+
+/**
+ * The angle a part sits at, raw frame, 0–360. The file's own where it has
+ * one; otherwise read from the pins, because plenty of formats store none and
+ * still hold parts placed diagonally: a two-pin part points from pin 1 to
+ * pin 2, a larger one takes the turn of its pads when the pins agree with it,
+ * or the direction in which the pin field is most compact.
+ */
+export function partAngle(part: Pick<Part, 'angleDeg' | 'pins'>): number {
+  if (part.angleDeg !== undefined) return normDeg(part.angleDeg);
+  const pins = part.pins;
+  if (pins.length < 2) return pins.length ? normDeg(pins[0].padAngleDeg ?? 0) : 0;
+  const snap = (a: number) => normDeg(offAxis(a) < 1 ? Math.round(a / 90) * 90 : a);
+  const dir = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  if (pins.length === 2) {
+    const [a, b] = pins;
+    return Math.hypot(b.position.x - a.position.x, b.position.y - a.position.y) < 0.5 ? 0 : snap(dir(a.position, b.position));
+  }
+  // Area of the pin field's box with the axes turned by `deg`.
+  const grow = 2 * Math.max(...pins.map(p => p.radius || 1));
+  const area = (deg: number) => {
+    const r = deg * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const { position: q } of pins) {
+      const u = q.x * c + q.y * sn, v = q.y * c - q.x * sn;
+      if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+    }
+    return (u1 - u0 + grow) * (v1 - v0 + grow);
+  };
+  const m90 = (a: number) => ((a % 90) + 90) % 90;
+  const straight = area(0);
+  // Pads with a direction of their own (not round, not unknown) say it.
+  const votes = new Map<number, number>();
+  let voters = 0;
+  for (const p of pins) {
+    if (!p.padShape || p.padShape === 'round' || p.padShape === 'poly' || !p.padWidth || !p.padHeight) continue;
+    const k = Math.round(m90(p.padAngleDeg ?? 0) * 10) / 10 % 90;
+    votes.set(k, (votes.get(k) ?? 0) + 1); voters++;
+  }
+  if (voters >= pins.length * 0.5) {
+    const [best, n] = [...votes].sort((a, b) => b[1] - a[1])[0];
+    if (n >= voters * 0.7) {
+      if (offAxis(best) < 1) return 0;
+      // Some files draw straight chips with turned pads; the pins decide.
+      return area(best) <= straight * 1.35 ? best : 0;
+    }
+  }
+  if (pins.length === 3) {
+    // SOT: the two pins the third is equally far from make the side.
+    let best = Infinity, ang = 0;
+    for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
+      const a = pins[i].position, b = pins[j].position, c = pins[k].position;
+      const d = Math.abs(Math.hypot(c.x - a.x, c.y - a.y) - Math.hypot(c.x - b.x, c.y - b.y));
+      if (d < best - 1e-6) { best = d; ang = dir(a, b); }
+    }
+    return offAxis(ang) < 3 ? 0 : normDeg(m90(ang));
+  }
+  let best = straight, ang = 0;
+  for (let d = 1; d < 90; d++) { const a = area(d); if (a < best) { best = a; ang = d; } }
+  if (best > straight * 0.85) return 0;
+  for (let d = ang - 0.9; d < ang + 0.95; d += 0.1) { const a = area(d); if (a < best) { best = a; ang = d; } }
+  return normDeg(Math.round(ang * 10) / 10);
 }
 
 /** Key of a pin position for matching free pads to the pin they belong to. */
-const posKey = (x: number, y: number) => `${Math.round(x * 2)},${Math.round(y * 2)}`;
+const posKey = (x: number, y: number) => `${Math.floor(x)},${Math.floor(y)}`;
 
 /**
  * Apply ops to a board. Throws `EditError` on the first op that cannot apply
@@ -161,7 +256,15 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
         if (arr) arr.push(i); else padGrid!.set(k, [i]);
       });
     }
-    return (padGrid.get(posKey(x, y)) ?? []).filter(i => pads![i].side === side || pads![i].side === 'both');
+    const out: number[] = [];
+    for (let gx = -1; gx <= 1; gx++) for (let gy = -1; gy <= 1; gy++) {
+      for (const i of padGrid.get(posKey(x + gx, y + gy)) ?? []) {
+        const b = pads[i].bounds;
+        if (Math.abs((b.minX + b.maxX) / 2 - x) > 0.5 || Math.abs((b.minY + b.maxY) / 2 - y) > 0.5) continue;
+        if (pads[i].side === side || pads[i].side === 'both') out.push(i);
+      }
+    }
+    return out;
   };
 
   const own = (key: PartKey): { part: Part; index: number } => {
@@ -174,6 +277,69 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
       owned.add(part);
     }
     return { part, index };
+  };
+
+  /**
+   * Move a part's pins and the free pads under them through one rigid map.
+   * `pt` maps a point, `ang` a pad angle; `side` puts the copper on that side.
+   * The pads are looked up before anything moves, so a pad that lands where a
+   * later pin still sits is not taken for that pin's.
+   */
+  const transform = (part: Part, pt: (p: Point) => Point, ang: (a: number) => number, side?: 'top' | 'bottom') => {
+    const turned = ang(0) !== 0 || ang(1) !== 1;
+    const under = part.pins.map(pin => padsAt(pin.position.x, pin.position.y, pin.side));
+    const box = (b: BBox, c: Point, nc: Point, dims: { w: number; h: number } | null, a: number, round: boolean, poly?: Point[]): BBox => {
+      if (!turned) return shiftBox(b, nc.x - c.x, nc.y - c.y);
+      if (poly && poly.length > 2) return computeBBox(poly);
+      if (dims) return padBox(nc, dims.w, dims.h, a, round);
+      return computeBBox([{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.minY }, { x: b.minX, y: b.maxY }, { x: b.maxX, y: b.maxY }].map(pt));
+    };
+    part.pins.forEach((pin, k) => {
+      if (under[k].length) ownPads();
+      for (const i of under[k]) {
+        const pd = pads![i];
+        const c = { x: (pd.bounds.minX + pd.bounds.maxX) / 2, y: (pd.bounds.minY + pd.bounds.maxY) / 2 };
+        const dims = turned ? padDims(pd.bounds, pd.width, pd.height, pd.angleDeg ?? 0) : null;
+        const a = normDeg(ang(pd.angleDeg ?? 0));
+        const polygon = pd.polygon?.map(pt);
+        pads![i] = {
+          ...pd,
+          bounds: box(pd.bounds, c, pt(c), dims, a, pd.shape === 'round', pd.shape === 'poly' ? polygon : undefined),
+          ...(turned ? { angleDeg: a, shape: pd.shape ?? 'rect', ...(dims ? { width: dims.w, height: dims.h } : {}) } : {}),
+          ...(polygon ? { polygon } : {}),
+          ...(side && pd.side !== 'both' ? { side } : {}),
+        };
+      }
+      const np = pt(pin.position);
+      const a0 = pin.padAngleDeg ?? 0, a1 = normDeg(ang(a0));
+      const dims = turned ? padDims(pin.padBounds, pin.padWidth, pin.padHeight, a0) : null;
+      if (pin.padPolygon) pin.padPolygon = pin.padPolygon.map(pt);
+      if (pin.padBounds) {
+        const b = pin.padBounds;
+        const c = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+        pin.padBounds = box(b, c, pt(c), dims, a1, pin.padShape === 'round', pin.padShape === 'poly' ? pin.padPolygon : undefined);
+        if (turned) {
+          pin.padShape ??= 'rect';
+          if (dims) { pin.padWidth = dims.w; pin.padHeight = dims.h; }
+        }
+      }
+      if (turned) pin.padAngleDeg = a1;
+      if (side) pin.side = side;
+      pin.position = np;
+    });
+    if (under.some(u => u.length)) padGrid = null;
+    part.origin = pt(part.origin);
+    part.bounds = part.pins.length ? computeBBox(part.pins.map(p => p.position)) : shiftBox(part.bounds, 0, 0);
+  };
+  const turn = (part: Part, deg: number) => {
+    const rad = deg * Math.PI / 180, c = { ...part.origin };
+    // exact at right angles, so four quarter turns come back to the same place
+    const q = Math.round(deg / 90), right = Math.abs(deg - q * 90) < 1e-9;
+    const cos = right ? [1, 0, -1, 0][((q % 4) + 4) % 4] : Math.cos(rad);
+    const sin = right ? [0, 1, 0, -1][((q % 4) + 4) % 4] : Math.sin(rad);
+    const angle = partAngle(part);
+    transform(part, p => rotPt(p, c, cos, sin), a => a + deg);
+    part.angleDeg = normDeg(angle + deg);
   };
 
   for (const op of ops) {
@@ -224,53 +390,16 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
         if (!isFinite(dx) || !isFinite(dy)) throw new EditError('move needs numeric dx, dy');
         if (dx === 0 && dy === 0) break;
         const { part } = own(op.part);
-        for (const pin of part.pins) {
-          const hits = padsAt(pin.position.x, pin.position.y, pin.side);
-          if (hits.length) {
-            ownPads();
-            for (const i of hits) {
-              const pd = pads![i];
-              pads![i] = { ...pd, bounds: shiftBox(pd.bounds, dx, dy), ...(pd.polygon ? { polygon: pd.polygon.map(q => ({ x: q.x + dx, y: q.y + dy })) } : {}) };
-            }
-            padGrid = null;
-          }
-          pin.position = { x: pin.position.x + dx, y: pin.position.y + dy };
-          if (pin.padBounds) pin.padBounds = shiftBox(pin.padBounds, dx, dy);
-          if (pin.padPolygon) pin.padPolygon = pin.padPolygon.map(q => ({ x: q.x + dx, y: q.y + dy }));
-        }
-        part.origin = { x: part.origin.x + dx, y: part.origin.y + dy };
-        part.bounds = shiftBox(part.bounds, dx, dy);
+        const before = part.bounds;
+        transform(part, p => ({ x: p.x + dx, y: p.y + dy }), a => a);
+        part.bounds = shiftBox(before, dx, dy);
         break;
       }
       case 'rotatePart': {
         const deg = Number(op.deg);
         if (!isFinite(deg)) throw new EditError('rotate needs numeric deg');
         if (deg % 360 === 0) break;
-        const { part } = own(op.part);
-        const rad = deg * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
-        const c = part.origin;
-        for (const pin of part.pins) {
-          const hits = padsAt(pin.position.x, pin.position.y, pin.side);
-          const np = rotPt(pin.position, c, cos, sin);
-          if (hits.length) {
-            ownPads();
-            for (const i of hits) {
-              const pd = pads![i];
-              const cx = (pd.bounds.minX + pd.bounds.maxX) / 2, cy = (pd.bounds.minY + pd.bounds.maxY) / 2;
-              pads![i] = { ...pd, bounds: shiftBox(rotBox(pd.bounds, { x: cx, y: cy }, cos, sin), np.x - cx, np.y - cy), angleDeg: ((pd.angleDeg ?? 0) + deg + 360) % 360, ...(pd.polygon ? { polygon: pd.polygon.map(q => rotPt(q, c, cos, sin)) } : {}) };
-            }
-            padGrid = null;
-          }
-          if (pin.padBounds) {
-            const pb = rotBox(pin.padBounds, pin.position, cos, sin);
-            pin.padBounds = shiftBox(pb, np.x - pin.position.x, np.y - pin.position.y);
-          }
-          if (pin.padPolygon) pin.padPolygon = pin.padPolygon.map(q => rotPt(q, c, cos, sin));
-          pin.padAngleDeg = (((pin.padAngleDeg ?? 0) + deg) % 360 + 360) % 360;
-          pin.position = np;
-        }
-        part.angleDeg = (((part.angleDeg ?? 0) + deg) % 360 + 360) % 360;
-        part.bounds = part.pins.length ? computeBBox(part.pins.map(p => p.position)) : rotBox(part.bounds, c, cos, sin);
+        turn(own(op.part).part, deg);
         break;
       }
       case 'setPinNet': {
@@ -295,8 +424,14 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
       case 'setPartSide': {
         const { part } = own(op.part);
         if (part.side === op.side) break;
+        if (op.mirror) {
+          const cx = part.origin.x, angle = partAngle(part);
+          transform(part, p => ({ x: 2 * cx - p.x, y: p.y }), a => -a, op.side);
+          part.angleDeg = normDeg(-angle);
+        } else {
+          transform(part, p => p, a => a, op.side);
+        }
         part.side = op.side;
-        for (const pin of part.pins) pin.side = op.side;
         break;
       }
       case 'addPart': {
@@ -316,8 +451,9 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
           return {
             name: np.name ?? '', number, position: { x, y }, radius: Math.min(w, h) / 2,
             side: op.side, net,
-            padBounds: { minX: x - w / 2, maxX: x + w / 2, minY: y - h / 2, maxY: y + h / 2 },
-            padShape: np.shape ?? 'rect', padWidth: w, padHeight: h,
+            padBounds: padBox({ x, y }, w, h, np.angle ?? 0, np.shape === 'round'),
+            padShape: np.shape && np.shape !== 'poly' ? np.shape : 'rect', padWidth: w, padHeight: h,
+            ...(np.angle ? { padAngleDeg: normDeg(np.angle) } : {}),
           };
         });
         const part: Part = {
@@ -327,6 +463,11 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
           ...(op.boardIndex !== undefined ? { boardIndex: op.boardIndex } : {}),
           meta: { ...(op.value ? { value: op.value } : {}), ...(op.package ? { package: op.package } : {}) },
         };
+        const deg = Number(op.angleDeg ?? 0);
+        if (!isFinite(deg)) throw new EditError('a new part needs a numeric angle');
+        part.angleDeg = 0;
+        // Its pins carry their own pads: no free pad under them is its.
+        if (deg % 360 !== 0) { const free = pads; pads = undefined; turn(part, deg); pads = free; }
         parts.push(part);
         owned.add(part);
         keyIndex.set(key, parts.length - 1);
@@ -367,47 +508,6 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
   return out;
 }
 
-/** Pins for a new part from a simple layout, offsets from its centre. */
-export function layoutPins(kind: 'row' | 'dual' | 'quad' | 'grid', count: number, pitch: number, padW = 20, padH = 20): NewPin[] {
-  const n = Math.max(1, Math.min(4000, Math.floor(count)));
-  const pins: NewPin[] = [];
-  if (kind === 'row' || n < 4) {
-    for (let i = 0; i < n; i++) pins.push({ number: String(i + 1), dx: (i - (n - 1) / 2) * pitch, dy: 0, w: padW, h: padH });
-    return pins;
-  }
-  if (kind === 'dual') {
-    const per = Math.ceil(n / 2);
-    const span = Math.max(pitch * 3, per * pitch * 0.6);
-    for (let i = 0; i < n; i++) {
-      const left = i < per;
-      const j = left ? i : i - per;
-      // Counter-clockwise: down the left side, up the right.
-      const y = left ? (j - (per - 1) / 2) * pitch : ((per - 1) / 2 - j) * pitch;
-      pins.push({ number: String(i + 1), dx: left ? -span / 2 : span / 2, dy: y, w: padH, h: padW });
-    }
-    return pins;
-  }
-  if (kind === 'quad') {
-    const per = Math.ceil(n / 4);
-    const half = ((per - 1) / 2) * pitch + pitch * 1.5;
-    for (let i = 0; i < n; i++) {
-      const s = Math.floor(i / per), j = i % per, o = (j - (per - 1) / 2) * pitch;
-      const [dx, dy] = s === 0 ? [-half, o] : s === 1 ? [o, half] : s === 2 ? [half, -o] : [-o, -half];
-      pins.push({ number: String(i + 1), dx, dy, w: padW, h: padH });
-    }
-    return pins;
-  }
-  const cols = Math.ceil(Math.sqrt(n));
-  const rows = Math.ceil(n / cols);
-  const letters = 'ABCDEFGHJKLMNPRTUVWY';
-  for (let i = 0; i < n; i++) {
-    const r = Math.floor(i / cols), c = i % cols;
-    const row = r < letters.length ? letters[r] : letters[Math.floor(r / letters.length) - 1] + letters[r % letters.length];
-    pins.push({ number: `${row}${c + 1}`, dx: (c - (cols - 1) / 2) * pitch, dy: (r - (rows - 1) / 2) * pitch, w: padW, h: padW, shape: 'round' });
-  }
-  return pins;
-}
-
 /** Short human description of an op, for the history list and toasts. */
 export function describeOp(op: EditOp, nameOf: (key: PartKey) => string): string {
   switch (op.op) {
@@ -418,11 +518,11 @@ export function describeOp(op: EditOp, nameOf: (key: PartKey) => string): string
       return `${nameOf(op.part)}: ${f.join(', ')}`;
     }
     case 'movePart': return `move ${nameOf(op.part)} by ${Math.round(op.dx)}, ${Math.round(op.dy)} mil`;
-    case 'rotatePart': return `rotate ${nameOf(op.part)} ${op.deg}°`;
+    case 'rotatePart': return `rotate ${nameOf(op.part)} ${Math.round(op.deg * 10) / 10}°`;
     case 'setPinNet': return `${nameOf(op.part)}.${op.pin} → net ${op.net || '∅'}`;
     case 'setPinName': return `${nameOf(op.part)}.${op.pin} named ${op.name}`;
-    case 'setPartSide': return `${nameOf(op.part)} to ${op.side}`;
-    case 'addPart': return `add ${op.name} (${op.pins.length} pins)`;
+    case 'setPartSide': return op.mirror ? `flip ${nameOf(op.part)} to ${op.side}` : `${nameOf(op.part)} is on ${op.side}`;
+    case 'addPart': return `add ${op.name} (${op.package ? op.package + ', ' : ''}${op.pins.length} pins)`;
     case 'deletePart': return `delete ${nameOf(op.part)}`;
   }
 }

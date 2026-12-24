@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import { parseKiCadPCB } from '../parsers/kicad-parser';
-import { applyEdits, ensureEditKeys, EditError, type EditOp } from './board-edit';
+import { applyEdits, ensureEditKeys, partAngle, EditError, type EditOp } from './board-edit';
 import { exportToKiCad } from './export-kicad';
 import { footprintPins, PRESETS } from './part-presets';
 import type { BoardData } from '../parsers/types';
@@ -77,6 +77,97 @@ describe('applyEdits', () => {
     expect(added.nets.get('NEWNET')!.pinIndices).toHaveLength(1);
     const gone = applyEdits(added, [{ op: 'deletePart', part: 'n:t1' }]);
     expect(gone.parts.length).toBe(base.parts.length);
+  });
+});
+
+describe('diagonal parts', () => {
+  const w = (b: { minX: number; maxX: number }) => b.maxX - b.minX;
+  const h = (b: { minY: number; maxY: number }) => b.maxY - b.minY;
+  const add = (over: Partial<Extract<EditOp, { op: 'addPart' }>> = {}): EditOp =>
+    ({ op: 'addPart', id: 'd1', name: 'IC9001', side: 'top', origin: { x: 5000, y: 5000 }, pins: footprintPins(PRESETS.find(p => p.id === 'U-SOIC8')!.spec), ...over });
+  const at = (b: BoardData) => b.parts.find(p => p.name === 'IC9001')!;
+
+  it('two 45° turns are one 90° turn: pads do not grow', () => {
+    const base = load();
+    const twice = at(applyEdits(base, [add(), { op: 'rotatePart', part: 'n:d1', deg: 45 }, { op: 'rotatePart', part: 'n:d1', deg: 45 }]));
+    const once = at(applyEdits(base, [add(), { op: 'rotatePart', part: 'n:d1', deg: 90 }]));
+    twice.pins.forEach((p, i) => {
+      expect(p.position.x).toBeCloseTo(once.pins[i].position.x, 6);
+      expect(w(p.padBounds!)).toBeCloseTo(w(once.pins[i].padBounds!), 6);
+      expect(h(p.padBounds!)).toBeCloseTo(h(once.pins[i].padBounds!), 6);
+    });
+    expect(twice.angleDeg).toBe(90);
+    // and 8 × 45° is where it started
+    const full = at(applyEdits(base, [add(), ...Array.from({ length: 8 }, () => ({ op: 'rotatePart', part: 'n:d1', deg: 45 }) as EditOp)]));
+    const start = at(applyEdits(base, [add()]));
+    full.pins.forEach((p, i) => expect(Math.hypot(p.position.x - start.pins[i].position.x, p.position.y - start.pins[i].position.y)).toBeLessThan(1e-6));
+    expect(full.angleDeg).toBe(0);
+  });
+
+  it('a part placed at an angle is the straight one turned by it', () => {
+    const base = load();
+    const placed = at(applyEdits(base, [add({ angleDeg: 30 })]));
+    const turned = at(applyEdits(base, [add(), { op: 'rotatePart', part: 'n:d1', deg: 30 }]));
+    placed.pins.forEach((p, i) => { expect(p.position).toEqual(turned.pins[i].position); expect(p.padAngleDeg).toBe(30); });
+    expect(placed.angleDeg).toBe(30);
+  });
+
+  it('turns the free pads under a real part with it, keeping their size', () => {
+    const base = load();
+    const part = base.parts.find(p => p.pins.length >= 4 && p.pins.every(q => q.padShape === 'rect' || q.padShape === 'roundrect'))!;
+    const i = base.parts.indexOf(part);
+    const out = applyEdits(base, [{ op: 'rotatePart', part: part.editKey!, deg: 45 }]);
+    expect(out.pads!.length).toBe(base.pads!.length);
+    for (const pin of out.parts[i].pins) {
+      const pad = out.pads!.find(pd => Math.abs((pd.bounds.minX + pd.bounds.maxX) / 2 - pin.position.x) < 1e-6 && Math.abs((pd.bounds.minY + pd.bounds.maxY) / 2 - pin.position.y) < 1e-6)!;
+      expect(pad, `pad under pin ${pin.number}`).toBeTruthy();
+      expect(pad.angleDeg).toBe(pin.padAngleDeg);
+      expect(w(pad.bounds)).toBeCloseTo(w(pin.padBounds!), 6);
+    }
+  });
+
+  it('reads the angle of a diagonal part whose file stores none', () => {
+    const base = load();
+    for (const id of ['R-0402', 'Q-SOT23', 'U-SOIC8', 'U-QFN16', 'U-BGA']) {
+      for (const deg of [0, 30, 45, 72]) {
+        const p = at(applyEdits(base, [add({ pins: footprintPins(PRESETS.find(x => x.id === id)!.spec), angleDeg: deg })]));
+        const got = partAngle({ pins: p.pins });
+        const off = Math.abs((((got - deg) % 90) + 90) % 90);
+        expect(Math.min(off, 90 - off), `${id} at ${deg}° read as ${got}°`).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('flips a part over: mirrored, on the other side, its pads too', () => {
+    const base = load();
+    const part = base.parts.find(p => p.side === 'top' && p.pins.length >= 2 && p.pins.every(q => !q.drill))!;
+    const i = base.parts.indexOf(part);
+    const out = applyEdits(base, [{ op: 'setPartSide', part: part.editKey!, side: 'bottom', mirror: true }]);
+    const f = out.parts[i];
+    expect(f.side).toBe('bottom');
+    f.pins.forEach((p, k) => {
+      expect(p.side).toBe('bottom');
+      expect(p.position.x).toBeCloseTo(2 * part.origin.x - part.pins[k].position.x, 6);
+      expect(p.position.y).toBeCloseTo(part.pins[k].position.y, 6);
+      expect(out.pads!.some(pd => pd.side === 'bottom' && Math.abs((pd.bounds.minX + pd.bounds.maxX) / 2 - p.position.x) < 1e-6 && Math.abs((pd.bounds.minY + pd.bounds.maxY) / 2 - p.position.y) < 1e-6)).toBe(true);
+    });
+    // twice is where it was
+    const back = applyEdits(out, [{ op: 'setPartSide', part: part.editKey!, side: 'top', mirror: true }]).parts[i];
+    back.pins.forEach((p, k) => expect(p.position.x).toBeCloseTo(part.pins[k].position.x, 6));
+  });
+
+  it('survives the KiCad file at any angle, on both sides', () => {
+    const base = load();
+    for (const side of ['top', 'bottom'] as const) for (const deg of [30, 45, 135, 200.5]) {
+      const edited = applyEdits(base, [add({ side, angleDeg: deg })]);
+      const a = at(edited), b = at(reparse(exportToKiCad(edited)));
+      expect(b.angleDeg!).toBeCloseTo(deg, 2);
+      a.pins.forEach((p, i) => {
+        expect(Math.hypot(b.pins[i].position.x - p.position.x, b.pins[i].position.y - p.position.y)).toBeLessThan(0.05);
+        expect(((b.pins[i].padAngleDeg! - p.padAngleDeg!) % 360 + 360) % 360 % 180).toBeCloseTo(0, 2);
+        expect(w(b.pins[i].padBounds!)).toBeCloseTo(w(p.padBounds!), 1);
+      });
+    }
   });
 });
 
