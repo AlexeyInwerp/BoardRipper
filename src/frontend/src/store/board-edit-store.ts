@@ -28,6 +28,8 @@ export interface PlaceDraft {
   presetId: string;
   value: string;
   package: string;
+  /** Turn on screen, clockwise, in degrees (0/90/180/270). */
+  rotation: number;
 }
 
 interface Session {
@@ -79,7 +81,7 @@ async function saveLog(rec: StoredLog): Promise<void> {
   } catch (e) { log.ui.warn('edit log write failed', e); }
 }
 
-const DEFAULT_DRAFT: PlaceDraft = { name: '', side: 'top', spec: { ...presetById('C-0402')!.spec }, presetId: 'C-0402', value: '', package: '0402' };
+const DEFAULT_DRAFT: PlaceDraft = { name: '', side: 'top', spec: { ...presetById('C-0402')!.spec }, presetId: 'C-0402', value: '', package: '0402', rotation: 0 };
 
 export interface ApplyResult {
   applied: number;
@@ -131,7 +133,11 @@ class BoardEditStore extends Emitter {
     this.bump();
   }
   /** The draft's pins, offsets from its centre — what the preview draws. */
-  draftPins(): NewPin[] { return footprintPins(this._draft.spec); }
+  draftPins(): NewPin[] {
+    const d = this._draft, rr = (d.rotation || 0) * Math.PI / 180, c = Math.cos(rr), sn = Math.sin(rr);
+    if (!d.rotation) return footprintPins(d.spec);
+    return footprintPins(d.spec).map(p => ({ ...p, dx: p.dx * c - p.dy * sn, dy: p.dx * sn + p.dy * c, ...(d.rotation % 180 ? { w: p.h, h: p.w } : {}) }));
+  }
 
   // ── sessions ──────────────────────────────────────────────────────────
 
@@ -400,6 +406,44 @@ class BoardEditStore extends Emitter {
     return { sx, sy, cx: p0r.x - sx * p0v.x, cy: p0r.y - sy * p0v.y, boardIndex: rp.boardIndex };
   }
 
+  private turnSense = new Map<number, (side: 'top' | 'bottom') => number>();
+  /** The board renderer tells which way a turn shows on screen. */
+  setTurnSenseProvider(tabId: number, fn: ((side: 'top' | 'bottom') => number) | null) {
+    if (fn) this.turnSense.set(tabId, fn); else this.turnSense.delete(tabId);
+  }
+  /** Degrees to put in a rotatePart op so the part turns `cwDeg` clockwise
+   *  as the user sees it (negative = counter-clockwise). */
+  rawTurnFor(cwDeg: number, side: 'top' | 'bottom', at: Point, tabId?: number): number {
+    const id = this.tabIdOr(tabId);
+    const m = this.viewToRaw(id, at, side);
+    const sense = (this.turnSense.get(id)?.(side) ?? 1) * m.sx * m.sy;
+    return cwDeg * sense;
+  }
+  /** Turn a part clockwise on screen by `cwDeg` (negative turns the other way). */
+  turnOnScreen(partIndex: number, cwDeg: number, tabId?: number) {
+    const id = this.tabIdOr(tabId);
+    const raw = boardStore.getTab(id)!.board!;
+    ensureEditKeys(raw);
+    const part = raw.parts[partIndex];
+    if (!part) return;
+    const view = boardStore.viewBoardFor(id);
+    const at = view?.parts[partIndex]?.origin ?? part.origin;
+    const side = part.side === 'bottom' ? 'bottom' : 'top';
+    this.applyOne({ op: 'rotatePart', part: part.editKey!, deg: this.rawTurnFor(cwDeg, side, at, id) }, id);
+  }
+  /** Angle as the user sees it: the file's angle in screen sense, 0–359. */
+  shownAngle(partIndex: number, tabId?: number): number {
+    const id = this.tabIdOr(tabId);
+    const raw = boardStore.getTab(id)?.board;
+    const part = raw?.parts[partIndex];
+    if (!part) return 0;
+    const view = boardStore.viewBoardFor(id);
+    const at = view?.parts[partIndex]?.origin ?? part.origin;
+    const s = this.rawTurnFor(1, part.side === 'bottom' ? 'bottom' : 'top', at, id);
+    // the file counts counter-clockwise in its own frame; shown counter-clockwise on screen
+    return ((Math.round(-(part.angleDeg ?? 0) * s) % 360) + 360) % 360;
+  }
+
   /** Move a part by a delta seen in the view. */
   moveInView(partIndex: number, dxView: number, dyView: number, tabId?: number) {
     const id = this.tabIdOr(tabId);
@@ -422,8 +466,15 @@ class BoardEditStore extends Emitter {
     const origin = { x: m.sx * viewPoint.x + m.cx, y: m.sy * viewPoint.y + m.cy };
     let name = d.name.trim();
     if (!name || raw.parts.some(p => p.name === name)) name = nextFreeName(raw, name || 'NEW');
-    const pins: NewPin[] = footprintPins(d.spec)
-      .map(p => ({ ...p, dx: p.dx * m.sx, dy: p.dy * m.sy }));
+    // footprintPins is drawn y-down like the preview; turn it as the
+    // preview shows, then into the raw frame
+    const rr = (d.rotation || 0) * Math.PI / 180, c = Math.cos(rr), sn = Math.sin(rr);
+    const shown = footprintPins(d.spec).map(p => ({ ...p, dx: Math.round((p.dx * c - p.dy * sn) * 1000) / 1000, dy: Math.round((p.dx * sn + p.dy * c) * 1000) / 1000, ...(d.rotation % 180 ? { w: p.h, h: p.w } : {}) }));
+    const sense = this.turnSense.get(id)?.(d.side) ?? 1;
+    // a y-down footprint shows as drawn when the layer keeps the sense;
+    // otherwise mirror it vertically so pin 1 stays where the preview has it
+    const pins: NewPin[] = shown
+      .map(p => ({ ...p, dx: p.dx * m.sx, dy: p.dy * sense * m.sy }));
     this.applyOne({
       op: 'addPart', id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       name, side: d.side, origin, pins, boardIndex: m.boardIndex,

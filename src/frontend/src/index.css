@@ -11015,6 +11015,9 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ed-pair { display: flex; gap: 4px; align-items: center; min-width: 0; }
 .ed-pair > .ed-input { flex: 1; min-width: 0; }
+.ed-rot > .ed-input { flex: 0 1 64px; }
+.ed-text-btn { height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
+.ed-text-btn:hover { background: var(--hover-bg, rgba(127,127,127,.15)); }
 .ed-field-wrap { position: relative; display: block; min-width: 0; }
 .ed-input {
   width: 100%; min-width: 0; box-sizing: border-box; background: var(--bg-tertiary); color: var(--text-primary);

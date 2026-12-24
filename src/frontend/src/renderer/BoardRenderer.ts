@@ -5068,7 +5068,22 @@ export class BoardRenderer {
    * measured in the board's own (view) frame through the root transform, so
    * rotation and mirroring of the view do not matter.
    */
+  /** +1 when a positive (counter-clockwise in the board's own frame) turn
+   *  shows clockwise on screen, −1 when it shows counter-clockwise — read
+   *  from the scene roots, so flips, mirrors, the bottom view and Butterfly
+   *  are all accounted for. */
+  private screenTurnSense(side: 'top' | 'bottom'): number {
+    const sc = this.activeScene;
+    if (!sc) return 1;
+    const layer = side === 'bottom' ? sc.bottomLayer : sc.topLayer;
+    const m = layer.worldTransform;
+    // Screen y points down: a positive determinant keeps the board frame's
+    // sense, and a positive turn in a y-down frame reads clockwise.
+    return m.a * m.d - m.b * m.c >= 0 ? 1 : -1;
+  }
+
   private installEditDragHandler(): void {
+    if (this.tabId != null) boardEditStore.setTurnSenseProvider(this.tabId, side => this.screenTurnSense(side));
     if (this.boundEditDown) this.containerEl.removeEventListener('pointerdown', this.boundEditDown, true);
     this.boundEditDown = (e: PointerEvent) => {
       if (!boardEditStore.enabled || boardEditStore.tool !== 'move') return;

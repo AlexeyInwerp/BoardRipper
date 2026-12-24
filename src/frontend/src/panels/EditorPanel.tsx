@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   IconPointer, IconArrowsMove, IconSquarePlus, IconArrowBackUp, IconArrowForwardUp, IconDownload,
-  IconRotateClockwise, IconTrash, IconInbox, IconUser, IconRobot,
+  IconRotateClockwise, IconRotate, IconTrash, IconInbox, IconUser, IconRobot,
 } from '@tabler/icons-react';
 import { PRESETS } from '../editor/part-presets';
 import type { NewPin } from '../editor/board-edit';
@@ -162,6 +162,20 @@ export function EditorPanel({ visible }: { visible: boolean }) {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
       if (e.key === 'Escape' && boardEditStore.tool !== 'select') { boardEditStore.setTool('select'); return; }
+      // R turns the selected part 90° clockwise on screen, Shift+R the other way
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'r') {
+        if (boardEditStore.tool === 'place') {
+          e.preventDefault();
+          const r = boardEditStore.draft.rotation;
+          boardEditStore.setDraft({ rotation: ((r + (e.shiftKey ? 270 : 90)) % 360) });
+          return;
+        }
+        const pi = boardStore.selection.partIndex;
+        if (pi == null) return;
+        e.preventDefault();
+        run(() => boardEditStore.turnOnScreen(pi, e.shiftKey ? -90 : 90));
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
       e.preventDefault();
       run(() => { if (e.shiftKey) boardEditStore.redo(); else boardEditStore.undo(); });
@@ -228,10 +242,10 @@ export function EditorPanel({ visible }: { visible: boolean }) {
   });
 
   const toolHint = tool === 'move'
-    ? t('edit.hint.move', 'Drag a part on the board to move it; drag empty board to pan. Esc returns to Select.')
+    ? t('edit.hint.move', 'Drag a part on the board to move it; drag empty board to pan. R turns the selected part clockwise, Shift+R the other way. Esc returns to Select.')
     : tool === 'place'
-      ? t('edit.hint.place', 'Click on the board where the new part goes. Esc returns to Select.')
-      : t('edit.hint.select', 'Click a part, pin or net on the board, then edit it here.');
+      ? t('edit.hint.place', 'Click on the board where the new part goes. R turns it before you place it. Esc returns to Select.')
+      : t('edit.hint.select', 'Click a part, pin or net on the board, then edit it here. R turns the selected part.');
 
   const groups = [...new Set(PRESETS.map(p => p.group))];
 
@@ -366,6 +380,13 @@ export function EditorPanel({ visible }: { visible: boolean }) {
                 <option value="top">{t('edit.side.top', 'Top')}</option>
                 <option value="bottom">{t('edit.side.bottom', 'Bottom')}</option>
               </select>
+              <label>{t('edit.part.rotation', 'Rotation')}</label>
+              <span className="ed-pair ed-rot">
+                <select className="ed-input" data-testid="edit-place-rotation" value={draft.rotation} onChange={e => boardEditStore.setDraft({ rotation: Number(e.target.value) })}>
+                  {[0, 90, 180, 270].map(a => <option key={a} value={a}>{a}°</option>)}
+                </select>
+                <button className="ed-icon-btn" data-testid="edit-place-rotate" title={t('edit.place.rotateHint', 'Turn the new part 90° clockwise (R)')} onClick={() => boardEditStore.setDraft({ rotation: (draft.rotation + 90) % 360 })}><IconRotateClockwise size={15} /></button>
+              </span>
               <label>{t('edit.field.value', 'Value')}</label>
               <input className="ed-input" value={draft.value} onChange={e => boardEditStore.setDraft({ value: e.target.value })} />
               <label>{t('edit.field.package', 'Package')}</label>
@@ -393,8 +414,23 @@ export function EditorPanel({ visible }: { visible: boolean }) {
                   <option value="top">{t('edit.side.top', 'Top')}</option>
                   <option value="bottom">{t('edit.side.bottom', 'Bottom')}</option>
                 </select>
-                <button className="ed-icon-btn" data-testid="edit-part-rotate" title={t('edit.part.rotate', 'Rotate 90°')} onClick={() => run(() => boardEditStore.applyOne({ op: 'rotatePart', part: key, deg: 90 }))}><IconRotateClockwise size={15} /></button>
                 <button className="ed-icon-btn danger" data-testid="edit-part-delete" title={t('edit.part.delete', 'Delete part')} onClick={() => setConfirm('delete')}><IconTrash size={15} /></button>
+              </span>
+              <label>{t('edit.part.rotation', 'Rotation')}</label>
+              <span className="ed-pair ed-rot">
+                <CommitField testId="edit-part-angle" value={String(partIndex != null ? boardEditStore.shownAngle(partIndex) : 0)}
+                  onCommit={v => run(() => {
+                    const want = Number(v.replace('°', '').trim());
+                    if (!isFinite(want) || partIndex == null) throw new Error(t('edit.part.angleBad', 'Type an angle in degrees'));
+                    const now = boardEditStore.shownAngle(partIndex);
+                    let ccw = ((want - now) % 360 + 360) % 360;
+                    if (ccw > 180) ccw -= 360;
+                    if (ccw) boardEditStore.turnOnScreen(partIndex, -ccw);
+                  })} />
+                <span className="ed-dim">°</span>
+                <button className="ed-icon-btn" data-testid="edit-part-rotate-ccw" title={t('edit.part.rotateCcw', 'Turn 90° counter-clockwise (Shift+R)')} onClick={() => partIndex != null && run(() => boardEditStore.turnOnScreen(partIndex, -90))}><IconRotate size={15} /></button>
+                <button className="ed-icon-btn" data-testid="edit-part-rotate" title={t('edit.part.rotateCw', 'Turn 90° clockwise (R)')} onClick={() => partIndex != null && run(() => boardEditStore.turnOnScreen(partIndex, 90))}><IconRotateClockwise size={15} /></button>
+                <button className="ed-text-btn" data-testid="edit-part-rotate-180" title={t('edit.part.rotate180', 'Turn 180°')} onClick={() => partIndex != null && run(() => boardEditStore.turnOnScreen(partIndex, 180))}>180°</button>
               </span>
             </div>
             {confirm === 'delete' && (

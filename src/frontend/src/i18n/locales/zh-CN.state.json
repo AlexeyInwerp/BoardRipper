@@ -1321,20 +1321,20 @@
   },
   "edit.hint.move": {
     "state": "machine",
-    "src": "cf2e1fe2",
-    "at": "2026-12-23",
+    "src": "5d0e6636",
+    "at": "2026-12-24",
     "by": "manual:claude-opus-5.5"
   },
   "edit.hint.place": {
     "state": "machine",
-    "src": "7a140714",
-    "at": "2026-12-23",
+    "src": "3d1de2e8",
+    "at": "2026-12-24",
     "by": "manual:claude-opus-5.5"
   },
   "edit.hint.select": {
     "state": "machine",
-    "src": "98bf4757",
-    "at": "2026-12-23",
+    "src": "de128ef6",
+    "at": "2026-12-24",
     "by": "manual:claude-opus-5.5"
   },
   "edit.log.agent": {
@@ -1403,6 +1403,12 @@
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
+  "edit.part.angleBad": {
+    "state": "machine",
+    "src": "3d16fffa",
+    "at": "2026-12-24",
+    "by": "manual:claude-opus-5.5"
+  },
   "edit.part.delete": {
     "state": "machine",
     "src": "35cf18c5",
@@ -1415,10 +1421,28 @@
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
-  "edit.part.rotate": {
+  "edit.part.rotate180": {
     "state": "machine",
-    "src": "eaa1ae65",
-    "at": "2026-12-23",
+    "src": "c75262b7",
+    "at": "2026-12-24",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.rotateCcw": {
+    "state": "machine",
+    "src": "e5e9ab69",
+    "at": "2026-12-24",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.rotateCw": {
+    "state": "machine",
+    "src": "a68dfb9c",
+    "at": "2026-12-24",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.part.rotation": {
+    "state": "machine",
+    "src": "906fe506",
+    "at": "2026-12-24",
     "by": "manual:claude-opus-5.5"
   },
   "edit.part.title": {
@@ -1533,6 +1557,12 @@
     "state": "machine",
     "src": "47c498aa",
     "at": "2026-12-23",
+    "by": "manual:claude-opus-5.5"
+  },
+  "edit.place.rotateHint": {
+    "state": "machine",
+    "src": "f986de65",
+    "at": "2026-12-24",
     "by": "manual:claude-opus-5.5"
   },
   "edit.place.row": {
