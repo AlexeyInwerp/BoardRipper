@@ -145,6 +145,7 @@ func TestMiddlewareDefaultDenyAndUserReadOnly(t *testing.T) {
 	}
 	if code:=check("GET","/api/databank/tree",""); code!=401 { t.Fatalf("unauthenticated status %d",code) }
 	if code:=check("GET","/api/databank/tree",userToken); code!=204 { t.Fatalf("user read status %d",code) }
+	if code:=check("GET","/api/files/test.brd?download=1",userToken); code!=403 { t.Fatalf("user download without explicit permission status %d",code) }
 	if code:=check("POST","/api/upload",userToken); code!=403 { t.Fatalf("user upload status %d",code) }
 	if code:=check("DELETE","/api/files/a.brd",userToken); code!=403 { t.Fatalf("user delete status %d",code) }
 	if code:=check("POST","/api/upload",adminToken); code!=204 { t.Fatalf("admin upload status %d",code) }
