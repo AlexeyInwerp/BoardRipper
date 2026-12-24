@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
-  IconBooks, IconCircuitBoard, IconFileTypePdf, IconCpu, IconPhoto,
+  IconBooks, IconCpu, IconFileTypePdf, IconCpu, IconPhoto,
   IconSearch, IconBrain, IconTool, IconFolderOpen, IconSettings,
   IconServer, IconActivity, IconChevronRight,
 } from '@tabler/icons-react';
@@ -54,11 +54,11 @@ export function CommandCenter() {
             </button>
           </div>
         </div>
-        <div className="cc-hero-chip" aria-hidden="true"><IconCircuitBoard size={104} stroke={1} /></div>
+        <div className="cc-hero-chip" aria-hidden="true"><IconCpu size={104} stroke={1} /></div>
       </div>
 
       <div className="cc-stat-row">
-        <div className="cc-stat"><IconCircuitBoard/><span><strong>{stats?.boards?.toLocaleString() ?? '—'}</strong><small>{t('home.commandCenter.boards', 'BoardView files')}</small></span></div>
+        <div className="cc-stat"><IconCpu/><span><strong>{stats?.boards?.toLocaleString() ?? '—'}</strong><small>{t('home.commandCenter.boards', 'BoardView files')}</small></span></div>
         <div className="cc-stat"><IconFileTypePdf/><span><strong>{stats?.pdfs?.toLocaleString() ?? '—'}</strong><small>{t('home.commandCenter.schematics', 'PDF / Schematics')}</small></span></div>
         <div className="cc-stat"><IconActivity/><span><strong>{open.boards + open.pdfs}</strong><small>{t('home.commandCenter.openPanels', 'Open viewer tabs')}</small></span></div>
         <div className="cc-stat"><IconServer/><span><strong>{backendAvailable ? t('home.commandCenter.connected', 'Connected') : t('home.commandCenter.local', 'Local / Offline')}</strong><small>{t('home.commandCenter.vault', 'Library service')}</small></span></div>
@@ -68,7 +68,7 @@ export function CommandCenter() {
         <div><span>{t('home.commandCenter.modules', 'WORKSPACE MODULES')}</span><small>{t('home.commandCenter.modulesHint', 'Choose where to continue')}</small></div>
       </div>
       <div className="cc-module-grid">
-        <ModuleCard icon={IconCircuitBoard} title={t('home.commandCenter.board', 'BoardView Viewer')} detail={t('home.commandCenter.boardDetail', 'Board layout and component lookup')} tone="blue" onClick={() => showSidebarTab('library')} />
+        <ModuleCard icon={IconCpu} title={t('home.commandCenter.board', 'BoardView Viewer')} detail={t('home.commandCenter.boardDetail', 'Board layout and component lookup')} tone="blue" onClick={() => showSidebarTab('library')} />
         <ModuleCard icon={IconFileTypePdf} title={t('home.commandCenter.schematic', 'Schematic Viewer')} detail={t('home.commandCenter.schematicDetail', 'PDF schematics and page search')} tone="red" onClick={() => showSidebarTab('library')} />
         <ModuleCard icon={IconCpu} title={t('home.commandCenter.bios', 'BIOS / Firmware')} detail={t('home.commandCenter.biosDetail', 'Browse protected firmware files')} tone="violet" onClick={() => showSidebarTab('library')} />
         <ModuleCard icon={IconPhoto} title={t('home.commandCenter.images', 'Images / Reference')} detail={t('home.commandCenter.imagesDetail', 'Board photos and repair references')} tone="green" onClick={() => showSidebarTab('library')} />
