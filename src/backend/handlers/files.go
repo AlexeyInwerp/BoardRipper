@@ -17,6 +17,7 @@ import (
 
 	"boardripper/archive"
 	"boardripper/databank"
+	"boardripper/centralauth"
 )
 
 // ScanRootFunc returns the current scan root directory.
@@ -69,6 +70,7 @@ type FileHandler struct {
 	indexFn    IndexFileFunc       // indexes an uploaded file into the databank (may be nil)
 	dedupFn    DedupFunc           // finds an existing byte-identical library file (may be nil)
 	pdfSubmit  func(fileID int64)  // hands a freshly ingested PDF to the text indexer (may be nil)
+	aclCheck func(context.Context, int64, string, string) bool
 }
 
 type FileInfo struct {
@@ -84,6 +86,16 @@ func NewFileHandler(dataDir string, scanRootFn ScanRootFunc, extractFn ExtractMe
 // SetDedupFunc installs the ingest-time duplicate check. Without it every
 // upload is written, even when the library already holds the same bytes.
 func (h *FileHandler) SetDedupFunc(fn DedupFunc) { h.dedupFn = fn }
+
+// SetACLChecker installs the server-side Vault ACL decision function.
+func (h *FileHandler) SetACLChecker(fn func(context.Context, int64, string, string) bool) { h.aclCheck = fn }
+
+func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
+	if h.aclCheck == nil { return true }
+	p,ok:=centralauth.FromContext(r.Context()); if !ok { return false }
+	if p.Role==centralauth.RoleSuperAdmin { return true }
+	return h.aclCheck(r.Context(),p.ID,filepath.ToSlash(relPath),permission)
+}
 
 // SetPdfSubmitHook installs the callback that pushes an ingested PDF's id to
 // the text indexer so it becomes searchable without waiting for a scan.
