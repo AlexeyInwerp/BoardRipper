@@ -264,6 +264,12 @@ func resolveWithinRoot(root, relPath string) (string, error) {
 // still returns 200, since the next full scan reconciles it.
 func (h *FileHandler) isSupportedFile(name string) bool { return h.extensionType(name) != "" }
 
+// BIOS images may be indexed and viewed/downloaded, but never ingested through upload APIs.
+func (h *FileHandler) isUploadableFile(name string) bool {
+	t := h.extensionType(name)
+	return t == "board" || t == "pdf" || t == "image"
+}
+
 func safeImageContentType(ext string) string {
 	switch strings.ToLower(ext) {
 	case ".png": return "image/png"
@@ -298,7 +304,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Accept any supported board or PDF format.
-	if h.extensionType(header.Filename) == "" || h.extensionReadOnly(header.Filename) && h.extensionType(header.Filename) != "pdf" && h.extensionType(header.Filename) != "image" {
+	if !h.isUploadableFile(header.Filename) {
 		http.Error(w, "Unsupported file type (boards: "+databank.BoardExtensionList()+", .pdf, or a .zip / .7z / .rar of them)", http.StatusBadRequest)
 		return
 	}
@@ -501,7 +507,7 @@ func (h *FileHandler) uploadArchive(w http.ResponseWriter, r *http.Request, file
 	}
 	defer os.RemoveAll(stage)
 
-	entries, skipped, xerr := archive.Extract(archivePath, stage, h.isSupportedFile, archive.DefaultLimits)
+	entries, skipped, xerr := archive.Extract(archivePath, stage, h.isUploadableFile, archive.DefaultLimits)
 	if xerr != nil && len(entries) == 0 {
 		code := http.StatusBadRequest
 		msg := name + ": " + xerr.Error()
@@ -892,7 +898,7 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	// this endpoint. Reject dotfiles (.update-secret, .mcp-secret,
 	// .update-counter) and non-supported files (e.g. *.db) so the data-dir's
 	// private state files can't be deleted through it.
-	if strings.HasPrefix(safeName, ".") || !databank.IsSupportedFile(safeName) {
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
