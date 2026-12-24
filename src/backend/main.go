@@ -135,6 +135,16 @@ func main() {
 	configureMemoryLimit()
 
 	centralMode := os.Getenv("CENTRAL_SERVER_MODE") == "1"
+	deploymentProfile := strings.ToLower(strings.TrimSpace(os.Getenv("DTIT_DEPLOYMENT_PROFILE")))
+	if deploymentProfile == "" {
+		if centralMode { deploymentProfile = "central-lan" } else { deploymentProfile = "legacy-local" }
+	}
+	if deploymentProfile != "standalone" && deploymentProfile != "central-lan" && deploymentProfile != "legacy-local" {
+		log.Fatalf("unsupported DTIT_DEPLOYMENT_PROFILE %q", deploymentProfile)
+	}
+	if deploymentProfile == "standalone" && centralMode {
+		log.Fatal("standalone profile cannot run with CENTRAL_SERVER_MODE=1")
+	}
 	port := os.Getenv("PORT")
 	if port == "" { if centralMode { port = "8787" } else { port = "8080" } }
 
@@ -785,6 +795,13 @@ func main() {
 	addr := fmt.Sprintf(":%s", port)
 	if host := os.Getenv("BIND_HOST"); host != "" {
 		addr = net.JoinHostPort(host, port)
+	}
+	if deploymentProfile == "standalone" {
+		// Standalone must never expose the unauthenticated local library API to a LAN.
+		addr = net.JoinHostPort("127.0.0.1", port)
+		log.Printf("Deployment profile: standalone (Windows/local single-PC mode; loopback enforced)")
+	} else {
+		log.Printf("Deployment profile: %s", deploymentProfile)
 	}
 
 	log.Printf("BoardRipper server starting on %s", addr)
