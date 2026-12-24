@@ -306,11 +306,12 @@ func main() {
 			allowed, err := centralAuthHandler.Store.CheckVaultAccess(ctx, userID, relPath, permission)
 			return err == nil && allowed
 		})
-		fileHandler.SetAuditRecorder(func(ctx context.Context, action, resource string, code int) {
+		fileHandler.SetAuditRecorder(func(req *http.Request, action, resource string, code int) {
+			ctx := req.Context()
 			principal, ok := centralauth.FromContext(ctx)
 			if !ok { return }
-			ip, _, err := net.SplitHostPort(r.RemoteAddr)
-			if err != nil { ip = r.RemoteAddr }
+			ip, _, err := net.SplitHostPort(req.RemoteAddr)
+			if err != nil { ip = req.RemoteAddr }
 			centralAuthHandler.Store.Audit(ctx, principal, ip, action, resource, code)
 		})
 	}
