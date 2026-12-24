@@ -48,6 +48,12 @@ try {
     $actualFiles = @(Get-ChildItem -LiteralPath $payload -File -Recurse | Where-Object { $_.FullName -ne $manifestPath })
     if ($actualFiles.Count -ne $expectedPaths.Count) { throw 'Backup contains missing or unmanifested files.' }
     & $StopScript
+    $stopConfirmed = $false
+    for ($i=0; $i -lt 15; $i++) {
+        Start-Sleep -Seconds 1
+        if (-not (Test-CentralHealth)) { $stopConfirmed = $true; break }
+    }
+    if (-not $stopConfirmed) { throw 'Central Server did not stop cleanly. Restore aborted before changing the existing data.' }
     $stopped = $true
     $serverRunning = $false
     if (Test-Path -LiteralPath $DataRoot) { Move-Item -LiteralPath $DataRoot -Destination $oldRoot; $oldMoved = $true }
