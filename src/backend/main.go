@@ -301,6 +301,12 @@ func main() {
 
 	// File API routes (existing)
 	fileHandler := handlers.NewFileHandler(dataDir, scanner.ScanRoot, scanner.ExtractMetadata, scanner.IndexFile)
+	if centralMode && centralAuthHandler != nil {
+		fileHandler.SetACLChecker(func(ctx context.Context, userID int64, relPath, permission string) bool {
+			allowed, err := centralAuthHandler.Store.CheckVaultAccess(ctx, userID, relPath, permission)
+			return err == nil && allowed
+		})
+	}
 	// Drop-to-library dedup: a byte-identical file anywhere in the library
 	// is reused instead of copied into incoming/.
 	fileHandler.SetDedupFunc(scanner.FindIdenticalFile)
