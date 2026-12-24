@@ -2,6 +2,7 @@ package centralauth
 
 import (
 	"context"
+	"fmt"
 	"crypto/sha256"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -128,4 +129,52 @@ func TestLoginRateLimit(t *testing.T) {
 	req.RemoteAddr="192.0.2.10:1234"
 	rec:=httptest.NewRecorder(); h.ServeHTTP(rec,req)
 	if rec.Code!=429 { t.Fatalf("expected rate limit, got %d",rec.Code) }
+}
+
+
+func TestDynamicUserCreationBeyondFive(t *testing.T) {
+	s, accounts := testStore(t)
+	ctx := context.Background()
+	testBootstrap(t, s, accounts)
+	for i := 0; i < 12; i++ {
+		username := fmt.Sprintf("extrauser%d", i)
+		if _, err := s.CreateUser(ctx, username, "Extra-User-Password-2026!"); err != nil {
+			t.Fatalf("create %s: %v", username, err)
+		}
+	}
+	users, err := s.ListUsers(ctx)
+	if err != nil { t.Fatal(err) }
+	if len(users) != 17 { t.Fatalf("expected 17 accounts, got %d", len(users)) }
+	configured, err := s.Configured(ctx)
+	if err != nil || !configured { t.Fatalf("setup should remain configured after adding users: %v %v", configured, err) }
+	if _, err := s.CreateUser(ctx, "extrauser0", "Extra-User-Password-2026!"); err == nil {
+		t.Fatal("duplicate username accepted")
+	}
+	if _, err := s.CreateUser(ctx, "bad name", "Extra-User-Password-2026!"); err == nil {
+		t.Fatal("invalid username accepted")
+	}
+	if _, err := s.CreateUser(ctx, "shortpass", "short"); err == nil {
+		t.Fatal("short password accepted")
+	}
+}
+
+func TestDynamicUserCreationEndpointRequiresSuperAdmin(t *testing.T) {
+	s, accounts := testStore(t)
+	ctx := context.Background()
+	testBootstrap(t, s, accounts)
+	adminToken, _, err := s.Login(ctx, "rootadmin", accounts[0].Password)
+	if err != nil { t.Fatal(err) }
+	userToken, _, err := s.Login(ctx, "repair1", accounts[1].Password)
+	if err != nil { t.Fatal(err) }
+	h := NewHandler(s, "setup-secret")
+	handler := h.Middleware(h)
+	call := func(token string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/central/users", strings.NewReader(`{"username":"newrepair","password":"New-Repair-Password-2026!"}`))
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := call(userToken); code != http.StatusForbidden { t.Fatalf("regular user creation status: %d", code) }
+	if code := call(adminToken); code != http.StatusCreated { t.Fatalf("admin creation status: %d", code) }
 }
