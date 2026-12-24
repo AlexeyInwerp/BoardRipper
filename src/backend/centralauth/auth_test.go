@@ -369,3 +369,28 @@ func TestBootstrapSingleSuperAdminAndOptionalUsers(t *testing.T) {
 		t.Fatalf("expected two accounts after adding a user: count=%d err=%v", len(users), err)
 	}
 }
+
+
+// The default User role is configurable, but the protected Super Admin role
+// cannot be modified through the role-permission API.
+func TestDefaultUserRoleCanBeCustomizedButSuperAdminRoleIsProtected(t *testing.T) {
+	s, accounts := testStore(t)
+	ctx := context.Background()
+	testBootstrap(t, s, accounts)
+	roles, err := s.ListRoles(ctx)
+	if err != nil { t.Fatal(err) }
+	var userRoleID, adminRoleID int64
+	for _, role := range roles {
+		switch role["name"] {
+		case "user": userRoleID = role["id"].(int64)
+		case "super_admin": adminRoleID = role["id"].(int64)
+		}
+	}
+	if userRoleID == 0 || adminRoleID == 0 { t.Fatalf("built-in roles missing: %#v", roles) }
+	if err := s.SetRolePermissions(ctx, userRoleID, []string{"session.view","session.logout","boardview.view"}); err != nil {
+		t.Fatalf("default User role should be configurable: %v", err)
+	}
+	if err := s.SetRolePermissions(ctx, adminRoleID, []string{"session.view"}); err == nil {
+		t.Fatal("Super Admin role must remain protected")
+	}
+}
