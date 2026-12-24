@@ -1,5 +1,51 @@
 # BoardRipper changelog
 
+## v0.57.0 — 2026-12-24
+
+### Added
+
+- **Board editor.** A new *Edit* destination in the side rail. Rename parts
+  and nets, fill in value, package, description and note, move a pin to
+  another net (with suggestions from the nets on the board), name pins,
+  move, turn, flip side, add and delete parts. The original file is never
+  changed: every edit goes into a log you can read in the *Log* tab and
+  undo step by step or back to any point. The log is kept per file in the
+  browser and comes back when you open the file again.
+- **Save an edited board** as a KiCad `.kicad_pcb` with all copper layers,
+  traces, vias and pours: *Download*, or *Save to Incoming* to put it in
+  the library.
+- **New parts from presets.** Resistors, capacitors and inductors 0201 to
+  1206, ferrite bead, fuse, diodes, SOT-23, SOIC, TSSOP, QFN and BGA, with
+  a preview of the pads. Every size can be changed, and a BGA can leave its
+  centre empty.
+- **Turning parts.** Each part shows its angle; type a new one or turn it
+  90° either way or 180° (R and Shift+R on the keyboard). A turn goes the
+  way the button says on screen, on every board format and side.
+- **Assistants can edit too.** The MCP server has edit tools (many renames
+  in one call, move, add part, undo, export) and `board_netlist`;
+  `scripts/mcp/` has a small client and a tool that names nets from a
+  schematic PDF's wiring.
+- **VRAM marking decoder** (Tools): type what a graphics-memory chip prints
+  and get the part, type, capacity, speed grade and the boards it was
+  found on.
+- **CPU and chipset code decoder** (Tools): AMD order codes and Intel
+  chipset S-Specs to model, cores, clock, power and socket.
+- **Board links that find the board.** `?board=` and `?q=` links open the
+  first library file of a board instead of nothing, and offer the rest; a
+  model name or code works too. `/api/docs` describes the integration API.
+- **Many more boards recognised.** The board database grew to 5,271 boards
+  and 13,429 models, and devices named only in folder or file names
+  (Surface Pro 4, Mate 40 Pro, B85M-D3V…) are now recognised.
+
+### Fixed
+
+- **BDV: the back side was mirrored** top-to-bottom on most plain-text BDV
+  files. It is now drawn under the top side as on the real board.
+- **Desktop app: outside links** open in the system browser, never in an
+  app window.
+- **VRAM decoder on tablets:** *Try again* after a failed load works in
+  Safari, and controls are big enough to tap.
+
 ## v0.56.0 — 2026-12-17
 
 ### Added
