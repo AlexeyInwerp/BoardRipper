@@ -160,6 +160,9 @@ func (s *Scanner) refreshExtensions() error {
 	return nil
 }
 
+// FileExtensions returns a defensive copy of the active registry for API policy checks.
+func (s *Scanner) FileExtensions() []FileExtension { return s.extensionSnapshot() }
+
 func (s *Scanner) extensionSnapshot() []FileExtension {
 	s.mu.Lock()
 	defer s.mu.Unlock()
