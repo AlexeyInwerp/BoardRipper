@@ -20,6 +20,8 @@ export function CentralAdminPanel({ role }: { role: string }) {
   const [users,setUsers]=useState<AdminUser[]>([]);
   const [events,setEvents]=useState<AuditEvent[]>([]);
   const [passwords,setPasswords]=useState<Record<number,string>>({});
+  const [newUsername,setNewUsername]=useState('');
+  const [newPassword,setNewPassword]=useState('');
   const [createFolder,setCreateFolder]=useState('');
   const [moveFrom,setMoveFrom]=useState('');
   const [moveTo,setMoveTo]=useState('');
@@ -43,6 +45,16 @@ export function CentralAdminPanel({ role }: { role: string }) {
   }
 
   useEffect(()=>{ if(open) void load(); },[open]);
+
+  async function createUser() {
+    if(newUsername.trim().length<3 || newPassword.length<12) { setError('Enter a username (at least 3 characters) and password (at least 12 characters).'); return; }
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:newUsername.trim(),password:newPassword})});
+      if(!response.ok) throw new Error(await response.text() || 'User creation failed.');
+      setNewUsername(''); setNewPassword(''); await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'User creation failed.'); setBusy(false); }
+  }
 
   async function setEnabled(user:AdminUser) {
     setBusy(true); setError('');
@@ -84,10 +96,15 @@ export function CentralAdminPanel({ role }: { role: string }) {
           <div><div style={{fontSize:10,letterSpacing:1.5,color:'#60a5fa',fontWeight:800}}>SUPER ADMIN</div><h2 id="central-admin-title" style={{margin:'5px 0'}}>Central administration</h2></div>
           <div style={{display:'flex',gap:8}}><button disabled={busy} onClick={()=>void load()}>Refresh</button><button onClick={()=>setOpen(false)}>Close</button></div>
         </header>
-        <p style={{margin:0,fontSize:12,color:'var(--text-secondary, #9ca3af)'}}>Five fixed seats: one Super Admin and four Users. Disabling an account or resetting its password revokes all active sessions for that account.</p>
+        <p style={{margin:0,fontSize:12,color:'var(--text-secondary, #9ca3af)'}}>Dynamic user accounts. The initial setup creates the owner account structure; additional Users can be added here. Disabling an account or resetting its password revokes all active sessions for that account.</p>
         {error && <div role="alert" style={{padding:10,borderRadius:7,background:'#7f1d1d33',color:'#fca5a5',fontSize:12}}>{error}</div>}
         <section style={{display:'grid',gap:8}}>
-          <h3 style={{margin:0,fontSize:14}}>Accounts ({users.length}/5)</h3>
+          <h3 style={{margin:0,fontSize:14}}>Accounts ({users.length})</h3>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <input value={newUsername} onChange={e=>setNewUsername(e.target.value)} placeholder="New username" autoComplete="off" style={{flex:'1 1 160px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Temporary password (12+ characters)" autoComplete="new-password" style={{flex:'1 1 240px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <button disabled={busy || !newUsername.trim() || newPassword.length<12} onClick={()=>void createUser()}>Create user</button>
+          </div>
           <div style={{overflowX:'auto'}}>
             <table style={table}><thead><tr>{['Username','Role','Status','Reset password','Actions'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
               <tbody>{users.map(u=><tr key={u.id}>
