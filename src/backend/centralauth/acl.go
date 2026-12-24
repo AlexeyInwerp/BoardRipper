@@ -66,7 +66,7 @@ func (s *Store) CheckVaultAccess(ctx context.Context,userID int64,resourcePath,p
 	for rows.Next() {
 		var typ,sid,rp,effect string; var inherit int
 		if err:=rows.Scan(&typ,&sid,&rp,&effect,&inherit); err!=nil { return false,err }
-		match:=p==rp
+		match:=rp=="*" || p==rp
 		if !match && inherit==1 { match=strings.HasPrefix(p,rp+"/") }
 		if !match { continue }
 		depth:=strings.Count(rp,"/")
