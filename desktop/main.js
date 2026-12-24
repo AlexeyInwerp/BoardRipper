@@ -544,6 +544,27 @@ async function openFileDialog() {
 ipcMain.handle('show-open-dialog', () => openFileDialog());
 
 ipcMain.handle('central:get-url', () => loadSettings().centralServerUrl || '');
+ipcMain.handle('central:test-url', async (_event, rawUrl) => {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) return { ok: false, message: 'Invalid server URL.' };
+  let parsed;
+  try { parsed = new URL(rawUrl.trim()); } catch { return { ok: false, message: 'Enter a valid HTTPS URL.' }; }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash || parsed.search) {
+    return { ok: false, message: 'Central Server URL must use HTTPS and cannot contain credentials, query parameters or fragments.' };
+  }
+  try {
+    const healthUrl = new URL('/api/health', parsed).toString();
+    const response = await net.fetch(healthUrl, { method: 'GET' });
+    if (!response.ok) return { ok: false, message: 'Server responded with HTTP ' + response.status + '.' };
+    const body = await response.json().catch(() => null);
+    if (!body || body.status !== 'ok') return { ok: false, message: 'The address responded, but it is not a healthy DTIT Central Server.' };
+    return { ok: true, message: 'DTIT Central Server is reachable and its HTTPS certificate is trusted.' };
+  } catch (error) {
+    const message = String(error?.message || error);
+    return { ok: false, message: message.includes('CERT') || message.includes('certificate')
+      ? 'TLS certificate is not trusted or does not match this hostname. Install the verified server certificate on this PC.'
+      : 'Cannot reach the server. Check the hostname, LAN connection, firewall and port 8787.' };
+  }
+});
 ipcMain.handle('central:provision', async (_event, payload) => {
   const settings = loadSettings();
   if (!settings.centralServerUrl) throw new Error('No Central Server is configured.');
