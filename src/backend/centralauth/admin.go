@@ -14,6 +14,119 @@ import (
 	"boardripper/licensing"
 )
 
+
+var builtInPermissions = map[string]string{
+	"session.view":"View own session and profile",
+	"session.logout":"End own session",
+	"vault.read":"Read permitted Vault files and folders",
+	"vault.upload":"Upload files to permitted Vault folders",
+	"vault.modify":"Modify permitted Vault files and folders",
+	"vault.delete":"Delete permitted Vault files and folders",
+	"vault.download":"Download permitted Vault files",
+	"databank.view":"View repair databank",
+	"boardview.view":"View BoardView documents",
+	"pdfindex.view":"View indexed PDF information",
+	"reports.view":"View reports",
+	"audit.view":"View activity audit",
+}
+
+func (s *Store) ensureRolePermissionSchema() error {
+	ctx:=context.Background()
+	now:=time.Now().UTC().Format(time.RFC3339Nano)
+	for key,description:=range builtInPermissions {
+		if _,err:=s.db.ExecContext(ctx,"INSERT OR IGNORE INTO central_permissions(permission_key,description) VALUES(?,?)",key,description); err!=nil { return err }
+	}
+	for _,name:=range []string{"super_admin","user"} {
+		if _,err:=s.db.ExecContext(ctx,"INSERT OR IGNORE INTO central_roles(name,description,is_system,created_at) VALUES(?,?,1,?)",name,"Built-in system role",now); err!=nil { return err }
+	}
+	var userRoleID,adminRoleID int64
+	if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_roles WHERE name='user'").Scan(&userRoleID); err!=nil { return err }
+	if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_roles WHERE name='super_admin'").Scan(&adminRoleID); err!=nil { return err }
+	for _,key:=range []string{"session.view","session.logout","vault.read","databank.view","boardview.view","pdfindex.view"} {
+		if _,err:=s.db.ExecContext(ctx,"INSERT OR IGNORE INTO central_role_permissions(role_id,permission_key) VALUES(?,?)",userRoleID,key); err!=nil { return err }
+	}
+	rows,err:=s.db.QueryContext(ctx,"SELECT id,role FROM central_users"); if err!=nil { return err }
+	type pair struct{id int64; role string}; var users []pair
+	for rows.Next(){ var p pair; if err:=rows.Scan(&p.id,&p.role); err!=nil { rows.Close(); return err }; users=append(users,p) }
+	if err:=rows.Err(); err!=nil { rows.Close(); return err }; rows.Close()
+	for _,u:=range users {
+		roleID:=userRoleID; if u.role==string(RoleSuperAdmin) { roleID=adminRoleID }
+		if _,err:=s.db.ExecContext(ctx,"INSERT OR IGNORE INTO central_user_roles(user_id,role_id) VALUES(?,?)",u.id,roleID); err!=nil { return err }
+	}
+	return nil
+}
+
+func (s *Store) userRoleName(ctx context.Context,userID int64) (string,error) {
+	var name string
+	err:=s.db.QueryRowContext(ctx,"SELECT r.name FROM central_user_roles ur JOIN central_roles r ON r.id=ur.role_id WHERE ur.user_id=?",userID).Scan(&name)
+	return name,err
+}
+
+func (s *Store) HasPermission(ctx context.Context,userID int64,key string) bool {
+	var count int
+	err:=s.db.QueryRowContext(ctx,`SELECT COUNT(*) FROM central_user_roles ur JOIN central_role_permissions rp ON rp.role_id=ur.role_id WHERE ur.user_id=? AND rp.permission_key=?`,userID,key).Scan(&count)
+	return err==nil && count>0
+}
+
+func validRoleName(name string) bool {
+	if len(name)<2 || len(name)>48 { return false }
+	for _,r:=range name { if !(r>='a'&&r<='z'||r>='0'&&r<='9'||r=='_'||r=='-') { return false } }
+	return true
+}
+
+func (s *Store) CreateRole(ctx context.Context,name,description string) (int64,error) {
+	name=strings.ToLower(strings.TrimSpace(name)); description=strings.TrimSpace(description)
+	if !validRoleName(name) || name=="super_admin" || name=="user" { return 0,fmt.Errorf("invalid or reserved role name") }
+	if len(description)>240 { return 0,fmt.Errorf("role description is too long") }
+	res,err:=s.db.ExecContext(ctx,"INSERT INTO central_roles(name,description,is_system,created_at) VALUES(?,?,0,?)",name,description,time.Now().UTC().Format(time.RFC3339Nano))
+	if err!=nil { return 0,fmt.Errorf("role already exists or could not be created") }
+	return res.LastInsertId()
+}
+
+func (s *Store) SetRolePermissions(ctx context.Context,roleID int64,keys []string) error {
+	if roleID<=0 || len(keys)>len(builtInPermissions) { return fmt.Errorf("invalid role or permission list") }
+	tx,err:=s.db.BeginTx(ctx,nil); if err!=nil { return err }; defer tx.Rollback()
+	var system int
+	if err:=tx.QueryRowContext(ctx,"SELECT is_system FROM central_roles WHERE id=?",roleID).Scan(&system); err!=nil { return err }
+	if system==1 { return fmt.Errorf("built-in roles cannot be edited") }
+	if _,err:=tx.ExecContext(ctx,"DELETE FROM central_role_permissions WHERE role_id=?",roleID); err!=nil { return err }
+	seen:=map[string]bool{}
+	for _,key:=range keys {
+		if _,ok:=builtInPermissions[key]; !ok || seen[key] { return fmt.Errorf("unknown or duplicate permission: %s",key) }
+		seen[key]=true
+		if _,err:=tx.ExecContext(ctx,"INSERT INTO central_role_permissions(role_id,permission_key) VALUES(?,?)",roleID,key); err!=nil { return err }
+	}
+	return tx.Commit()
+}
+
+func (s *Store) AssignUserRole(ctx context.Context,userID,roleID int64) error {
+	if userID<=0 || roleID<=0 { return fmt.Errorf("invalid user or role") }
+	var baseRole string
+	if err:=s.db.QueryRowContext(ctx,"SELECT role FROM central_users WHERE id=?",userID).Scan(&baseRole); err!=nil { return err }
+	if baseRole==string(RoleSuperAdmin) { return fmt.Errorf("Super Admin role assignment is protected") }
+	var roleName string
+	if err:=s.db.QueryRowContext(ctx,"SELECT name FROM central_roles WHERE id=?",roleID).Scan(&roleName); err!=nil { return err }
+	if roleName=="super_admin" { return fmt.Errorf("Super Admin cannot be assigned to a regular account") }
+	tx,err:=s.db.BeginTx(ctx,nil); if err!=nil { return err }; defer tx.Rollback()
+	if _,err:=tx.ExecContext(ctx,"INSERT INTO central_user_roles(user_id,role_id) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET role_id=excluded.role_id",userID,roleID); err!=nil { return err }
+	if _,err:=tx.ExecContext(ctx,"UPDATE central_sessions SET revoked=1 WHERE user_id=?",userID); err!=nil { return err }
+	return tx.Commit()
+}
+
+func (s *Store) ListRoles(ctx context.Context) ([]map[string]any,error) {
+	rows,err:=s.db.QueryContext(ctx,"SELECT id,name,description,is_system FROM central_roles ORDER BY is_system DESC,name")
+	if err!=nil { return nil,err }; defer rows.Close()
+	out:=[]map[string]any{}
+	for rows.Next() {
+		var id int64; var name,description string; var system int
+		if err:=rows.Scan(&id,&name,&description,&system); err!=nil { return nil,err }
+		pr,err:=s.db.QueryContext(ctx,"SELECT permission_key FROM central_role_permissions WHERE role_id=? ORDER BY permission_key",id); if err!=nil { return nil,err }
+		perms:=[]string{}; for pr.Next(){ var key string; if err:=pr.Scan(&key); err!=nil { pr.Close(); return nil,err }; perms=append(perms,key) }; if err:=pr.Err(); err!=nil { pr.Close(); return nil,err }; pr.Close()
+		out=append(out,map[string]any{"id":id,"name":name,"description":description,"system":system==1,"permissions":perms})
+	}
+	return out,rows.Err()
+}
+
 func (s *Store) BootstrapLicensed(ctx context.Context, supplied, expected string, accounts []AccountInput, licenseToken, publicKey string) error {
 	entitlement, err := licensing.VerifyCentralLicenseToken(licenseToken, publicKey, time.Now().UTC())
 	if err != nil { return fmt.Errorf("product license validation failed: %w", err) }
@@ -108,6 +221,32 @@ func (h *Handler) serveAdmin(w http.ResponseWriter,r *http.Request) {
 		if err!=nil { http.Error(w,err.Error(),400); return }
 		h.Store.Audit(r.Context(),p,clientIP(r),"user_created",fmt.Sprintf("user:%d",id),201)
 		writeJSON(w,201,map[string]any{"created":true,"id":id})
+	case r.URL.Path=="/api/central/roles" && r.Method==http.MethodGet:
+		roles,err:=h.Store.ListRoles(r.Context()); if err!=nil { http.Error(w,"role list failed",500); return }
+		writeJSON(w,200,map[string]any{"roles":roles,"available_permissions":builtInPermissions})
+	case r.URL.Path=="/api/central/roles" && r.Method==http.MethodPost:
+		var req struct { Name string `json:"name"`; Description string `json:"description"`; Permissions []string `json:"permissions"` }
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,8192)).Decode(&req); err!=nil { http.Error(w,"invalid request",400); return }
+		id,err:=h.Store.CreateRole(r.Context(),req.Name,req.Description); if err!=nil { http.Error(w,err.Error(),400); return }
+		if err:=h.Store.SetRolePermissions(r.Context(),id,req.Permissions); err!=nil { http.Error(w,err.Error(),400); return }
+		h.Store.Audit(r.Context(),p,clientIP(r),"role_created",fmt.Sprintf("role:%d",id),201)
+		writeJSON(w,201,map[string]any{"created":true,"id":id})
+	case strings.HasPrefix(r.URL.Path,"/api/central/roles/") && strings.HasSuffix(r.URL.Path,"/permissions") && r.Method==http.MethodPut:
+		part:=strings.TrimSuffix(strings.TrimPrefix(r.URL.Path,"/api/central/roles/"),"/permissions")
+		id,err:=strconv.ParseInt(part,10,64); if err!=nil || id<=0 { http.Error(w,"invalid role id",400); return }
+		var req struct { Permissions []string `json:"permissions"` }
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,8192)).Decode(&req); err!=nil { http.Error(w,"invalid request",400); return }
+		if err:=h.Store.SetRolePermissions(r.Context(),id,req.Permissions); err!=nil { http.Error(w,err.Error(),400); return }
+		h.Store.Audit(r.Context(),p,clientIP(r),"role_permissions_updated",fmt.Sprintf("role:%d",id),200)
+		writeJSON(w,200,map[string]any{"updated":true})
+	case strings.HasPrefix(r.URL.Path,"/api/central/users/") && strings.HasSuffix(r.URL.Path,"/role") && r.Method==http.MethodPut:
+		part:=strings.TrimSuffix(strings.TrimPrefix(r.URL.Path,"/api/central/users/"),"/role")
+		id,err:=strconv.ParseInt(part,10,64); if err!=nil || id<=0 { http.Error(w,"invalid user id",400); return }
+		var req struct { RoleID int64 `json:"role_id"` }
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096)).Decode(&req); err!=nil { http.Error(w,"invalid request",400); return }
+		if err:=h.Store.AssignUserRole(r.Context(),id,req.RoleID); err!=nil { http.Error(w,err.Error(),400); return }
+		h.Store.Audit(r.Context(),p,clientIP(r),"user_role_assigned",fmt.Sprintf("user:%d role:%d",id,req.RoleID),200)
+		writeJSON(w,200,map[string]any{"assigned":true,"sessions_revoked":true})
 	case r.URL.Path=="/api/central/audit" && r.Method==http.MethodGet:
 		limit,_:=strconv.Atoi(r.URL.Query().Get("limit"))
 		events,err:=h.Store.ListAudit(r.Context(),limit); if err!=nil { http.Error(w,"audit query failed",500); return }
