@@ -349,6 +349,7 @@ func main() {
 
 	// File API routes (existing)
 	fileHandler := handlers.NewFileHandler(dataDir, scanner.ScanRoot, scanner.ExtractMetadata, scanner.IndexFile)
+	fileHandler.SetExtensionRegistry(scanner.FileExtensions)
 	if centralMode && centralAuthHandler != nil {
 		fileHandler.SetACLChecker(func(ctx context.Context, userID int64, relPath, permission string) bool {
 			allowed, err := centralAuthHandler.Store.CheckVaultAccess(ctx, userID, relPath, permission)
