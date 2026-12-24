@@ -8,17 +8,26 @@ $DataRoot = Join-Path $env:ProgramData 'DTIT\Central'
 $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $StopScript = Join-Path $ScriptRoot 'Stop-DTIT-Central-Server.ps1'
 $StartScript = Join-Path $ScriptRoot 'Start-DTIT-Central-Server.ps1'
+if (-not (Test-Path -LiteralPath $StopScript) -or -not (Test-Path -LiteralPath $StartScript)) { throw 'Central Server start/stop scripts are missing; restore was not started.' }
 $archive = (Resolve-Path -LiteralPath $BackupPath).Path
-$work = Join-Path $env:TEMP ("DTIT-Central-Restore-" + [guid]::NewGuid().ToString('N'))
+$work = Join-Path $env:TEMP ('DTIT-Central-Restore-' + [guid]::NewGuid().ToString('N'))
 $stopped = $false
+$serverRunning = $true
+$oldMoved = $false
+$newMoved = $false
 $oldRoot = "$DataRoot.pre-restore.$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ'))"
+$failedRoot = "$DataRoot.failed-restore.$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ'))"
+function Test-CentralHealth {
+    $health = & curl.exe -k -sS --max-time 5 'https://127.0.0.1:8787/api/health' 2>$null
+    return ($LASTEXITCODE -eq 0 -and $health -match '"status"\s*:\s*"ok"')
+}
 try {
     if ((Get-Item -LiteralPath $archive).Length -gt 20GB) { throw 'Backup archive exceeds the 20 GB safety limit.' }
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     Expand-Archive -LiteralPath $archive -DestinationPath $work
     $payload = Join-Path $work 'Central'
     $manifestPath = Join-Path $payload 'backup-manifest.json'
-    if (-not (Test-Path $manifestPath)) { throw 'Backup manifest is missing.' }
+    if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'Backup manifest is missing.' }
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     if ($manifest.format -ne 'DTIT-CENTRAL-BACKUP' -or $manifest.version -ne 1) { throw 'Unsupported backup format.' }
     if (@($manifest.files).Count -gt 500000) { throw 'Backup contains too many file entries.' }
@@ -38,18 +47,43 @@ try {
     }
     $actualFiles = @(Get-ChildItem -LiteralPath $payload -File -Recurse | Where-Object { $_.FullName -ne $manifestPath })
     if ($actualFiles.Count -ne $expectedPaths.Count) { throw 'Backup contains missing or unmanifested files.' }
-    if (Test-Path $StopScript) { & $StopScript; $stopped = $true }
-    if (Test-Path $DataRoot) { Move-Item -LiteralPath $DataRoot -Destination $oldRoot }
+    & $StopScript
+    $stopped = $true
+    $serverRunning = $false
+    if (Test-Path -LiteralPath $DataRoot) { Move-Item -LiteralPath $DataRoot -Destination $oldRoot; $oldMoved = $true }
     try {
         Move-Item -LiteralPath $payload -Destination $DataRoot
+        $newMoved = $true
+        & $StartScript
+        if (-not (Test-CentralHealth)) { throw 'Central Server did not pass the post-restore HTTPS health check.' }
+        $serverRunning = $true
     } catch {
-        if (Test-Path $DataRoot) { Remove-Item -LiteralPath $DataRoot -Recurse -Force }
-        if (Test-Path $oldRoot) { Move-Item -LiteralPath $oldRoot -Destination $DataRoot }
-        throw
+        $restoreFailure = $_.Exception.Message
+        try { & $StopScript } catch { }
+        $serverRunning = $false
+        if ($oldMoved -and (Test-Path -LiteralPath $DataRoot)) {
+            if (Test-Path -LiteralPath $failedRoot) { $failedRoot = "$failedRoot.$([guid]::NewGuid().ToString('N'))" }
+            Move-Item -LiteralPath $DataRoot -Destination $failedRoot
+        }
+        if ($oldMoved -and (Test-Path -LiteralPath $oldRoot)) {
+            Move-Item -LiteralPath $oldRoot -Destination $DataRoot
+            $oldMoved = $false
+            try {
+                & $StartScript
+                if (-not (Test-CentralHealth)) { throw 'Previous Central Server data was restored but its HTTPS health check failed.' }
+                $serverRunning = $true
+            } catch {
+                $rollbackFailure = $_.Exception.Message
+                throw "Restore failed: $restoreFailure. Previous data is back at $DataRoot, but rollback server startup/health failed: $rollbackFailure. Failed restore data retained at $failedRoot."
+            }
+            throw "Restore failed; previous data was restored and health-checked. Failed restore data retained at $failedRoot. Cause: $restoreFailure"
+        }
+        throw "Restore failed and no previous Central data directory existed to roll back to. Review $DataRoot and server logs. Cause: $restoreFailure"
     }
-    Write-Host "Restore completed. Previous data retained at: $oldRoot" -ForegroundColor Green
-}
-finally {
-    if (Test-Path $work) { Remove-Item -LiteralPath $work -Recurse -Force }
-    if ($stopped -and (Test-Path $StartScript)) { & $StartScript }
+    Write-Host "Restore succeeded. Previous data retained at: $oldRoot" -ForegroundColor Green
+} finally {
+    if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    if ($stopped -and -not $serverRunning -and (Test-Path -LiteralPath $DataRoot)) {
+        try { & $StartScript; if (Test-CentralHealth) { $serverRunning = $true } } catch { Write-Warning ('Central Server restart after restore cleanup failed: ' + $_.Exception.Message) }
+    }
 }
