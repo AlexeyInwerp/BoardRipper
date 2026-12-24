@@ -18,7 +18,16 @@ if (-not (Test-Path $PrivateKey) -and -not (Test-Path $PublicKey)) {
     throw 'Only one Ed25519 key file exists. Stop and investigate; do not overwrite key material.'
 }
 if (-not (Test-Path $Cert) -and -not (Test-Path $TlsKey)) {
-    & $CertGen -dns $ServerName -cert $Cert -key $TlsKey
+    # Include the current preferred LAN IPv4 as an IP SAN for users who need
+    # the numeric address. The stable Windows hostname remains preferred.
+    $LanIPv4 = Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
+        Select-Object -First 1 -ExpandProperty IPAddress
+    if ($LanIPv4) {
+        & $CertGen -dns $ServerName -ip $LanIPv4 -cert $Cert -key $TlsKey
+    } else {
+        & $CertGen -dns $ServerName -cert $Cert -key $TlsKey
+    }
     if ($LASTEXITCODE -ne 0) { throw 'TLS certificate generation failed.' }
 } elseif (-not (Test-Path $Cert) -or -not (Test-Path $TlsKey)) {
     throw 'Only one TLS file exists. Stop and investigate; do not overwrite TLS material.'
