@@ -64,6 +64,7 @@ const uncategorizedSubdir = "uncategorized"
 const maxUploadBytes = 512 << 20 // 512 MiB
 
 type FileHandler struct {
+	extensionRegistry func() []databank.FileExtension
 	dataDir    string
 	scanRootFn ScanRootFunc        // returns the active scan root (may differ from dataDir if library_dir is set)
 	extractFn  ExtractMetadataFunc // resolves brand/model so we can pick a subfolder (may be nil → flat incoming/)
@@ -82,6 +83,23 @@ type FileInfo struct {
 
 func NewFileHandler(dataDir string, scanRootFn ScanRootFunc, extractFn ExtractMetadataFunc, indexFn IndexFileFunc) *FileHandler {
 	return &FileHandler{dataDir: dataDir, scanRootFn: scanRootFn, extractFn: extractFn, indexFn: indexFn}
+}
+
+// SetExtensionRegistry supplies the active server-approved extension policy.
+func (h *FileHandler) SetExtensionRegistry(fn func() []databank.FileExtension) { h.extensionRegistry = fn }
+
+func (h *FileHandler) extensionType(name string) string {
+	if h.extensionRegistry != nil { return databank.FileTypeFromRegistry(name, h.extensionRegistry()) }
+	return databank.FileTypeFromExt(name)
+}
+
+func (h *FileHandler) extensionReadOnly(name string) bool {
+	if h.extensionRegistry == nil { return strings.EqualFold(filepath.Ext(name), ".pdf") }
+	typ := h.extensionType(name)
+	for _, item := range h.extensionRegistry() {
+		if strings.EqualFold(item.Extension, filepath.Ext(name)) && item.Enabled { return item.ReadOnly || typ == "bios" || typ == "image" || typ == "pdf" }
+	}
+	return false
 }
 
 // SetDedupFunc installs the ingest-time duplicate check. Without it every
@@ -244,6 +262,19 @@ func resolveWithinRoot(root, relPath string) (string, error) {
 // (temp + rename) so the indexer / a concurrent scan never sees a partial
 // file. Best-effort indexing: a write that succeeds but fails to index
 // still returns 200, since the next full scan reconciles it.
+func (h *FileHandler) isSupportedFile(name string) bool { return h.extensionType(name) != "" }
+
+func safeImageContentType(ext string) string {
+	switch strings.ToLower(ext) {
+	case ".png": return "image/png"
+	case ".jpg", ".jpeg": return "image/jpeg"
+	case ".webp": return "image/webp"
+	case ".bmp": return "image/bmp"
+	case ".gif": return "image/gif"
+	default: return "application/octet-stream"
+	}
+}
+
 func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes)
 	if !h.allowed(r, incomingSubdir, "upload") { http.Error(w, "Upload permission denied", http.StatusForbidden); return }
@@ -267,7 +298,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Accept any supported board or PDF format.
-	if !databank.IsSupportedFile(header.Filename) {
+	if h.extensionType(header.Filename) == "" || h.extensionReadOnly(header.Filename) && h.extensionType(header.Filename) != "pdf" && h.extensionType(header.Filename) != "image" {
 		http.Error(w, "Unsupported file type (boards: "+databank.BoardExtensionList()+", .pdf, or a .zip / .7z / .rar of them)", http.StatusBadRequest)
 		return
 	}
@@ -470,7 +501,7 @@ func (h *FileHandler) uploadArchive(w http.ResponseWriter, r *http.Request, file
 	}
 	defer os.RemoveAll(stage)
 
-	entries, skipped, xerr := archive.Extract(archivePath, stage, databank.IsSupportedFile, archive.DefaultLimits)
+	entries, skipped, xerr := archive.Extract(archivePath, stage, h.isSupportedFile, archive.DefaultLimits)
 	if xerr != nil && len(entries) == 0 {
 		code := http.StatusBadRequest
 		msg := name + ": " + xerr.Error()
@@ -591,7 +622,7 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if !h.allowed(r, entry.Name(), "read") { continue }
-		if !databank.IsSupportedFile(entry.Name()) {
+		if !h.isSupportedFile(entry.Name()) {
 			continue
 		}
 		info, err := entry.Info()
@@ -622,7 +653,7 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	// (.update-secret, .mcp-secret, .update-counter) and anything that isn't
 	// a supported board/PDF (e.g. *.db). Mirrors the allowlist List()/Upload()
 	// already apply, keeping the data-dir's private state files unreachable.
-	if strings.HasPrefix(safeName, ".") || !databank.IsSupportedFile(safeName) {
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
@@ -688,6 +719,12 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	contentType := "application/octet-stream"
 	if ext == ".pdf" {
 		contentType = "application/pdf"
+	} else if h.extensionType(safeName) == "board" {
+		contentType = "text/plain; charset=utf-8"
+	} else if h.extensionType(safeName) == "image" {
+		contentType = safeImageContentType(ext)
+	} else if h.extensionType(safeName) == "bios" {
+		contentType = "application/octet-stream"
 	} else if databank.IsBoardFile(safeName) {
 		contentType = "text/plain; charset=utf-8"
 	}
@@ -846,7 +883,7 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
-	if !h.allowed(r, safeName, "delete") { http.Error(w, "File not found", http.StatusNotFound); return }
+	if h.extensionReadOnly(safeName) { http.Error(w, "File is read-only", http.StatusForbidden); return }; if !h.allowed(r, safeName, "delete") { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath := filepath.Join(h.dataDir, safeName)
 
 	if err := os.Remove(filePath); err != nil {
