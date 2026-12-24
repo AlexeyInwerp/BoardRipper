@@ -225,6 +225,27 @@ func (s *Store) ListAudit(ctx context.Context,limit int) ([]map[string]any,error
 	}
 	return out,rows.Err()
 }
+func (s *Store) ListAuditFiltered(ctx context.Context, limit int, username, action string, resultCode *int) ([]map[string]any,error) {
+	if limit<1 || limit>500 { limit=200 }
+	username=strings.TrimSpace(username); action=strings.TrimSpace(action)
+	query:=`SELECT id,occurred_at,user_id,username,role,source_ip,action,resource,result_code
+		FROM central_audit
+		WHERE (?='' OR username LIKE ?) AND (?='' OR action LIKE ?) AND (? IS NULL OR result_code=?)
+		ORDER BY id DESC LIMIT ?`
+	var codeArg any
+	if resultCode!=nil { codeArg=*resultCode }
+	rows,err:=s.db.QueryContext(ctx,query,username,"%"+username+"%",action,"%"+action+"%",codeArg,codeArg,limit)
+	if err!=nil { return nil,err }; defer rows.Close()
+	out:=[]map[string]any{}
+	for rows.Next() {
+		var id int64; var occurred,uname,role,ip,act,resource string; var uid sql.NullInt64; var code int
+		if err:=rows.Scan(&id,&occurred,&uid,&uname,&role,&ip,&act,&resource,&code); err!=nil { return nil,err }
+		var userID any; if uid.Valid { userID=uid.Int64 }
+		out=append(out,map[string]any{"id":id,"occurred_at":occurred,"user_id":userID,"username":uname,"role":role,"source_ip":ip,"action":act,"resource":resource,"result_code":code})
+	}
+	return out,rows.Err()
+}
+
 func (s *Store) AuditSystem(ctx context.Context,username,ip,action,resource string,code int) {
 	if len(username)>64 { username=username[:64] }
 	_,_ = s.db.ExecContext(ctx,"INSERT INTO central_audit(occurred_at,user_id,username,role,source_ip,action,resource,result_code) VALUES(?,NULL,?,'unknown',?,?,?,?)",time.Now().UTC().Format(time.RFC3339Nano),username,ip,action,resource,code)
@@ -287,7 +308,9 @@ func (h *Handler) serveAdmin(w http.ResponseWriter,r *http.Request) {
 		writeJSON(w,200,map[string]any{"assigned":true,"sessions_revoked":true})
 	case r.URL.Path=="/api/central/audit" && r.Method==http.MethodGet:
 		limit,_:=strconv.Atoi(r.URL.Query().Get("limit"))
-		events,err:=h.Store.ListAudit(r.Context(),limit); if err!=nil { http.Error(w,"audit query failed",500); return }
+		var resultCode *int
+		if raw:=r.URL.Query().Get("result"); raw!="" { v,err:=strconv.Atoi(raw); if err!=nil { http.Error(w,"invalid result filter",400); return }; resultCode=&v }
+		events,err:=h.Store.ListAuditFiltered(r.Context(),limit,r.URL.Query().Get("username"),r.URL.Query().Get("action"),resultCode); if err!=nil { http.Error(w,"audit query failed",500); return }
 		writeJSON(w,200,map[string]any{"events":events})
 	case strings.HasPrefix(r.URL.Path,"/api/central/users/") && r.Method==http.MethodPatch:
 		id,err:=strconv.ParseInt(strings.TrimPrefix(r.URL.Path,"/api/central/users/"),10,64)
