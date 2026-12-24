@@ -58,6 +58,10 @@ func (s *Store) ensureRolePermissionSchema() error {
 	for _,key:=range []string{"session.view","session.logout","vault.read","databank.view","boardview.view","pdfindex.view"} {
 		if _,err:=s.db.ExecContext(ctx,"INSERT OR IGNORE INTO central_role_permissions(role_id,permission_key) VALUES(?,?)",userRoleID,key); err!=nil { return err }
 	}
+	// Preserve existing regular-user read access after ACL enforcement is enabled.
+	// New custom roles receive no implicit Vault access; admins grant their own rules.
+	if _,err:=s.db.ExecContext(ctx,`INSERT OR IGNORE INTO central_vault_acl(subject_type,subject_id,resource_path,permission,effect,inherit) VALUES('role','user','*','read','allow',1)`); err!=nil { return err }
+	if _,err:=s.db.ExecContext(ctx,`INSERT OR IGNORE INTO central_vault_acl(subject_type,subject_id,resource_path,permission,effect,inherit) VALUES('role','user','*','download','allow',1)`); err!=nil { return err }
 	rows,err:=s.db.QueryContext(ctx,"SELECT id,role FROM central_users"); if err!=nil { return err }
 	type pair struct{id int64; role string}; var users []pair
 	for rows.Next(){ var p pair; if err:=rows.Scan(&p.id,&p.role); err!=nil { rows.Close(); return err }; users=append(users,p) }
