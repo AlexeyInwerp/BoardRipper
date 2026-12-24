@@ -810,6 +810,17 @@ func (h *FileHandler) Probe(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
 		return
 	}
+	// Probe exposes filesystem metadata and reads bytes, so apply the same
+	// allowlist and Vault read ACL as the normal file-serving endpoint.
+	safeName := filepath.Base(relPath)
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
+	if !h.allowed(r, relPath, "read") {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
 
 	resolved, err := resolveWithinRoot(h.scanRootFn(), relPath)
 	if err != nil {
