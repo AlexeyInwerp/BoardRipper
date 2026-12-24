@@ -104,8 +104,11 @@ func (s *Store) SetRolePermissions(ctx context.Context,roleID int64,keys []strin
 	if roleID<=0 || len(keys)>len(builtInPermissions) { return fmt.Errorf("invalid role or permission list") }
 	tx,err:=s.db.BeginTx(ctx,nil); if err!=nil { return err }; defer tx.Rollback()
 	var system int
-	if err:=tx.QueryRowContext(ctx,"SELECT is_system FROM central_roles WHERE id=?",roleID).Scan(&system); err!=nil { return err }
-	if system==1 { return fmt.Errorf("built-in roles cannot be edited") }
+	var roleName string
+	if err:=tx.QueryRowContext(ctx,"SELECT is_system,name FROM central_roles WHERE id=?",roleID).Scan(&system,&roleName); err!=nil { return err }
+	// The default regular-user role is configurable by Super Admin. The
+	// Super Admin role itself remains immutable to prevent privilege loss.
+	if system==1 && roleName=="super_admin" { return fmt.Errorf("the Super Admin role is protected") }
 	if _,err:=tx.ExecContext(ctx,"DELETE FROM central_role_permissions WHERE role_id=?",roleID); err!=nil { return err }
 	seen:=map[string]bool{}
 	for _,key:=range keys {
