@@ -1552,6 +1552,7 @@
   "settings.integrations.title": "AI 助手",
   "settings.integrations.turnOnToSee": "开启 AI 服务器以查看地址和令牌。",
   "settings.integrations.unreachable": "无法连接到 BoardRipper。",
+  "settings.integrations.unsavedCopies": "{n, plural, other {# 个已编辑的电路板}}有未保存的更改。请在切换前保存：切换回来之前不会显示。",
   "settings.integrations.waiting": "等待 {name} 的首次调用…",
   "settings.interactive.descOff": "通过单击面板元素来调整它们的大小 - 尺寸实时更新。",
   "settings.interactive.descOn": "单击引脚、元件、标签或空板即可实时调整其大小。",

@@ -29,8 +29,11 @@ Live tools act on the most recently focused page of the token's browser. When
 more than one page is connected, pin every call with `--session <id>` or
 `--client <client id prefix>` (both from `board_sessions`), so a script never
 edits a board someone else is looking at. Edits need *Let assistants drive the
-interface* on; each one lands in the board's edit log and can be undone
-(`edit_undo`, or the Edit panel's Log).
+interface* on; the first one turns the page's board into an edited copy, each
+one lands in its list of changes and can be undone (`edit_undo`, or *Changes*
+in the Edit panel). Nothing is written to a file before `edit_export_kicad`;
+`edit_status` lists the edited copies and what is unsaved, `edit_open` opens
+one, or the untouched original.
 
 ## Name nets from a schematic
 

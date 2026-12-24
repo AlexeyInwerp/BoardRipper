@@ -216,7 +216,7 @@ test('a copy survives a reload and a second window', async ({ page, context }) =
   // and without the session it is in the library's group
   await page.evaluate(() => { const b = (window as any).__boardStore; b.closeTab(b.activeTabId); });
   await page.locator('[data-sidebar-tab="library"]').click();
-  const row = page.getByTestId('edited-board');
+  const row = page.getByTestId('edited-board').filter({ hasText: 'tomu-fpga (edited)' });
   await expect(row).toContainText('tomu-fpga (edited)');
   await expect(row).toContainText('2 changes, only in this browser');
   await row.click();

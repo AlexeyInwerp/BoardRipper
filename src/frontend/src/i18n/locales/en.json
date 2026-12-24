@@ -1552,6 +1552,7 @@
   "settings.integrations.title": "AI assistants",
   "settings.integrations.turnOnToSee": "Turn the AI server on to see the address and tokens.",
   "settings.integrations.unreachable": "Could not reach BoardRipper.",
+  "settings.integrations.unsavedCopies": "{n, plural, one {# edited board has} other {# edited boards have}} unsaved changes. Save them before switching: until you switch back they are not shown.",
   "settings.integrations.waiting": "Waiting for the first call from {name}…",
   "settings.interactive.descOff": "Resize board elements by clicking them — sizes update live.",
   "settings.interactive.descOn": "Click a pin, component, label, or empty board to resize it live.",

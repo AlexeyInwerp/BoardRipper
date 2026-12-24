@@ -132,6 +132,43 @@ test.describe('desktop app', () => {
     expect(errors).toEqual([]);
   });
 
+  test('an edited board is saved to a file the user picks, then into that same file', async () => {
+    // the dialog itself is the system's: answer it from the main process
+    const target = path.join(userDataDir, 'my board (edited).kicad_pcb');
+    await app.evaluate(({ dialog }, file) => {
+      const asked: string[] = (globalThis as any).__asked = [];
+      dialog.showSaveDialog = (async (...a: any[]) => { asked.push((a[a.length - 1] ?? a[0]).defaultPath); return { canceled: false, filePath: file }; }) as any;
+    }, target);
+    const asked = () => app.evaluate(() => (globalThis as any).__asked as string[]);
+    await page.locator('[data-sidebar-tab="edit"]').click();
+    const card = page.getByTestId('edit-card');
+    await expect(card).toHaveAttribute('data-state', 'file');
+    await expect(page.getByTestId('edit-save-disk')).toBeDisabled();
+
+    // rename a net through the panel: no store global in a production bundle
+    const rename = async (line: string, n: string) => {
+      await page.getByTestId('edit-bulk').fill(line);
+      await page.getByTestId('edit-bulk-apply').click();
+      await expect(page.getByTestId('edit-count')).toHaveText(n);
+      await expect(card).toHaveAttribute('data-state', 'unsaved');
+    };
+    await rename('U1 IC900', '1');
+    await expect(page.getByTestId('edit-title')).toHaveText('test-board (edited)');
+    await page.getByTestId('edit-save-disk').click();
+    await expect(card).toHaveAttribute('data-state', 'saved');
+    expect((await asked()).map(p => path.basename(p))).toEqual(['test-board (edited).kicad_pcb']);
+    expect(fs.readFileSync(target, 'utf8')).toContain('"IC900"');
+
+    await rename('IC900 IC901', '2');
+    await page.getByTestId('edit-save-disk').click();
+    await expect(card).toHaveAttribute('data-state', 'saved');
+    expect(await asked(), 'the second save does not ask').toHaveLength(1);
+    const text = fs.readFileSync(target, 'utf8');
+    expect(text).toContain('"IC901"');
+    expect(text).toMatch(/BoardRipper\.copy" "\S+ 2 /);
+    expect(errors).toEqual([]);
+  });
+
   test('an outside link opens in the system browser; only the app\'s own pages get an app window', async () => {
     // The app's windows carry a bridge to the main process that can read
     // files. A page from somewhere else must never be loaded into one: a

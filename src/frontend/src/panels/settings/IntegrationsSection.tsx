@@ -11,7 +11,7 @@
  * the connection test are under Advanced. Design:
  * docs/specs/2026-11-11-ai-toolkit.html.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useT } from '../../i18n/react';
 import { msg, type MessageRef } from '../../i18n';
 import { StandaloneCollapsibleSection } from './StandaloneCollapsibleSection';
@@ -19,6 +19,7 @@ import { copyText } from '../../clipboard';
 import { isElectron, hasBackend } from '../../store/databank-store';
 import { startMcpBridge, stopMcpBridge, getMcpClientIdentity, setMcpClientLabel } from '../../store/mcp-bridge';
 import { boardStore } from '../../store/board-store';
+import { editDrafts, unsavedSince } from '../../store/edit-drafts';
 import { CLIENT_RECIPES, renderRecipe, recipeLabel, type ClientRecipe } from '../../store/mcp-clients';
 
 interface McpActivity { last_tool: string; last_tool_at_ms: number; total_calls: number; }
@@ -90,6 +91,9 @@ function CopyButton({ text, label, testId }: { text: string; label?: string; tes
   );
 }
 
+const onDrafts = (cb: () => void) => editDrafts.subscribe(cb);
+const unsavedCopies = () => editDrafts.list.filter(d => unsavedSince(d.ops, d.saved ?? d.downloaded).n > 0).length;
+
 function ElectronMcpToggle() {
   const t = useT();
   const [enabled, setEnabled] = useState(false);
@@ -98,7 +102,10 @@ function ElectronMcpToggle() {
   useEffect(() => {
     window.electronAPI!.getMcpEnabled().then(v => { setEnabled(v); setLoaded(true); });
   }, []);
-  return (
+  // The app's page has another address with the server on, and what a page
+  // keeps in the browser part of the app stays with its address.
+  const waiting = useSyncExternalStore(onDrafts, unsavedCopies);
+  return (<>
     <div className="settings-row settings-toggle-row">
       <label className="settings-label">{t('settings.integrations.serverOn', 'AI server on')}</label>
       <input type="checkbox" checked={enabled} disabled={!loaded || pending}
@@ -110,7 +117,8 @@ function ElectronMcpToggle() {
           setPending(false);
         }} />
     </div>
-  );
+    {waiting > 0 && <div className="settings-hint" data-testid="mcp-unsaved-copies">{t('settings.integrations.unsavedCopies', '{n, plural, one {# edited board has} other {# edited boards have}} unsaved changes. Save them before switching: until you switch back they are not shown.', { n: waiting })}</div>}
+  </>);
 }
 
 export function IntegrationsSection() {

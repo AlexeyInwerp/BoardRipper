@@ -9317,6 +9317,12 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "settings.integrations.unsavedCopies": {
+    "state": "machine",
+    "src": "d0cc91b3",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "settings.integrations.waiting": {
     "state": "machine",
     "src": "c5c981f0",

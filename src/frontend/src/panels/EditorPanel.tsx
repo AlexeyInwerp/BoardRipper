@@ -245,7 +245,7 @@ export function EditorPanel({ visible }: { visible: boolean }) {
           {([
             ['select', IconPointer, t('edit.tool.select', 'Select')],
             ['move', IconArrowsMove, t('edit.tool.move', 'Move')],
-            ['place', IconSquarePlus, t('edit.tool.add', 'Add part')],
+            ['place', IconSquarePlus, /* i18n: narrow button, one of three in a row; "Add" alone is enough */ t('edit.tool.add', 'Add part')],
           ] as const).map(([id, Ic, label]) => (
             <button key={id} className={`ed-tool${tool === id || (id === 'move' && tool === 'carry') ? ' on' : ''}`} data-testid={`edit-tool-${id}`}
               role="radio" aria-checked={tool === id} disabled={!board} onClick={() => boardEditStore.setTool(id)}>

@@ -7,10 +7,11 @@
 - **Board editor.** A new *Edit* destination in the side rail. Rename parts
   and nets, fill in value, package, description and note, move a pin to
   another net (with suggestions from the nets on the board), name pins, add,
-  move, turn, flip, duplicate and delete parts. The original file is never
-  changed: every edit is kept at once in this browser, comes back when you
-  open the file again, and is listed in the *Log* tab, where you can go back
-  to any point.
+  move, turn, flip, duplicate and delete parts.
+- **You edit a copy, never the file.** The first change turns the tab into an
+  edited copy, "820-02652 (edited)", kept in this browser until you save it.
+  The original always opens as it is. The top of the Edit panel shows what is
+  saved and what is not, with Save, Download and the list of changes.
 - **Right-click to add a part.** With the Edit panel open, a right-click on
   the board lists resistors, capacitors, inductors, diodes, SOT, SOIC,
   TSSOP, QFN and BGA by size: one click places it there. On a part the same
@@ -21,10 +22,17 @@
 - **Diagonal parts.** Parts can be placed and turned at any angle, in steps
   from 90° to 1° or typed in, and the panel shows the angle of parts that
   already sit diagonally, also for formats that store none.
-- **Save an edited board** as a new KiCad `.kicad_pcb` with all copper
-  layers, traces, vias and pours: *Download*, or *Save to Incoming* to put it
-  in the library. Every file is read back and compared with the board, and
-  you are told what the format cannot hold.
+- **Save an edited board** as a KiCad `.kicad_pcb` with all copper layers,
+  traces, vias and pours: *Save to Incoming* puts it in the library and later
+  saves (⌘S / Ctrl+S) update the same file, *Download* gives you the file. In
+  the desktop app Save asks where the first time. Every file is read back and
+  compared with the board, and you are told what the format cannot hold.
+- **The list of changes is stored in the saved file,** so it is still there
+  after a download, a move or on another computer. In the browser where you
+  made the changes you can also still undo them.
+- **Edited boards in the library:** a group of their own on top of the list,
+  with saved boards and the ones you have not saved yet, and a pencil on
+  every board that has an edited copy.
 - **Assistants can edit too.** The MCP server has edit tools (many renames
   in one call, move, turn, flip, add part, undo, export) and `board_netlist`;
   `scripts/mcp/` has a small client and a tool that names nets from a
@@ -43,6 +51,11 @@
 
 ### Fixed
 
+- **Docker without a folder for Incoming:** dropped files were reported as
+  saved but were gone after the next update. BoardRipper now says so and
+  shows how to add the folder.
+- **Desktop app: KiCad and Altium boards** (`.kicad_pcb`, `.PcbDoc`) are now
+  listed in the library.
 - **XZZ: diagonal parts on the back** of iPhone, console and other two-sided
   boards were drawn tilted the wrong way against their own pins.
 - **BDV: the back side was mirrored** top-to-bottom on most plain-text BDV

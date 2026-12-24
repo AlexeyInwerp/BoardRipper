@@ -3,19 +3,50 @@
 Date: 2026-12-24. An independent review of commit d508744c plus a comparison
 with the KiCad 9 and Altium Designer manuals, and what was done about both.
 
-## 1. When is an edit saved?
+## 1. Where edits live, and when a file is written
+
+Reworked the same day after Alexey's test ("where is it stored? did i edit cad
+or there was a substitute created?"). Three directions were mocked up in
+`2026-12-24-edit-mode-mockup.html`; decided:
+
+- Editing starts in the side rail, *Edit*. No button on the board.
+- The first change makes an **edited copy**; the file that was opened never
+  changes and always opens clean.
+- A copy sits in the browser until it is saved. That is deliberate: a draft is
+  private, a saved file is for everybody.
+- Saving, downloading and the list of changes are one card at the top of the
+  Edit panel.
+- The library has a group *Edited boards*, and the list of changes travels
+  inside the saved file.
 
 | Moment | What happens |
 |---|---|
-| A board opens | It is parsed as always. If this browser holds edits for the file (same name and size, and the same revision), they are put back on it and a message says so. |
-| Every edit | Written at once to an edit log in this browser (IndexedDB). The original file is never changed. |
-| Undo, redo | The log is written again. The redo list lives until the page is reloaded. |
-| Closing the tab, reload, quitting | Nothing is lost: the log stays. If the browser refuses to store it, the panel says so in red and closing the page asks first. |
-| Download / Save to Incoming | The only moments a **file** is written: a new KiCad file, `<name>.edited 2026-12-24 1106.kicad_pcb`. It is read back and compared with the board before it counts as saved. |
-| Saving again | Another new file with its own time. Nothing is overwritten. |
-| After saving | The tab still shows the original plus its log. The message offers *Open* for the new file, which then has a log of its own. |
-| The same file in two windows | Both hold all edits: a window that finds the other's entries merges them. |
-| Another browser or device, cleared browser data | No edits. The log is **only in this browser**; a saved file is what travels. |
+| A board opens | As it is in the file. If this browser holds an edited copy of it, a message and the Edit panel offer to open that. |
+| First change | The tab becomes the copy, "820-02652 (edited)", with a pencil and a dot for unsaved changes. The copy is written to this browser (IndexedDB) with every change, and the original's bytes are kept beside it, so it opens again without the original. |
+| Undoing everything | A copy that was never saved is gone again, the tab shows the original. |
+| Closing the tab, reload, quitting | Nothing is lost. The session brings the copy back, and it is listed in Library ▸ *Edited boards* ("3 changes, only in this browser"). |
+| Save to Incoming | A new KiCad file `incoming/edited/<name> (edited).kicad_pcb`, read back and compared with the board before it counts as saved. |
+| Saving again (⌘S) | The same file, but only while it still is the version saved last. If somebody else changed or moved it, a new file is made beside it. |
+| Download | The same file to the computer. It does not change where Save goes. |
+| Opening the saved file, same browser | The copy itself: every change can still be undone. |
+| … another browser or device | The file, with the full list of changes to read. They cannot be undone one by one there, new ones can. Save goes on into the same file. |
+| … after another device saved on into it | The newer file opens. A copy that has unsaved changes stays its own entry, and says that the file moved on. |
+| The same copy in two windows | Both hold all changes: a window that finds the other's entries merges them. |
+
+What is in the file: board properties `BoardRipper.copy` (id, number of
+changes, last change), `BoardRipper.original` (the file it was made from) and
+`BoardRipper.log.1…` (the whole list, compressed). They are ordinary KiCad
+board properties. The library recognises an edited copy by them wherever the
+file is moved or renamed, and files it under the device of its original.
+
+Where Save goes:
+
+| Installation | Main button |
+|---|---|
+| Server with a folder mounted at `/library/incoming` | *Save to Incoming* |
+| Server without one | *Download*; the "?" says why and shows the `-v` line. Before, BoardRipper answered "saved" and the file was gone with the next container update; dropped files had the same fault and now warn once. |
+| Desktop app | *Save*: asks where the first time, starting next to the original, then writes that file |
+| Lite | *Download* |
 
 ## 2. Compared with KiCad and Altium
 
@@ -35,7 +66,7 @@ not be read (rendered by script).
 | Cancel | `Esc` | `Esc` or right-click | `Esc` |
 | Several parts at once | box select, group move | box select | **not yet** |
 | Snap to a grid | `n` / `N`, `Ctrl` to ignore | `Ctrl+G` | **not yet** |
-| Save | `Ctrl+S`, optional periodic auto save and backups | own versions | every edit kept in the browser; a file when asked |
+| Save | `Ctrl+S`, optional periodic auto save and backups | own versions | ⌘S / `Ctrl+S`; until then every edit is kept in the browser |
 
 The first version turned right on `R`. It was changed to match both programs
 before the release.
@@ -73,10 +104,9 @@ Fixed before the release:
 
 Open:
 
-- The log is only in the browser. Worklists live on the server for this reason
-  (`2026-11-10-worklist-storage-redesign.md`); the edit log should follow. On
-  the desktop app, switching MCP on or off changes the page's origin and hides
-  the log until it is switched back.
+- On the desktop app, switching the AI server on or off changes the page's
+  origin, and with it which unsaved copies are visible. The switch says so
+  when there are any; saved files are not affected.
 - Opened in BoardRipper only. The files have not been opened in KiCad itself.
 - A board pack is written as one board, probe points (nails) and the file's
   notes are not written.
