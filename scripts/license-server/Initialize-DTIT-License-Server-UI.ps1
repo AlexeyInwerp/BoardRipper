@@ -51,9 +51,20 @@ $run.Add_Click({
     $output = @(& $target *>&1 | ForEach-Object { $_.ToString() })
     $start = Join-Path $PSScriptRoot 'Start-DTIT-License-Server.ps1'
     $startOutput = @(& $start *>&1 | ForEach-Object { $_.ToString() })
+    # The certificate was generated locally by this wizard; trust that exact
+    # public certificate for the current Windows user on the Server PC.
+    $certPath = Join-Path $env:ProgramData 'DTIT\License\license-server.crt'
+    $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
+    if ($cert.HasPrivateKey -or $cert.Subject -ne $cert.Issuer -or $cert.NotAfter -le (Get-Date)) { throw 'Generated License Server certificate failed local trust validation.' }
+    $san = $cert.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }
+    if (-not $san -or $san.Format($false) -notmatch [regex]::Escape($env:COMPUTERNAME)) { throw 'Generated License Server certificate SAN does not include this Server PC hostname.' }
+    $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root','CurrentUser')
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+    try { $existing = $store.Certificates | Where-Object { $_.Thumbprint -eq $cert.Thumbprint }; if (-not $existing) { $store.Add($cert) } } finally { $store.Close() }
     $output += ''
     $output += '--- License Server startup ---'
     $output += $startOutput
+    $output += 'Local certificate trust: installed for this Windows user.'
     $log.Lines = $output
     $log.AppendText([Environment]::NewLine + 'License Server initialization and startup completed. Record the public certificate fingerprint shown above.' )
   } catch {
