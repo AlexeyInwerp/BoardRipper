@@ -75,7 +75,7 @@ func TestBootstrapRejectsWrongTopologyAndSecret(t *testing.T) {
 	s,accounts:=testStore(t)
 	licenseToken,publicKey:=testLicense(t)
 	if err:=s.BootstrapLicensed(context.Background(),"wrong","setup-secret",accounts,licenseToken,publicKey); err!=ErrUnauthorized { t.Fatalf("wrong secret: %v",err) }
-	if err:=s.BootstrapLicensed(context.Background(),"setup-secret","setup-secret",accounts[:4],licenseToken,publicKey); err==nil { t.Fatal("accepted four accounts") }
+	if err:=s.BootstrapLicensed(context.Background(),"setup-secret","setup-secret",accounts[1:],licenseToken,publicKey); err==nil { t.Fatal("accepted bootstrap without a Super Admin") }
 }
 
 func TestSessionExpiryIsServerEnforced(t *testing.T) {
@@ -338,4 +338,34 @@ func TestDefaultUserVaultACLCompatibility(t *testing.T) {
 	if ok,err:=s.CheckVaultAccess(ctx,userID,"incoming/Apple/board.brd","read"); err!=nil || !ok { t.Fatalf("existing default user read access should remain: allowed=%v err=%v",ok,err) }
 	if ok,err:=s.CheckVaultAccess(ctx,userID,"incoming/Apple/board.brd","download"); err!=nil || !ok { t.Fatalf("existing default user download access should remain: allowed=%v err=%v",ok,err) }
 	if ok,err:=s.CheckVaultAccess(ctx,userID,"incoming/Apple/board.brd","delete"); err!=nil || ok { t.Fatalf("delete must remain denied by default: allowed=%v err=%v",ok,err) }
+}
+
+
+// A new Central LAN installation starts with one Super Admin. Regular users
+// are added later from Server Manager; setup must not require a fixed user count.
+func TestBootstrapSingleSuperAdminAndOptionalUsers(t *testing.T) {
+	s, accounts := testStore(t)
+	ctx := context.Background()
+	token, publicKey := testLicense(t)
+	if err := s.BootstrapLicensed(ctx, "setup-secret", "setup-secret", accounts[:1], token, publicKey); err != nil {
+		t.Fatalf("single-admin bootstrap failed: %v", err)
+	}
+	configured, err := s.Configured(ctx)
+	if err != nil || !configured {
+		t.Fatalf("single-admin setup should be configured: configured=%v err=%v", configured, err)
+	}
+	users, err := s.ListUsers(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(users) != 1 || users[0]["role"] != "super_admin" {
+		t.Fatalf("expected exactly the initial Super Admin, got %#v", users)
+	}
+	if _, err := s.CreateUser(ctx, "aftersetup1", "After-Setup-Password-2026!"); err != nil {
+		t.Fatalf("admin should be able to add users after setup: %v", err)
+	}
+	users, err = s.ListUsers(ctx)
+	if err != nil || len(users) != 2 {
+		t.Fatalf("expected two accounts after adding a user: count=%d err=%v", len(users), err)
+	}
 }
