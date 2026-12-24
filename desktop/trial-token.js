@@ -64,7 +64,8 @@ function createTrialTokenStore({ app, safeStorage, publicKey, getFingerprint, no
   function save(token) {
     const verified = verifyTrialToken(token, publicKey, getFingerprint(), now());
     if (verified.status !== 'trial_active') return verified;
-    write({ version: 1, token, lastSeenAt: now() });
+    try { write({ version: 1, token, lastSeenAt: now() }); }
+    catch { return { status: 'secure_storage_unavailable' }; }
     return verified;
   }
 
