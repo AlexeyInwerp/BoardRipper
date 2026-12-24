@@ -26,11 +26,11 @@
 - **Verification:** repeat registration using same TPM public key after deleting local app data; server must return the existing registration and original expiry.
 
 ### L9-F03 — Backend API authorization is feature-only, not user authentication
-- **Severity:** HIGH for network-exposed deployments; MITIGATED for loopback desktop sidecar
-- **Evidence:** `SECURITY.md` documents unauthenticated trusted-LAN endpoints. The desktop sidecar binds to loopback, but the container deployment intentionally exposes trusted-LAN APIs without per-user authentication.
-- **Impact:** A reachable LAN client may access or modify files, databank and sync endpoints according to deployment network exposure. L8 feature entitlements are not a replacement for user/session authentication.
-- **Required action:** Keep desktop sidecar bound to `127.0.0.1`; verify this in packaged runtime. Before any public/shared-LAN deployment, require authenticated sessions and authorization at the API boundary or restrict network exposure to a trusted VPN/firewall.
-- **Verification:** test loopback binding, LAN reachability denial for desktop mode, and deployment firewall/authentication posture.
+- **Severity:** HIGH for legacy/container network exposure; mitigated in Central LAN source
+- **Evidence:** The Windows Central LAN server path enables `centralauth` middleware at the API boundary. It validates session tokens, applies server-side role permissions and Vault ACLs, and audits administrative actions. The desktop sidecar remains intended to bind to loopback. The legacy/container deployment path without `CENTRAL_SERVER_MODE=1` retains documented trusted-LAN API behavior.
+- **Impact:** Central LAN users are authenticated and permission-checked in source. Legacy/container deployments remain unsuitable for untrusted/shared networks unless isolated by VPN/firewall. Packaged desktop sidecar binding and all API paths still require runtime verification.
+- **Required action:** Verify Central LAN middleware coverage on every API route, direct API bypass tests, packaged desktop loopback binding, and firewall posture. Keep legacy/container exposure restricted to a trusted isolated network until separately remediated.
+- **Verification:** Go middleware tests cover unauthenticated denial, default-deny permissions, explicit Vault download permission, and Super Admin role management. Windows runtime and LAN isolation tests remain pending.
 
 ### L9-F04 — Windows code-signing and installer trust not established
 - **Severity:** HIGH for public distribution
