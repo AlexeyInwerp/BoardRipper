@@ -13,11 +13,11 @@ import { t } from '../i18n';
 export function leftText(left: ExportLeft[]): string {
   return left.map(({ kind, n }) => {
     switch (kind) {
-      case 'nails': return t('edit.left.nails', '{n, number} probe points', { n });
+      case 'nails': return t('edit.left.nails', '{n, plural, one {# probe point} other {# probe points}}', { n });
       case 'pack': return t('edit.left.pack', 'the split into {n} boards', { n });
-      case 'notes': return t('edit.left.notes', '{n, number} notes from the file', { n });
-      case 'layers': return t('edit.left.layers', '{n, number} drawing layers that are not copper', { n });
-      case 'alternates': return t('edit.left.alternates', '{n, number} overlapping alternate parts', { n });
+      case 'notes': return t('edit.left.notes', '{n, plural, one {# note} other {# notes}} from the file', { n });
+      case 'layers': return t('edit.left.layers', '{n, plural, one {# layer that is} other {# layers that are}} not copper', { n });
+      case 'alternates': return t('edit.left.alternates', '{n, plural, one {# overlapping alternate part} other {# overlapping alternate parts}}', { n });
     }
   }).join(', ');
 }

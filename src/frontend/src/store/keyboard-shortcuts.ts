@@ -17,7 +17,7 @@ export interface Shortcut {
   /** Human label shown in settings — a message ref, resolved with t(label) where shown */
   label: MessageRef;
   /** Category for grouping */
-  category: 'file' | 'view' | 'navigation' | 'pdf' | 'wsad';
+  category: 'file' | 'view' | 'navigation' | 'pdf' | 'wsad' | 'edit';
   /** Key code (e.event.key) — case-insensitive match */
   key: string;
   /** Alternative key (for Mac PageUp/Down → Cmd+Up/Down) */
@@ -355,6 +355,56 @@ export const shortcuts: Shortcut[] = [
     description: msg('shortcut.toggleLibrary.description', 'Open or close the Library sidebar (key left of `1`, layout-independent — works as `~` on US, `°` on DE, etc.)'),
     ignoreShift: true,
   },
+  // --- Board editor (components/BoardEditLayer.tsx handles the keys) ---
+  {
+    id: 'editTurn',
+    label: msg('shortcut.editTurn.label', 'Turn left'),
+    category: 'edit',
+    key: 'R',
+    displayOnly: true,
+    description: msg('shortcut.editTurn.description', 'Edit panel open: turn the selected part counter-clockwise by the step set in the panel; Shift+R turns it clockwise. While placing, it turns the part on the pointer.'),
+  },
+  {
+    id: 'editMove',
+    label: msg('shortcut.editMove.label', 'Move'),
+    category: 'edit',
+    key: 'M',
+    displayOnly: true,
+    description: msg('shortcut.editMove.description', 'Edit panel open: pick the selected part up; click to put it down, Esc to leave it.'),
+  },
+  {
+    id: 'editFlip',
+    label: msg('shortcut.editFlip.label', 'Flip'),
+    category: 'edit',
+    key: 'F',
+    displayOnly: true,
+    description: msg('shortcut.editFlip.description', 'Edit panel open: turn the selected part over to the other side of the board.'),
+  },
+  {
+    id: 'editPlace',
+    label: msg('shortcut.editPlace.label', 'Place a part'),
+    category: 'edit',
+    key: 'P',
+    displayOnly: true,
+    description: msg('shortcut.editPlace.description', 'Edit panel open: the last kind of part you added is on the pointer, click to place, Esc to stop. Shift+P or a right-click on the board opens the list.'),
+  },
+  {
+    id: 'editDuplicate',
+    label: msg('shortcut.editDuplicate.label', 'Duplicate'),
+    category: 'edit',
+    key: 'd',
+    mod: true,
+    displayOnly: true,
+    description: msg('shortcut.editDuplicate.description', 'Edit panel open: copy the selected part, nets and value included, and place the copy.'),
+  },
+  {
+    id: 'editDelete',
+    label: msg('shortcut.editDelete.label', 'Delete'),
+    category: 'edit',
+    key: 'Delete',
+    displayOnly: true,
+    description: msg('shortcut.editDelete.description', 'Edit panel open: delete the selected part. The message offers Undo.'),
+  },
 ];
 
 /** Display labels for each shortcut category — the single source of truth for
@@ -364,11 +414,12 @@ export const CATEGORY_LABELS: Record<Shortcut['category'], MessageRef> = {
   view: msg('shortcut.category.view', 'Board'),
   wsad: /* i18n: the W A S D keys used like arrow keys */ msg('shortcut.category.wsad', 'WSAD Navigation'),
   navigation: msg('shortcut.category.navigation', 'Navigation'),
+  edit: msg('shortcut.category.edit', 'Board editor (when its panel is open)'),
   pdf: msg('shortcut.category.pdf', 'PDF (when panel is active)'),
 };
 
 /** Order categories are rendered in across all cheat sheets. */
-export const CATEGORY_ORDER: Shortcut['category'][] = ['file', 'view', 'wsad', 'navigation', 'pdf'];
+export const CATEGORY_ORDER: Shortcut['category'][] = ['file', 'view', 'wsad', 'navigation', 'edit', 'pdf'];
 
 /** Find a shortcut by id */
 export function getShortcut(id: string): Shortcut | undefined {
@@ -413,6 +464,7 @@ function formatKeyName(key: string): string {
     case 'PageDown': return isMac ? 'PgDn' : 'PgDn';
     case 'Home': return 'Home';
     case 'End': return 'End';
+    case 'Delete': return isMac ? '\u232B' : 'Del';
     case 'Backquote': return '~';
     default: return key.toUpperCase();
   }
