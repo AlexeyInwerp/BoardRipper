@@ -36,13 +36,15 @@ trivial fixes, slower if you're OK waiting and the fix needs care.
 These are tracked as known limitations rather than vulnerabilities; please
 do not file new reports for them unless you have a fresh angle:
 
-- **Unauthenticated endpoints on a trusted-LAN deployment.** BoardRipper
-  is designed for self-hosted home/shop networks where the operator
-  controls who can reach the port. The CSRF middleware blocks browser
-  drive-by attacks from a different origin, but a `curl` from another
-  device on the same LAN can hit unauthenticated endpoints
-  (`/api/databank/*`, `/api/sync/*`, `/api/files/*`). Adding session
-  auth is on the roadmap.
+- **Legacy/container deployments without Central LAN mode.** The
+  compatibility deployment path that does not enable `CENTRAL_SERVER_MODE=1`
+  retains trusted-LAN API behavior for selected databank, sync and file
+  endpoints. A device on that LAN may call those endpoints directly. The
+  Windows Central LAN Server mode is different: it enables the
+  `centralauth` session middleware at the API boundary, requires a logged-in
+  account, applies server-side role permissions and Vault ACLs, and records
+  administrative activity. Do not expose either deployment shape to the
+  public internet; use private LAN/VPN and firewall restrictions.
 - **`/api/update/bootstrap` cookie reachable on LAN.** Same caveat — a
   LAN attacker can curl the bootstrap endpoint and obtain the per-install
   update token. They still cannot install a non-signed manifest, and the
