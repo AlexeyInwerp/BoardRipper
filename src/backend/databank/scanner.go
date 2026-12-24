@@ -284,6 +284,9 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 				}
 				existing.EditedCopy, existing.EditedFrom = c, from
 			}
+			if err := s.db.bumpFilesRev(); err != nil {
+				log.Printf("Scanner: files_rev: %v", err)
+			}
 		}
 		log.Printf("Scanner: indexed (update) %s", relPath)
 		return existing, nil
@@ -318,6 +321,15 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 			log.Printf("Scanner: store content hash id=%d: %v", id, err)
 		} else {
 			rec.ContentHash = hex.EncodeToString(contentHash)
+		}
+	}
+	if rec.EditedFrom != "" {
+		if n, err := s.db.InheritFromOriginals(id); err != nil {
+			log.Printf("Scanner: device of edited copy %s: %v", relPath, err)
+		} else if n > 0 {
+			if again, err := s.db.GetFileByPath(relPath); err == nil && again != nil {
+				rec = *again
+			}
 		}
 	}
 	log.Printf("Scanner: indexed (new) %s [%s] %s", rec.Path, rec.FileType, formatSize(rec.Size))
@@ -719,6 +731,10 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 					}
 				}
 			}
+		}
+
+		if _, err := s.db.InheritFromOriginals(0); err != nil {
+			log.Printf("Scanner: devices of edited copies: %v", err)
 		}
 
 		// Phase 5: Hash size-colliding files so duplicates are marked inline.

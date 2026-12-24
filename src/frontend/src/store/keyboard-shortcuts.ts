@@ -357,6 +357,15 @@ export const shortcuts: Shortcut[] = [
   },
   // --- Board editor (components/BoardEditLayer.tsx handles the keys) ---
   {
+    id: 'editSave',
+    label: msg('shortcut.editSave.label', 'Save the edited copy'),
+    category: 'edit',
+    key: 's',
+    mod: true,
+    displayOnly: true,
+    description: msg('shortcut.editSave.description', 'Edit panel open: save to the library, or to a file of your own where the library has no Incoming folder. The file you opened is never changed.'),
+  },
+  {
     id: 'editTurn',
     label: msg('shortcut.editTurn.label', 'Turn left'),
     category: 'edit',

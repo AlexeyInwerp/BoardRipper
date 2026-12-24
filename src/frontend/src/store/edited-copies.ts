@@ -7,8 +7,7 @@
  */
 import { Emitter } from './emitter';
 import { databankStore, type DatabankFile } from './databank-store';
-import { editDrafts, type Draft } from './edit-drafts';
-import { markWith, unsavedSince } from './board-edit-store';
+import { editDrafts, markWith, unsavedSince, type Draft } from './edit-drafts';
 
 export interface EditedBoard {
   key: string;
@@ -28,17 +27,19 @@ export interface EditedBoard {
 
 export function mergeEdited(drafts: readonly Draft[], rows: readonly DatabankFile[]): EditedBoard[] {
   const left = new Map(rows.map(r => [r.id, r]));
-  const out: EditedBoard[] = drafts.map(d => {
+  const out: EditedBoard[] = [];
+  for (const d of drafts) {
     // the file Save writes, else any library file that holds what was saved
-    let row = d.saved?.where === 'library' && d.saved.fileId !== undefined ? left.get(d.saved.fileId) : undefined;
-    if (row && row.edited_copy?.split(' ')[0] !== d.copy) row = undefined;
-    row ??= [...left.values()].find(r => markWith(d, r.edited_copy!));
+    const at = d.saved?.where === 'library' && d.saved.fileId !== undefined ? left.get(d.saved.fileId) : undefined;
+    const own = at?.edited_copy?.split(' ')[0] === d.copy ? at : undefined;
+    // (a row no newer than our save is ours, its marks may be a moment behind)
+    const row = own && (own.mod_time <= (d.saved!.modTime ?? 0) || markWith(d, own.edited_copy!)) ? own : [...left.values()].find(r => markWith(d, r.edited_copy!));
+    const { n: unsaved, diverged } = unsavedSince(d.ops, d.saved ?? d.downloaded);
+    // another device saved on into the file: it has all this copy has, and more
+    if (!row && own && !unsaved && !diverged) continue;
     if (row) left.delete(row.id);
-    return {
-      key: d.id, title: d.title, original: d.original.name, draft: d, row,
-      unsaved: unsavedSince(d.ops, d.saved ?? d.downloaded).n, at: Math.max(d.updatedAt, d.saved?.at ?? 0),
-    };
-  });
+    out.push({ key: d.id, title: d.title, original: d.original.name, draft: d, row, unsaved, at: Math.max(d.updatedAt, d.saved?.at ?? 0) });
+  }
   for (const r of left.values()) out.push({ key: `f${r.id}`, title: r.filename.replace(/\.kicad_pcb$/i, ''), original: r.edited_from ?? '', row: r, unsaved: 0, at: r.mod_time * 1000 });
   return out.sort((a, b) => b.at - a.at);
 }

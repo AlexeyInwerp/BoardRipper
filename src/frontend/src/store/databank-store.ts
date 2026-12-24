@@ -292,6 +292,8 @@ export interface DatabankStats {
   /** Free-list bytes recoverable by Optimize (VACUUM). */
   reclaimable_bytes?: number;
   last_file_scan_at: number;
+  /** Rows changed since, without a scan: a file saved over its last version. */
+  files_rev?: number;
 }
 
 export interface BrowseEntry {

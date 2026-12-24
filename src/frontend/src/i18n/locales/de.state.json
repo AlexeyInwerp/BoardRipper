@@ -617,6 +617,12 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
   },
+  "boardTab.edited": {
+    "state": "machine",
+    "src": "51960896",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "boardTab.linkTitle": {
     "state": "machine",
     "src": "7003e371",
@@ -634,6 +640,12 @@
     "src": "4e0d84f4",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "boardTab.unsaved": {
+    "state": "machine",
+    "src": "47b00d3e",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "common.close": {
     "state": "machine",
@@ -1313,23 +1325,113 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "edit.copies.saved": {
+    "state": "machine",
+    "src": "c75c31df",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copies.unsaved": {
+    "state": "machine",
+    "src": "20fa0eee",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.asSaved": {
+    "state": "machine",
+    "src": "d0966b24",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.clean": {
+    "state": "machine",
+    "src": "f8be727f",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.cleanApp": {
+    "state": "machine",
+    "src": "9f746bc3",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.diverged": {
+    "state": "machine",
+    "src": "dba775ba",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.downloaded": {
+    "state": "machine",
+    "src": "08df2fda",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.how": {
+    "state": "machine",
+    "src": "6eefdfe0",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.inLibrary": {
+    "state": "machine",
+    "src": "b57e7466",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.never": {
+    "state": "machine",
+    "src": "5c1298d5",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.onDisk": {
+    "state": "machine",
+    "src": "92393044",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.openOriginal": {
+    "state": "machine",
+    "src": "8c00f913",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.original": {
+    "state": "machine",
+    "src": "cafa01b9",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.copy.unsaved": {
+    "state": "machine",
+    "src": "50a84b09",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.discard": {
     "state": "machine",
     "src": "36fff63c",
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
-  "edit.discardAll": {
+  "edit.discard.open": {
     "state": "machine",
-    "src": "0402155e",
-    "at": "2026-12-23",
-    "by": "manual:claude-opus-5.5"
+    "src": "99a1d48e",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
-  "edit.discardQ": {
+  "edit.discard.toFile": {
     "state": "machine",
-    "src": "3b851f8b",
-    "at": "2026-12-23",
-    "by": "manual:claude-opus-5.5"
+    "src": "b0dc9563",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.discard.toOriginal": {
+    "state": "machine",
+    "src": "666091fa",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "edit.empty": {
     "state": "machine",
@@ -1361,6 +1463,12 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "edit.err.nothing": {
+    "state": "machine",
+    "src": "e2025dbb",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.field.description": {
     "state": "machine",
     "src": "55f8ebc8",
@@ -1391,6 +1499,24 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "edit.hint.disk": {
+    "state": "machine",
+    "src": "42c09e81",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.hint.incoming": {
+    "state": "machine",
+    "src": "fb337456",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.hint.lite": {
+    "state": "machine",
+    "src": "197f23ca",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.hint.move": {
     "state": "machine",
     "src": "0c54d5a2",
@@ -1403,11 +1529,35 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "edit.hint.readonly": {
+    "state": "machine",
+    "src": "eafb0a18",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.hint.select": {
     "state": "machine",
     "src": "54e7244f",
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
+  },
+  "edit.hint.temporary": {
+    "state": "machine",
+    "src": "c8dc0e71",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.hint.unknown": {
+    "state": "machine",
+    "src": "bb0c9eeb",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.history": {
+    "state": "machine",
+    "src": "8aa57de6",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "edit.kind.capacitor": {
     "state": "machine",
@@ -1499,15 +1649,15 @@
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
+  "edit.log.byHand": {
+    "state": "machine",
+    "src": "db5bc9af",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.log.byYou": {
     "state": "machine",
     "src": "ebf5f65d",
-    "at": "2026-12-23",
-    "by": "manual:claude-opus-5.5"
-  },
-  "edit.log.empty": {
-    "state": "machine",
-    "src": "cedcdba9",
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
@@ -1517,11 +1667,35 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "edit.log.markDisk": {
+    "state": "machine",
+    "src": "c0ae8f6e",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.log.markDownloaded": {
+    "state": "machine",
+    "src": "c6197029",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.log.markLibrary": {
+    "state": "machine",
+    "src": "f5c0e4fb",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.log.more": {
     "state": "machine",
     "src": "1f5ce1d4",
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
+  },
+  "edit.log.opened": {
+    "state": "machine",
+    "src": "9dbf7f5c",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "edit.log.undoBtn": {
     "state": "machine",
@@ -1859,17 +2033,23 @@
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
-  "edit.save.diverged": {
+  "edit.redoCtrl": {
     "state": "machine",
-    "src": "a087a8cb",
+    "src": "2280ef91",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
   },
-  "edit.save.done": {
+  "edit.save.as": {
     "state": "machine",
-    "src": "a13f1a37",
+    "src": "d9057148",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
+  },
+  "edit.save.conflict": {
+    "state": "machine",
+    "src": "0de431e8",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "edit.save.download": {
     "state": "machine",
@@ -1879,39 +2059,15 @@
   },
   "edit.save.held": {
     "state": "machine",
-    "src": "5eaf46c7",
+    "src": "09e348e9",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
   },
   "edit.save.incoming": {
     "state": "machine",
     "src": "4e2f22bd",
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
-  },
-  "edit.save.incomingTip": {
-    "state": "machine",
-    "src": "2862b847",
-    "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
-  },
-  "edit.save.kicadTip": {
-    "state": "machine",
-    "src": "8a8d0114",
-    "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
-  },
-  "edit.save.lastDownload": {
-    "state": "machine",
-    "src": "1363d661",
-    "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
-  },
-  "edit.save.lastLibrary": {
-    "state": "machine",
-    "src": "68375c3c",
-    "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
   },
   "edit.save.left": {
     "state": "machine",
@@ -1925,23 +2081,41 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
-  "edit.save.none2": {
-    "state": "machine",
-    "src": "ee5429d0",
-    "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
-  },
   "edit.save.notKept": {
     "state": "machine",
     "src": "1d6efe9a",
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
-  "edit.save.unsaved": {
+  "edit.save.nothing": {
     "state": "machine",
-    "src": "05dce62b",
+    "src": "fab813a5",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
+  },
+  "edit.save.reveal": {
+    "state": "machine",
+    "src": "336692f1",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.save.save": {
+    "state": "machine",
+    "src": "efc007a3",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.save.temporary": {
+    "state": "machine",
+    "src": "05dc4dbd",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.save.tip": {
+    "state": "machine",
+    "src": "6b5a93ee",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "edit.side.bottom": {
     "state": "machine",
@@ -1973,17 +2147,17 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
-  "edit.toast.open": {
+  "edit.toast.saveFailed": {
     "state": "machine",
-    "src": "cf9b7706",
+    "src": "fa213eb2",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
   },
-  "edit.toast.uploadFailed": {
+  "edit.toast.saved": {
     "state": "machine",
-    "src": "75359661",
-    "at": "2026-12-23",
-    "by": "manual:claude-opus-5.5"
+    "src": "a9d86709",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "edit.toast.uploaded": {
     "state": "machine",
@@ -2021,23 +2195,17 @@
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
+  "edit.undoCtrl": {
+    "state": "machine",
+    "src": "26039c72",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.undoShort": {
     "state": "machine",
     "src": "39fc7212",
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
-  },
-  "edit.view.edit": {
-    "state": "machine",
-    "src": "5301648d",
-    "at": "2026-12-23",
-    "by": "manual:claude-opus-5.5"
-  },
-  "edit.view.log": {
-    "state": "machine",
-    "src": "8bf95ea3",
-    "at": "2026-12-23",
-    "by": "manual:claude-opus-5.5"
   },
   "error.panel.generic": {
     "state": "machine",
@@ -3970,6 +4138,96 @@
     "src": "cd155b90",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "library.edited.delete": {
+    "state": "machine",
+    "src": "d6748583",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.deleteKeeps": {
+    "state": "machine",
+    "src": "18dc3e63",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.deleteLoses": {
+    "state": "machine",
+    "src": "b492262f",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.deleteYes": {
+    "state": "machine",
+    "src": "f6fdbe48",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.downloaded": {
+    "state": "machine",
+    "src": "38f8df54",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.from": {
+    "state": "machine",
+    "src": "fb886c18",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.has": {
+    "state": "machine",
+    "src": "157a25e3",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.inLibrary": {
+    "state": "machine",
+    "src": "29f09f03",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.isCopy": {
+    "state": "machine",
+    "src": "51960896",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.never": {
+    "state": "machine",
+    "src": "bf69546a",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.onDisk": {
+    "state": "machine",
+    "src": "dc102936",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.original": {
+    "state": "machine",
+    "src": "5d73aaf4",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.title": {
+    "state": "machine",
+    "src": "50a7ec62",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.unsaved": {
+    "state": "machine",
+    "src": "f32b1c67",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "library.edited.waiting": {
+    "state": "machine",
+    "src": "b735a07b",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "library.failed.attempts": {
     "state": "machine",
@@ -12851,6 +13109,18 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "shortcut.editSave.description": {
+    "state": "machine",
+    "src": "a444c5d5",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "shortcut.editSave.label": {
+    "state": "machine",
+    "src": "8fc7b5af",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "shortcut.editTurn.description": {
     "state": "machine",
     "src": "8e1ee52c",
@@ -15227,6 +15497,12 @@
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
   },
+  "toast.edit.copyExists": {
+    "state": "machine",
+    "src": "08c2910d",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "toast.edit.deleted": {
     "state": "machine",
     "src": "f562ea63",
@@ -15241,9 +15517,15 @@
   },
   "toast.edit.held": {
     "state": "machine",
-    "src": "680680ae",
+    "src": "686343cd",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
+  },
+  "toast.edit.kept": {
+    "state": "machine",
+    "src": "353fded5",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "toast.edit.merged": {
     "state": "machine",
@@ -15257,17 +15539,53 @@
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
+  "toast.edit.newer": {
+    "state": "machine",
+    "src": "974532cb",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "toast.edit.noBase": {
+    "state": "machine",
+    "src": "c03397e3",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "toast.edit.noOriginal": {
+    "state": "machine",
+    "src": "b0200550",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "toast.edit.openCopy": {
+    "state": "machine",
+    "src": "8c00f913",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "toast.edit.openNewer": {
+    "state": "machine",
+    "src": "b9f79120",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "toast.edit.otherRevision": {
+    "state": "machine",
+    "src": "de2d6d67",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "toast.edit.placeFailed": {
     "state": "machine",
     "src": "2c61c0ac",
     "at": "2026-12-24",
     "by": "manual:claude-opus-5.6"
   },
-  "toast.edit.restored": {
+  "toast.edit.savedElsewhere": {
     "state": "machine",
-    "src": "7590796e",
+    "src": "8225155f",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
   },
   "toast.edit.storeFailed": {
     "state": "machine",
@@ -15277,9 +15595,9 @@
   },
   "toast.edit.undoLater": {
     "state": "machine",
-    "src": "59a70325",
+    "src": "52e2074e",
     "at": "2026-12-24",
-    "by": "manual:claude-opus-5.6"
+    "by": "manual:unknown"
   },
   "toast.folderUnreadable": {
     "state": "machine",
@@ -15388,6 +15706,12 @@
     "src": "2d44f6f1",
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "toast.library.temporary": {
+    "state": "machine",
+    "src": "eff83250",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "toast.library.unpackError": {
     "state": "machine",

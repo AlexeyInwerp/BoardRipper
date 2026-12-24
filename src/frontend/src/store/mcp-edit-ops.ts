@@ -224,8 +224,9 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
         const want = String(p.copy ?? '').trim().replace(/\.kicad_pcb$/i, '').toLowerCase();
         const e = editedCopies.list.find(x => x.title.toLowerCase() === want);
         if (!e) throw new Error(`no edited copy "${p.copy ?? ''}" (edit_status lists them)`);
-        if (e.draft) { if (!(await boardEditStore.openDraft(e.draft.id))) throw new Error(`the file "${e.title}" was made from is not at hand`); }
-        else await openLibraryFileById(e.row!.id);
+        const file = e.draft ? !e.unsaved && await boardEditStore.newerFile(e.draft) : e.row;
+        if (file) await openLibraryFileById(file.id);
+        else if (!(await boardEditStore.openDraft(e.draft!.id))) throw new Error(`the file "${e.title}" was made from is not at hand`);
       }
       const s = boardEditStore.saveState();
       toast(`Agent opened ${s.title || boardStore.fileName}`);

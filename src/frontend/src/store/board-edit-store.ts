@@ -26,7 +26,7 @@ import { Emitter } from './emitter';
 import { boardStore, type TabDraft } from './board-store';
 import { databankStore, type DatabankFile } from './databank-store';
 import { hasHttpBackend } from './build-mode';
-import { editDrafts, type Draft, type DraftBase, type SavedMark } from './edit-drafts';
+import { editDrafts, markWith, unsavedSince, type Draft, type DraftBase, type SavedMark } from './edit-drafts';
 import { log } from './log-store';
 import { t } from '../i18n';
 import { applyEdits, assignEditKeys, ensureEditKeys, describeOp, EditError, findPinIndex, normDeg, padCorners, partAngle, type EditOp, type NewPin } from '../editor/board-edit';
@@ -109,18 +109,6 @@ export interface SaveState {
   /** This browser keeps the changes. */
   kept: boolean;
   held: number;
-}
-
-/** The mark of the file with this stamp among those a copy was saved to. */
-export function markWith(d: Pick<Draft, 'copy' | 'past' | 'ops' | 'saved' | 'downloaded'>, stamp: string): SavedMark | undefined {
-  return [d.saved, d.downloaded].find(m => m && m.n > 0 && trailStamp({ copy: d.copy, ops: [...d.past, ...d.ops.slice(0, m.n)] }) === stamp) ?? undefined;
-}
-
-/** Changes that are not in the file `m` points to; all of them without one. */
-export function unsavedSince(ops: readonly LoggedOp[], m: SavedMark | null): { n: number; diverged: boolean } {
-  if (!m) return { n: ops.length, diverged: false };
-  if (m.n === 0 || ops[m.n - 1]?.id === m.id) return { n: ops.length - m.n, diverged: false };
-  return { n: Math.max(1, ops.length - m.n), diverged: true };
 }
 
 const DEFAULT_DRAFT: PlaceDraft = { name: '', side: 'shown', spec: { ...presetById('C-0402')!.spec }, presetId: 'C-0402', value: '', package: '0402', rotation: 0 };
@@ -339,6 +327,7 @@ class BoardEditStore extends Emitter {
       s.baseKept = false;
       if (s.ops.length) this.show(s, false);
       void this.keepBase(s);
+      void this.tellNewer(s);
     }
     this.mark(s);
     this.bump();
@@ -373,7 +362,7 @@ class BoardEditStore extends Emitter {
     s.shown = board;
     boardStore.replaceTabBoard(s.tabId, board, { keepSelection: keepSelection && board.parts.length === boardStore.getTab(s.tabId)?.board?.parts.length, unedited: s.base });
     const fresh = ops.filter(o => o.held && !were.has(o.id)).length;
-    if (fresh) boardStore.addToast(t('toast.edit.held', '{n, plural, one {# edit does} other {# edits do}} not fit {file} as it is now. Nothing is lost: see the Log in the Edit panel.', { n: fresh, file: s.file.name }), 'error', undefined, 12000);
+    if (fresh) boardStore.addToast(t('toast.edit.held', '{n, plural, one {# edit does} other {# edits do}} not fit {file} as it is now. Nothing is lost: see Changes in the Edit panel.', { n: fresh, file: s.file.name }), 'error', undefined, 12000);
     this.bump();
   }
 
@@ -474,6 +463,24 @@ class BoardEditStore extends Emitter {
     }
     await this.settled(tabId);
     return true;
+  }
+
+  /** The library file a copy was saved to, when it was saved on into from
+   *  another device since: it holds what this browser's copy does not. */
+  async newerFile(d: Pick<Draft, 'copy' | 'past' | 'ops' | 'saved' | 'downloaded'>): Promise<DatabankFile | undefined> {
+    const m = d.saved;
+    if (m?.where !== 'library' || m.fileId === undefined || !hasHttpBackend()) return undefined;
+    const [row] = await databankStore.fetchFileRows([m.fileId]).catch(() => []);
+    if (row?.edited_copy?.split(' ')[0] !== d.copy || row.mod_time <= (m.modTime ?? 0) || markWith(d, row.edited_copy)) return undefined;
+    // the list was loaded before that save
+    if (databankStore.fileById(row.id)?.edited_copy !== row.edited_copy) void databankStore.mergeFilesById([row.id]);
+    return row;
+  }
+  private async tellNewer(s: Session) {
+    const row = await this.newerFile(s);
+    if (!row || this.sessions.get(s.tabId) !== s) return;
+    boardStore.addToast(t('toast.edit.savedElsewhere', '{file} was saved again from another browser. What you see here is the version before that.', { file: row.filename }), 'info',
+      { label: t('toast.edit.openNewer', 'Open the new version'), run: () => void import('./file-actions').then(m => m.openLibraryFileById(row.id)) }, 15000);
   }
 
   /** Wait until a copy just opened shows its changes. */
@@ -862,7 +869,7 @@ class BoardEditStore extends Emitter {
       run: () => {
         const last = this.sessions.get(id)?.ops.at(-1);
         if (last && last.id === mine) this.undo(id);
-        else boardStore.addToast(t('toast.edit.undoLater', 'Other edits came after it. Use Undo to here in the Log.'), 'info');
+        else boardStore.addToast(t('toast.edit.undoLater', 'Other edits came after it. Use Undo to here in the list of changes.'), 'info');
       },
     }, 8000);
   }

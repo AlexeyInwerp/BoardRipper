@@ -10,13 +10,13 @@ import path from 'path';
 
 const SAMPLE = path.join(process.cwd(), 'public', 'samples', 'tomu-fpga.kicad_pcb');
 
-async function open(page: Page) {
+async function open(page: Page, file?: { name: string; text: string }) {
   await page.goto('/');
   test.skip(await page.waitForFunction(() => !!(window as any).__boardStore && !!(window as any).__boardEditStore, undefined, { timeout: 8000 }).then(() => false, () => true), 'stores are DEV-only globals');
   await page.waitForTimeout(400);
   if (await page.getByTestId('session-restore-prompt').count()) await page.getByTestId('session-discard').click();
   if (!(await page.evaluate(() => !!(window as any).__boardStore.board))) {
-    await page.evaluate(async text => { await (window as any).__boardStore.loadFile(new File([text], 'tomu-fpga.kicad_pcb', { lastModified: 1 })); }, readFileSync(SAMPLE, 'utf8'));
+    await page.evaluate(async f => { await (window as any).__boardStore.loadFile(new File([f.text], f.name, { lastModified: 1 })); }, file ?? { name: 'tomu-fpga.kicad_pcb', text: readFileSync(SAMPLE, 'utf8') });
   }
   await page.waitForSelector('[data-testid="board-canvas"] canvas');
   if (!(await page.getByTestId('edit-chip').count())) await page.locator('[data-sidebar-tab="edit"]').click();
@@ -27,8 +27,8 @@ async function open(page: Page) {
   await page.locator('.load-progress-close, .load-overlay-close').first().click({ timeout: 500 }).catch(() => undefined);
   await expect(page.getByText('Loading board')).toHaveCount(0, { timeout: 8000 });
 }
-const parts = (page: Page) => page.evaluate(() => (window as any).__boardStore.board.parts.map((p: any) => ({ name: p.name, side: p.side, angle: p.angleDeg ?? 0, x: p.origin.x, y: p.origin.y, value: p.meta?.value, pins: p.pins.length })));
-const part = async (page: Page, name: string) => (await parts(page)).find((p: any) => p.name === name);
+const parts = (page: Page) => page.evaluate(() => (window as any).__boardStore.board?.parts.map((p: any) => ({ name: p.name, side: p.side, angle: p.angleDeg ?? 0, x: p.origin.x, y: p.origin.y, value: p.meta?.value, pins: p.pins.length })));
+const part = async (page: Page, name: string) => (await parts(page))?.find((p: any) => p.name === name);
 const select = (page: Page, name: string) => page.evaluate(n => { const b = (window as any).__boardStore; b.selectPart(b.board.parts.findIndex((p: any) => p.name === n)); }, name);
 const log = (page: Page) => page.evaluate(() => (window as any).__boardEditStore.history().ops.map((o: any) => o.op));
 async function spot(page: Page, fx: number, fy: number) {
@@ -156,13 +156,48 @@ test('a typed value goes to the part it was typed for, or nowhere', async ({ pag
   await expect(page.getByTestId('edit-error')).toHaveCount(0);
 });
 
-test('edits survive a reload and a second window', async ({ page, context }) => {
+const draftId = (page: Page) => page.evaluate(() => (window as any).__boardStore.activeTab?.draft?.id as string | undefined);
+const openCopy = async (page: Page) => { await page.getByTestId('edit-open-copy').first().click(); await expect.poll(() => draftId(page)).toBeTruthy(); };
+
+test('the first change makes a copy; the original opens clean beside it', async ({ page }) => {
+  await open(page);
+  const card = page.getByTestId('edit-card');
+  await expect(card).toHaveAttribute('data-state', 'file');
+  await expect(page.getByTestId('edit-title')).toHaveText('tomu-fpga.kicad_pcb');
+  await expect(page.getByTestId('edit-export')).toBeDisabled();
+  const before = (await part(page, 'R9'))!.value;
+  await select(page, 'R9');
+  await page.getByTestId('edit-part-value').fill('EDITED');
+  await page.keyboard.press('Enter');
+  await expect(card).toHaveAttribute('data-state', 'unsaved');
+  await expect(page.getByTestId('edit-title')).toHaveText('tomu-fpga (edited)');
+  await expect(page.locator('.dv-default-tab-content', { hasText: 'tomu-fpga (edited)' })).toBeVisible();
+  await expect(page.getByTestId('board-tab-unsaved')).toBeVisible();
+
+  await page.getByTestId('edit-open-original').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__boardStore.tabs.length)).toBe(2);
+  await expect.poll(() => draftId(page)).toBeFalsy();
+  await expect.poll(async () => (await part(page, 'R9'))?.value).toBe(before);
+  // the original says there is a copy, and leads to it
+  await openCopy(page);
+  expect((await part(page, 'R9'))!.value).toBe('EDITED');
+  expect(await page.evaluate(() => (window as any).__boardStore.tabs.length)).toBe(2);
+  // undoing everything leaves the original again, and no copy
+  await page.getByTestId('edit-undo').click();
+  await expect(card).toHaveAttribute('data-state', 'file');
+  await expect(page.getByTestId('board-tab-edited')).toHaveCount(0);
+  await expect(page.getByTestId('edit-open-copy')).toHaveCount(0);
+});
+
+test('a copy survives a reload and a second window', async ({ page, context }) => {
   await open(page);
   await select(page, 'R9');
   await page.getByTestId('edit-part-value').fill('FROM-1');
   await page.keyboard.press('Enter');
   const two = await context.newPage();
   await open(two);
+  expect((await part(two, 'R9'))!.value).not.toBe('FROM-1');   // a file opens as it is
+  await openCopy(two);
   await expect.poll(async () => (await part(two, 'R9'))!.value).toBe('FROM-1');
   await select(two, 'U9');
   await two.getByTestId('edit-part-value').fill('FROM-2');
@@ -172,10 +207,20 @@ test('edits survive a reload and a second window', async ({ page, context }) => 
   await page.waitForTimeout(300);
   await two.close();
   await page.reload();
-  await open(page);
+  // the session brings the copy back, not its original
+  await page.getByTestId('session-reopen').click();
+  await expect.poll(() => draftId(page)).toBeTruthy();
   await expect.poll(() => log(page)).toHaveLength(2);
   expect((await part(page, 'R9'))!.value).toBe('FROM-1');
   expect((await part(page, 'U9'))!.value).toBe('FROM-2');
+  // and without the session it is in the library's group
+  await page.evaluate(() => { const b = (window as any).__boardStore; b.closeTab(b.activeTabId); });
+  await page.locator('[data-sidebar-tab="library"]').click();
+  const row = page.getByTestId('edited-board');
+  await expect(row).toContainText('tomu-fpga (edited)');
+  await expect(row).toContainText('2 changes, only in this browser');
+  await row.click();
+  await expect.poll(async () => (await part(page, 'U9'))?.value).toBe('FROM-2');
 });
 
 test('re-parsing the file keeps the edits on it', async ({ page }) => {
@@ -188,37 +233,88 @@ test('re-parsing the file keeps the edits on it', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).__boardEditStore.exportKiCad().text.includes('"KEEP"'))).toBe(true);
 });
 
-test('saved means the file is out', async ({ page }) => {
-  let fail = true;
-  await page.route('**/api/upload', r => (fail ? r.fulfill({ status: 500, body: 'disk full' })
-    : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'renamed', name: 'x (2).kicad_pcb', path: 'incoming/x (2).kicad_pcb', id: 77 }) })));
+test('saved means the file is out, and later saves go into it', async ({ page }) => {
+  let answer: { status: number; body: unknown } = { status: 500, body: 'disk full' };
+  const sent: string[] = [];
+  await page.route('**/api/incoming', r => r.fulfill({ json: { state: 'ok', path: '/library/incoming', container: true } }));
+  await page.route('**/api/upload', r => {
+    const m = /name="replace"\r\n\r\n(\d+)/.exec(r.request().postDataBuffer()!.toString('latin1'));
+    sent.push(m ? `replace ${m[1]}` : 'new');
+    return r.fulfill({ status: answer.status, contentType: 'application/json', body: typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body) });
+  });
   await open(page);
-  const state = page.getByTestId('edit-save-state');
-  await expect(state).toContainText('No edits yet');
+  const state = page.getByTestId('edit-save-state'), toLibrary = page.getByTestId('edit-save-library');
+  await expect(state).toContainText('This file itself is never changed');
+  const type = async (v: string) => { await select(page, 'R9'); await page.getByTestId('edit-part-value').fill(v); await page.keyboard.press('Enter'); };
+  await type('V1');
+  await expect(state).toContainText('1 change kept in this browser, not saved to a file yet');
+  test.skip(!(await toLibrary.count()), 'this build has no server');
+  await expect(toLibrary).toHaveText('Save to Incoming');
+  await toLibrary.click();
+  await expect(page.getByText('disk full')).toBeVisible();
+  await expect(state).toContainText('1 change kept in this browser');
+  answer = { status: 200, body: { status: 'ok', name: 'tomu-fpga (edited).kicad_pcb', path: 'incoming/edited/tomu-fpga (edited).kicad_pcb', id: 77, size: 1000, mod_time: 5 } };
+  await toLibrary.click();
+  await expect(page.getByText('incoming/edited/tomu-fpga (edited).kicad_pcb')).toBeVisible();
+  await expect(state).toContainText('Every change is saved in the library');
+  await expect(toLibrary).toBeDisabled();
+  await expect(page.getByTestId('edit-log-mark')).toContainText('Saved in the library');
+  await expect(page.getByTestId('board-tab-unsaved')).toHaveCount(0);
+
+  await type('V2');
+  await expect(state).toContainText('1 change not in the file yet');
+  answer = { status: 200, body: { status: 'replaced', name: 'tomu-fpga (edited).kicad_pcb', path: 'incoming/edited/tomu-fpga (edited).kicad_pcb', id: 77, size: 1001, mod_time: 6 } };
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
+  await expect(state).toContainText('Every change is saved in the library');
+  // somebody else changed the file: a new one beside it, never over it
+  await type('V3');
+  answer = { status: 409, body: { status: 'conflict' } };
+  await toLibrary.click();
+  await expect.poll(() => sent.length).toBe(5);
+  expect(sent).toEqual(['new', 'new', 'replace 77', 'replace 77', 'new']);
+  await expect(state).toContainText('1 change not in the file yet');
+  // what the file has was taken back
+  await page.getByTestId('edit-undo').click();
+  await page.getByTestId('edit-undo').click();
+  await expect(state).toContainText('You took back changes the file still has');
+});
+
+test('a downloaded copy brings its history along', async ({ page, browser }, info) => {
+  await open(page);
   await select(page, 'R9');
-  await page.getByTestId('edit-part-value').fill('V1');
+  await page.getByTestId('edit-part-name').fill('R900');
   await page.keyboard.press('Enter');
-  await expect(state).toContainText('1 edit not in a file yet');
-  const toLibrary = page.getByTestId('edit-save-library');
-  if (await toLibrary.count()) {
-    await toLibrary.click();
-    await expect(page.getByText('disk full')).toBeVisible();
-    await expect(state).toContainText('1 edit not in a file yet');
-    fail = false;
-    await toLibrary.click();
-    await expect(page.getByText('incoming/x (2).kicad_pcb')).toBeVisible();
-    await expect(state).toContainText('Every edit is in the last saved file');
-  }
-  await select(page, 'R9');
-  await page.getByTestId('edit-part-value').fill('V2');
+  await page.getByTestId('edit-part-value').fill('4K7');
   await page.keyboard.press('Enter');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('edit-export').click()]);
-  expect(dl.suggestedFilename()).toMatch(/^tomu-fpga\.edited \d{4}-\d\d-\d\d \d{4}\.kicad_pcb$/);
-  await expect(state).toContainText('Every edit is in the last saved file');
-  // undone and done differently: the file no longer holds these edits
-  await page.getByTestId('edit-undo').click();
-  await select(page, 'R9');
-  await page.getByTestId('edit-part-value').fill('V3');
-  await page.keyboard.press('Enter');
-  await expect(state).toContainText('differ from the last saved file');
+  expect(dl.suggestedFilename()).toBe('tomu-fpga (edited).kicad_pcb');
+  const file = info.outputPath('copy.kicad_pcb');
+  await dl.saveAs(file);
+  const text = readFileSync(file, 'utf8');
+  const load = (p: Page) => p.evaluate(async t => { await (window as any).__boardStore.loadFile(new File([t], 'tomu-fpga (edited).kicad_pcb', { lastModified: 9 })); }, text);
+
+  // here it is the copy itself: everything can be undone
+  await page.evaluate(() => { const b = (window as any).__boardStore; b.closeTab(b.activeTabId); });
+  await load(page);
+  await expect.poll(() => draftId(page)).toBeTruthy();
+  await expect.poll(() => log(page)).toHaveLength(2);
+
+  // elsewhere the file says what was done to it, and by a new edit goes on
+  const ctx = await browser.newContext(), far = await ctx.newPage();
+  await open(far, { name: 'tomu-fpga (edited).kicad_pcb', text });
+  const card = far.getByTestId('edit-card');
+  await expect(card).toHaveAttribute('data-state', 'saved');
+  await expect(card).toContainText('Original tomu-fpga.kicad_pcb is untouched');
+  await expect(card.getByTestId('edit-count')).toHaveText('2');
+  await expect(card.getByTestId('edit-log')).toContainText('R9 → R900');
+  await expect(far.getByTestId('edit-undo')).toBeDisabled();
+  await select(far, 'U9');
+  await far.getByTestId('edit-part-value').fill('NEXT');
+  await far.keyboard.press('Enter');
+  await expect(card.getByTestId('edit-count')).toHaveText('3');
+  await expect(card).toHaveAttribute('data-state', 'unsaved');
+  const again = await far.evaluate(() => (window as any).__boardEditStore.exportKiCad().fileName);
+  expect(again).toBe('tomu-fpga (edited).kicad_pcb');
+  await ctx.close();
 });

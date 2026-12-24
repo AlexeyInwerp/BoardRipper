@@ -698,6 +698,8 @@ type DatabankStats struct {
 	DbSizeBytes      int64 `json:"db_size_bytes"`
 	ReclaimableBytes int64 `json:"reclaimable_bytes"` // free-list pages recoverable by Optimize (VACUUM)
 	LastFileScanAt   int64 `json:"last_file_scan_at"`
+	// FilesRev counts the rows that changed between full scans.
+	FilesRev int64 `json:"files_rev,omitempty"`
 }
 
 // Stats returns aggregate database statistics.
@@ -725,6 +727,7 @@ func (db *DB) Stats(dataDir string) (*DatabankStats, error) {
 	if v, err := db.GetConfig("last_file_scan_at"); err == nil && v != "" {
 		fmt.Sscanf(v, "%d", &s.LastFileScanAt)
 	}
+	s.FilesRev = db.filesRev()
 
 	// Reclaimable space = free-list pages × page size. Surfaced so the UI can
 	// nudge "Optimize" when a bloated DB carries hundreds of MB of dead pages.
@@ -735,26 +738,46 @@ func (db *DB) Stats(dataDir string) (*DatabankStats, error) {
 	return s, nil
 }
 
+// filesRev counts row changes neither the file count nor the last full scan
+// shows: a file saved over its earlier version (IndexFile). Without it every
+// browser but the one that saved keeps listing the old row from its cache.
+func (db *DB) filesRev() (n int64) {
+	if v, err := db.GetConfig("files_rev"); err == nil && v != "" {
+		fmt.Sscanf(v, "%d", &n)
+	}
+	return n
+}
+
+func (db *DB) bumpFilesRev() error {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	_, err := db.writer.Exec(`INSERT INTO config (key, value) VALUES ('files_rev', '1')
+		ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`)
+	return err
+}
+
 // FilesETag returns a fast-to-compute ETag for the /api/databank/files
-// response, matching the client-side cache signature exactly:
-// `${last_file_scan_at}:${boards+pdfs}`. Used for HTTP 304 responses so a
-// client without IDB (cleared site data, different browser) can skip the
-// multi-MB list transfer when it's already current.
+// response, matching the client-side cache signature exactly
+// (`signatureFor` in library-cache.ts, from the same numbers in Stats):
+// `${last_file_scan_at}:${boards+pdfs}`, then `:${files_rev}` once there is
+// one. Used for HTTP 304 responses so a client without IDB (cleared site
+// data, different browser) can skip the multi-MB list transfer when it's
+// already current.
 func (db *DB) FilesETag() (string, error) {
-	// The newest scan_time covers a row that changed without the count or the
-	// last full scan moving: an edited copy saved over its earlier version.
 	var total int
-	var newest int64
 	if err := db.reader.QueryRow(
-		`SELECT COUNT(*), COALESCE(MAX(scan_time), 0) FROM files WHERE file_type IN ('board','pdf')`,
-	).Scan(&total, &newest); err != nil {
+		`SELECT COUNT(*) FROM files WHERE file_type IN ('board','pdf')`,
+	).Scan(&total); err != nil {
 		return "", err
 	}
 	var lastScan int64
 	if v, err := db.GetConfig("last_file_scan_at"); err == nil && v != "" {
 		fmt.Sscanf(v, "%d", &lastScan)
 	}
-	return fmt.Sprintf(`"%d:%d:%d"`, lastScan, total, newest), nil
+	if rev := db.filesRev(); rev > 0 {
+		return fmt.Sprintf(`"%d:%d:%d"`, lastScan, total, rev), nil
+	}
+	return fmt.Sprintf(`"%d:%d"`, lastScan, total), nil
 }
 
 // ResetAll wipes all scan data from the database.

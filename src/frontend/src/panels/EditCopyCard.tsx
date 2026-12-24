@@ -11,8 +11,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { IconArrowBackUp, IconArrowForwardUp, IconCheck, IconChevronDown, IconChevronRight, IconCpu2, IconDeviceFloppy, IconDownload, IconFileExport, IconFolderOpen, IconInbox, IconPencil, IconQuestionMark, IconRobot, IconUser } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
-import { boardEditStore, unsavedSince } from '../store/board-edit-store';
-import type { SavedMark } from '../store/edit-drafts';
+import { boardEditStore } from '../store/board-edit-store';
+import { unsavedSince, type SavedMark } from '../store/edit-drafts';
 import { checkSaveTarget, saveEdited, useSaveTarget, useSaving } from '../store/board-edit-save';
 import { fmtDateTime } from '../i18n';
 import { useLanguage, useT } from '../i18n/react';
@@ -158,7 +158,7 @@ export function EditCopyCard({ run }: { run: (f: () => void) => void }) {
         </div>
       )}
       <div className={`ed-save-state${!s.kept && s.unsaved > 0 ? ' bad' : copy && done ? ' ok' : ''}`} data-testid="edit-save-state">{state}</div>
-      {s.held > 0 && <div className="ed-dim">{t('edit.save.held', '{n, plural, one {# edit does} other {# edits do}} not fit this board and are not in the file, see the Log.', { n: s.held })}</div>}
+      {s.held > 0 && <div className="ed-dim">{t('edit.save.held', '{n, plural, one {# edit does} other {# edits do}} not fit this board and are not in the file, see the list of changes.', { n: s.held })}</div>}
       {others.map(d => {
         const n = unsavedSince(d.ops, d.saved ?? d.downloaded).n;
         return (

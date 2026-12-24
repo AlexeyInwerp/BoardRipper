@@ -20,9 +20,10 @@ const subscribe = (cb: () => void) => editedCopies.subscribe(cb);
 const useEdited = () => useSyncExternalStore(subscribe, () => editedCopies.list);
 
 /** Open an entry: the copy this browser keeps with everything undoable, else
- *  the library file. The schematics linked to it come along. */
+ *  the library file — also when that was saved on into from another device. The schematics linked to it come along. */
 async function openEdited(e: EditedBoard, openFile: (f: DatabankFile) => void) {
-  if (!e.draft) { if (e.row) openFile(e.row); return; }
+  const file = e.draft ? !e.unsaved && await boardEditStore.newerFile(e.draft) : e.row;
+  if (file || !e.draft) { if (file) openFile(file); return; }
   if (!(await boardEditStore.openDraft(e.draft.id))) return;
   const from = e.row?.id ?? e.draft.base.fileId;
   const tabId = boardEditStore.tabOfDraft(e.draft.id);

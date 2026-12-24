@@ -2,6 +2,7 @@ package databank
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -58,17 +59,68 @@ func TestEditedMarksFollowTheFile(t *testing.T) {
 	// Saved again: IndexFile (upload) and a later scan both follow.
 	os.WriteFile(abs, []byte(editedHead[:len(editedHead)-1]+"  ; longer\n)"), 0o644)
 	os.Chtimes(abs, time.Now(), time.Now().Add(5*time.Second))
-	db.writer.Exec(`UPDATE files SET edited_copy = 'abc123 3 op3', scan_time = 1`)
+	db.writer.Exec(`UPDATE files SET edited_copy = 'abc123 3 op3'`)
 	tag, _ := db.FilesETag()
 	if rec, err = s.IndexFile(rel, nil); err != nil || rec.EditedCopy != "abc123 4 op4" {
 		t.Fatalf("IndexFile: %+v %v", rec, err)
 	}
-	if again, _ := db.FilesETag(); again == tag {
+	again, _ := db.FilesETag()
+	if again == tag {
 		t.Fatal("a replaced file must change the list's ETag")
+	}
+	// what the browser builds from the stats must be the same string, or its
+	// stored list never matches again
+	if st, _ := db.Stats(t.TempDir()); again != fmt.Sprintf(`"%d:%d:%d"`, st.LastFileScanAt, st.Boards+st.Pdfs, st.FilesRev) {
+		t.Fatalf("stats %+v do not spell %s", st, again)
 	}
 	os.WriteFile(abs, []byte("(kicad_pcb)"), 0o644)
 	s.Scan()
 	if rec, _ = db.GetFileByID(context.Background(), rec.ID); rec.EditedCopy != "" || rec.EditedFrom != "" {
 		t.Fatalf("overwritten with a plain board: %+v", rec)
+	}
+}
+
+// A board known by its folder only: the copy in incoming/edited/ has nothing
+// in its path that says so, and files under the original's device.
+func TestEditedCopyTakesTheOriginalsDevice(t *testing.T) {
+	root := t.TempDir()
+	db, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := NewScanner(db, root, root)
+	write := func(rel, body string) {
+		abs := filepath.Join(root, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(abs), 0o755)
+		if err := os.WriteFile(abs, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	copyOf := func(id, name string) string {
+		return `(kicad_pcb (property "BoardRipper.copy" "` + id + ` 1 a") (property "BoardRipper.original" "` + name + `"))`
+	}
+	write("Consoles/main layer.kicad_pcb", "(kicad_pcb)")
+	write("A/same.kicad_pcb", "(kicad_pcb )")
+	write("B/same.kicad_pcb", "(kicad_pcb  )")
+	s.Scan()
+	db.writer.Exec(`UPDATE files SET manufacturer = 'Sony', model = 'PlayStation 5' WHERE path LIKE 'Consoles/%'`)
+	db.writer.Exec(`UPDATE files SET manufacturer = 'X', model = substr(path, 1, 1) WHERE path LIKE '%same%'`)
+
+	up := "incoming/edited/main layer (edited).kicad_pcb"
+	write(up, copyOf("c1", "Main Layer.kicad_pcb"))
+	rec, err := s.IndexFile(up, nil)
+	if err != nil || rec.Model != "PlayStation 5" || rec.Manufacturer != "Sony" || rec.EditedCopy != "c1 1 a" {
+		t.Fatalf("upload: %+v %v", rec, err)
+	}
+	// put there by hand, found by a scan
+	write("incoming/copied.kicad_pcb", copyOf("c2", "main layer.kicad_pcb"))
+	write("incoming/edited/same (edited).kicad_pcb", copyOf("c3", "same.kicad_pcb"))
+	s.Scan()
+	if rec, _ = db.GetFileByPath("incoming/copied.kicad_pcb"); rec == nil || rec.Model != "PlayStation 5" {
+		t.Fatalf("scan: %+v", rec)
+	}
+	if rec, _ = db.GetFileByPath("incoming/edited/same (edited).kicad_pcb"); rec == nil || rec.Model != "" {
+		t.Fatalf("two different originals: must stay without a device: %+v", rec)
 	}
 }

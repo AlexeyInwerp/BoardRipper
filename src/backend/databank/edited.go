@@ -73,3 +73,49 @@ func (db *DB) SetEdited(id int64, copyStamp, from string) error {
 	_, err := db.writer.Exec(`UPDATE files SET edited_from = ?, edited_copy = ? WHERE id = ?`, nullStr(from), nullStr(copyStamp), id)
 	return err
 }
+
+// InheritFromOriginals files edited copies under the device of the board they
+// were made from. A copy named after its board number sorts itself; most
+// boards of a library are known by their folder only ("Game Consoles/PS5/…"),
+// and a copy lies in incoming/edited/. The original is found by its file name
+// and is taken only when every file of that name says the same. Zero as id
+// goes over all copies without a device.
+func (db *DB) InheritFromOriginals(id int64) (int64, error) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	const known = `(COALESCE(o.board_number,'') <> '' OR COALESCE(o.model,'') <> '' OR COALESCE(o.manufacturer,'') <> '')`
+	rows, err := db.writer.Query(`
+		SELECT c.id, MIN(o.id) FROM files c JOIN files o
+			ON o.filename = c.edited_from COLLATE NOCASE AND o.edited_copy IS NULL AND `+known+`
+		WHERE c.edited_from IS NOT NULL AND (? = 0 OR c.id = ?)
+			AND COALESCE(c.board_number,'') = '' AND COALESCE(c.model,'') = ''
+		GROUP BY c.id
+		HAVING COUNT(DISTINCT COALESCE(o.board_number,'') || char(1) || COALESCE(o.model,'') || char(1) || COALESCE(o.manufacturer,'')) = 1`, id, id)
+	if err != nil {
+		return 0, err
+	}
+	var pairs [][2]int64
+	for rows.Next() {
+		var p [2]int64
+		if err := rows.Scan(&p[0], &p[1]); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		pairs = append(pairs, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	const cols = `board_number, manufacturer, model, board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex`
+	var n int64
+	for _, p := range pairs {
+		r, err := db.writer.Exec(`UPDATE files SET (`+cols+`) = (SELECT `+cols+` FROM files WHERE id = ?) WHERE id = ?`, p[1], p[0])
+		if err != nil {
+			return n, err
+		}
+		c, _ := r.RowsAffected()
+		n += c
+	}
+	return n, nil
+}

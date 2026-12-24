@@ -14,7 +14,7 @@
 import { Emitter } from './emitter';
 import { log } from './log-store';
 import { withIds, type LoggedOp } from '../editor/edit-log';
-import { editedName } from '../editor/edit-trail';
+import { editedName, trailStamp } from '../editor/edit-trail';
 
 /** A file this copy was written to, and the log entries it holds: the first
  *  `n` of the draft's own, the last of them `id`. */
@@ -55,6 +55,18 @@ export interface Draft {
   downloaded: SavedMark | null;
   updatedAt: number;
   rev: number;
+}
+
+/** The mark of the file with this stamp among those a copy was saved to. */
+export function markWith(d: Pick<Draft, 'copy' | 'past' | 'ops' | 'saved' | 'downloaded'>, stamp: string): SavedMark | undefined {
+  return [d.saved, d.downloaded].find(m => m && m.n > 0 && trailStamp({ copy: d.copy, ops: [...d.past, ...d.ops.slice(0, m.n)] }) === stamp) ?? undefined;
+}
+
+/** Changes that are not in the file `m` points to; all of them without one. */
+export function unsavedSince(ops: readonly LoggedOp[], m: SavedMark | null): { n: number; diverged: boolean } {
+  if (!m) return { n: ops.length, diverged: false };
+  if (m.n === 0 || ops[m.n - 1]?.id === m.id) return { n: ops.length - m.n, diverged: false };
+  return { n: Math.max(1, ops.length - m.n), diverged: true };
 }
 
 const DB_NAME = 'boardripper-edited-boards';
