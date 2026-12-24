@@ -250,7 +250,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 
 	// A ZIP / 7z / RAR is unpacked into its own folder under incoming/.
 	if archive.Kind(header.Filename) != "" {
-		h.uploadArchive(w, file, filepath.Base(header.Filename))
+		h.uploadArchive(w, r, file, filepath.Base(header.Filename))
 		return
 	}
 
@@ -415,7 +415,7 @@ type archiveFileResult struct {
 // dedup, never overwrite, index — so the response lists them with the same
 // ok / renamed / exists statuses. Other entries are left in the archive and
 // counted; the archive itself is not kept.
-func (h *FileHandler) uploadArchive(w http.ResponseWriter, file io.Reader, name string) {
+func (h *FileHandler) uploadArchive(w http.ResponseWriter, r *http.Request, file io.Reader, name string) {
 	incomingRoot := filepath.Join(h.scanRootFn(), incomingSubdir)
 	if err := os.MkdirAll(incomingRoot, 0o755); err != nil {
 		http.Error(w, "Failed to create incoming folder (library mount read-only?): "+err.Error(), http.StatusInternalServerError)
@@ -514,6 +514,7 @@ func (h *FileHandler) uploadArchive(w http.ResponseWriter, file io.Reader, name 
 	log.Printf("Upload: unpacked %s → %s (%d files, %d other entries left out: %s)", name, folderRel, len(results), len(skipped), strings.Join(skipped[:min(len(skipped), 5)], ", "))
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
+	h.recordOperation(r, "file_archive_upload_completed", filepath.ToSlash(filepath.Join(incomingSubdir, folderRel)), http.StatusOK)
 }
 
 // freeDirName is freeDestName for a folder: "name (n)", with no extension
