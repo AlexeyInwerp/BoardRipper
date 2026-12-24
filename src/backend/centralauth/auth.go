@@ -359,15 +359,70 @@ func bearerToken(r *http.Request) string {
 
 func permissionForRequest(method, path string) string {
 	if path == "/api/central/logout" && method == http.MethodPost { return "session.logout" }
-	if method != http.MethodGet && method != http.MethodHead { return "" }
+
 	switch {
-	case path == "/api/central/me": return "session.view"
-	case path == "/api/files" || strings.HasPrefix(path,"/api/files/path/") || (strings.HasPrefix(path,"/api/files/") && path!="/api/files/probe"): return "vault.read"
-	case path == "/api/databank/files" || strings.HasPrefix(path,"/api/databank/files/") || path=="/api/databank/tree" || path=="/api/databank/search" || path=="/api/databank/search/stream" || path=="/api/databank/browse": return "databank.view"
-	case strings.HasPrefix(path,"/api/boards/"): return "boardview.view"
-	case path=="/api/pdfindex/stats" || strings.HasPrefix(path,"/api/pdfindex/status/"): return "pdfindex.view"
-	default: return ""
+	case path == "/api/central/me":
+		if method == http.MethodGet { return "session.view" }
+	case path == "/api/files" || strings.HasPrefix(path, "/api/files/"):
+		switch method {
+		case http.MethodGet, http.MethodHead: return "vault.read"
+		case http.MethodDelete: return "vault.delete"
+		}
+	case path == "/api/upload":
+		if method == http.MethodPost { return "vault.upload" }
+	case path == "/api/vault/folders":
+		switch method {
+		case http.MethodGet, http.MethodHead: return "vault.read"
+		case http.MethodPost, http.MethodPatch: return "vault.manage"
+		case http.MethodDelete: return "vault.delete"
+		}
+	case strings.HasPrefix(path, "/api/databank/"):
+		switch method {
+		case http.MethodGet, http.MethodHead: return "databank.view"
+		case http.MethodPost:
+			switch path {
+			case "/api/databank/scan", "/api/databank/scan/stop",
+				"/api/databank/autobind/preview", "/api/databank/autobind/run",
+				"/api/databank/dedup/run", "/api/databank/dedup/stop":
+				return "databank.use"
+			case "/api/databank/optimize":
+				return "databank.manage"
+			default:
+				return "databank.edit"
+			}
+		case http.MethodPut, http.MethodPatch:
+			return "databank.edit"
+		case http.MethodDelete:
+			if path == "/api/databank/reset" || path == "/api/databank/autobind" { return "databank.manage" }
+			return "databank.edit"
+		}
+	case strings.HasPrefix(path, "/api/boards/"):
+		switch method {
+		case http.MethodGet, http.MethodHead: return "boardview.view"
+		case http.MethodPost, http.MethodPut, http.MethodPatch: return "boardview.edit"
+		case http.MethodDelete: return "boardview.edit"
+		}
+	case strings.HasPrefix(path, "/api/pdfindex/"):
+		switch method {
+		case http.MethodGet, http.MethodHead: return "pdfindex.view"
+		case http.MethodPost:
+			if path == "/api/pdfindex/run" { return "pdfindex.use" }
+			return "pdfindex.manage"
+		case http.MethodPut, http.MethodPatch, http.MethodDelete:
+			return "pdfindex.manage"
+		}
+	case path == "/api/worklists" || strings.HasPrefix(path, "/api/worklists/"):
+		switch method {
+		case http.MethodGet, http.MethodHead: return "worklists.view"
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete: return "worklists.edit"
+		}
+	case path == "/api/config":
+		switch method {
+		case http.MethodGet, http.MethodHead: return "settings.view"
+		case http.MethodPut, http.MethodPatch: return "settings.manage"
+		}
 	}
+	return ""
 }
 
 // Middleware is fail-closed for every API route in Central Server mode.
