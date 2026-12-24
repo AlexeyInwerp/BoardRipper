@@ -49,7 +49,7 @@ export interface DatabankFile {
   path: string;
   filename: string;
   extension: string;
-  file_type: 'board' | 'pdf';
+  file_type: 'board' | 'pdf' | 'bios' | 'image';
   size: number;
   mod_time: number;
   scan_time: number;
@@ -307,7 +307,7 @@ export type ViewMode = 'history' | 'metadata' | 'folders' | 'model' | 'search' |
 /** Entry in the recently-opened history */
 export interface RecentItem {
   fileName: string;
-  fileType: 'board' | 'pdf';
+  fileType: 'board' | 'pdf' | 'bios' | 'image';
   path: string;
   openedAt: number;
   /** Databank file ID (if available) */
