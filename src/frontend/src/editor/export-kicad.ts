@@ -33,6 +33,7 @@
 import type { BoardData, Pad, Part, Pin, Point } from '../parsers/types';
 import { getFormat } from '../parsers/registry';
 import { isCopperLayerName } from '../store/copper-layers';
+import { encodeTrail, type EditTrail } from './edit-trail';
 
 const MM = 0.0254;
 const f = (v: number) => {
@@ -57,6 +58,8 @@ export interface KiCadExportOptions {
   title?: string;
   /** Write silkscreen lines (default true). */
   silkscreen?: boolean;
+  /** The edit log to carry in the file (`edit-trail.ts`). */
+  trail?: EditTrail;
 }
 
 /** Does the viewer draw this board Y up? One rule with the 2D and 3D views. */
@@ -133,6 +136,8 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   [...userLayer].forEach(([i, kn], k) => out.push(`    (${50 + k} ${q(kn)} user ${q(fileLayers[i] || kn)})`));
   out.push(`  )`);
   out.push(`  (setup (pad_to_mask_clearance 0))`);
+  // Where KiCad itself writes board properties: after the setup, before the nets.
+  if (opts.trail) for (const [k, v] of encodeTrail(opts.trail)) out.push(`  (property ${q(k)} ${q(v)})`);
   out.push(`  (net 0 "")`);
   for (const [n, id] of netIds) out.push(`  (net ${id} ${q(n)})`);
 

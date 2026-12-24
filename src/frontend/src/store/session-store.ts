@@ -1,4 +1,5 @@
 import { boardStore } from './board-store';
+import { boardEditStore } from './board-edit-store';
 import { boardCache } from './board-cache';
 import { pdfStore } from './pdf-store';
 import { log } from './log-store';
@@ -15,6 +16,8 @@ export interface SessionEntry {
   fileSize: number;
   fileLastModified: number;
   fileId?: number;
+  /** An edited copy (store/edit-drafts.ts); the file is what it was made on. */
+  draftId?: string;
   active?: boolean;
 }
 
@@ -32,6 +35,7 @@ function snapshot(): SessionEntry[] {
     fileSize: b.fileSize,
     fileLastModified: b.fileLastModified,
     fileId: b.fileId,
+    draftId: b.draftId,
     active: b.active || undefined,
   }));
   const pdfs: SessionEntry[] = pdfStore.openPdfEntries().map(p => ({
@@ -110,7 +114,7 @@ export async function restoreSession(session: SavedSession): Promise<void> {
     await databankStore.whenFilesComplete();
   }
   const unavailable: string[] = [];
-  let activeBoardName: string | null = null;
+  let activeBoard: SessionEntry | null = null;
   let opened = 0;   // count only items that genuinely opened (a panel/tab), not just loaded
 
   for (const e of session.entries) {
@@ -121,7 +125,9 @@ export async function restoreSession(session: SavedSession): Promise<void> {
         null;
 
       if (e.kind === 'board') {
-        if (dbFile && dbFile.file_type === 'board') {
+        if (e.draftId && await boardEditStore.openDraft(e.draftId)) {
+          // the copy with its changes; its file came from beside it
+        } else if (dbFile && dbFile.file_type === 'board') {
           const file = await databankStore.fetchFileBuffer(dbFile);
           await boardStore.loadFile(file);
           boardStore.setTabFileId(e.fileName, dbFile.id);   // tag for binding rehydration below
@@ -130,7 +136,7 @@ export async function restoreSession(session: SavedSession): Promise<void> {
           continue;
         }
         opened++;
-        if (e.active) activeBoardName = e.fileName;
+        if (e.active) activeBoard = e;
       } else {
         // pdf — must replicate openPdfFiles' full sequence (addPdf + loadFile +
         // ensurePdfPanel), otherwise the doc loads invisibly and never opens a panel.
@@ -177,8 +183,9 @@ export async function restoreSession(session: SavedSession): Promise<void> {
     }
   }
 
-  if (activeBoardName) {
-    const tab = boardStore.tabs.find(t => t.fileName === activeBoardName);
+  if (activeBoard) {
+    const { fileName, draftId } = activeBoard as SessionEntry;
+    const tab = boardStore.tabs.find(t => t.fileName === fileName && t.draft?.id === draftId) ?? boardStore.tabs.find(t => t.fileName === fileName);
     if (tab) boardStore.switchTab(tab.id);
   }
 

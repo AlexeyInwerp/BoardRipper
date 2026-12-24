@@ -354,6 +354,8 @@ function App() {
     boardStore.onTabCreated = (tabId, fileName) => {
       ensureBoardPanel(tabId, fileName);
     };
+    // A board becomes an edited copy with its first change, and back again.
+    boardStore.onTabRenamed = (tabId, title) => { api.getPanel(boardPanelId(tabId))?.api.setTitle(title); };
     boardStore.onTabClosed = (tabId) => {
       try {
         const panel = api.getPanel(boardPanelId(tabId));

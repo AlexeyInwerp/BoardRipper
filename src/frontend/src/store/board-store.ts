@@ -179,7 +179,15 @@ export interface BoardTab {
    *  file's data — revision switch, ghost and alternate filters, re-parse —
    *  starts from here, and the edit log is replayed on the result. */
   unedited?: BoardData;
+  /** Set while this tab shows an edited copy instead of the file itself
+   *  (store/board-edit-store.ts). `fileName` stays the original's. */
+  draft?: TabDraft;
+  /** The file the board was read from; absent on a tab restored from the cache. */
+  file?: File;
 }
+
+/** What a tab says about the edited copy it shows. */
+export interface TabDraft { id: string; title: string; unsaved: number }
 
 export interface PdfEntry {
   file: File;
@@ -717,9 +725,12 @@ class BoardStore extends Emitter {
    *  Kept so "reparse current board" can re-read the raw bytes without
    *  re-prompting the user. Cleared when a tab closes. File references are
    *  cheap Blob handles — memory cost is negligible. */
-  private _openFiles: Map<string, File> = new Map();
   /** Callback fired when a new board tab is created (tabId, fileName) */
   onTabCreated: ((tabId: number, fileName: string) => void) | null = null;
+  onTabRenamed: ((tabId: number, title: string) => void) | null = null;
+  /** Asked first with every KiCad file: true when it is the saved file of an
+   *  edited copy this browser keeps, which then opened in its place. */
+  openAsDraft: ((file: File) => Promise<boolean>) | null = null;
   /** Callback fired when a board tab is closed (tabId) */
   onTabClosed: ((tabId: number) => void) | null = null;
 
@@ -769,10 +780,10 @@ class BoardStore extends Emitter {
   /** Identity of every open board tab, for session persistence. fileSize /
    *  lastModified come from the in-memory File when present, else from the
    *  cacheKey (`${fileName}:${size}:${lastModified}`). */
-  openBoardEntries(): { fileName: string; fileSize: number; fileLastModified: number; fileId?: number; active: boolean }[] {
+  openBoardEntries(): { fileName: string; fileSize: number; fileLastModified: number; fileId?: number; draftId?: string; active: boolean }[] {
     return this._tabs.map(t => {
       const { size, lastModified } = this.fileIdentity(t);
-      return { fileName: t.fileName, fileSize: size, fileLastModified: lastModified, fileId: t.fileId, active: t.id === this._activeTabId };
+      return { fileName: t.fileName, fileSize: size, fileLastModified: lastModified, fileId: t.fileId, draftId: t.draft?.id, active: t.id === this._activeTabId };
     });
   }
 
@@ -780,7 +791,7 @@ class BoardStore extends Emitter {
    *  prefs): from the in-memory File when present, else from the cacheKey —
    *  a tab restored from the cache has no File. */
   private fileIdentity(t: BoardTab): { name: string; size: number; lastModified: number } {
-    const f = this._openFiles.get(t.fileName);
+    const f = t.file;
     let size = f?.size ?? 0;
     let modified = f?.lastModified ?? 0;
     if ((!size || !modified) && t.cacheKey) {
@@ -797,8 +808,24 @@ class BoardStore extends Emitter {
   /** Tag an open board tab with its databank file id (after a drop is ingested
    *  or when opened from the Library). No-op if no tab matches the name. */
   setTabFileId(fileName: string, fileId: number) {
-    const tab = this._tabs.find(t => t.fileName === fileName);
+    const tab = this._tabs.find(t => t.fileName === fileName && !t.draft) ?? this._tabs.find(t => t.fileName === fileName);
     if (tab && tab.fileId !== fileId) { tab.fileId = fileId; this.notify(); }
+  }
+
+  /** The name a tab goes by: the edited copy's, else its file's. */
+  tabTitle(tab: BoardTab): string { return tab.draft?.title ?? tab.fileName; }
+  /** Identity of a tab's file by name, size and time. */
+  tabFile(tabId: number): { name: string; size: number; lastModified: number } | null {
+    const tab = this.getTab(tabId);
+    return tab ? this.fileIdentity(tab) : null;
+  }
+  /** The tab shows an edited copy from now on, or the file itself again. */
+  setTabDraft(tabId: number, draft: TabDraft | undefined) {
+    const tab = this.getTab(tabId), was = tab?.draft;
+    if (!tab || (was?.id === draft?.id && was?.title === draft?.title && was?.unsaved === draft?.unsaved)) return;
+    tab.draft = draft;
+    if (was?.title !== draft?.title) this.onTabRenamed?.(tabId, this.tabTitle(tab));
+    this.notify();
   }
 
   get board(): BoardData | null {
@@ -985,29 +1012,26 @@ class BoardStore extends Emitter {
   autoBindPdf(pdfFileName: string): string | null {
     const matchName = findBestNameMatch(pdfFileName, this._tabs.map(t => t.fileName));
     if (!matchName) return null;
-    const tab = this._tabs.find(t => t.fileName === matchName);
-    if (!tab) return null;
-    if (!tab.pdfFileNames.includes(pdfFileName)) {
+    const tabs = this._tabs.filter(t => t.fileName === matchName && !t.pdfFileNames.includes(pdfFileName));
+    for (const tab of tabs) {
       tab.pdfFileNames.push(pdfFileName);
-      const entry = this._pdfFiles.get(pdfFileName);
-      if (entry) entry.boundTabIds.add(tab.id);
-      this.notify();
+      this._pdfFiles.get(pdfFileName)?.boundTabIds.add(tab.id);
     }
+    if (tabs.length) this.notify();
     return matchName;
   }
 
   /** Try to auto-bind a board tab to an existing PDF by partial filename match */
   autoBindBoard(boardFileName: string) {
-    const tab = this._tabs.find(t => t.fileName === boardFileName);
-    if (!tab) return;
-    const pdfNames = [...this._pdfFiles.keys()];
-    const match = findBestNameMatch(boardFileName, pdfNames);
-    if (match && !tab.pdfFileNames.includes(match)) {
+    const match = findBestNameMatch(boardFileName, [...this._pdfFiles.keys()]);
+    if (!match) return;
+    // the original and its edited copy may both be open under this name
+    const tabs = this._tabs.filter(t => t.fileName === boardFileName && !t.pdfFileNames.includes(match));
+    for (const tab of tabs) {
       tab.pdfFileNames.push(match);
-      const entry = this._pdfFiles.get(match);
-      if (entry) entry.boundTabIds.add(tab.id);
-      this.notify();
+      this._pdfFiles.get(match)?.boundTabIds.add(tab.id);
     }
+    if (tabs.length) this.notify();
   }
 
   get selectedPart(): Part | null {
@@ -1051,12 +1075,13 @@ class BoardStore extends Emitter {
 
   /** Build a fresh BoardTab with default view state, register it as the active
    *  tab, and notify. Shared by loadFile and loadFromCache. */
-  private makeTab(fileName: string): BoardTab {
+  private makeTab(fileName: string, draft?: TabDraft): BoardTab {
     const id = nextTabId++;
     const vp = loadViewPrefs();
     const tab: BoardTab = {
       id,
       fileName,
+      draft,
       board: null,
       selection: { ...emptySelection, adjacentNets: new Set<string>() },
       showTop: true,
@@ -1098,7 +1123,7 @@ class BoardStore extends Emitter {
 
   /** Apply a cached BoardData onto a freshly-made tab (rotation, sides, layers,
    *  filters, parser-note toasts, auto-bind). Shared by loadFile's cache-hit
-   *  path and loadFromCache. Does NOT touch _openFiles or applySavedViewPrefs. */
+   *  path and loadFromCache. Does NOT touch tab.file or applySavedViewPrefs. */
   private applyCachedBoard(tab: BoardTab, cached: BoardData, fileName: string, fileSize: number, lastModified: number): void {
     flagMechanicalParts(cached.parts);
     tab.board = cached;
@@ -1144,8 +1169,9 @@ class BoardStore extends Emitter {
     this.autoBindBoard(fileName);
   }
 
-  async loadFile(file: File) {
-    const existing = this._tabs.find(t => t.fileName === file.name);
+  async loadFile(file: File, opts: { draft?: TabDraft; asFile?: boolean } = {}) {
+    const { draft } = opts;
+    const existing = this._tabs.find(t => (draft ? t.draft?.id === draft.id : t.fileName === file.name && !t.draft));
     if (existing) {
       this._activeTabId = existing.id;
       this.notify();
@@ -1162,21 +1188,23 @@ class BoardStore extends Emitter {
 
     // Guard against concurrent loads of the same file. Same dismiss
     // rationale as above — fetchFileBuffer already opened the overlay.
-    if (this._loading.has(file.name)) {
+    const title = draft?.title ?? file.name;
+    if (this._loading.has(title)) {
       loadProgressStore.dismiss();
       return;
     }
-    this.setLoading(file.name, true);
+    this.setLoading(title, true);
 
     try {
-      const tab = this.makeTab(file.name);
+      if (!draft && !opts.asFile && /\.kicad_pcb$/i.test(file.name) && await this.openAsDraft?.(file)) return;
+      const tab = this.makeTab(file.name, draft);
       const id = tab.id;
+      tab.file = file;
       // makeTab already called notify() — the tab is visible from this point.
 
       try {
         loadProgressStore.start(file.name, file.size);
         loadProgressStore.setPhase(t('load.phase.cacheLookup', 'Cache lookup'), t('load.phase.cacheLookupDetail', 'Checking the local cache for a previously parsed board'));
-        this._openFiles.set(file.name, file);
         const cached = await boardCache.get(file.name, file.size, file.lastModified);
         if (cached) {
           loadProgressStore.pushLog(`Cache hit: ${cached.parts.length} parts, ${cached.nets.size} nets`);
@@ -1192,15 +1220,14 @@ class BoardStore extends Emitter {
           // is actually waiting on, especially on cold-cache opens of large
           // boards like NM-G611. Renderer calls finishIfMatching when done.
           loadProgressStore.setPhase(t('load.phase.buildingScene', 'Building scene'), t('load.phase.buildingSceneDetail', 'Preparing the renderer and drawing the first frame'));
-          this.markSceneBuilding(id, file.name);
-          this.onTabCreated?.(id, file.name);
+          this.markSceneBuilding(id, title);
+          this.onTabCreated?.(id, title);
           this.notify();
           return;
         }
 
         log.parser.log(`Parsing: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`);
         loadProgressStore.setPhase(t('load.phase.readingBytes', 'Reading file bytes'), `${(file.size / 1024 / 1024).toFixed(2)} MB`);
-        this._openFiles.set(file.name, file);
         const t0 = performance.now();
         const buffer = await file.arrayBuffer();
         loadProgressStore.pushLog(`Read ${buffer.byteLength.toLocaleString()} bytes into memory`);
@@ -1309,11 +1336,11 @@ class BoardStore extends Emitter {
       // Create panel AFTER board + rotation are ready so the renderer sees correct state.
       // Renderer closes the overlay once activateScene finishes — see above.
       loadProgressStore.setPhase(t('load.phase.buildingScene', 'Building scene'), t('load.phase.buildingSceneDetail', 'Preparing the renderer and drawing the first frame'));
-      this.markSceneBuilding(id, file.name);
-      this.onTabCreated?.(id, file.name);
+      this.markSceneBuilding(id, title);
+      this.onTabCreated?.(id, title);
       this.notify();
     } finally {
-      this.setLoading(file.name, false);
+      this.setLoading(title, false);
     }
   }
 
@@ -1322,17 +1349,17 @@ class BoardStore extends Emitter {
    *  databank (Electron / upload failed / file removed). Re-parse is unavailable
    *  for such a tab until the user drags the file in again. Returns false if the
    *  cache has no current entry (parser-version checked). */
-  async loadFromCache(fileName: string, fileSize: number, lastModified: number): Promise<boolean> {
-    if (this._tabs.some(t => t.fileName === fileName)) return true; // already open
+  async loadFromCache(fileName: string, fileSize: number, lastModified: number, draft?: TabDraft): Promise<boolean> {
+    if (this._tabs.some(t => (draft ? t.draft?.id === draft.id : t.fileName === fileName && !t.draft))) return true; // already open
     const cached = await boardCache.get(fileName, fileSize, lastModified);
     if (!cached) return false;
-    const tab = this.makeTab(fileName);
+    const tab = this.makeTab(fileName, draft);
     this.applyCachedBoard(tab, cached, fileName, fileSize, lastModified);
     // Session restore comes through here: the file's saved rotation, mirror
     // and layer switches must come back with it.
     void this.applySavedViewPrefs(tab, { name: fileName, size: fileSize, lastModified });
-    this.markSceneBuilding(tab.id, fileName);
-    this.onTabCreated?.(tab.id, fileName);
+    this.markSceneBuilding(tab.id, this.tabTitle(tab));
+    this.onTabCreated?.(tab.id, this.tabTitle(tab));
     this.notify();
     return true;
   }
@@ -1399,7 +1426,7 @@ class BoardStore extends Emitter {
     input.onchange = async () => {
       const picked = Array.from(input.files ?? []).filter(f => f.name !== opened.name);
       if (picked.length === 0) return;
-      const partial = this._tabs.find(t => t.fileName === opened.name);
+      const partial = this._tabs.find(t => t.fileName === opened.name && !t.draft);
       if (partial) this.closeTab(partial.id);
       await this.loadFiles([opened, ...picked]);
     };
@@ -1522,12 +1549,6 @@ class BoardStore extends Emitter {
     // Clear search cache if it referenced the closed tab's board
     if (this._cachedSearchBoard && tab.board === this._cachedSearchBoard) {
       this._cachedSearchBoard = null;
-    }
-
-    // Drop the File reference if no other tab holds it (file names are unique
-    // per tab today, but keep the guard in case that changes).
-    if (!this._tabs.some(t => t.id !== tabId && t.fileName === tab.fileName)) {
-      this._openFiles.delete(tab.fileName);
     }
 
     this._tabs.splice(idx, 1);
@@ -1865,8 +1886,8 @@ class BoardStore extends Emitter {
    * renderer's reference-equality check fires and a fresh scene is built.
    * Selection is reset because part/pin indices change between revisions.
    */
-  setActiveRevision(index: number) {
-    const tab = this.activeTab;
+  setActiveRevision(index: number, tabId?: number) {
+    const tab = tabId === undefined ? this.activeTab : this.getTab(tabId);
     const src = tab?.unedited ?? tab?.board;
     if (!tab || !src?.revisions) return;
     const target = src.revisions.find(r => r.index === index);
@@ -2104,7 +2125,7 @@ class BoardStore extends Emitter {
   getActiveFile(): File | null {
     const tab = this.activeTab;
     if (!tab) return null;
-    return this._openFiles.get(tab.fileName) ?? null;
+    return tab.file ?? null;
   }
 
   /** Re-parse the active tab's board from its original File bytes. Deletes
@@ -2116,7 +2137,7 @@ class BoardStore extends Emitter {
   async reparseActiveBoard(): Promise<boolean> {
     const tab = this.activeTab;
     if (!tab) return false;
-    const file = this._openFiles.get(tab.fileName);
+    const file = tab.file;
     if (!file) {
       log.cache.error(`reparse: no File reference for ${tab.fileName}`);
       this.addToast(t('toast.reparse.noFile', 'Cannot re-parse {file} — original file not in memory. Drag-and-drop it again.', { file: tab.fileName }), 'error');
@@ -2155,7 +2176,7 @@ class BoardStore extends Emitter {
     let reparsed = 0;
     let skipped = 0;
     for (const tab of this._tabs) {
-      const file = this._openFiles.get(tab.fileName);
+      const file = tab.file;
       if (!file) { skipped++; continue; }
       try {
         const buffer = await file.arrayBuffer();

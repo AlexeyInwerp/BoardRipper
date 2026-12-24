@@ -50,7 +50,8 @@ export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }
   const autoSwitchLinked = useSyncExternalStore(onAutoSwitchChange, isAutoSwitchLinked);
 
   const boundBoardTabs = tabs.filter(tab => tab.pdfFileNames.includes(pdfFileName));
-  const boardTabNames = tabs.map(tab => tab.fileName);
+  // A board and its edited copy go by one file name, and are linked together.
+  const boardTabNames = [...new Set(tabs.map(tab => tab.fileName))];
   const otherPdfs = pdfNames.filter(n => n !== pdfFileName);
 
   const isMiddleMouseRef = useRef(false);
@@ -88,11 +89,9 @@ export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }
       void databankStore.setBoardPdfBinding(tab.fileName, pdfFileName, false).catch(() => {});
     }
     if (boardFileName !== null) {
-      const target = tabs.find(tab => tab.fileName === boardFileName);
-      if (target && !target.pdfFileNames.includes(pdfFileName)) {   // only if not already bound
-        boardStore.addPdfBinding(target.id, pdfFileName);
-        void databankStore.setBoardPdfBinding(target.fileName, pdfFileName, true).catch(() => {});
-      }
+      const targets = tabs.filter(tab => tab.fileName === boardFileName && !tab.pdfFileNames.includes(pdfFileName));   // only if not already bound
+      for (const target of targets) boardStore.addPdfBinding(target.id, pdfFileName);
+      if (targets.length) void databankStore.setBoardPdfBinding(boardFileName, pdfFileName, true).catch(() => {});
     }
   }, [tabs, pdfFileName]);
 
@@ -121,7 +120,7 @@ export function PdfTab(props: IDockviewPanelHeaderProps<{ pdfFileName?: string }
           onPointerUp={(e) => e.stopPropagation()}
         >
           <BindLink
-            boundNames={boundBoardTabs.map(tab => tab.fileName)}
+            boundNames={[...new Set(boundBoardTabs.map(tab => tab.fileName))]}
             options={boardTabNames}
             onToggle={handleBindBoard}
             primaryLabel={/* i18n: section header in the PDF tab's link menu — the board files this PDF can be linked to */ t('pdf.tab.boardview', 'Boardview')}

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editing a board: three ways to make it clear</title>
+<style>
+:root {
+  --bg0: #050508; --bg1: #0f0f18; --bg2: #0c1424; --bg3: #16203a; --line: #1f2940; --txt: #e0e0e0; --dim: #9a9aae;
+  --accent: #4a9eff; --edit: #f0a83c; --ok: #4fbf7a; --bad: #e0675f;
+  --hover: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #08080d; color: var(--txt); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 28px 24px 60px; }
+main { max-width: 1212px; margin: 0 auto; }
+h1 { font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 17px; font-weight: 650; margin: 40px 0 10px; }
+p { max-width: 76ch; color: #c4c4d0; }
+.lead { margin: 6px 0 20px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* pick a direction */
+.dirs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.dir { text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg1); }
+.dir b { display: block; font-size: 15px; }
+.dir span { color: var(--dim); font-size: 13px; line-height: 1.4; display: block; margin-top: 2px; }
+.dir:hover { border-color: #38507c; }
+.dir.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--bg1)); }
+.dir em { font-style: normal; font-size: 11.5px; color: #0b0b10; background: var(--ok); border-radius: 3px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; font-weight: 600; }
+
+.steps { display: flex; gap: 4px; margin-bottom: 10px; }
+.steps button { flex: 1; padding: 7px 8px; border-radius: 6px; color: var(--dim); font-size: 13px; border: 1px solid transparent; background: var(--bg1); }
+.steps button:hover { color: var(--txt); }
+.steps button.on { color: #fff; border-color: #38507c; background: var(--bg3); }
+
+.disk { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 0 12px; font-size: 13px; flex-wrap: wrap; }
+.disk > strong { font-weight: 600; color: var(--dim); }
+.file { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 6px; background: var(--bg1); border: 1px solid var(--line); }
+.file small { color: var(--dim); font-size: 12px; }
+.file.new { border-color: color-mix(in srgb, var(--edit) 60%, var(--line)); }
+.file.new svg { color: var(--edit); }
+.say { margin: 12px 0 0; min-height: 44px; }
+
+/* the app */
+.scroll { overflow-x: auto; }
+.app { position: relative; width: 1210px; height: 660px; background: var(--bg0); border: 1px solid #2a3348; border-radius: 8px; overflow: hidden; font-size: 13px; user-select: none; }
+.tb { height: 38px; background: var(--bg2); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 12px 0 60px; gap: 10px; }
+.tb .find { margin: 0 auto; width: 380px; padding: 5px 12px; background: #080d18; color: #6d7488; border-radius: 4px; }
+.tb .ver { background: #24613c; padding: 3px 9px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+.rail { position: absolute; left: 0; top: 38px; bottom: 23px; width: 46px; background: var(--bg2); border-right: 1px solid var(--line); padding-top: 6px; }
+.rail div { display: grid; place-items: center; height: 44px; font-size: 9px; color: var(--dim); gap: 1px; align-content: center; }
+.rail div svg { width: 19px; height: 19px; }
+.rail div.on { color: var(--accent); box-shadow: inset 2px 0 var(--accent); }
+.sb { position: absolute; left: 0; right: 0; bottom: 0; height: 23px; background: var(--bg2); border-top: 1px solid var(--line); display: flex; gap: 12px; align-items: center; padding: 0 12px 0 58px; font-size: 11.5px; color: var(--dim); }
+.side { position: absolute; left: 46px; top: 38px; bottom: 23px; width: 296px; background: var(--bg1); border-right: 1px solid var(--line); padding: 10px; overflow: hidden; }
+.work { position: absolute; left: 46px; top: 38px; right: 0; bottom: 23px; }
+.app.withside .work { left: 342px; }
+.tabs { height: 33px; background: var(--bg2); display: flex; border-bottom: 1px solid var(--line); }
+.tab { display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--dim); border-right: 1px solid var(--line); max-width: 290px; white-space: nowrap; }
+.tab.on { background: var(--bg0); color: var(--txt); }
+.tab.ed { box-shadow: inset 0 2px var(--edit); }
+.tab.ed svg { color: var(--edit); }
+.tab .n { color: var(--edit); font-size: 12px; }
+.stage { position: absolute; inset: 33px 0 0 0; overflow: hidden; background: #070709; }
+.stage > svg.pcb { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ribbon { position: absolute; left: 8px; top: 8px; display: flex; gap: 3px; align-items: center; padding: 3px; background: rgba(18, 27, 48, .92); border: 1px solid rgba(255,255,255,.07); border-radius: 6px; z-index: 3; }
+.ribbon > button, .rb { display: inline-flex; align-items: center; gap: 6px; height: 27px; padding: 0 9px; border-radius: 4px; }
+.ribbon > button:hover { background: var(--hover); }
+.ribbon .on { background: var(--accent); color: #06121f; font-weight: 550; }
+.ribbon .sep { width: 1px; height: 18px; background: #2a3652; margin: 0 3px; }
+.ribbon .editbtn { border: 1px solid color-mix(in srgb, var(--edit) 55%, transparent); color: var(--edit); font-weight: 550; }
+.ribbon .editbtn.lit { background: var(--edit); color: #1c1204; }
+.seg { display: inline-flex; border: 1px solid #33425f; border-radius: 5px; overflow: hidden; }
+.seg button { padding: 0 10px; height: 25px; }
+.seg button.on { background: var(--accent); color: #06121f; font-weight: 550; }
+.seg button.on.ed { background: var(--edit); color: #1c1204; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 5px; border: 1px solid #33425f; white-space: nowrap; }
+.btn:hover { background: var(--hover); }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: #06121f; font-weight: 600; }
+.btn.ghost { border-color: transparent; }
+.btn.sq { padding: 0; width: 28px; justify-content: center; }
+.btn[disabled] { opacity: .4; cursor: default; }
+
+/* document bar (A) and edit bar (B) */
+.bar { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 10px; background: #17130b; border-bottom: 1px solid color-mix(in srgb, var(--edit) 45%, transparent); z-index: 4; }
+.bar .name { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; height: 28px; padding: 0 8px; border-radius: 5px; }
+.bar .name:hover { background: rgba(255,255,255,.07); }
+.bar .name svg:first-child { color: var(--edit); }
+.bar .dim { color: #b3a58c; }
+.bar .ok { color: var(--ok); display: inline-flex; gap: 5px; align-items: center; }
+.bar .sp { flex: 1; }
+.bar + .ribbon { top: 48px; }
+.frame { position: absolute; inset: 0; border: 2px solid var(--edit); pointer-events: none; z-index: 5; }
+.note { position: absolute; left: 0; right: 0; top: 0; height: 34px; display: flex; align-items: center; gap: 9px; padding: 0 12px; background: #12182a; border-bottom: 1px solid var(--line); z-index: 4; color: #c4c4d0; }
+.note svg { color: var(--edit); }
+.note + .ribbon { top: 42px; }
+.link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+
+.toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: #16304f; border: 1px solid #2f5b8f; color: #cfe4ff; border-radius: 6px; padding: 8px 14px; z-index: 8; white-space: nowrap; display: flex; gap: 12px; }
+.scrim { position: absolute; inset: 0; background: rgba(4,5,9,.62); z-index: 10; display: grid; place-items: center; }
+.sheet { width: 452px; background: #131a2c; border: 1px solid #33425f; border-radius: 10px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.sheet h3 { font-size: 15.5px; } .sheet p { font-size: 13px; margin: 3px 0 12px; }
+.opt { display: flex; gap: 10px; width: 100%; text-align: left; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; margin-bottom: 7px; }
+.opt:hover { border-color: #3d5583; }
+.opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.opt i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #5b6a8a; margin-top: 3px; flex: none; }
+.opt.on i { border: 4.5px solid var(--accent); }
+.opt b { font-weight: 600; } .opt small { display: block; color: var(--dim); font-size: 12.5px; line-height: 1.4; }
+.sheet footer { display: flex; gap: 8px; margin-top: 12px; } .sheet footer .btn:first-child { margin-right: auto; }
+
+.sh { font-size: 11.5px; color: var(--dim); font-weight: 600; margin-bottom: 8px; }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #2c3a56; border-radius: 5px; overflow: hidden; margin-bottom: 12px; }
+.tools span { padding: 5px 0; text-align: center; color: var(--dim); font-size: 12.5px; }
+.tools span.on { background: var(--hover); color: var(--accent); }
+.f { display: grid; grid-template-columns: 66px 1fr; gap: 6px; align-items: center; margin-bottom: 5px; color: var(--dim); font-size: 12.5px; }
+.f div { background: #0a0f1c; border: 1px solid #1d2740; border-radius: 4px; padding: 4px 7px; color: var(--txt); min-height: 27px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; }
+.row.on { background: var(--hover); }
+.row small { margin-left: auto; color: var(--dim); font-size: 11.5px; }
+.row.kid { margin-left: 16px; } .row.kid svg { color: var(--edit); }
+.row.fold { color: var(--dim); }
+
+.part { cursor: default; } .can .part { cursor: grab; } .can .part.drag { cursor: grabbing; }
+.part .body { fill: #2e2e33; stroke: #43604c; stroke-width: 1.2; } .part text { fill: #d8d8dc; font: 600 12px ui-monospace, Menlo, monospace; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.part .pad { fill: #a63a36; } .part .pad.g { fill: #7c7c80; } .part .pad.s { fill: #2f8f4a; }
+.part.moved .body { stroke: var(--edit); stroke-width: 1.8; }
+.part.sel .body { stroke: #fff; stroke-width: 2; }
+.was { fill: none; stroke: var(--edit); stroke-dasharray: 4 4; opacity: .7; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; } thead th { color: var(--dim); } td { color: #c4c4d0; } tbody th { width: 21%; }
+ul { padding-left: 18px; max-width: 80ch; color: #c4c4d0; } li { margin: 5px 0; }
+@media (max-width: 860px) { .dirs { grid-template-columns: 1fr; } .steps { flex-wrap: wrap; } }
+
+.envs { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; font-size: 13px; }
+.envs > span { color: var(--dim); margin-right: 6px; }
+.envs button { padding: 4px 10px; border-radius: 5px; border: 1px solid var(--line); color: var(--dim); }
+.envs button:hover { color: var(--txt); }
+.envs button.on { border-color: var(--accent); color: var(--txt); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.card { border: 1px solid color-mix(in srgb, var(--edit) 42%, var(--line)); border-radius: 7px; background: #15120d; margin-bottom: 14px; overflow: hidden; }
+.card .hd { padding: 9px 10px 10px; }
+.card .nm { display: flex; align-items: center; gap: 7px; font-weight: 600; } .card .nm svg { color: var(--edit); }
+.card .sub { color: #ab9f8b; font-size: 12px; margin: 1px 0 6px 23px; }
+.card .st { font-size: 12.5px; margin: 0 0 8px 23px; color: var(--edit); } .card .st.ok { color: var(--ok); }
+.card .bt { display: flex; gap: 6px; align-items: center; } .card .bt .btn { padding: 0 8px; gap: 5px; font-size: 12.5px; } .card .nm .q { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #4b4537; color: #b3a58c; font-size: 12px; } .card .nm .q[aria-expanded=true] { background: var(--edit); color: #1c1204; }
+.card .hint { font-size: 12px; line-height: 1.45; color: #cfc6b6; margin-top: 8px; max-width: none; }
+.card .hint code, td code { display: inline-block; font: 11px ui-monospace, Menlo, monospace; background: #0a0f1c; border: 1px solid #1d2740; border-radius: 4px; padding: 2px 5px; }
+.card .hint code { margin-top: 4px; font-size: 10.5px; }
+.hist { border-top: 1px solid #2c261b; padding: 7px 10px 8px; font-size: 12.5px; }
+.hist .h { display: flex; align-items: center; color: #ab9f8b; font-size: 11.5px; font-weight: 600; margin-bottom: 3px; } .hist .h span { margin-left: auto; display: flex; }
+.hist .h button { width: 24px; height: 22px; display: grid; place-items: center; border-radius: 4px; } .hist .h button:hover { background: rgba(255,255,255,.08); } .hist .h button[disabled] { opacity: .35; cursor: default; }
+.hist .l { display: flex; gap: 7px; align-items: center; padding: 2.5px 0; } .hist .l small { margin-left: auto; color: #8d8472; font-size: 11px; }
+.hist .l::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--edit); flex: none; } .hist .l.in::before { background: var(--ok); border-color: var(--ok); } .hist .l.o::before { border-color: #6c6554; }
+.hist .l.o { color: #8d8472; }
+.hist .mk { display: flex; align-items: center; gap: 7px; color: var(--ok); font-size: 11.5px; padding: 3px 0; } .hist .mk::after { content: ""; flex: 1; border-top: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--edit); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Editing a board: three ways to make it clear</h1>
+  <p class="lead">Pick a direction, then go through the five steps. The board in the picture works too: press Edit, drag a part, save, undo. File, Save, Download and history sit in one block on top of the panel in all three.</p>
+  <div class="dirs" id="dirs"></div>
+  <div class="steps" id="steps"></div>
+  <div class="envs" id="envs"></div>
+  <div class="disk" id="disk"></div>
+  <div class="scroll"><div class="app" id="app"></div></div>
+  <p class="say" id="say"></p>
+
+  <h2>Your questions, answered by each direction</h2>
+  <table>
+    <thead><tr><th></th><th>Today</th><th>A. Edited copy</th><th>B. Edit mode</th><th>C. Original / Edited</th></tr></thead>
+    <tbody>
+      <tr><th>How does editing start?</th><td>By opening a sidebar panel</td><td>Edit button on the board. It opens a copy in its own tab</td><td>Edit button on the board. The same tab changes into edit mode</td><td>Pencil on the board, stays on until pressed again</td></tr>
+      <tr><th>Did I change my CAD file?</th><td>No, but nothing says so</td><td>No. The original keeps its own tab</td><td>No. The question at the end says so</td><td>No. One press shows the original</td></tr>
+      <tr><th>Is my work in a file?</th><td>Hidden at the bottom of the panel</td><td>Dot in the tab, line in the history</td><td>Asked when you press Done</td><td>Line in the history</td></tr>
+      <tr><th>What opens tomorrow?</th><td>The original with the edits on it, unmarked</td><td>What you click: the original, or the copy</td><td>The board with its draft, marked in the tab</td><td>The edited version, switch visible</td></tr>
+      <tr><th>What do other people see?</th><td>The original, plus a file if you saved one</td><td>The same, listed together</td><td>The same</td><td>The same</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Save to Incoming: what it is, and what if it is missing</h2>
+  <p style="margin-bottom:8px">Incoming is the one folder of the library that BoardRipper may write to. Dropped files land there. Your other folders can stay read-only.</p>
+  <table>
+    <thead><tr><th>BoardRipper runs on</th><th>Today</th><th>Proposed</th></tr></thead>
+    <tbody>
+      <tr><th>Server with Incoming</th><td>Works. Every save makes another dated file</td><td>Save to Incoming. The next save updates your own copy, never another file</td></tr>
+      <tr><th>Server, library read-only</th><td>The button is there and ends in an error</td><td>Download becomes the main button. The question mark says why and shows the line to add: <code>-v /your/folder:/library/incoming:rw</code></td></tr>
+      <tr><th>Server, Incoming never set up</th><td>Says “saved”, but the file sits inside the container and is gone after the next update</td><td>Recognised and treated like the row above. Dropped files have the same problem and get the same warning</td></tr>
+      <tr><th>Desktop app</th><td>Only Download. With MCP on, also Save to Incoming, which adds a folder to your own library, or writes into the app’s hidden data folder when no library is set</td><td>A normal Save. The first time it asks where, starting next to the original. After that it updates that file. Plus Save as and Show in Finder</td></tr>
+      <tr><th>Lite version</th><td>Only Download</td><td>The same, with one sentence saying the changes stay in this browser until then</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What I would build: A</h2>
+  <p>It is the only one where “did I edit the CAD, or is there a substitute?” can be read off the screen: there are two tabs. Nobody opens a changed board believing it is the original, which matters in a library several people use.</p>
+  <ul>
+    <li><b>Taken from B:</b> the orange bar while you edit, so the mode is never in doubt.</li>
+    <li><b>Taken from C:</b> the dashed outline where a moved part used to be.</li>
+    <li><b>Edit leaves the left rail.</b> The rail holds things of the whole app (Library, History, Tools). Editing belongs to one board, so it starts on that board.</li>
+    <li><b>When the panel is closed</b>, the Save button moves into the bar over the board, so it is never out of reach.</li>
+    <li><b>Changes not yet in a file</b> are kept in this browser, as today. They could be kept on the server instead, like worklists, so they show up on every device.</li>
+  </ul>
+</main>
+
+<script>
+const ORIG = '820-02652.cad', COPY = '820-02652 (edited).kicad_pcb';
+const I = {
+  pencil: '<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>', down: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12"/>',
+  check: '<path d="M5 12l5 5L20 7"/>', undo: '<path d="M9 14l-4-4 4-4M5 10h11a4 4 0 1 1 0 8h-1"/>', redo: '<path d="M15 14l4-4-4-4M19 10H8a4 4 0 1 0 0 8h1"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>', chip: '<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M3 10h3M3 14h3M10 3v3M14 3v3M21 10h-3M21 14h-3M14 21v-3M10 21v-3"/>',
+  file: '<path d="M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>', lib: '<path d="M5 4h4v16H5zM9 4h4v16H9zM14 5l4-1 3 15-4 1z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>', calc: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4zM9 10h.01M15 10h.01"/>', folder: '<path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', rot: '<path d="M4.05 11a8 8 0 1 1 .5 4M4 20v-5h5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M5 6h.01M5 12h.01M5 18h.01"/>',
+  eye: '<circle cx="12" cy="12" r="2"/><path d="M22 12c-2.7 4.7-6 7-10 7s-7.3-2.3-10-7c2.7-4.7 6-7 10-7s7.3 2.3 10 7"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+const PARTS = [
+  { n: 'U7000', x: 470, y: 255, w: 150, h: 150, k: 'qfn' }, { n: 'L7030', x: 700, y: 210, w: 92, h: 92, k: 'two' },
+  { n: 'C7002', x: 320, y: 190, w: 58, h: 30, k: 'chip' }, { n: 'C7003', x: 320, y: 236, w: 58, h: 30, k: 'chip' }, { n: 'R7010', x: 320, y: 290, w: 58, h: 28, k: 'chip' },
+  { n: 'R7011', x: 320, y: 330, w: 58, h: 28, k: 'chip' }, { n: 'C7040', x: 700, y: 330, w: 84, h: 42, k: 'chip' }, { n: 'C7041', x: 700, y: 390, w: 84, h: 42, k: 'chip' },
+  { n: 'Q7020', x: 575, y: 440, w: 62, h: 54, k: 'sot' }, { n: 'J7000', x: 455, y: 510, w: 250, h: 44, k: 'conn' }, { n: 'U7100', x: 850, y: 300, w: 96, h: 116, k: 'so' },
+  { n: 'C7100', x: 850, y: 410, w: 58, h: 30, k: 'chip' }, { n: 'D7050', x: 205, y: 260, w: 66, h: 40, k: 'chip' }, { n: 'F7000', x: 205, y: 400, w: 90, h: 44, k: 'chip' }, { n: 'R7051', x: 330, y: 440, w: 58, h: 28, k: 'chip' },
+];
+const DEMO = { name: 'C7041', dx: 118, dy: 72 };
+
+
+const DIRS = {
+  A: { t: 'A. Edited copy', d: 'Editing opens a copy in its own tab. The original keeps its tab and is never changed.', rec: true },
+  B: { t: 'B. Edit mode', d: 'The board switches into editing and back. When you finish, you choose what happens to the changes.' },
+  C: { t: 'C. Original / Edited', d: 'Changes lie on the board like a sheet. A switch shows it with or without them.' },
+};
+const STEPS = ['1. Open a board', '2. Press Edit', '3. Move a part', '4. Get the file', '5. Open it tomorrow'];
+const ENVS = {
+  s: { t: 'Server with Incoming', main: ['Save to Incoming', 'folder'], second: ['Download', 'down'], mark: 'Saved to Incoming', where: 'in Library ▸ Incoming', toast: `Saved ${COPY} in Library ▸ Incoming`,
+    hint: 'Incoming is the one folder of your library that BoardRipper may write to. Dropped files land there too, and everyone who uses this library sees them.' },
+  n: { t: 'Server without Incoming', main: ['Download', 'down'], mark: 'Downloaded', where: 'in your downloads', toast: `Downloaded ${COPY}`,
+    hint: 'Saving into the library is off, because this server has no Incoming folder that would survive an update. To switch it on, add one when starting the container: <code>-v /your/folder:/library/incoming:rw</code>', open: true },
+  d: { t: 'Desktop app', main: ['Save', 'folder'], second: ['Save as…', 'file'], mark: 'Saved', where: 'next to the original', toast: `Saved ${COPY} next to the original`,
+    hint: 'The first Save asks where, starting in the folder of the original. After that it updates the same file.' },
+  l: { t: 'Lite version', main: ['Download', 'down'], mark: 'Downloaded', where: 'in your downloads', toast: `Downloaded ${COPY}`,
+    hint: 'This version has no server. The file goes to your downloads. Until then your changes are kept in this browser.' },
+};
+
+const S = { v: 'A', step: 0, env: 's' };
+const $ = id => document.getElementById(id);
+const n = () => S.log.length, open = () => n() - S.savedN, E = () => ENVS[S.env];
+const count = k => k === 1 ? '1 change' : `${k} changes`;
+
+function go(step) {
+  Object.assign(S, { step, sheet: false, toast: '', edit: step >= 1 && step < 4, tab: S.v === 'A' && step >= 1 && step < 4 ? 'copy' : 'orig', moved: {}, log: [], redo: [], savedN: 0, file: '', show: 'edited', sel: null, keep: 'main', tomorrow: step === 4, hint: !!E().open });
+  if (step >= 2) { S.log = [{ p: DEMO.name, dx: DEMO.dx, dy: DEMO.dy, t: '11:42' }]; S.sel = step < 4 ? DEMO.name : null; }
+  if (step === 3) { if (S.v === 'B') S.sheet = true; else save(); }
+  if (step === 4 && S.v !== 'B') { S.savedN = 1; S.file = E().where; }
+  draw();
+}
+function save() { S.savedN = n(); S.file = E().where; S.toast = E().toast; }
+function place() { S.moved = {}; for (const l of S.log) { const m = S.moved[l.p] ?? { dx: 0, dy: 0 }; S.moved[l.p] = { dx: m.dx + l.dx, dy: m.dy + l.dy }; } }
+
+function board() {
+  const active = S.edit && !(S.v === 'A' && S.tab === 'orig') && !(S.v === 'C' && S.show === 'original');
+  const showMoves = S.v === 'A' ? S.tab === 'copy' : S.v === 'C' ? S.show === 'edited' : true;
+  let g = '';
+  for (const p of PARTS) {
+    const m = showMoves ? S.moved[p.n] : null, x = p.x + (m?.dx ?? 0), y = p.y + (m?.dy ?? 0);
+    if (m) g += `<rect class="was" x="${p.x - p.w / 2}" y="${p.y - p.h / 2}" width="${p.w}" height="${p.h}" rx="2"/>`;
+    let pads = '';
+    const r = (px, py, w, h, c = '') => { pads += `<rect class="pad ${c}" x="${px}" y="${py}" width="${w}" height="${h}"/>`; };
+    const L = -p.w / 2, T = -p.h / 2;
+    if (p.k === 'chip') { r(L + 3, T + 3, p.w * .27, p.h - 6); r(-L - 3 - p.w * .27, T + 3, p.w * .27, p.h - 6, 'g'); }
+    if (p.k === 'two') { r(L + 4, T + 8, 20, p.h - 16); r(-L - 24, T + 8, 20, p.h - 16, 's'); }
+    if (p.k === 'qfn') { for (let i = 0; i < 8; i++) { const o = -56 + i * 16; r(o - 4, T + 3, 9, 19, i % 3 ? 's' : ''); r(o - 4, -T - 22, 9, 19, i % 4 ? 's' : 'g'); r(L + 3, o - 4, 19, 9, i % 2 ? 's' : 'g'); r(-L - 22, o - 4, 19, 9, 's'); } r(-34, -34, 68, 68, 'g'); }
+    if (p.k === 'so') for (let i = 0; i < 6; i++) { r(L + 3, T + 8 + i * 17, 20, 9, i % 2 ? 's' : ''); r(-L - 23, T + 8 + i * 17, 20, 9, i ? 's' : 'g'); }
+    if (p.k === 'sot') { r(-24, T + 3, 15, 16); r(9, T + 3, 15, 16, 's'); r(-7, -T - 19, 15, 16, 'g'); }
+    if (p.k === 'conn') for (let i = 0; i < 14; i++) r(L + 9 + i * 17, T + 4, 9, 18, i % 4 ? 's' : 'g');
+    g += `<g class="part${m ? ' moved' : ''}${S.sel === p.n ? ' sel' : ''}" data-p="${p.n}" transform="translate(${x} ${y})"><rect class="body" x="${L}" y="${T}" width="${p.w}" height="${p.h}" rx="2"/>${pads}<text>${p.n}</text></g>`;
+  }
+  return `<svg class="pcb ${active ? 'can' : ''}" viewBox="60 60 960 560" preserveAspectRatio="xMidYMid meet"><path d="M130 130h560l30 -28h230v470H130z" fill="#0d1613" stroke="#2c6f9f" stroke-width="2.5"/>${g}</svg>`;
+}
+
+const ribbon = extra => `<div class="ribbon"><button class="on">Top</button><button>Bottom</button><span class="sep"></span><button aria-label="Turn the board">${ic('rot')}</button><button>Parts</button><button>Nets</button><button aria-label="Layers">${ic('list')}</button>${extra ? `<span class="sep"></span>${extra}` : ''}</div>`;
+const btn = ([t, i], a, pri, off) => `<button class="btn ${pri ? 'pri' : ''}" data-a="${a}" ${off ? 'disabled' : ''}>${ic(i)} ${t}</button>`;
+const state = () => !n() ? (S.file ? 'Back to the original. The file still has your earlier changes' : 'No changes yet') : !open() ? `Everything is in the file` : S.file ? `${count(open())} not in the file yet` : `${count(open())}, not in a file yet`;
+
+/** The one block for the file and its history, on top of the panel. */
+function card() {
+  const e = E(), done = n() > 0 && !open();
+  const name = S.v === 'A' ? '820-02652 (edited)' : 'Your changes to 820-02652';
+  const rows = S.log.map((l, i) => ({ l, i })).reverse().map(({ l, i }) => `${i === S.savedN - 1 ? `<div class="mk">${ic('check')} ${e.mark} 11:46</div>` : ''}<div class="l ${i < S.savedN ? 'in' : ''}">Moved ${l.p} by ${l.dx}, ${l.dy}<small>${l.t}</small></div>`).join('');
+  return `<div class="card"><div class="hd"><div class="nm">${ic('pencil')} ${name}<button class="q" data-a="hint" aria-expanded="${S.hint}" aria-label="What does this do?">?</button></div><div class="sub">Original ${ORIG} is untouched</div>
+    <div class="st ${done ? 'ok' : ''}">${state()}</div>
+    <div class="bt">${btn(e.main, 'save', !done, !n() || (done && !!e.second))}${e.second ? btn(done && S.env === 'd' ? ['Show in Finder', 'folder'] : e.second, 'second', false, !n()) : ''}</div>
+    ${S.hint ? `<p class="hint">${e.hint}</p>` : ''}</div>
+    <div class="hist"><div class="h">History<span><button data-a="undo" aria-label="Undo" ${n() ? '' : 'disabled'}>${ic('undo')}</button><button data-a="redo" aria-label="Redo" ${S.redo.length ? '' : 'disabled'}>${ic('redo')}</button></span></div>${rows}<div class="l o">Opened ${ORIG}<small>11:40</small></div></div></div>`;
+}
+function panel() {
+  const p = PARTS.find(q => q.n === S.sel);
+  return `<div class="side">${card()}<div class="tools"><span class="on">Select</span><span>Move</span><span>Add part</span></div>${p
+    ? `<div class="sh">Part</div><div class="f">Refdes<div>${p.n}</div></div><div class="f">Value<div>22 µF 6.3 V</div></div><div class="f">Side<div>Top</div></div><div class="f">Rotation<div>0°</div></div>`
+    : `<p style="font-size:12.5px;color:var(--dim)">Click a part, or drag it to move it. Right-click the board to add one.</p>`}</div>`;
+}
+function library() {
+  return `<div class="side"><div class="sh">Library ▸ Apple ▸ 820-02652</div><div class="row on">${ic('chip')} ${ORIG}<small>open</small></div>
+    <button class="row kid" data-a="openCopy" style="width:calc(100% - 16px)">${ic('pencil')} 820-02652 (edited)<small>${count(n())}</small></button><div class="row">${ic('file')} 820-02652 schematic.pdf</div></div>`;
+}
+
+function app() {
+  const { v } = S, e = E(); place();
+  let tabs = '', top = '', rib = '', side = '', extra = '';
+  const dot = n() && open() ? '<span class="dot" title="Not in a file yet"></span>' : '';
+  if (v === 'A') {
+    const copyTab = S.edit || S.tab === 'copy' || (n() && !S.tomorrow);
+    tabs = `<button class="tab ${S.tab === 'orig' ? 'on' : ''}" data-a="tabOrig">${ic('chip')} ${ORIG}</button>` + (copyTab ? `<button class="tab ed ${S.tab === 'copy' ? 'on' : ''}" data-a="tabCopy">${ic('pencil')} 820-02652 (edited) ${dot}</button>` : '');
+    if (S.tab === 'copy') {
+      top = `<div class="bar"><span class="name">${ic('pencil')} ${S.edit ? 'Editing ' : ''}820-02652 (edited)</span><span class="dim">copy of ${ORIG}</span><span class="sp"></span>${!S.edit && open() ? btn(e.main, 'save') : ''}<button class="btn pri" data-a="${S.edit ? 'doneA' : 'edit'}">${S.edit ? 'Done' : 'Edit'}</button></div>`;
+      rib = ribbon(''); if (S.edit) side = panel();
+    } else {
+      if (n()) top = `<div class="note">${ic('pencil')} There is an edited copy of this board with ${count(n())}. <button class="link" data-a="openCopy">Open it</button></div>`;
+      rib = ribbon(`<button class="editbtn" data-a="edit">${ic('pencil')} Edit</button>`);
+      if (S.tomorrow) side = library();
+    }
+  }
+  if (v === 'B') {
+    tabs = `<button class="tab on ${S.edit || n() ? 'ed' : ''}">${ic(S.edit || n() ? 'pencil' : 'chip')} ${ORIG}${n() ? ' <span class="n">edited</span>' : ''} ${dot}</button>`;
+    if (S.edit) {
+      top = `<div class="bar"><button class="btn ghost" data-a="cancelB">Cancel</button><span class="sp"></span><b>Editing ${ORIG}</b><span class="sp"></span><button class="btn pri" data-a="sheet">Done</button></div>`;
+      rib = ribbon(''); extra = '<div class="frame"></div>'; side = panel();
+    } else rib = ribbon(`<button class="editbtn ${n() ? 'lit' : ''}" data-a="edit">${ic('pencil')} ${n() ? `Edited, ${count(n())}` : 'Edit'}</button>`);
+    if (S.sheet) {
+      const o = (k, t, d) => `<button class="opt ${S.keep === k ? 'on' : ''}" data-a="keep:${k}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`;
+      const main = { s: ['Save to Incoming', 'A file in the library, for everyone who uses it'], n: ['Download', 'A file on this computer'], d: ['Save as a file', 'Next to the original, or where you choose'], l: ['Download', 'A file on this computer'] }[S.env];
+      extra += `<div class="scrim"><div class="sheet" role="dialog" aria-label="Keep your changes"><h3>Keep ${count(n())}?</h3><p>${ORIG} itself stays as it is.</p>${o('main', ...main)}${S.env === 's' ? o('dl', 'Download', 'The same file, on this computer') : ''}${o('draft', 'Keep as a draft', 'No file. The changes come back when you open this board here')}
+        <footer><button class="btn ghost" data-a="discard" style="color:var(--bad)">Discard changes</button><button class="btn" data-a="closeSheet">Go on editing</button><button class="btn pri" data-a="confirmB">Keep</button></footer></div></div>`;
+    }
+  }
+  if (v === 'C') {
+    tabs = `<button class="tab on">${ic('chip')} ${ORIG} ${dot}</button>`;
+    const sw = S.edit || n() ? `<span class="seg"><button class="${S.show === 'original' ? 'on' : ''}" data-a="show:original">Original</button><button class="${S.show === 'edited' ? 'on ed' : ''}" data-a="show:edited">Edited${n() ? ` ${n()}` : ''}</button></span>` : '';
+    rib = ribbon(`<button class="editbtn ${S.edit ? 'lit' : ''}" data-a="pencil" aria-pressed="${S.edit}">${ic('pencil')}${S.edit || n() ? '' : ' Edit'}</button>${sw}`);
+    if (S.edit) side = panel();
+  }
+  const rail = [['lib', 'Library'], ['clock', 'History'], ['calc', 'Tools'], ['chat', 'Assistant']].map(([i, t]) => `<div class="${t === 'Library' && S.tomorrow && v === 'A' && S.tab === 'orig' ? 'on' : ''}">${ic(i)}${t}</div>`).join('');
+  $('app').className = 'app' + (side ? ' withside' : '');
+  $('app').innerHTML = `<div class="tb">${ic('folder')} Open<span class="find">Search parts, nets, PDFs, library</span><span class="ver">v0.57</span></div><div class="rail">${rail}</div>${side}
+    <div class="work"><div class="tabs">${tabs}</div><div class="stage">${board()}${top}${rib}${extra}${S.toast ? `<div class="toast">${S.toast}</div>` : ''}</div></div>
+    <div class="sb"><span>CAD</span><span>Components: 6867</span><span>Nets: 2841</span>${S.sel ? `<span>Selected: ${S.sel}</span>` : ''}</div>`;
+}
+
+function disk() {
+  const f = (name, note, isNew) => `<span class="file ${isNew ? 'new' : ''}">${ic(isNew ? 'pencil' : 'chip')} ${name} <small>${note}</small></span>`;
+  let h = '<strong>What exists:</strong>' + f(ORIG, 'your original, never written to');
+  if (S.file) h += f(COPY, S.file + (open() ? `, ${count(open())} not in it yet` : ''), true); else if (n()) h += f('no second file yet', 'your changes are kept in this browser', true);
+  $('disk').innerHTML = h;
+}
+
+const SAY = {
+  A: ['The board opens as always. The Edit button sits with the other controls of this board, no longer in the left rail.',
+    'A second tab opens: “820-02652 (edited)”. The orange bar says what it is a copy of. The original stays open beside it, and nothing has been written yet.',
+    'The change appears in the history with an empty dot, and the tab gets a dot too: it is safe, but not in a file yet. The dashed outline shows where the part was.',
+    'After saving, a green line in the history shows what is in the file. Move another part and it appears above that line.',
+    'The library lists the copy under its original. If you open the original you get the original, and one line that leads to the copy.'],
+  B: ['The same Edit button as in A.', 'The tab stays the same, but the board gets an orange frame and a bar with Cancel and Done, like editing a photo on a phone.',
+    'File and history are on top of the panel. You can save here, or press Done and be asked.', 'Done asks once what should happen to the changes. A file is made only if you say so.',
+    'If you kept a draft, the board opens with the changes on it. The tab and the orange button say so, and the button leads back to the panel.'],
+  C: ['The same Edit button, for people who rarely edit.', 'The pencil lights up and a switch appears beside it: Original or Edited. There is no separate mode screen.',
+    'The number on the switch counts the changes. Press Original and the part jumps back, press Edited and it returns.', 'Saving works from the panel, as in A. The tab keeps the name of the original.',
+    'The board opens on Edited with the switch in view. This is the closest to how it works today, with the hidden part made visible.'],
+};
+
+function draw() {
+  $('dirs').innerHTML = Object.entries(DIRS).map(([k, d]) => `<button class="dir ${S.v === k ? 'on' : ''}" data-v="${k}" aria-pressed="${S.v === k}"><b>${d.t}${d.rec ? '<em>my pick</em>' : ''}</b><span>${d.d}</span></button>`).join('');
+  $('steps').innerHTML = STEPS.map((t, i) => `<button class="${S.step === i ? 'on' : ''}" data-s="${i}" aria-current="${S.step === i ? 'step' : 'false'}">${t}</button>`).join('');
+  $('envs').innerHTML = '<span>BoardRipper runs on</span>' + Object.entries(ENVS).map(([k, e]) => `<button class="${S.env === k ? 'on' : ''}" data-e="${k}" aria-pressed="${S.env === k}">${e.t}</button>`).join('');
+  $('say').textContent = SAY[S.v][S.step];
+  disk(); app();
+}
+
+const ACT = {
+  edit() { S.edit = true; S.tomorrow = false; if (S.v === 'A') S.tab = 'copy'; S.step = n() ? 2 : 1; },
+  pencil() { S.edit = !S.edit; S.show = 'edited'; S.tomorrow = false; if (S.edit) S.step = n() ? 2 : 1; },
+  tabOrig() { S.tab = 'orig'; S.sel = null; }, tabCopy() { S.tab = 'copy'; },
+  openCopy() { S.tab = 'copy'; S.edit = false; S.tomorrow = false; },
+  save() { save(); S.step = 3; },
+  second() { S.toast = S.env === 'd' && !open() ? 'Finder opens with the file selected' : S.env === 'd' ? 'The system asks for a name and a folder' : `Downloaded ${COPY}`; },
+  hint() { S.hint = !S.hint; },
+  doneA() { S.edit = false; S.sel = null; if (!n()) S.tab = 'orig'; else if (open()) S.toast = 'Your changes are kept, but not in a file yet'; },
+  undo() { S.redo.push(S.log.pop()); if (n() < S.savedN) S.savedN = 0; }, redo() { S.log.push(S.redo.pop()); },
+  sheet() { if (n() && open()) { S.sheet = true; S.step = 3; } else { S.edit = false; S.sel = null; } }, closeSheet() { S.sheet = false; S.step = 2; },
+  cancelB() { S.edit = false; S.log = []; S.sel = null; S.step = 0; },
+  confirmB() { S.sheet = false; S.edit = false; S.sel = null; if (S.keep === 'main') save(); else S.toast = S.keep === 'dl' ? `Downloaded ${COPY}` : 'Draft kept with this board'; },
+  discard() { go(0); },
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.v) { S.v = b.dataset.v; go(S.step); return; }
+  if (b.dataset.e) { S.env = b.dataset.e; go(S.step); return; }
+  if (b.dataset.s) { go(Number(b.dataset.s)); return; }
+  const a = b.dataset.a; if (!a) return;
+  S.toast = '';
+  if (a.startsWith('keep:')) S.keep = a.slice(5); else if (a.startsWith('show:')) S.show = a.slice(5); else ACT[a]?.();
+  draw();
+});
+// drag a part while editing
+$('app').addEventListener('pointerdown', ev => {
+  const g = ev.target.closest('.part'), svg = ev.target.closest('svg.pcb');
+  if (!g || !svg?.classList.contains('can')) return;
+  ev.preventDefault();
+  const name = g.dataset.p, k = svg.getScreenCTM().a, was = S.moved[name] ?? { dx: 0, dy: 0 }, p = PARTS.find(q => q.n === name);
+  let dx = 0, dy = 0; g.classList.add('drag');
+  const mv = m => { dx = (m.clientX - ev.clientX) / k; dy = (m.clientY - ev.clientY) / k; g.setAttribute('transform', `translate(${p.x + was.dx + dx} ${p.y + was.dy + dy})`); };
+  const up = () => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+    S.sel = name; S.toast = '';
+    if (Math.hypot(dx, dy) > 4) { S.log.push({ p: name, dx: Math.round(dx), dy: Math.round(dy), t: new Date().toTimeString().slice(0, 5) }); S.redo = []; S.step = 2; }
+    draw();
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
+const h = /^#([ABC])([1-5])([snld])?$/.exec(location.hash);
+if (h) { S.v = h[1]; S.env = h[3] ?? 's'; }
+go(h ? Number(h[2]) - 1 : 0);
+</script>
+</body>
+</html>

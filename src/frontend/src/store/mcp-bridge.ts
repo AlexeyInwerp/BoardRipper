@@ -80,7 +80,7 @@ function boardDescriptor() {
   const tab = boardStore.activeTab;
   return {
     session: sessionId,
-    name: tab?.fileName ?? null,
+    name: tab ? boardStore.tabTitle(tab) : null,
     parts: b ? b.parts.length : 0,
     nets: b ? b.nets.size : 0,
     pdfs: pdfStore.openPdfEntries().map((e) => ({
@@ -93,7 +93,7 @@ function boardDescriptor() {
     // never re-fires and board_sessions/board_active stay stuck at parts:0/nets:0.
     // Folding in the counts makes the string flip when data lands (and on
     // revision switches that change counts), forcing a fresh push.
-    generation: `${boardStore.activeTabId ?? ''}:${tab?.fileName ?? ''}:${b ? b.parts.length : 0}:${b ? b.nets.size : 0}`,
+    generation: `${boardStore.activeTabId ?? ''}:${tab ? boardStore.tabTitle(tab) : ''}:${b ? b.parts.length : 0}:${b ? b.nets.size : 0}`,
   };
 }
 
@@ -249,6 +249,15 @@ function requireBoard(): BoardData {
   return b;
 }
 
+/** A board tab by name: an edited copy goes by its own title, so it is never
+ *  taken for the original open beside it. */
+function tabNamed(name: string) {
+  const want = name.toLowerCase(), title = (x: (typeof boardStore.tabs)[number]) => boardStore.tabTitle(x).toLowerCase();
+  return boardStore.tabs.find((x) => title(x) === want)
+    ?? boardStore.tabs.find((x) => !x.draft && title(x).includes(want)) ?? boardStore.tabs.find((x) => title(x).includes(want))
+    ?? boardStore.tabs.find((x) => x.fileName.toLowerCase().includes(want));
+}
+
 /** Resolve the board to inspect for a read tool: a specific tab when `tab` is
  *  given (numeric id or file-name substring, from board_tabs), else the active
  *  tab. Lets the agent query a background tab (e.g. compare a part across two
@@ -258,11 +267,7 @@ function boardForTab(tab: unknown): BoardData {
   const tabs = boardStore.tabs;
   const s = String(tab);
   let t = /^\d+$/.test(s) ? tabs.find((x) => x.id === Number(s)) : undefined;
-  if (!t) {
-    const want = s.toLowerCase();
-    t = tabs.find((x) => x.fileName.toLowerCase() === want)
-      ?? tabs.find((x) => x.fileName.toLowerCase().includes(want));
-  }
+  t ??= tabNamed(s);
   if (!t) throw new Error(`tab not found: ${s}`);
   if (!t.board) throw new Error(`tab has no board loaded: ${t.fileName}`);
   return t.board;
@@ -480,7 +485,8 @@ async function dispatch(op: string, p: any): Promise<any> {
     case 'board_tabs': {
       const tabs = boardStore.tabs.map((t) => ({
         id: t.id,
-        name: t.fileName,
+        name: boardStore.tabTitle(t),
+        ...(t.draft ? { edited_copy_of: t.fileName, not_saved: t.draft.unsaved } : {}),
         active: t.id === boardStore.activeTabId,
         fileId: t.fileId ?? null,
         parts: t.board ? t.board.parts.length : 0,
@@ -625,15 +631,11 @@ async function dispatchDrive(op: string, p: any): Promise<any> {
     case 'switch_tab': {
       const tabs = boardStore.tabs;
       let target = typeof p.id === 'number' ? tabs.find((t) => t.id === p.id) : undefined;
-      if (!target && p.name) {
-        const want = String(p.name).toLowerCase();
-        target = tabs.find((t) => t.fileName.toLowerCase() === want)
-          ?? tabs.find((t) => t.fileName.toLowerCase().includes(want));
-      }
+      if (!target && p.name) target = tabNamed(String(p.name));
       if (!target) throw new Error(`tab not found: ${p.id ?? p.name}`);
       boardStore.switchTab(target.id);
-      toast(t('toast.agent.switchedTab', 'Agent switched to board tab {file}', { file: target.fileName }));
-      return { ok: true, id: target.id, name: target.fileName };
+      toast(t('toast.agent.switchedTab', 'Agent switched to board tab {file}', { file: boardStore.tabTitle(target) }));
+      return { ok: true, id: target.id, name: boardStore.tabTitle(target) };
     }
     case 'highlight_net': {
       const board = requireBoard();

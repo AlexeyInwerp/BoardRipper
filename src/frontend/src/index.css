@@ -11036,8 +11036,6 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .ed-pair > .ed-input { flex: 1; min-width: 0; }
 .ed-rot > .ed-field-wrap { flex: 1 1 48px; min-width: 40px; }
 .ed-rot > .ed-step { flex: 0 0 auto; width: auto; }
-.ed-save-state.bad { color: var(--red, #e5484d); }
-.ed-save-last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-log-row.held .ed-log-text { color: var(--text-secondary); text-decoration: line-through dotted; }
 .ed-log-held { color: var(--red, #e5484d); }
 .ed-text-btn { height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
@@ -11084,14 +11082,71 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .ed-hist li.redo { color: var(--text-secondary); text-decoration: line-through; }
 .ed-hist li.mcp::marker { color: var(--accent); }
 .edit-move-ghost { border: 1.5px dashed var(--accent, #4aa3ff); border-radius: 2px; background: color-mix(in srgb, var(--accent, #4aa3ff) 12%, transparent); }
-.ed-views { margin-left: auto; display: flex; }
-.ed-view { background: none; border: 1px solid var(--border); color: var(--text-secondary); font: inherit; font-size: 12px; padding: 2px 9px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
-.ed-view:first-child { border-radius: 4px 0 0 4px; }
-.ed-view:last-child { border-radius: 0 4px 4px 0; border-left: none; }
-.ed-view.on { color: var(--text-primary); background: var(--surface-hover); }
-.ed-view .ed-count { margin-left: 0; font-size: 11px; }
-.ed-save { flex: none; border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-secondary); }
+/* The edited copy: name, state, save, history (EditCopyCard.tsx) */
+.ed-card { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 8px; border-bottom: 1px solid var(--border); background: var(--bg-secondary); min-height: 0; }
+.ed-card.copy { box-shadow: inset 2px 0 0 var(--accent); }
+.ed-card-name { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; min-width: 0; }
+.ed-card-name > svg { flex: none; }
+.ed-card.copy .ed-card-name > svg { color: var(--accent-text, var(--accent)); }
+.ed-card-name > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-icon-btn.ed-q { flex: none; width: 20px; height: 20px; min-width: 0; border-radius: 50%; color: var(--text-secondary); }
+.ed-card-orig { display: flex; gap: 6px; align-items: baseline; font-size: 11.5px; color: var(--text-secondary); min-width: 0; }
+.ed-card-orig > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-link { flex: none; display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 0; font: inherit; color: var(--accent-text, var(--accent)); cursor: pointer; }
+.ed-link:hover { text-decoration: underline; }
+.ed-link.plain { color: var(--text-secondary); font-size: 11.5px; }
+.ed-link.plain:hover { color: var(--text-primary); text-decoration: none; }
+.ed-gap { flex: 1; }
+.ed-card-other { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.ed-card-other:hover { background: var(--surface-hover); }
+.ed-card-other > svg { flex: none; color: var(--accent-text, var(--accent)); }
+.ed-card-other > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-card-other > small { flex: none; color: var(--text-secondary); }
+.ed-card-hint { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text-secondary); }
+.ed-card-hint code { display: block; margin-top: 3px; padding: 4px 6px; border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); overflow-wrap: anywhere; user-select: all; }
+.ed-card-hist { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border); margin: 3px -8px -8px; padding: 4px 8px 0; }
+.ed-card-hist .ed-log { margin: 2px -8px 0; }
+.ed-card-hist[data-open] .ed-log { max-height: 42vh; overflow-y: auto; }
+.ed-card-hist:not([data-open]) .ed-log-meta { display: none; }
+.ed-card-hist:not([data-open]) .ed-log-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-card-hist .ed-log-row:last-child { border-bottom: none; }
+.ed-log-mark { display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 26px; font-size: 11px; color: var(--green, #46a758); border-bottom: 1px solid color-mix(in srgb, var(--green, #46a758) 45%, transparent); }
+.ed-log-start { padding: 4px 8px 6px 48px; font-size: 11px; color: var(--text-secondary); }
+.ed-log-more { padding: 2px 0 4px; }
+.ed-card-hist .ed-discard { margin: 4px 0 8px; align-self: flex-start; font-size: 11.5px; }
+.ed-card-hist .ed-confirm { margin: 4px 0 8px; }
+
+/* Library: the "Edited boards" group and the mark on rows (EditedBoards.tsx) */
+.lib-edited { flex: none; display: flex; flex-direction: column; max-height: 40%; border-bottom: 1px solid var(--border); background: var(--bg-secondary); }
+.lib-edited-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; background: none; border: none; color: var(--text-primary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; }
+.lib-edited-head:hover { background: var(--surface-hover); }
+.lib-edited-head > svg { flex: none; }
+.lib-edited-head .n { color: var(--text-secondary); font-weight: normal; font-variant-numeric: tabular-nums; }
+.lib-edited-head .new { margin-left: auto; font-weight: normal; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.lib-edited-list { overflow-y: auto; min-height: 0; padding-bottom: 3px; }
+.lib-edited-row { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 22px; cursor: pointer; font-size: 12px; }
+.lib-edited-row:hover, .lib-edited-row:focus-visible { background: var(--surface-hover); outline: none; }
+.lib-edited-row.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.lib-edited-row > svg { flex: none; color: var(--accent-text, var(--accent)); }
+.lib-edited-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lib-edited-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-edited-text small { color: var(--text-secondary); font-size: 11px; }
+.lib-edited-text small.new { color: var(--accent-text, var(--accent)); }
+.lib-edited-act { flex: none; display: inline-flex; opacity: 0; background: none; border: none; padding: 3px; color: var(--text-secondary); cursor: pointer; border-radius: 3px; }
+.lib-edited-row:hover .lib-edited-act, .lib-edited-row:focus-within .lib-edited-act { opacity: 1; }
+.lib-edited-act:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+@media (pointer: coarse) { .lib-edited-act { opacity: 1; padding: 7px; } .lib-edited-row { min-height: 38px; } }
+.lib-edited .ed-confirm { margin: 2px 8px 6px 22px; font-size: 12px; }
+.library-edited-mark { flex: none; display: inline-flex; background: none; border: none; padding: 1px 2px; color: var(--accent-text, var(--accent)); }
+button.library-edited-mark { cursor: pointer; border-radius: 3px; }
+button.library-edited-mark:hover { background: var(--bg-tertiary); }
+
+/* Tab header of an edited copy */
+.board-tab-edited { display: inline-flex; align-items: center; margin-right: 4px; color: var(--accent-text, var(--accent)); }
+.board-tab-unsaved { flex: none; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); }
 .ed-save-state { font-size: 11.5px; color: var(--text-secondary); }
+.ed-save-state.bad { color: var(--red, #e5484d); }
+.ed-save-state.ok { color: var(--green, #46a758); }
 .ed-btn.primary { background: var(--accent); color: var(--accent-fg, #fff); border-color: var(--accent); }
 .ed-btn.primary:hover:not(:disabled) { background: var(--accent-hover, var(--accent)); }
 .ed-log { list-style: none; margin: 0; padding: 0; }

@@ -10,7 +10,8 @@ import (
 
 const fileColumns = `id, path, filename, extension, file_type, size, mod_time, scan_time,
 	board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview,
-	board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash`
+	board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash,
+	edited_from, edited_copy`
 
 // squashedBoardNumber is board_number with its separators removed, so
 // "NM-D711" and "NMD711" compare equal. Numbers are stored upper-case.

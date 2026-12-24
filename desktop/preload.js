@@ -55,6 +55,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     delete: (id, rev) => ipcRenderer.invoke('worklist:delete', id, rev),
   },
 
+  // Edited boards (save-board.js): write one where the user says, or again to
+  // the file saved last → { path, name, size, modTime, inLibrary } or null.
+  saveBoard: (req) => ipcRenderer.invoke('save-board', req),
+  showSavedBoard: (p) => ipcRenderer.invoke('show-saved-board', p),
+
   // Self-update (updater.js). onState returns an unsubscribe function.
   updates: {
     getState: () => ipcRenderer.invoke('update:get-state'),

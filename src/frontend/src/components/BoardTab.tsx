@@ -1,5 +1,6 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
+import { IconPencil } from '@tabler/icons-react';
 import { useT } from '../i18n/react';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { boardStore } from '../store/board-store';
@@ -121,7 +122,14 @@ export function BoardTab(props: IDockviewPanelHeaderProps<{ boardTabId?: number 
           />
         </span>
       )}
+      {tab && (tab.draft || tab.board?.editTrail) && (
+        <span className="board-tab-edited" data-testid="board-tab-edited" title={t('boardTab.edited', 'Edited copy of {file}', { file: tab.board?.editTrail?.original.name ?? tab.fileName })}><IconPencil size={13} /></span>
+      )}
       <span className="dv-default-tab-content" title={title}>{title}</span>
+      {!!tab?.draft?.unsaved && (
+        <span className="board-tab-unsaved" data-testid="board-tab-unsaved" role="img" title={t('boardTab.unsaved', '{n, plural, one {# change} other {# changes}} not in a file yet', { n: tab.draft.unsaved })}
+          aria-label={t('boardTab.unsaved', '{n, plural, one {# change} other {# changes}} not in a file yet', { n: tab.draft.unsaved })} />
+      )}
       <div
         className="dv-default-tab-action"
         onPointerDown={onBtnPointerDown}

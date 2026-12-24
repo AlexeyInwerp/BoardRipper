@@ -1,4 +1,5 @@
 import { log } from '../store/log-store';
+import type { EditTrail } from '../editor/edit-trail';
 
 export interface Point {
   x: number;
@@ -433,6 +434,10 @@ export interface BoardData {
   /** Repair tables and notes the file drew as board text (XZZ "common
    *  problems" boards). Absent when the file carries none. */
   annotations?: BoardAnnotations;
+
+  /** The edit log a file saved by the board editor carries: which file it was
+   *  made from and every change (editor/edit-trail.ts). Absent in all others. */
+  editTrail?: EditTrail;
 
   /** Net name → what the net does, from the XZZ `===信号` glossary. Vendor
    *  prose (Chinese on every file seen). Includes nets this board does not

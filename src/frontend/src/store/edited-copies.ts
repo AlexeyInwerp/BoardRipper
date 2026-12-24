@@ -1,0 +1,77 @@
+/**
+ * Every edited board there is, from both places one can be: the copies this
+ * browser keeps (`edit-drafts.ts`) and the saved files in the library, which
+ * say themselves what they are (`editor/edit-trail.ts`) — so a copy is listed
+ * whoever saved it, on whatever device. A kept copy and the library file it
+ * was saved to are one entry.
+ */
+import { Emitter } from './emitter';
+import { databankStore, type DatabankFile } from './databank-store';
+import { editDrafts, type Draft } from './edit-drafts';
+import { markWith, unsavedSince } from './board-edit-store';
+
+export interface EditedBoard {
+  key: string;
+  /** "820-02652 (edited)" */
+  title: string;
+  /** Name of the file it was made from. */
+  original: string;
+  /** The copy in this browser. */
+  draft?: Draft;
+  /** The library file. */
+  row?: DatabankFile;
+  /** Changes in no file yet. */
+  unsaved: number;
+  /** Last change or save, ms. */
+  at: number;
+}
+
+export function mergeEdited(drafts: readonly Draft[], rows: readonly DatabankFile[]): EditedBoard[] {
+  const left = new Map(rows.map(r => [r.id, r]));
+  const out: EditedBoard[] = drafts.map(d => {
+    // the file Save writes, else any library file that holds what was saved
+    let row = d.saved?.where === 'library' && d.saved.fileId !== undefined ? left.get(d.saved.fileId) : undefined;
+    if (row && row.edited_copy?.split(' ')[0] !== d.copy) row = undefined;
+    row ??= [...left.values()].find(r => markWith(d, r.edited_copy!));
+    if (row) left.delete(row.id);
+    return {
+      key: d.id, title: d.title, original: d.original.name, draft: d, row,
+      unsaved: unsavedSince(d.ops, d.saved ?? d.downloaded).n, at: Math.max(d.updatedAt, d.saved?.at ?? 0),
+    };
+  });
+  for (const r of left.values()) out.push({ key: `f${r.id}`, title: r.filename.replace(/\.kicad_pcb$/i, ''), original: r.edited_from ?? '', row: r, unsaved: 0, at: r.mod_time * 1000 });
+  return out.sort((a, b) => b.at - a.at);
+}
+
+class EditedCopies extends Emitter {
+  private rows: { version: number; list: DatabankFile[] } = { version: -1, list: [] };
+  private built: { drafts: readonly Draft[]; rows: DatabankFile[]; list: EditedBoard[]; of: Map<string, EditedBoard> } | null = null;
+
+  constructor() {
+    super();
+    editDrafts.subscribe(() => this.notify());
+    databankStore.subscribe(() => { if (databankStore.filesVersion !== this.rows.version) this.notify(); });
+  }
+  private build() {
+    if (this.rows.version !== databankStore.filesVersion) {
+      const list = databankStore.files.filter(f => f.edited_copy), was = this.rows.list;
+      // the list streams in by the thousand; most batches bring none of these
+      const same = list.length === was.length && list.every((f, i) => f === was[i]) && this.built?.list.every(e => !e.row || e.row.edited_copy);
+      this.rows = { version: databankStore.filesVersion, list: same ? was : list };
+      if (same && list.length) this.built = null;   // rows are updated in place
+    }
+    const drafts = editDrafts.list;
+    if (!this.built || this.built.drafts !== drafts || this.built.rows !== this.rows.list) {
+      const list = mergeEdited(drafts, this.rows.list), of = new Map<string, EditedBoard>();
+      for (const e of list) if (e.original && !of.has(e.original.toLowerCase())) of.set(e.original.toLowerCase(), e);
+      this.built = { drafts, rows: this.rows.list, list, of };
+    }
+    return this.built;
+  }
+  /** Newest first; the same array while nothing changed. */
+  get list(): EditedBoard[] { return this.build().list; }
+  /** The newest edited copy made from a file of this name. */
+  ofOriginal(name: string): EditedBoard | undefined { return this.build().of.get(name.toLowerCase()); }
+}
+
+export const editedCopies = new EditedCopies();

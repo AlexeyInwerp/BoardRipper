@@ -1,4 +1,5 @@
 import { boardStore } from './board-store';
+import { boardEditStore } from './board-edit-store';
 import { pdfStore } from './pdf-store';
 import { databankStore, type DatabankFile } from './databank-store';
 import { ensurePdfPanel, ensureBoardPanel } from './dockview-api';
@@ -31,6 +32,7 @@ export async function openFolderFileFromCache(file: DatabankFile): Promise<boole
   const ms = file.mod_time_ms ?? file.mod_time * 1000;
 
   if (file.file_type === 'board') {
+    if (file.edited_copy && await boardEditStore.openByStamp(file.edited_copy, file)) return true;
     const opened = await boardStore.loadFromCache(file.filename, file.size, ms);
     if (!opened) return false;
     const tabId = boardStore.activeTabId;
@@ -122,6 +124,37 @@ export async function openPdfFiles(
   }
 }
 
+/** Open the PDFs linked to a library board (`auto_open`) beside it, and leave
+ *  the board in front: "open the board" also brings its schematic. */
+export async function openBoundPdfs(fileId: number, tabId: number | null): Promise<void> {
+  const detail = await databankStore.fetchFileDetail(fileId);
+  for (const binding of detail?.bindings ?? []) {
+    if (!binding.auto_open) continue;
+    try {
+      const pdfFile =
+        databankStore.fileById(binding.pdf_file_id) ??
+        (await databankStore.fetchFileRows([binding.pdf_file_id]))[0];
+      if (!pdfFile) continue;
+      const failed = beginPdfOpen(pdfFile.filename, { panel: false, downloading: true });
+      try {
+        const pdfObj = await databankStore.fetchFileBuffer(pdfFile);
+        boardStore.addPdf(pdfObj);
+        if (tabId != null) boardStore.addPdfBinding(tabId, pdfObj.name);
+        await pdfStore.loadFile(pdfObj, pdfFile.id);
+        ensurePdfPanel(pdfObj.name);
+      } catch (err) {
+        failed(err);
+        throw err;
+      }
+    } catch (err) {
+      log.ui.error('open_file: failed to load bound PDF:', err);
+    }
+  }
+  // Re-activate the board panel so auto-loaded PDFs don't steal focus.
+  const tab = tabId != null ? boardStore.getTab(tabId) : null;
+  if (tab) ensureBoardPanel(tab.id, boardStore.tabTitle(tab));
+}
+
 /**
  * Load a library board, pulling in the rest of its `.asc` sections when it is
  * one file of a split Tebo-ICT delivery. Shared by the Library panel and the
@@ -181,34 +214,7 @@ export async function openLibraryFileById(
     // The tab's own name, not the clicked file's — a merged .asc board is
     // named after the board, and the panel title has to agree with it.
     if (tabId != null) ensureBoardPanel(tabId, boardStore.activeTab?.fileName ?? fileObj.name);
-    // Auto-load bound (auto_open) PDFs so "open the board" also brings its schematic.
-    const detail = await databankStore.fetchFileDetail(file.id);
-    for (const binding of detail?.bindings ?? []) {
-      if (!binding.auto_open) continue;
-      try {
-        const pdfFile =
-          databankStore.fileById(binding.pdf_file_id) ??
-          (await databankStore.fetchFileRows([binding.pdf_file_id]))[0];
-        if (!pdfFile) continue;
-        const failed = beginPdfOpen(pdfFile.filename, { panel: false, downloading: true });
-        try {
-          const pdfObj = await databankStore.fetchFileBuffer(pdfFile);
-          boardStore.addPdf(pdfObj);
-          if (tabId != null) boardStore.addPdfBinding(tabId, pdfObj.name);
-          await pdfStore.loadFile(pdfObj, pdfFile.id);
-          ensurePdfPanel(pdfObj.name);
-        } catch (err) {
-          failed(err);
-          throw err;
-        }
-      } catch (err) {
-        log.ui.error('open_file: failed to load bound PDF:', err);
-      }
-    }
-    // Re-activate the board panel so auto-loaded PDFs don't steal focus.
-    // The tab's own name, not the clicked file's — a merged .asc board is
-    // named after the board, and the panel title has to agree with it.
-    if (tabId != null) ensureBoardPanel(tabId, boardStore.activeTab?.fileName ?? fileObj.name);
+    await openBoundPdfs(file.id, tabId);
   } else {
     // PDF (or other) — open via the shared PDF path, then jump to a page.
     await openPdfFiles([fileObj]);

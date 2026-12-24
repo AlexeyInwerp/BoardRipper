@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { EditedBoards, EditedMark } from './EditedBoards';
 import { uiZoom } from '../store/ui-zoom';
 import { useDatabank } from '../hooks/useDatabank';
 import { useLibraryLoad } from '../store/library-load-store';
@@ -1277,6 +1278,8 @@ export function LibraryPanel() {
           </button>
         </div>
       )}
+
+      {viewMode !== 'search' && viewMode !== 'bench' && <EditedBoards filter={debouncedSearch} onOpenFile={handleOpenFile} />}
 
       {/* Content */}
       <div className="library-content">
@@ -3414,6 +3417,7 @@ function FileRow({ file, selected, indent, showPreview, hit = false, neighbour =
         <IconStack2 size={14} className="library-multilayer-icon" />
       )}
       <span className="library-file-name" translate="no">{file.filename}</span>
+      {file.file_type === 'board' && <EditedMark file={file} />}
       {copyCount > 0 && (
         <span
           className="library-copies-chip"

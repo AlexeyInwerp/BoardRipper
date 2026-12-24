@@ -278,6 +278,12 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 				}
 			}
 			existing.Size, existing.ModTime = size, modTime
+			if c, from := SniffEdited(abs); c != existing.EditedCopy || from != existing.EditedFrom {
+				if err := s.db.SetEdited(existing.ID, c, from); err != nil {
+					return nil, err
+				}
+				existing.EditedCopy, existing.EditedFrom = c, from
+			}
 		}
 		log.Printf("Scanner: indexed (update) %s", relPath)
 		return existing, nil
@@ -301,6 +307,7 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 		BoardColor:        meta.BoardColor,
 		BoardColorHex:     meta.BoardColorHex,
 	}
+	rec.EditedCopy, rec.EditedFrom = SniffEdited(abs)
 	id, err := s.db.InsertFile(&rec)
 	if err != nil {
 		return nil, err
@@ -636,6 +643,12 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 				continue
 			}
 			atomic.AddInt64(&updated, 1)
+			if strings.EqualFold(filepath.Ext(df.relPath), ".kicad_pcb") {
+				c, from := SniffEdited(filepath.Join(scanRoot, filepath.FromSlash(df.relPath)))
+				if err := s.db.SetEdited(rec.ID, c, from); err != nil {
+					log.Printf("Scanner: edited-copy marks for %s: %v", df.relPath, err)
+				}
+			}
 			// PDF whose bytes likely changed → re-queue for text extraction.
 			// The hook is wired to pdfindex.DB.MarkPending in main.go; nil
 			// hook (e.g. degraded boot without pdfindex) silently skips.
@@ -649,8 +662,11 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 			meta := ExtractMetadataWithBoardDB(df.relPath, s.boardDB)
 			fileType := FileTypeFromExt(df.relPath)
 			ext := strings.ToLower(filepath.Ext(df.relPath))
+			editedCopy, editedFrom := SniffEdited(filepath.Join(scanRoot, filepath.FromSlash(df.relPath)))
 
 			pending = append(pending, FileRecord{
+				EditedCopy:        editedCopy,
+				EditedFrom:        editedFrom,
 				Path:              df.relPath,
 				Filename:          filepath.Base(df.relPath),
 				Extension:         ext,

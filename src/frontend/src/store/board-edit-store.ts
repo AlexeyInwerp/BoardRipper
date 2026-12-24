@@ -1,30 +1,37 @@
 /**
- * Editor mode: the edit log of each open board, undo / redo, persistence,
- * KiCad export — the one place every edit goes through, whether it comes
- * from the Edit panel, a key or menu on the board or an MCP tool.
+ * Editor mode: edited copies of the open boards, undo / redo, export — the one
+ * place every edit goes through, whether it comes from the Edit panel, a key
+ * or menu on the board or an MCP tool.
  *
- * The board a tab shows while edited is `replayLog(base, log)`, where `base`
- * is the board the file parsed to. The log is written to IndexedDB with every
- * edit (key: file name, size and revision) and replayed when that file is
- * opened again. A FILE is written only by Download or Save to Incoming; the
- * tab keeps showing the original plus its log.
+ * A file is never edited. The first change turns the tab into an edited copy,
+ * "820-02652 (edited)", kept in this browser with every further change
+ * (`edit-drafts.ts`); the original opens unchanged in a tab of its own. A FILE
+ * exists once the user saves: a new `.kicad_pcb` that carries the whole log
+ * (`editor/edit-trail.ts`), and later saves go into that same file. What the
+ * tab shows is `replayLog(base, ops)`, `base` being the board as its file
+ * parsed.
  *
  * What may never happen here is an edit getting lost or landing on another
  * part (review 2026-12-24):
  *  - entries carry the identity of their part (`editor/edit-log.ts`); one that
  *    does not fit is held back and listed, never dropped;
- *  - a log is never written before the stored one was read, and a write that
+ *  - a copy is never written before the stored one was read, and a write that
  *    finds another window's entries merges with them;
- *  - whatever swaps the board under the log (re-parse, revision, filters)
- *    replays the log on the new base;
+ *  - whatever swaps the board under the log (re-parse, filters) replays the
+ *    log on the new base; another revision is another board, and the copy is
+ *    put away until it is opened again;
  *  - a write that fails is shown, and closing the page then asks.
  */
 import { Emitter } from './emitter';
-import { boardStore } from './board-store';
+import { boardStore, type TabDraft } from './board-store';
+import { databankStore, type DatabankFile } from './databank-store';
+import { hasHttpBackend } from './build-mode';
+import { editDrafts, type Draft, type DraftBase, type SavedMark } from './edit-drafts';
 import { log } from './log-store';
 import { t } from '../i18n';
 import { applyEdits, assignEditKeys, ensureEditKeys, describeOp, EditError, findPinIndex, normDeg, padCorners, partAngle, type EditOp, type NewPin } from '../editor/board-edit';
-import { mergeLogs, newOpId, refOf, replayLog, withIds, type LoggedOp } from '../editor/edit-log';
+import { describeLog, mergeLogs, newOpId, refOf, replayLog, type LoggedOp } from '../editor/edit-log';
+import { editedName, newCopyId, sniffEdited, trailStamp, EDITED_HEAD_BYTES, type EditTrail } from '../editor/edit-trail';
 import { writeKiCad, type ExportLeft } from '../editor/export-kicad';
 import { verifyExport, type ExportCheck } from '../editor/verify-export';
 import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
@@ -51,71 +58,69 @@ export interface PlaceDraft {
   copy?: { of: string; pins: NewPin[] };
 }
 
-/** Where the last file came from, and which log entries it holds. */
-export interface SavedMark { id: string; n: number; at: number; file: string; where: 'download' | 'library'; fileId?: number }
+export type { SavedMark } from './edit-drafts';
 
 interface Session {
   tabId: number;
-  fileKey: string;
-  fileName: string;
+  /** The copy's record, reserved from the start; it exists while `live`. */
+  id: string;
+  copy: string;
+  title: string;
+  file: DraftBase;
+  original: { name: string; size: number };
   base: BoardData;
   /** The board this store last put in the tab (base when nothing applies). */
   shown: BoardData;
+  past: LoggedOp[];
   ops: LoggedOp[];
   redo: LoggedOp[];
   saved: SavedMark | null;
-  /** The stored log has been read; before that nothing may be written. */
+  downloaded: SavedMark | null;
+  /** The tab shows an edited copy, not the file as it is. */
+  live: boolean;
+  /** The stored copy has been read; before that nothing may be written. */
   ready: boolean;
   store: 'ok' | 'failed';
-  /** The stored record's revision and content this window last saw. */
+  /** The base file lies beside the record. */
+  baseKept: boolean;
+  /** The stored record's revision and log this window last saw. */
   rev: number;
   synced: LoggedOp[];
   dirty: boolean;
   writing: boolean;
 }
 
-// ── IndexedDB ───────────────────────────────────────────────────────────
-
-const DB_NAME = 'boardripper-board-edits';
-const STORE = 'logs';
-interface StoredLog { fileKey: string; fileName: string; ops: LoggedOp[]; updatedAt: number; rev?: number; saved?: SavedMark | null }
-
-let dbp: Promise<IDBDatabase> | null = null;
-function db(): Promise<IDBDatabase> {
-  dbp ??= new Promise<IDBDatabase>((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'fileKey' });
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-    r.onblocked = () => rej(new Error('blocked'));
-  }).catch(e => { dbp = null; throw e; });   // a failed open is tried again, not kept
-  return dbp;
+/** How a copy stands against the file it is saved to. */
+export interface SaveState {
+  /** The tab shows an edited copy (else: the file as it is). */
+  live: boolean;
+  /** "820-02652 (edited)", also for a saved copy opened as a file. */
+  title: string;
+  /** The file at the start of the trail. */
+  original: string;
+  /** The opened file is itself an edited copy. */
+  fromCopy: boolean;
+  /** Changes that are in no file. */
+  unsaved: number;
+  /** The file has changes that were undone since. */
+  diverged: boolean;
+  saved: SavedMark | null;
+  downloaded: SavedMark | null;
+  /** This browser keeps the changes. */
+  kept: boolean;
+  held: number;
 }
-async function readLog(fileKey: string): Promise<StoredLog | null> {
-  const d = await db();
-  return new Promise((res, rej) => {
-    const r = d.transaction(STORE).objectStore(STORE).get(fileKey);
-    r.onsuccess = () => res((r.result as StoredLog) ?? null);
-    r.onerror = () => rej(r.error);
-  });
+
+/** The mark of the file with this stamp among those a copy was saved to. */
+export function markWith(d: Pick<Draft, 'copy' | 'past' | 'ops' | 'saved' | 'downloaded'>, stamp: string): SavedMark | undefined {
+  return [d.saved, d.downloaded].find(m => m && m.n > 0 && trailStamp({ copy: d.copy, ops: [...d.past, ...d.ops.slice(0, m.n)] }) === stamp) ?? undefined;
 }
-/** Write when the record is still the one we know; else hand back the other. */
-async function writeLog(rec: StoredLog, expect: number): Promise<StoredLog | null> {
-  const d = await db();
-  return new Promise((res, rej) => {
-    const tx = d.transaction(STORE, 'readwrite');
-    let other: StoredLog | null = null;
-    const os = tx.objectStore(STORE);
-    const g = os.get(rec.fileKey);
-    g.onsuccess = () => {
-      const cur = g.result as StoredLog | undefined;
-      if (cur && (cur.rev ?? 0) !== expect) { other = cur; return; }
-      os.put(rec);
-    };
-    tx.oncomplete = () => res(other);
-    tx.onerror = () => rej(tx.error);
-    tx.onabort = () => rej(tx.error ?? new Error('aborted'));
-  });
+
+/** Changes that are not in the file `m` points to; all of them without one. */
+export function unsavedSince(ops: readonly LoggedOp[], m: SavedMark | null): { n: number; diverged: boolean } {
+  if (!m) return { n: ops.length, diverged: false };
+  if (m.n === 0 || ops[m.n - 1]?.id === m.id) return { n: ops.length - m.n, diverged: false };
+  return { n: Math.max(1, ops.length - m.n), diverged: true };
 }
 
 const DEFAULT_DRAFT: PlaceDraft = { name: '', side: 'shown', spec: { ...presetById('C-0402')!.spec }, presetId: 'C-0402', value: '', package: '0402', rotation: 0 };
@@ -162,7 +167,6 @@ class BoardEditStore extends Emitter {
   private _menu: EditMenu | null = null;
   private sessions = new Map<number, Session>();
   private eyes = new Map<number, EditEye>();
-  private channel: BroadcastChannel | null = null;
   private _version = 0;
   private _snap: { version: number } = { version: 0 };
   private askedPersist = false;
@@ -170,15 +174,19 @@ class BoardEditStore extends Emitter {
   constructor() {
     super();
     boardStore.subscribe(() => this.onBoards());
-    if (typeof BroadcastChannel !== 'undefined') {
-      this.channel = new BroadcastChannel('boardripper-board-edits');
-      this.channel.onmessage = e => { for (const s of this.sessions.values()) if (s.fileKey === e.data?.fileKey && s.rev !== e.data.rev) void this.pull(s); };
-      // under vitest an open channel keeps Node alive
-      (this.channel as unknown as { unref?: () => void }).unref?.();
-    }
+    boardStore.openAsDraft = f => this.openSaved(f);
+    editDrafts.subscribe(() => this.bump());
+    editDrafts.onRemote = (id, rev, gone) => {
+      for (const s of this.sessions.values()) {
+        if (s.id !== id || !s.live) continue;
+        // deleted elsewhere: this window still has it open and keeps it from the next change on
+        if (gone) { s.rev = 0; s.synced = []; s.baseKept = false; }
+        else if (s.rev !== rev) void this.pull(s);
+      }
+    };
     if (typeof window !== 'undefined') {
       window.addEventListener('beforeunload', e => {
-        if ([...this.sessions.values()].some(s => s.ops.length > 0 && (s.dirty || s.writing || (s.store === 'failed' && this.unsavedOf(s).n > 0)))) e.preventDefault();
+        if ([...this.sessions.values()].some(s => s.live && s.ops.length > 0 && (s.dirty || s.writing || (s.store === 'failed' && this.unsavedOf(s).n > 0)))) e.preventDefault();
       });
     }
   }
@@ -252,94 +260,144 @@ class BoardEditStore extends Emitter {
 
   // ── sessions ──────────────────────────────────────────────────────────
 
-  private fileKeyFor(tabId: number): { key: string; name: string } | null {
-    const tab = boardStore.getTab(tabId);
-    if (!tab) return null;
-    const i = boardStore.tabs.findIndex(x => x.id === tabId);
-    const size = boardStore.openBoardEntries()[i]?.fileSize ?? 0;
-    const revs = (tab.unedited ?? tab.board)?.revisions;
-    const rev = revs && revs.length > 1 ? `@r${(tab.unedited ?? tab.board)!.activeRevision ?? 0}` : '';
-    return { key: `${tab.fileName}:${size}${rev}`, name: tab.fileName };
-  }
-
-  /** Follow the open boards: a session for each, its stored log read once, and
+  /** Follow the open boards: a session for each, a copy's log read once, and
    *  the log replayed whenever something else put another board in the tab. */
   private onBoards() {
-    for (const [id] of this.sessions) if (!boardStore.getTab(id)) this.sessions.delete(id);
+    for (const [id, s] of this.sessions) if (!boardStore.getTab(id)) { this.sessions.delete(id); this.sayKept(s); }
     for (const [id] of this.eyes) if (!boardStore.getTab(id)) this.eyes.delete(id);
     for (const tab of boardStore.tabs) {
       if (!tab.board) continue;
       const s = this.sessions.get(tab.id);
       if (s && s.shown === tab.board) continue;
-      const fk = this.fileKeyFor(tab.id);
-      if (!fk) continue;
-      if (s && s.fileKey === fk.key) {           // re-parsed or filtered: same file, new base
-        s.base = tab.board;
+      const rev = (tab.board.revisions?.length ?? 0) > 1 ? tab.board.activeRevision ?? 0 : undefined;
+      if (s && (s.file.rev === rev || !s.live || !s.ready)) {   // re-parsed or filtered: the same board again
+        s.base = s.shown = tab.board;
+        s.file.rev = rev;
         assignEditKeys(s.base);
-        s.shown = tab.board;
-        if (s.ops.length) this.show(s, false);
+        if (s.ops.length) this.show(s, false); else if (!s.live) s.redo = [];
+        continue;
+      }
+      if (s) {                                          // another revision: another board
+        this.sessions.delete(tab.id);
+        this.sayKept(s, true);
+        const { id } = tab;
+        queueMicrotask(() => boardStore.setTabDraft(id, undefined));
+        assignEditKeys(tab.board);
+        this.sessions.set(id, { ...this.freshSession(id, tab.board, rev), ready: true });
         continue;
       }
       assignEditKeys(tab.board);
-      const ns: Session = { tabId: tab.id, fileKey: fk.key, fileName: fk.name, base: tab.board, shown: tab.board, ops: [], redo: [], saved: null, ready: false, store: 'ok', rev: 0, synced: [], dirty: false, writing: false };
+      const ns = this.freshSession(tab.id, tab.board, rev);
       this.sessions.set(tab.id, ns);
-      void this.load(ns);
+      if (tab.draft) void this.load(ns, tab.draft.id);
+      else void this.offerCopy(ns);
     }
   }
 
-  private async load(s: Session) {
-    let rec: StoredLog | null = null;
-    try { rec = await readLog(s.fileKey); }
-    catch (e) { log.ui.warn('edit log read failed', e); s.store = 'failed'; }
+  /** A tab showing a file as it is. What it needs to become a copy is ready,
+   *  so the first change goes through without waiting for anything. */
+  private freshSession(tabId: number, board: BoardData, rev: number | undefined): Session {
+    const tab = boardStore.getTab(tabId)!, f = boardStore.tabFile(tabId)!, trail = board.editTrail;
+    const row = databankStore.rowOf(tab.file);
+    const id = newCopyId();
+    return {
+      tabId, id, copy: trail?.copy ?? id, title: trail ? f.name.replace(/\.kicad_pcb$/i, '') : '',
+      file: { name: f.name, size: f.size, lastModified: f.lastModified, ...(rev !== undefined ? { rev } : {}), ...(row ? { fileId: row.id } : {}) },
+      original: trail?.original ?? { name: f.name, size: f.size },
+      base: board, shown: board, past: trail?.ops ?? [], ops: [], redo: [],
+      ...(trail ? this.cameFrom({ id: '', n: 0, at: trail.savedAt, file: f.name }, row) : { saved: null, downloaded: null }), live: false, ready: !tab.draft, store: 'ok', baseKept: false, rev: 0, synced: [], dirty: false, writing: false,
+    };
+  }
+
+  /** Where Save goes for a copy opened from its file: back into the library
+   *  file or the file on this computer (the other side checks that it may), and
+   *  a new download where neither can be written. */
+  private cameFrom(m: Pick<SavedMark, 'id' | 'n' | 'at' | 'file'>, row: DatabankFile | undefined): { saved: SavedMark | null; downloaded: SavedMark | null } {
+    if (row && hasHttpBackend()) return { saved: { ...m, where: 'library', fileId: row.id, size: row.size, modTime: row.mod_time }, downloaded: null };
+    if (row?.fullPath) return { saved: { ...m, where: 'disk', path: row.fullPath, size: row.size }, downloaded: null };
+    return { saved: null, downloaded: { ...m, where: 'download' } };
+  }
+
+  private async load(s: Session, id: string) {
+    s.id = id; s.live = true;
+    let rec: Draft | null = null;
+    try { rec = await editDrafts.read(id); }
+    catch (e) { log.ui.warn('edited copy could not be read', e); s.store = 'failed'; rec = editDrafts.get(id) ?? null; }
     if (this.sessions.get(s.tabId) !== s) return;
+    // The edits belong to one revision of the file: that board first.
+    if (rec?.base.rev !== undefined && rec.base.rev !== s.file.rev) boardStore.setActiveRevision(rec.base.rev, s.tabId);
     s.ready = true;
     if (rec) {
-      s.rev = rec.rev ?? 0;
-      s.saved = rec.saved ?? null;
-      s.ops = withIds(rec.ops);
+      Object.assign(s, { copy: rec.copy, title: rec.title, original: rec.original, past: rec.past, saved: rec.saved, downloaded: rec.downloaded, rev: rec.rev });
+      s.file = { ...rec.base, lastModified: rec.base.lastModified || s.file.lastModified, fileId: rec.base.fileId ?? s.file.fileId };
+      // Logs from before entries carried their part's identity.
+      s.ops = rec.ops.map(o => {
+        const i = 'part' in o && !o.ref ? /^o:(\d+)$/.exec(o.part) : null, p = i ? s.base.parts[Number(i[1])] : undefined;
+        return p ? { ...o, ref: refOf(p) } : o;
+      });
       s.synced = s.ops;
-      if (s.ops.length) {
-        const held = this.show(s, false);
-        const n = s.ops.length - held;
-        if (n) boardStore.addToast(t('toast.edit.restored', 'Restored {n, plural, one {# edit} other {# edits}} to {file} (Edit panel)', { n, file: s.fileName }), 'info');
-      }
+      s.baseKept = false;
+      if (s.ops.length) this.show(s, false);
+      void this.keepBase(s);
     }
+    this.mark(s);
     this.bump();
   }
 
-  /** Another window wrote this file's log: take its version, keep our own new entries. */
+  /** Another window wrote this copy: take its version, keep our own new entries. */
   private async pull(s: Session) {
     if (!s.ready || s.writing || s.dirty) return;   // our own write meets it and merges
     try {
-      const rec = await readLog(s.fileKey);
-      if (!rec || this.sessions.get(s.tabId) !== s || s.dirty || (rec.rev ?? 0) === s.rev) return;
+      const rec = await editDrafts.read(s.id);
+      if (!rec || this.sessions.get(s.tabId) !== s || s.dirty || rec.rev === s.rev) return;
       this.adopt(s, rec);
-    } catch (e) { log.ui.warn('edit log read failed', e); }
+    } catch (e) { log.ui.warn('edited copy could not be read', e); }
   }
-  private adopt(s: Session, rec: StoredLog) {
+  private adopt(s: Session, rec: Draft) {
     const before = s.ops.map(o => o.id).join();
     s.ops = mergeLogs(rec.ops, s.synced, s.ops);
-    s.rev = rec.rev ?? 0;
+    s.rev = rec.rev;
     s.synced = rec.ops;
-    if (rec.saved && (!s.saved || rec.saved.at > s.saved.at)) s.saved = rec.saved;
+    if (rec.saved && (!s.saved || rec.saved.at > s.saved.at)) { s.saved = rec.saved; s.title = rec.title; }
+    if (rec.downloaded && (!s.downloaded || rec.downloaded.at > s.downloaded.at)) s.downloaded = rec.downloaded;
     if (s.ops.map(o => o.id).join() !== before) { s.redo = []; this.show(s, true); }
+    this.mark(s);
     this.bump();
   }
 
-  /** Replay the log on the base and show the result. Returns how many held. */
-  private show(s: Session, keepSelection: boolean): number {
+  /** Replay the log on the base and show the result. */
+  private show(s: Session, keepSelection: boolean): void {
     const were = new Set(s.ops.filter(o => o.held).map(o => o.id));
-    const { board, ops, held } = replayLog(s.base, s.ops);
+    const { board, ops } = replayLog(s.base, s.ops);
     s.ops = ops;
     s.shown = board;
     boardStore.replaceTabBoard(s.tabId, board, { keepSelection: keepSelection && board.parts.length === boardStore.getTab(s.tabId)?.board?.parts.length, unedited: s.base });
     const fresh = ops.filter(o => o.held && !were.has(o.id)).length;
-    if (fresh) boardStore.addToast(t('toast.edit.held', '{n, plural, one {# edit does} other {# edits do}} not fit {file} as it is now. Nothing is lost: see the Log in the Edit panel.', { n: fresh, file: s.fileName }), 'error', undefined, 12000);
+    if (fresh) boardStore.addToast(t('toast.edit.held', '{n, plural, one {# edit does} other {# edits do}} not fit {file} as it is now. Nothing is lost: see the Log in the Edit panel.', { n: fresh, file: s.file.name }), 'error', undefined, 12000);
     this.bump();
-    return held;
+  }
+
+  /** The tab follows the copy: its name, and whether anything is unsaved. A
+   *  copy with no change left that no file has either is the original again. */
+  private mark(s: Session) {
+    const live = s.ops.length > 0 || (s.live && !!(s.saved?.n || s.downloaded?.n));
+    if (live && !s.title) s.title = this.freeTitle(s.file.name);
+    s.live = live;
+    const want: TabDraft | undefined = live ? { id: s.id, title: s.title, unsaved: this.unsavedOf(s).n } : undefined;
+    boardStore.setTabDraft(s.tabId, want);
+  }
+  private freeTitle(original: string): string {
+    const taken = new Set(editDrafts.list.map(d => `${d.title}.kicad_pcb`));
+    for (const s of this.sessions.values()) if (s.live) taken.add(`${s.title}.kicad_pcb`);
+    return editedName(original, n => taken.has(n) || !!databankStore.fileByFilename(n)).replace(/\.kicad_pcb$/, '');
+  }
+
+  private draftOf(s: Session, rev: number): Draft {
+    return { id: s.id, copy: s.copy, title: s.title, base: s.file, original: s.original, past: s.past, ops: s.ops, saved: s.saved, downloaded: s.downloaded, updatedAt: Date.now(), rev };
   }
 
   private persist(s: Session) {
+    this.mark(s);
     s.dirty = true;
     if (!this.askedPersist) { this.askedPersist = true; void navigator.storage?.persist?.().catch(() => undefined); }
     if (s.writing) return;
@@ -348,20 +406,25 @@ class BoardEditStore extends Emitter {
       try {
         while (s.dirty) {
           s.dirty = false;
+          if (!s.live) {                                 // nothing left of it
+            if (s.rev) await editDrafts.remove(s.id);
+            s.rev = 0; s.synced = []; s.baseKept = false;
+            continue;
+          }
           const ops = s.ops, rev = s.rev + 1;
-          const other = await writeLog({ fileKey: s.fileKey, fileName: s.fileName, ops, updatedAt: Date.now(), rev, saved: s.saved }, s.rev);
+          const other = await editDrafts.write(this.draftOf(s, rev), s.rev);
           if (other) {
             this.adopt(s, other);
             s.dirty = true;
-            boardStore.addToast(t('toast.edit.merged', '{file} was also edited in another window. Both windows now hold all edits.', { file: s.fileName }), 'info');
+            boardStore.addToast(t('toast.edit.merged', '{file} was also edited in another window. Both windows now hold all edits.', { file: s.title }), 'info');
             continue;
           }
           s.rev = rev; s.synced = ops;
-          this.channel?.postMessage({ fileKey: s.fileKey, rev });
+          void this.keepBase(s);
         }
         if (s.store !== 'ok') { s.store = 'ok'; this.bump(); }
       } catch (e) {
-        log.ui.warn('edit log write failed', e);
+        log.ui.warn('edited copy could not be written', e);
         s.dirty = false;
         if (s.store !== 'failed') {
           s.store = 'failed';
@@ -370,6 +433,128 @@ class BoardEditStore extends Emitter {
         }
       } finally { s.writing = false; }
     })();
+  }
+
+  /** Lay the file the edits were made on beside them. Without it the copy
+   *  still opens while the original is in the library or this browser's cache. */
+  private async keepBase(s: Session) {
+    const file = boardStore.getTab(s.tabId)?.file;
+    if (s.baseKept || !file) return;
+    s.baseKept = true;
+    try { if (!(await editDrafts.getBase(this.draftOf(s, s.rev)))) await editDrafts.putBase(s.id, file); }
+    catch (e) { log.ui.warn(`the file ${s.file.name} could not be kept beside its edited copy`, e); }
+  }
+
+  // ── opening copies ───────────────────────────────────────────────────
+
+  /** The tab an edited copy is open in. */
+  tabOfDraft(id: string): number | undefined { return boardStore.tabs.find(x => x.draft?.id === id)?.id; }
+
+  /** Open an edited copy kept in this browser: the file it was made on, with
+   *  every change on it, and all of them undoable. `file` is that file when
+   *  the caller has it at hand. False when it is nowhere to be found. */
+  async openDraft(id: string, file?: File): Promise<boolean> {
+    await editDrafts.ready;
+    const d = editDrafts.get(id);
+    if (!d) return false;
+    const tag: TabDraft = { id, title: d.title, unsaved: unsavedSince(d.ops, d.saved ?? d.downloaded).n };
+    const { name, size, lastModified } = d.base;
+    const open = this.tabOfDraft(id) !== undefined;
+    let f = open ? undefined : file ?? await editDrafts.getBase(d).catch(() => null) ?? undefined;
+    if (!open && !f) {
+      const row = (d.base.fileId != null ? databankStore.fileById(d.base.fileId) : undefined) ?? databankStore.findFileByName(name, size);
+      if (row && row.filename === name && row.size === size) f = await databankStore.fetchFileBuffer(row).catch(() => undefined);
+    }
+    if (f || open) await boardStore.loadFile(f ?? new File([], name), { draft: tag });
+    else await boardStore.loadFromCache(name, size, lastModified, tag);
+    const tabId = this.tabOfDraft(id);
+    if (tabId === undefined) {
+      if (!f) boardStore.addToast(t('toast.edit.noBase', '{file} is needed to open this edited copy, and it is neither in this browser nor in the library. Open it once and the copy comes with it.', { file: name }), 'error', undefined, 12000);
+      return false;
+    }
+    await this.settled(tabId);
+    return true;
+  }
+
+  /** Wait until a copy just opened shows its changes. */
+  private async settled(tabId: number): Promise<void> {
+    for (let i = 0; i < 200 && this.sessions.get(tabId)?.ready === false; i++) await new Promise(r => setTimeout(r, 25));
+  }
+
+  /** A saved copy was opened as a file. When this browser made it, and the
+   *  file still is what was saved, the copy itself opens: every step can be
+   *  undone, and changes made since are there. */
+  private async openSaved(file: File): Promise<boolean> {
+    const mark = sniffEdited(await file.slice(0, EDITED_HEAD_BYTES).text().catch(() => ''));
+    return !!mark && this.openByStamp(mark.stamp, databankStore.rowOf(file));
+  }
+  /** The kept copy a saved file with this stamp was written from. */
+  async openByStamp(stamp: string, row?: DatabankFile): Promise<boolean> {
+    await editDrafts.ready;
+    const d = editDrafts.list.find(x => markWith(x, stamp));
+    const m = d && markWith(d, stamp);
+    if (!d || !m || !(await this.openDraft(d.id))) return false;
+    // A library file with these very changes is where Save goes from now on —
+    // also a download that was put there, or a file that was moved.
+    const s = [...this.sessions.values()].find(x => x.id === d.id);
+    if (row && s && !(s.saved && s.saved.at > m.at)) {
+      const { saved } = this.cameFrom({ ...m, file: row.filename }, row);
+      if (saved) { s.saved = saved; this.persist(s); }
+    }
+    return true;
+  }
+
+  /** Copies this browser keeps of a file. */
+  copiesOf(f: { name: string; size: number }): Draft[] {
+    return editDrafts.list.filter(d => d.base.name === f.name && d.base.size === f.size);
+  }
+
+  /** The original just opened as it is: say that there is an edited copy. */
+  private async offerCopy(s: Session) {
+    await editDrafts.ready;
+    if (this.sessions.get(s.tabId) !== s || s.live) return;
+    const file = boardStore.getTab(s.tabId)?.file;
+    const newer = s.base.editTrail && editDrafts.list.find(d => d.copy === s.copy && unsavedSince(d.ops, d.saved).n > 0);
+    const d = newer || this.copiesOf(s.file)[0];
+    if (!d || this.tabOfDraft(d.id) !== undefined) return;
+    const n = unsavedSince(d.ops, d.saved ?? d.downloaded).n;
+    boardStore.addToast(newer
+      ? t('toast.edit.newer', 'This browser has {n, plural, one {# change} other {# changes}} to {file} that the file does not have.', { n, file: d.title })
+      : t('toast.edit.copyExists', 'You have an edited copy of this board: {copy}{n, plural, =0 {} one {, # change not saved} other {, # changes not saved}}.', { copy: d.title, n }),
+    'info', { label: t('toast.edit.openCopy', 'Open it'), run: () => void this.openDraft(d.id, newer ? undefined : file) }, 12000);
+  }
+
+  /** Open the untouched original of a copy in a tab of its own. */
+  async openOriginal(tabId?: number): Promise<boolean> {
+    const s = this.sessionOr(tabId), file = boardStore.getTab(s.tabId)?.file;
+    if (s.file.name === s.original.name && file) { await boardStore.loadFile(file); return true; }
+    const row = databankStore.findFileByName(s.original.name, s.original.size || undefined);
+    if (row) { await boardStore.loadFile(await databankStore.fetchFileBuffer(row)); return true; }
+    if (s.file.name === s.original.name) return boardStore.loadFromCache(s.file.name, s.file.size, s.file.lastModified);
+    boardStore.addToast(t('toast.edit.noOriginal', '{file} is not in the library.', { file: s.original.name }), 'info');
+    return false;
+  }
+
+  /** Delete a copy from this browser. An open tab goes back to its file. */
+  async deleteDraft(id: string) {
+    const s = [...this.sessions.values()].find(x => x.id === id);
+    if (s) {
+      Object.assign(s, { ops: [], redo: [], saved: s.base.editTrail ? s.saved : null, downloaded: null, live: false });
+      if (!s.base.editTrail) s.title = '';
+      this.show(s, false);
+      this.persist(s);
+    } else await editDrafts.remove(id);
+    this.bump();
+  }
+
+  /** A tab with unsaved changes went away: say where they are. */
+  private sayKept(s: Session, revision = false) {
+    if (!s.live) return;
+    const n = this.unsavedOf(s).n;
+    if (!n && !revision) return;
+    boardStore.addToast(revision
+      ? t('toast.edit.otherRevision', 'The changes in {copy} belong to the other revision. They are kept: Library ▸ Edited boards.', { copy: s.title })
+      : t('toast.edit.kept', '{n, plural, one {# change} other {# changes}} to {copy} not saved to a file yet. This browser keeps them: Library ▸ Edited boards.', { n, copy: s.title }), 'info', undefined, 9000);
   }
 
   /** The tab to act on: the given one, else the active board tab. */
@@ -486,36 +671,42 @@ class BoardEditStore extends Emitter {
     return k;
   }
 
-  /** Throw every edit away and show the file as it parsed. */
-  discardAll(tabId?: number) {
-    const s = this.sessionOr(tabId);
-    s.ops = [];
+  /** Throw the unsaved changes away: back to the saved file, or to the
+   *  original when nothing was saved. */
+  discard(tabId?: number) {
+    const s = this.sessionOr(tabId), m = s.saved ?? s.downloaded;
+    s.ops = m && !unsavedSince(s.ops, m).diverged ? s.ops.slice(0, m.n) : [];
     s.redo = [];
     this.show(s, false);
     this.persist(s);
   }
 
-  history(tabId?: number): { ops: LoggedOp[]; redo: LoggedOp[]; fileName: string } {
-    const id = tabId ?? boardStore.activeTabId;
-    const s = id != null ? this.sessions.get(id) : undefined;
-    return { ops: s?.ops ?? [], redo: s?.redo ?? [], fileName: s?.fileName ?? '' };
+  history(tabId?: number): { past: LoggedOp[]; ops: LoggedOp[]; redo: LoggedOp[]; title: string } {
+    const s = this.sessionAt(tabId);
+    return { past: s?.past ?? [], ops: s?.ops ?? [], redo: s?.redo ?? [], title: s?.title ?? '' };
   }
+  private sessionAt(tabId?: number): Session | undefined {
+    const id = tabId ?? boardStore.activeTabId;
+    return id != null ? this.sessions.get(id) : undefined;
+  }
+  /** Lines for the entries the opened file brought along. */
+  pastLines(tabId?: number): string[] {
+    const past = this.sessionAt(tabId)?.past ?? [];
+    if (this._past?.of !== past) this._past = { of: past, lines: describeLog(past) };
+    return this._past.lines;
+  }
+  private _past: { of: LoggedOp[]; lines: string[] } | null = null;
 
-  /** Edits no file holds. `diverged`: the last file has edits undone since. */
-  private unsavedOf(s: Session): { n: number; diverged: boolean } {
-    const m = s.saved;
-    if (!m) return { n: s.ops.length, diverged: false };
-    if (m.n === 0 ? true : s.ops[m.n - 1]?.id === m.id) return { n: s.ops.length - m.n, diverged: false };
-    return { n: Math.max(1, s.ops.length - m.n), diverged: true };
-  }
-  /** What the save bar says: edits not in a file, the last file, and whether
-   *  this browser keeps the log at all. */
-  saveState(tabId?: number): { unsaved: number; diverged: boolean; saved: SavedMark | null; kept: boolean; held: number } {
-    const id = tabId ?? boardStore.activeTabId;
-    const s = id != null ? this.sessions.get(id) : undefined;
-    if (!s) return { unsaved: 0, diverged: false, saved: null, kept: true, held: 0 };
+  private unsavedOf(s: Session) { return unsavedSince(s.ops, s.saved ?? s.downloaded); }
+
+  saveState(tabId?: number): SaveState {
+    const s = this.sessionAt(tabId);
+    if (!s) return { live: false, title: '', original: '', fromCopy: false, unsaved: 0, diverged: false, saved: null, downloaded: null, kept: true, held: 0 };
     const u = this.unsavedOf(s);
-    return { unsaved: u.n, diverged: u.diverged, saved: s.saved, kept: s.store === 'ok', held: s.ops.filter(o => o.held).length };
+    return {
+      live: s.live, title: s.title, original: s.original.name, fromCopy: !!s.base.editTrail, unsaved: u.n, diverged: u.diverged,
+      saved: s.saved, downloaded: s.downloaded, kept: s.store === 'ok', held: s.ops.filter(o => o.held).length,
+    };
   }
 
   /** Human line for an op, with part names as they are now. */
@@ -524,8 +715,7 @@ class BoardEditStore extends Emitter {
     const raw = id != null ? boardStore.getTab(id)?.board : null;
     const base = id != null ? this.sessions.get(id)?.base : null;
     const ref = (op as LoggedOp).ref;
-    const nameOf = (k: string) => raw?.parts.find(p => p.editKey === k)?.name ?? ref?.n ?? base?.parts.find(p => p.editKey === k)?.name ?? k;
-    return describeOp(op, nameOf);
+    return describeOp(op, k => namesOf(raw).get(k) ?? ref?.n ?? namesOf(base).get(k) ?? k);
   }
 
   // ── lookups the panel and MCP share ──────────────────────────────────
@@ -800,28 +990,52 @@ class BoardEditStore extends Emitter {
 
   // ── files ────────────────────────────────────────────────────────────
 
-  /** The edited board as KiCad text, read back and compared. Nothing is
-   *  marked saved here: that is `markSaved`, once the file is really out. */
+  /** The copy as KiCad text with its whole log, read back and compared.
+   *  Nothing is marked saved here: that is `markSaved`, once the file is
+   *  really out. */
   exportKiCad(tabId?: number): { fileName: string; text: string; left: ExportLeft[]; check: ExportCheck; mark: Omit<SavedMark, 'file' | 'where'> } {
     const s = this.sessionOr(tabId);
     const board = boardStore.getTab(s.tabId)!.board!;
-    const { text, left } = writeKiCad(board, { title: s.fileName });
-    const check = verifyExport(board, text);
-    if (!check.ok) log.ui.warn(`saved file does not match the board (${s.fileName})`, check.problems);
-    const now = new Date(), two = (n: number) => String(n).padStart(2, '0');
-    const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}${two(now.getMinutes())}`;
-    const stem = s.fileName.replace(/\.[^.]+$/, '').replace(/\.edited(?: \d{4}-\d\d-\d\d \d{4})?(?: \(\d+\))?$/, '');
-    return { fileName: `${stem}.edited ${stamp}.kicad_pcb`, text, left, check, mark: { id: s.ops.at(-1)?.id ?? '', n: s.ops.length, at: Date.now() } };
+    const at = Date.now();
+    const trail: EditTrail = { copy: s.copy, original: s.original, savedAt: at, ops: [...s.past, ...s.ops] };
+    const { text, left } = writeKiCad(board, { title: s.original.name, trail });
+    const check = verifyExport(board, text, trail);
+    if (!check.ok) log.ui.warn(`saved file does not match the board (${s.title})`, check.problems);
+    const title = s.title || this.freeTitle(s.file.name);
+    return { fileName: `${title}.kicad_pcb`, text, left, check, mark: { id: s.ops.at(-1)?.id ?? '', n: s.ops.length, at } };
   }
+  /** The file is out. A download is followed up by nothing, so it does not
+   *  replace the library or disk file as the one Save goes into. */
   markSaved(mark: SavedMark, tabId?: number) {
     const s = this.sessionOr(tabId);
-    s.saved = mark;
+    if (mark.where === 'download') s.downloaded = mark;
+    else { s.saved = mark; s.title = mark.file.replace(/\.kicad_pcb$/i, ''); }
     this.persist(s);
     this.bump();
+  }
+  /** The library file a dropped copy turned into: it is where Save goes. */
+  ownRow(tabId?: number): DatabankFile | undefined {
+    const s = this.sessionAt(tabId), trail = s?.base.editTrail, id = s && boardStore.getTab(s.tabId)?.fileId;
+    const row = trail && id != null ? databankStore.fileById(id) : undefined;
+    return row?.edited_copy === (trail && trailStamp(trail)) ? row : undefined;
+  }
+  /** Library id of the file a tab was made from, for its PDF links. */
+  baseFileId(tabId?: number): number | undefined {
+    const s = this.sessionAt(tabId);
+    return s && (s.file.fileId ?? databankStore.findFileByName(s.file.name, s.file.size)?.id);
   }
 
   /** Edits on a pin by its number, from the raw part — for the panel. */
   pinIndex(part: Part, pin: string) { return findPinIndex(part, pin); }
+}
+
+/** Part names by edit key, one map per board. */
+const nameMaps = new WeakMap<BoardData, Map<string, string>>();
+function namesOf(b: BoardData | null | undefined): Map<string, string> {
+  if (!b) return new Map();
+  let m = nameMaps.get(b);
+  if (!m) { m = new Map(b.parts.map(p => [p.editKey ?? '', p.name])); nameMaps.set(b, m); }
+  return m;
 }
 
 /** `C12` → `C13`, first free; a name without a number gets `_2`, `_3`… */

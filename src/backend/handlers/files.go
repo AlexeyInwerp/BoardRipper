@@ -69,6 +69,7 @@ type FileHandler struct {
 	indexFn    IndexFileFunc       // indexes an uploaded file into the databank (may be nil)
 	dedupFn    DedupFunc           // finds an existing byte-identical library file (may be nil)
 	pdfSubmit  func(fileID int64)  // hands a freshly ingested PDF to the text indexer (may be nil)
+	fileByID   FileByIDFunc        // the row an edited copy may be saved over (may be nil → always a new file)
 }
 
 type FileInfo struct {
@@ -98,8 +99,12 @@ func freeDestName(destPath string) (string, error) {
 	}
 	ext := filepath.Ext(destPath)
 	stem := strings.TrimSuffix(destPath, ext)
+	pattern := "%s (%d)%s"
+	if s, ok := strings.CutSuffix(stem, " (edited)"); ok {
+		stem, pattern = s, "%s (edited %d)%s" // the editor's own numbering
+	}
 	for n := 2; n < 1000; n++ {
-		cand := fmt.Sprintf("%s (%d)%s", stem, n, ext)
+		cand := fmt.Sprintf(pattern, stem, n, ext)
 		if _, err := os.Lstat(cand); os.IsNotExist(err) {
 			return cand, nil
 		}
@@ -241,6 +246,17 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		subDir = decideIncomingSubdir(h.extractFn(preExtractRel))
 	}
 
+	// A board saved by the editor goes to incoming/edited/, or over the
+	// earlier version of the same copy when the client names it.
+	copyStamp, _ := sniffUpload(file, safeName)
+	if copyStamp != "" {
+		subDir = databank.EditedSubdir
+		if id := r.FormValue("replace"); id != "" {
+			h.replaceEdited(w, r, file, id, copyStamp)
+			return
+		}
+	}
+
 	incomingDir := filepath.Join(h.scanRootFn(), incomingSubdir, filepath.FromSlash(subDir))
 	if err := os.MkdirAll(incomingDir, 0o755); err != nil {
 		http.Error(w, "Failed to create incoming folder (library mount read-only?): "+err.Error(), http.StatusInternalServerError)
@@ -252,28 +268,10 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	// the tree, and a same-name collision is resolved without overwriting.
 	// A unique temp name (not "<dest>.part") keeps two concurrent drops of
 	// the same filename from clobbering each other's partial bytes.
-	dst, err := os.CreateTemp(incomingDir, "."+safeName+".*.part")
+	tmpPath, size, err := receiveTemp(incomingDir, safeName, file)
 	if err != nil {
-		http.Error(w, "Failed to save file: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
-	}
-	tmpPath := dst.Name()
-	size, err := io.Copy(dst, file)
-	if err != nil {
-		dst.Close()
-		os.Remove(tmpPath)
-		http.Error(w, "Failed to write file: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if err := dst.Sync(); err != nil {
-		dst.Close()
-		os.Remove(tmpPath)
-		http.Error(w, "Failed to flush file: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	dst.Close()
-	if err := os.Chmod(tmpPath, 0o644); err != nil {
-		log.Printf("Upload: chmod %s: %v", tmpPath, err)
 	}
 
 	res, err := h.ingestTemp(tmpPath, size, incomingDir, subDir, safeName)
@@ -282,6 +280,29 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeUploadResponse(w, res.status, res.rec, res.relPath)
+}
+
+// receiveTemp writes an upload to a private hidden file in dir, flushed to disk.
+func receiveTemp(dir, name string, src io.Reader) (tmpPath string, size int64, err error) {
+	dst, err := os.CreateTemp(dir, "."+name+".*.part")
+	if err != nil {
+		return "", 0, fmt.Errorf("Failed to save file: %w", err)
+	}
+	tmpPath = dst.Name()
+	if size, err = io.Copy(dst, src); err == nil {
+		err = dst.Sync()
+	}
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(tmpPath)
+		return "", 0, fmt.Errorf("Failed to write file: %w", err)
+	}
+	if err := os.Chmod(tmpPath, 0o644); err != nil {
+		log.Printf("Upload: chmod %s: %v", tmpPath, err)
+	}
+	return tmpPath, size, nil
 }
 
 // ingestResult is what became of one received file.
@@ -478,6 +499,9 @@ func (h *FileHandler) uploadArchive(w http.ResponseWriter, file io.Reader, name 
 	}
 	log.Printf("Upload: unpacked %s → %s (%d files, %d other entries left out: %s)", name, folderRel, len(results), len(skipped), strings.Join(skipped[:min(len(skipped), 5)], ", "))
 	w.Header().Set("Content-Type", "application/json")
+	if h.incomingState() == incomingTemporary {
+		resp["temporary"] = true
+	}
 	json.NewEncoder(w).Encode(resp)
 }
 
@@ -525,6 +549,11 @@ func (h *FileHandler) writeUploadResponse(w http.ResponseWriter, status string, 
 	if rec != nil {
 		resp["id"] = rec.ID
 		resp["file_type"] = rec.FileType
+		resp["size"] = rec.Size
+		resp["mod_time"] = rec.ModTime
+	}
+	if h.incomingState() == incomingTemporary {
+		resp["temporary"] = true // inside the container only: gone with it
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)

@@ -30,6 +30,14 @@ interface ElectronAPI {
   showItemInFolder: (relativePath: string) => Promise<boolean>;
   platform: () => Promise<NodeJS.Platform>;
 
+  // Edited boards (desktop/save-board.js). Without `path` the user is asked
+  // where; null when they cancelled. With it that file is written again, or
+  // the user is asked when it is not the version saved last. An app from
+  // before 0.57 has neither.
+  saveBoard?: (req: { text: string; name: string; beside?: string; path?: string; size?: number; modTime?: number }) =>
+    Promise<{ path: string; name: string; size: number; modTime: number; inLibrary: boolean } | null>;
+  showSavedBoard?: (path: string) => Promise<boolean>;
+
   // MCP server sidecar toggle (see desktop/main.js)
   getMcpEnabled: () => Promise<boolean>;
   setMcpEnabled: (on: boolean) => Promise<boolean>;

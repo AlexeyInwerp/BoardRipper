@@ -181,7 +181,8 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     (diagonal parts on folded bottoms were tilted the wrong way). KiCad
 //     files written by the editor carry diode readings, free copper, polygon
 //     pads and via sizes.
-const PARSER_VERSION = 122;
+// 123: KiCad files written by the editor carry their edit log.
+const PARSER_VERSION = 123;
 
 interface CachedBoard {
   key: string;
@@ -237,6 +238,7 @@ interface SerializedBoardData {
   /** XZZ repair tables + notes (PARSER_VERSION 98) and the `===信号` net
    *  glossary (99). Without these a cached board opened without them. */
   annotations?: BoardData['annotations'];
+  editTrail?: BoardData['editTrail'];
   netDescriptions?: Array<[string, string]>;
 }
 
@@ -298,6 +300,7 @@ function serialize(board: BoardData): SerializedBoardData {
     primarySide: board.primarySide,
     diodeReference: board.diodeReference,
     annotations: board.annotations,
+    editTrail: board.editTrail,
     netDescriptions: board.netDescriptions ? Array.from(board.netDescriptions.entries()) : undefined,
   };
 }
@@ -347,6 +350,7 @@ function deserialize(data: SerializedBoardData): BoardData | null {
       primarySide: data.primarySide,
       diodeReference: data.diodeReference,
       annotations: data.annotations,
+      editTrail: data.editTrail,
       netDescriptions: data.netDescriptions ? new Map(data.netDescriptions) : undefined,
     };
   } catch {

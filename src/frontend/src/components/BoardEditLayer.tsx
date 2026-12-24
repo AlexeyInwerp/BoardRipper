@@ -12,6 +12,7 @@ import { IconPencil, IconX } from '@tabler/icons-react';
 import { QuickMenu, type QuickMenuItem } from './QuickMenu';
 import { leaveEditMode } from './Sidebar.utils';
 import { boardEditStore } from '../store/board-edit-store';
+import { saveEdited } from '../store/board-edit-save';
 import { boardStore } from '../store/board-store';
 import { getDockviewApi } from '../store/dockview-api';
 import { isMac } from '../store/keyboard-shortcuts';
@@ -89,7 +90,17 @@ function useEditKeys() {
   const t = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!boardEditStore.active || typing(document.activeElement)) return;
+      if (!boardEditStore.active) return;
+      // ⌘S saves the copy, from a field too: leaving the field commits it first.
+      if ((isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typing(document.activeElement)) (document.activeElement as HTMLElement).blur();
+        const s = boardEditStore.saveState();
+        if (!e.repeat && s.live && s.unsaved > 0) void saveEdited();
+        return;
+      }
+      if (typing(document.activeElement)) return;
       if (!getDockviewApi()?.activePanel?.id.startsWith('board-')) return;
       const mod = isMac ? e.metaKey : e.ctrlKey, k = e.key.toLowerCase();
       const store = boardEditStore, sel = boardStore.selection.partIndex;

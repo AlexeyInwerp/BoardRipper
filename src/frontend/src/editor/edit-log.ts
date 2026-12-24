@@ -10,7 +10,7 @@
  * whose part is not there is `held`: kept, listed, not applied.
  */
 import type { BoardData, Part } from '../parsers/types';
-import { applyEdits, type EditOp } from './board-edit';
+import { applyEdits, describeOp, type EditOp } from './board-edit';
 
 /** What the file said about a part, before any edit. */
 export interface PartRef { n: string; p: number; x: number; y: number }
@@ -83,4 +83,18 @@ export function withIds(ops: LoggedOp[]): LoggedOp[] {
 export function mergeLogs(stored: readonly LoggedOp[], synced: readonly LoggedOp[], mine: readonly LoggedOp[]): LoggedOp[] {
   const had = new Set(synced.map(o => o.id)), have = new Set(mine.map(o => o.id));
   return [...stored.filter(o => !had.has(o.id) || have.has(o.id)), ...mine.filter(o => !had.has(o.id) && !stored.some(s => s.id === o.id))];
+}
+
+/** One line per entry, parts named as they were when each edit was made. Needs
+ *  only the log itself — for the entries a saved file brought along, whose keys
+ *  belong to a board that is not here. */
+export function describeLog(log: readonly LoggedOp[]): string[] {
+  const names = new Map<string, string>();
+  return log.map(o => {
+    const at = (k: string) => `${k}|${o.ref?.n ?? ''}`;
+    const line = describeOp(o, k => names.get(at(k)) ?? o.ref?.n ?? k);
+    if (o.op === 'addPart') names.set(`n:${o.id}|`, o.name);
+    if (o.op === 'renamePart') names.set(at(o.part), o.to);
+    return line;
+  });
 }

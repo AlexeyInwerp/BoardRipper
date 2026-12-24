@@ -136,7 +136,7 @@ func (db *DB) CompactIfBloated() (before int64, after int64, err error) {
 	return db.Compact()
 }
 
-const schemaVersion = 11
+const schemaVersion = 12
 
 func (db *DB) migrate() error {
 	// Create version table if not exists
@@ -205,6 +205,11 @@ func (db *DB) migrate() error {
 	if ver < 11 {
 		if err := db.migrateV11(); err != nil {
 			return fmt.Errorf("v11: %w", err)
+		}
+	}
+	if ver < 12 {
+		if err := db.migrateV12(); err != nil {
+			return fmt.Errorf("v12: %w", err)
 		}
 	}
 
@@ -630,6 +635,37 @@ func (db *DB) migrateV11() error {
 	return tx.Commit()
 }
 
+// migrateV12 marks boards saved by the board editor: which file they were made
+// from, and the copy id + version stamp the file carries (edited.go). No
+// backfill: files written before this had neither.
+func (db *DB) migrateV12() error {
+	tx, err := db.writer.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	for _, col := range []string{"edited_from", "edited_copy"} {
+		var n int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('files') WHERE name=?`, col).Scan(&n); err != nil {
+			return fmt.Errorf("check files.%s column: %w", col, err)
+		}
+		if n == 0 {
+			if _, err := tx.Exec(`ALTER TABLE files ADD COLUMN ` + col + ` TEXT`); err != nil {
+				return fmt.Errorf("add files.%s: %w", col, err)
+			}
+		}
+	}
+
+	if _, err := tx.Exec(`DELETE FROM schema_version`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO schema_version (version) VALUES (?)`, 12); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // migrateV7 adds the board_color_hex column to the files table.
 // Hex is denormalized from boards.db colors.hex at scan time so the renderer
 // can apply per-board fill colors without a per-file resolver fetch.
@@ -705,17 +741,20 @@ func (db *DB) Stats(dataDir string) (*DatabankStats, error) {
 // client without IDB (cleared site data, different browser) can skip the
 // multi-MB list transfer when it's already current.
 func (db *DB) FilesETag() (string, error) {
+	// The newest scan_time covers a row that changed without the count or the
+	// last full scan moving: an edited copy saved over its earlier version.
 	var total int
+	var newest int64
 	if err := db.reader.QueryRow(
-		`SELECT COUNT(*) FROM files WHERE file_type IN ('board','pdf')`,
-	).Scan(&total); err != nil {
+		`SELECT COUNT(*), COALESCE(MAX(scan_time), 0) FROM files WHERE file_type IN ('board','pdf')`,
+	).Scan(&total, &newest); err != nil {
 		return "", err
 	}
 	var lastScan int64
 	if v, err := db.GetConfig("last_file_scan_at"); err == nil && v != "" {
 		fmt.Sscanf(v, "%d", &lastScan)
 	}
-	return fmt.Sprintf(`"%d:%d"`, lastScan, total), nil
+	return fmt.Sprintf(`"%d:%d:%d"`, lastScan, total, newest), nil
 }
 
 // ResetAll wipes all scan data from the database.
@@ -769,6 +808,10 @@ type FileRecord struct {
 	// ContentHash is the hex-encoded content-dedup hash, empty for unique-size
 	// singletons. Files sharing a non-empty value are byte-identical copies.
 	ContentHash string `json:"content_hash,omitempty"`
+	// EditedFrom / EditedCopy are set on boards saved by the board editor: the
+	// name of the file they were made from, and "<copy id> <edits> <last edit>".
+	EditedFrom string `json:"edited_from,omitempty"`
+	EditedCopy string `json:"edited_copy,omitempty"`
 }
 
 // BindingRecord represents a row in the bindings table.
@@ -816,13 +859,14 @@ func (db *DB) InsertFile(f *FileRecord) (int64, error) {
 	defer db.mu.Unlock()
 
 	res, err := db.writer.Exec(
-		`INSERT INTO files (path, filename, extension, file_type, size, mod_time, scan_time, board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview, board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO files (path, filename, extension, file_type, size, mod_time, scan_time, board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview, board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, edited_from, edited_copy)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		f.Path, f.Filename, f.Extension, f.FileType, f.Size, f.ModTime, f.ScanTime,
 		nullStr(f.BoardNumber), nullStr(f.Manufacturer), nullStr(f.Model), nullStr(f.FormatID),
 		f.PartCount, f.NetCount, boolToInt(f.DonorPool), boolToInt(f.HasPreview),
 		nullStr(f.BoardManufacturer), coalesceStr(f.ResolutionStatus, "unresolved"),
 		nullStr(f.BoardUUID), nullStr(f.BoardColor), nullStr(f.BoardColorHex),
+		nullStr(f.EditedFrom), nullStr(f.EditedCopy),
 	)
 	if err != nil {
 		return 0, err
@@ -833,13 +877,14 @@ func (db *DB) InsertFile(f *FileRecord) (int64, error) {
 // InsertFileTx inserts a file inside an existing transaction (no mutex — caller holds it via WriteTx).
 func InsertFileTx(tx *sql.Tx, f *FileRecord) (int64, error) {
 	res, err := tx.Exec(
-		`INSERT INTO files (path, filename, extension, file_type, size, mod_time, scan_time, board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview, board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO files (path, filename, extension, file_type, size, mod_time, scan_time, board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview, board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, edited_from, edited_copy)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		f.Path, f.Filename, f.Extension, f.FileType, f.Size, f.ModTime, f.ScanTime,
 		nullStr(f.BoardNumber), nullStr(f.Manufacturer), nullStr(f.Model), nullStr(f.FormatID),
 		f.PartCount, f.NetCount, boolToInt(f.DonorPool), boolToInt(f.HasPreview),
 		nullStr(f.BoardManufacturer), coalesceStr(f.ResolutionStatus, "unresolved"),
 		nullStr(f.BoardUUID), nullStr(f.BoardColor), nullStr(f.BoardColorHex),
+		nullStr(f.EditedFrom), nullStr(f.EditedCopy),
 	)
 	if err != nil {
 		return 0, err
@@ -898,9 +943,7 @@ func (db *DB) DeleteFile(id int64) error {
 // GetFileByPath returns a file record by its relative path.
 func (db *DB) GetFileByPath(path string) (*FileRecord, error) {
 	return db.scanFile(db.reader.QueryRow(
-		`SELECT id, path, filename, extension, file_type, size, mod_time, scan_time,
-		        board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview,
-		        board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash
+		`SELECT ` + fileColumns + `
 		 FROM files WHERE path = ?`, path,
 	))
 }
@@ -908,9 +951,7 @@ func (db *DB) GetFileByPath(path string) (*FileRecord, error) {
 // GetFileByID returns a file record by its ID.
 func (db *DB) GetFileByID(ctx context.Context, id int64) (*FileRecord, error) {
 	return db.scanFile(db.reader.QueryRowContext(ctx,
-		`SELECT id, path, filename, extension, file_type, size, mod_time, scan_time,
-		        board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview,
-		        board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash
+		`SELECT ` + fileColumns + `
 		 FROM files WHERE id = ?`, id,
 	))
 }
@@ -919,9 +960,7 @@ func (db *DB) GetFileByID(ctx context.Context, id int64) (*FileRecord, error) {
 // `ctx` carries the per-request deadline so a slowloris-class slow client
 // or a wedged SQLite reader can't pin the query indefinitely.
 func (db *DB) ListFiles(ctx context.Context, fileType string, manufacturer string, donorOnly bool) ([]FileRecord, error) {
-	query := `SELECT id, path, filename, extension, file_type, size, mod_time, scan_time,
-	                 board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview,
-	                 board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash
+	query := `SELECT ` + fileColumns + `
 	          FROM files WHERE 1=1`
 	args := []interface{}{}
 
@@ -965,9 +1004,7 @@ func (db *DB) ListFiles(ctx context.Context, fileType string, manufacturer strin
 // stream's begin envelope doesn't overshoot 100 % when other file types
 // land in the table.
 func (db *DB) ListFilesStreaming(ctx context.Context, fn func(*FileRecord) error) error {
-	const query = `SELECT id, path, filename, extension, file_type, size, mod_time, scan_time,
-	                      board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview,
-	                      board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash
+	const query = `SELECT ` + fileColumns + `
 	               FROM files
 	               WHERE file_type IN ('board','pdf')
 	               ORDER BY manufacturer, board_number, filename`
@@ -1003,9 +1040,7 @@ func (db *DB) ListFilesByIDs(ctx context.Context, ids []int64) ([]FileRecord, er
 		placeholders[i] = "?"
 		args[i] = id
 	}
-	query := `SELECT id, path, filename, extension, file_type, size, mod_time, scan_time,
-	                 board_number, manufacturer, model, format_id, part_count, net_count, donor_pool, has_preview,
-	                 board_manufacturer, resolution_status, board_uuid, board_color, board_color_hex, content_hash
+	query := `SELECT ` + fileColumns + `
 	          FROM files WHERE id IN (` + strings.Join(placeholders, ",") + `)`
 
 	rows, err := db.reader.QueryContext(ctx, query, args...)
@@ -1354,7 +1389,7 @@ type scannable interface {
 // scanFile scans a single file row from any scannable source (*sql.Row or *sql.Rows).
 func (db *DB) scanFile(row scannable) (*FileRecord, error) {
 	f := &FileRecord{}
-	var boardNum, mfr, model, fmtID, boardMfr, resStat, boardUUID, boardColor, boardColorHex sql.NullString
+	var boardNum, mfr, model, fmtID, boardMfr, resStat, boardUUID, boardColor, boardColorHex, editedFrom, editedCopy sql.NullString
 	var partCount, netCount sql.NullInt64
 	var donor, preview int
 	var contentHash []byte
@@ -1363,6 +1398,7 @@ func (db *DB) scanFile(row scannable) (*FileRecord, error) {
 		&f.ID, &f.Path, &f.Filename, &f.Extension, &f.FileType, &f.Size, &f.ModTime, &f.ScanTime,
 		&boardNum, &mfr, &model, &fmtID, &partCount, &netCount, &donor, &preview,
 		&boardMfr, &resStat, &boardUUID, &boardColor, &boardColorHex, &contentHash,
+		&editedFrom, &editedCopy,
 	)
 	if err != nil {
 		return nil, err
@@ -1380,6 +1416,8 @@ func (db *DB) scanFile(row scannable) (*FileRecord, error) {
 	f.BoardUUID = boardUUID.String
 	f.BoardColor = boardColor.String
 	f.BoardColorHex = boardColorHex.String
+	f.EditedFrom = editedFrom.String
+	f.EditedCopy = editedCopy.String
 	if partCount.Valid {
 		v := int(partCount.Int64)
 		f.PartCount = &v

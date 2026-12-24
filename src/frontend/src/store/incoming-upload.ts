@@ -19,6 +19,8 @@ interface UploadResponse {
   path: string;
   id?: number;
   file_type?: string;
+  /** The folder is inside the container: the next update removes it. */
+  temporary?: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export async function saveDroppedToIncoming(files: File[]): Promise<void> {
   const existing: string[] = [];
   const newIds: number[] = [];
   let pdfSaved = false;
+  let temporary = false;
   const failures: string[] = [];
 
   for (const file of files) {
@@ -80,6 +83,7 @@ export async function saveDroppedToIncoming(files: File[]): Promise<void> {
         continue;
       }
       if (typeof body?.id === 'number') newIds.push(body.id);
+      if (body?.temporary) temporary = true;
       if (body?.status === 'renamed') renamed.push(body.name);
       else saved.push(file.name);
       if (body?.file_type === 'pdf' || file.name.toLowerCase().endsWith('.pdf')) pdfSaved = true;
@@ -109,6 +113,7 @@ export async function saveDroppedToIncoming(files: File[]): Promise<void> {
       parts.push(t('toast.library.renamed', '{n} renamed — a different file had that name', { n: renamed.length }));
     }
     boardStore.addToast(parts.join('; '), 'info');
+    if (temporary) warnTemporary();
   }
   if (existing.length > 0) {
     log.ui.log('Dropped file(s) already in library — not copied', existing);
@@ -119,6 +124,14 @@ export async function saveDroppedToIncoming(files: File[]): Promise<void> {
     log.ui.warn('Failed to save dropped file(s) to incoming/', failures);
     boardStore.addToast(t('toast.library.saveFailed', "Couldn't save to library: {error}", { error: failures[0] }), 'error');
   }
+}
+
+/** Once per page: the drop worked, but the folder will not outlive an update. */
+let warned = false;
+function warnTemporary() {
+  if (warned) return;
+  warned = true;
+  boardStore.addToast(t('toast.library.temporary', 'This server has no folder for Incoming, so dropped files are kept inside the container and are gone after the next update. Start the container with {mount} to keep them.', { mount: '-v /your/folder:/library/incoming:rw' }), 'error', undefined, 15000);
 }
 
 /** `.zip`, `.7z`, `.rar` — unpacked by the server into incoming/. */

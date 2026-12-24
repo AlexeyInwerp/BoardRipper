@@ -29,6 +29,7 @@
  * what makes a few thousand files a sub-second job instead of a minute.
  */
 
+import { EDITED_HEAD_BYTES, sniffEdited } from '../editor/edit-trail';
 import type { DatabankFile, FolderNode } from './databank-store';
 import { detectByExtension, detectFormat, getAllExtensions, getAllFormats, getFileExtension } from '../parsers/registry';
 import { extractBoardNumberFromFilename } from './board-number';
@@ -232,6 +233,15 @@ async function resolveFormatId(file: File, ambiguous: Set<string>): Promise<stri
     // to the extension rather than dropping the row.
   }
   return detectByExtension(file.name)?.id ?? '';
+}
+
+/** What an edited copy says about itself near its top (editor/edit-trail.ts). */
+async function editedMarks(file: File): Promise<Pick<DatabankFile, 'edited_copy' | 'edited_from'>> {
+  if (!/\.kicad_pcb$/i.test(file.name)) return {};
+  try {
+    const m = sniffEdited(await file.slice(0, EDITED_HEAD_BYTES).text());
+    return m ? { edited_copy: m.stamp, edited_from: m.from } : {};
+  } catch { return {}; }
 }
 
 /** One index row. `fullPath` is Electron-only and deliberately absent here —
@@ -478,7 +488,7 @@ class FolderLibrary {
       if (type) {
         const id = allocId(rel, used);
         const fmt = type === 'board' ? await resolveFormatId(file, ambiguous) : '';
-        rows.push(makeRow(id, rel, file.name, file.size, file.lastModified, type, fmt));
+        rows.push({ ...makeRow(id, rel, file.name, file.size, file.lastModified, type, fmt), ...await editedMarks(file) });
         entries.set(id, { path: rel, file });
       }
       if (performance.now() - lastYield > YIELD_MS) {
@@ -656,7 +666,7 @@ class FolderLibrary {
           }
           const id = allocId(rel, used);
           const fmt = type === 'board' ? await resolveFormatId(meta, ambiguous) : '';
-          rows.push(makeRow(id, rel, child.name, meta.size, meta.lastModified, type, fmt));
+          rows.push({ ...makeRow(id, rel, child.name, meta.size, meta.lastModified, type, fmt), ...await editedMarks(meta) });
           entries.set(id, { path: rel, handle: child });
         }
         if (performance.now() - lastYield > YIELD_MS) {
@@ -710,7 +720,7 @@ class FolderLibrary {
           if (!file) { log.scan.warn(`folder scan: cannot read ${rel}`); continue; }
           const id = allocId(rel, used);
           const fmt = type === 'board' ? await resolveFormatId(file, ambiguous) : '';
-          rows.push(makeRow(id, rel, child.name, file.size, file.lastModified, type, fmt));
+          rows.push({ ...makeRow(id, rel, child.name, file.size, file.lastModified, type, fmt), ...await editedMarks(file) });
           entries.set(id, { path: rel, file });
         }
         if (performance.now() - lastYield > YIELD_MS) {

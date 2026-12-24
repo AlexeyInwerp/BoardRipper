@@ -9,14 +9,22 @@ import (
 // Board editor tools (frontend: store/mcp-edit-ops.ts → store/board-edit-store.ts).
 //
 // Every write goes through the same edit log the Edit panel uses: logged,
-// undoable with edit_undo, kept in the browser per file, and written out by
-// edit_export_kicad. Writes are gated like every other drive-UI tool.
+// undoable with edit_undo, kept in the browser as an edited copy of the file,
+// and written out by edit_export_kicad. Writes are gated like every other drive-UI tool.
 
 type editStatusArgs struct {
 	Session string `json:"session,omitempty"`
 }
 
 func (a editStatusArgs) session() string { return a.Session }
+
+type editOpenArgs struct {
+	Copy    string `json:"copy,omitempty" jsonschema:"title of an edited copy from edit_status, e.g. '820-02652 (edited)'"`
+	What    string `json:"what,omitempty" jsonschema:"'original' opens the untouched original of the active edited copy instead"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a editOpenArgs) session() string { return a.Session }
 
 type editHistoryArgs struct {
 	Limit   int    `json:"limit,omitempty" jsonschema:"newest edits to return (default 100, max 1000)"`
@@ -124,24 +132,25 @@ type stepsArgs struct {
 func (a stepsArgs) session() string { return a.Session }
 
 type exportArgs struct {
-	SaveToLibrary bool   `json:"save_to_library,omitempty" jsonschema:"also store the file in the library's incoming folder (server installs)"`
+	SaveToLibrary bool   `json:"save_to_library,omitempty" jsonschema:"store the file in the library's incoming/edited folder (server installs); saving again updates the same file"`
 	Session       string `json:"session,omitempty"`
 }
 
 func (a exportArgs) session() string { return a.Session }
 
 func registerEditTools(s *mcp.Server, b *Bridge, gate func(context.Context) bool) {
-	liveTool[editStatusArgs](s, b, "edit_status", "Board editor state on the active board: edit mode on/off, the tool, how many edits are logged, whether they were saved since.", "edit_status", true, nil)
-	liveTool[editHistoryArgs](s, b, "edit_history", "The active board's edit log, newest last, each as one readable line and who made it (user or mcp).", "edit_history", true, nil)
+	liveTool[editStatusArgs](s, b, "edit_status", "Board editor state on the active board. A file is never edited: the first edit turns the tab into an edited copy, kept in the browser until it is saved as a file. Answers the copy's title and original, how many edits it has, how many are in no file yet, where it was saved last, where a save can go, and every edited copy there is (in this browser and in the library).", "edit_status", true, nil)
+	liveTool[editHistoryArgs](s, b, "edit_history", "The active board's edit log, newest last, each as one readable line and who made it (user or mcp). For a saved copy opened from its file it includes the edits the file brought along (from_file: true; they cannot be undone here).", "edit_history", true, nil)
 	liveTool[partGeometryArgs](s, b, "part_geometry", "Positions of parts on the active board as shown (mils, y down): refdes, side, centre x/y, box w/h, pin count, value. Filter by side and pin count; paginate with limit/offset. Use it to match parts against a placement drawing.", "part_geometry", true, nil)
 	liveTool[netlistArgs](s, b, "board_netlist", "Every part of the active board with every pin's net in one compact list: [refdes, side, value, [[pin, net], …]]. For tools that match a schematic or a netlist against the board.", "board_netlist", true, nil)
 	liveTool[pdfWordsArgs](s, b, "pdf_page_words", "The words of a page of an open PDF with their positions (PDF points, origin top-left). match filters by regular expression. Use it to read where reference designators sit on a placement drawing, or which labels sit next to which pins on a schematic.", "pdf_page_words", true, nil)
 
 	liveTool[editModeArgs](s, b, "edit_mode", "Open or close the board editor's panel for the user, and pick its tool (select, move, place). Edits work without it.", "edit_mode", false, gate)
+	liveToolTimeout[editOpenArgs](s, b, "edit_open", "Open an edited copy by its title (edit_status lists them), or with what='original' the untouched original of the active copy, in a tab of its own.", "edit_open", false, gate, bridgeRenderTimeout)
 	liveToolTimeout[editBatchArgs](s, b, "edit_batch", "Apply many edits in one call: rename parts and nets, set value/package/description/note, reassign a pin's net, name pins, rotatePart (deg, any angle, counter-clockwise as shown), flipPart (over to the other side, pads mirrored), setPartSide (only corrects the side it is listed on), deletePart. Applied in order; ops that fail are reported by index and the rest still apply. One call can carry thousands of renames. Undo with edit_undo.", "edit_batch", false, gate, bridgeRenderTimeout)
 	liveTool[movePartArgs](s, b, "move_part", "Move a part on the active board, by dx/dy or to x/y (mils, as part_geometry reports). Its pads move with it; traces stay.", "move_part", false, gate)
 	liveTool[addPartArgs](s, b, "add_part", "Add a part to the active board: name, centre x/y, side, and either explicit pins (number, offset, net) or count+layout (row, dual, quad, grid) with optional nets per pin. Nets may be existing names (joins that net) or new ones.", "add_part", false, gate)
 	liveTool[stepsArgs](s, b, "edit_undo", "Undo your own last edit(s) on the active board. Stops at an edit the user made; the user undoes those.", "edit_undo", false, gate)
 	liveTool[stepsArgs](s, b, "edit_redo", "Redo edit(s) undone with edit_undo.", "edit_redo", false, gate)
-	liveToolTimeout[exportArgs](s, b, "edit_export_kicad", "Write the edited board as a KiCad .kicad_pcb (all copper layers, traces, vias, parts with nets and values). With save_to_library it is stored in the library's incoming folder under a new dated name; without it nothing is saved and the answer only describes the file. The answer says what the format cannot carry and whether the file read back as the same board.", "edit_export_kicad", false, gate, bridgeRenderTimeout)
+	liveToolTimeout[exportArgs](s, b, "edit_export_kicad", "Write the edited board as a KiCad .kicad_pcb (all copper layers, traces, vias, parts with nets and values). With save_to_library it is stored in the library under incoming/edited, the first time as '<original> (edited).kicad_pcb' and after that into the same file; without it nothing is saved and the answer only describes the file. The whole edit log is inside the file. The answer says what the format cannot carry and whether the file read back as the same board.", "edit_export_kicad", false, gate, bridgeRenderTimeout)
 }

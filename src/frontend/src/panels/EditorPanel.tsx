@@ -1,7 +1,8 @@
 /**
  * Edit — the rail destination for editing a board: rename parts and nets,
  * fill in values and notes, reassign a pin's net, move, rotate, add and
- * delete parts, undo, and save the result as a KiCad board.
+ * delete parts. The copy these changes make, its file and its history are the
+ * card at the top (`EditCopyCard.tsx`).
  *
  * Every change goes through `boardEditStore` (the op log over the parsed
  * file); this panel only reads the selection and writes ops. The board is
@@ -11,22 +12,19 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  IconPointer, IconArrowsMove, IconSquarePlus, IconArrowBackUp, IconArrowForwardUp, IconDownload,
-  IconRotateClockwise, IconRotate, IconFlipVertical, IconCopy, IconTrash, IconInbox, IconUser, IconRobot,
+  IconPointer, IconArrowsMove, IconSquarePlus,
+  IconRotateClockwise, IconRotate, IconFlipVertical, IconCopy, IconTrash,
 } from '@tabler/icons-react';
 import { PRESETS } from '../editor/part-presets';
 import type { NewPin } from '../editor/board-edit';
-import { fmtDateTime } from '../i18n';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { boardStore } from '../store/board-store';
 import { boardEditStore, TURN_STEPS } from '../store/board-edit-store';
-import { downloadEdited, uploadEdited } from '../store/board-edit-save';
-import { openLibraryFileById } from '../store/file-actions';
 import { isMac } from '../store/keyboard-shortcuts';
-import { useT, useLanguage } from '../i18n/react';
+import { useT } from '../i18n/react';
+import { EditCopyCard } from './EditCopyCard';
 import type { Part } from '../parsers/types';
 import { ensureEditKeys, normDeg, type EditOp } from '../editor/board-edit';
-import { hasHttpBackend } from '../store/build-mode';
 
 const subscribe = (cb: () => void) => boardEditStore.subscribe(cb);
 const snap = () => boardEditStore.snapshot;
@@ -158,23 +156,18 @@ function NumField({ value, onChange, testId, min = 0, step = 1 }: { value: numbe
 
 export function EditorPanel({ visible }: { visible: boolean }) {
   const t = useT();
-  const lang = useLanguage();
   useEditStore();
   const { board, selection, activeTabId } = useBoardStore();
   const tool = boardEditStore.tool;
-  const hist = boardEditStore.history();
   const raw = boardStore.rawBoard;
   if (raw) ensureEditKeys(raw);
   const partIndex = selection.partIndex;
   const rawPart: Part | null = raw && partIndex !== null ? raw.parts[partIndex] ?? null : null;
-  const [view, setView] = useState<'edit' | 'log'>('edit');
   const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<null | 'discard'>(null);
   const [pinFilter, setPinFilter] = useState('');
   const [bulk, setBulk] = useState('');
   const [bulkKind, setBulkKind] = useState<'part' | 'net'>('part');
   const [mergeNet, setMergeNet] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const run = useCallback((f: () => void) => {
     try { f(); setError(null); } catch (e) { setError((e as Error).message); }
@@ -197,31 +190,10 @@ export function EditorPanel({ visible }: { visible: boolean }) {
   const netPins = net && raw ? raw.nets.get(net)?.pinIndices.length ?? 0 : 0;
   const draft = boardEditStore.draft;
   const spec = draft.spec;
-  const save = boardEditStore.saveState();
   // The board's own words for its sides: on some files the user's Top is the file's bottom.
   const swap = boardEditStore.userTop() === 'bottom';
   const other = (x: 'top' | 'bottom') => (x === 'top' ? 'bottom' as const : 'top' as const);
   const toUser = (x: 'top' | 'bottom') => (swap ? other(x) : x), toRaw = toUser;
-
-  const doDownload = () => {
-    setSaving(true);
-    // One frame for the button to show it, then the write and the read-back.
-    setTimeout(() => { run(() => downloadEdited()); setSaving(false); }, 30);
-  };
-  const doIncoming = () => {
-    setSaving(true);
-    setTimeout(() => {
-      void uploadEdited()
-        .then(({ file, note, ok }) => {
-          const msg = file.status === 'exists'
-            ? t('edit.toast.exists', 'The library already has exactly this file: {path}.', { path: file.path })
-            : t('edit.toast.uploaded', 'Saved to the library as {path}.', { path: file.path });
-          boardStore.addToast(msg + note, ok ? 'info' : 'error', file.id != null ? { label: t('edit.toast.open', 'Open'), run: () => { void openLibraryFileById(file.id!); } } : undefined, 12000);
-        })
-        .catch(e => boardStore.addToast(t('edit.toast.uploadFailed', 'Could not save to the library: {error}', { error: String(e?.message ?? e) })))
-        .finally(() => setSaving(false));
-    }, 30);
-  };
 
   const applyBulk = () => run(() => {
     const ops: EditOp[] = [];
@@ -267,6 +239,7 @@ export function EditorPanel({ visible }: { visible: boolean }) {
 
   return (
     <div className="ed-panel" data-testid="editor-panel">
+      {board && <EditCopyCard key={activeTabId} run={run} />}
       <div className="ed-strip">
         <div className="ed-tools" role="radiogroup" aria-label={t('edit.tools', 'Board tool')}>
           {([
@@ -281,58 +254,9 @@ export function EditorPanel({ visible }: { visible: boolean }) {
           ))}
         </div>
         <div className="ed-hint">{toolHint}</div>
-        <div className="ed-undo">
-          <button className="ed-icon-btn" data-testid="edit-undo" disabled={!hist.ops.length} title={t('edit.undo', 'Undo (⌘Z)')} onClick={() => run(() => boardEditStore.undo())}><IconArrowBackUp size={15} /></button>
-          <button className="ed-icon-btn" data-testid="edit-redo" disabled={!hist.redo.length} title={t('edit.redo', 'Redo (⇧⌘Z)')} onClick={() => run(() => boardEditStore.redo())}><IconArrowForwardUp size={15} /></button>
-          <div className="ed-views">
-            <button className={`ed-view${view === 'edit' ? ' on' : ''}`} data-testid="edit-view-edit" onClick={() => setView('edit')}>{t('edit.view.edit', 'Edit')}</button>
-            <button className={`ed-view${view === 'log' ? ' on' : ''}`} data-testid="edit-view-log" onClick={() => setView('log')}>
-              {t('edit.view.log', 'Log')} <span className="ed-count" data-testid="edit-count">{hist.ops.length}</span>
-            </button>
-          </div>
-        </div>
         {error && <div className="ed-error" data-testid="edit-error">{error}</div>}
       </div>
 
-      {view === 'log' ? (
-        <div className="ed-scroll" data-testid="edit-log">
-          {hist.ops.length + hist.redo.length === 0 && <div className="ed-empty">{t('edit.log.empty', 'No edits yet. Every change to this board is listed here, by you or by an agent.')}</div>}
-          <ol className="ed-log">
-            {hist.redo.slice().reverse().map((op, i) => (
-              <li key={`r${i}`} className="ed-log-row undone">
-                <span className="ed-log-n" />
-                <span className="ed-log-text">{boardEditStore.describe(op)}</span>
-                <span className="ed-log-meta">{t('edit.log.undone', 'undone')}</span>
-              </li>
-            ))}
-            {hist.ops.map((op, i) => ({ op, i })).reverse().slice(0, 2000).map(({ op, i }) => (
-              <li key={op.id ?? `o${i}`} className={`ed-log-row${op.held ? ' held' : ''}`} data-by={op.by ?? 'user'} title={op.held}>
-                <span className="ed-log-n">{i + 1}</span>
-                <span className="ed-log-text">{boardEditStore.describe(op)}</span>
-                <span className="ed-log-meta">
-                  <span title={op.by === 'mcp' ? t('edit.log.byAgent', 'by an agent over MCP') : t('edit.log.byYou', 'by you')}>
-                    {op.by === 'mcp' ? <IconRobot size={12} /> : <IconUser size={12} />} {op.by === 'mcp' ? t('edit.log.agent', 'agent') : t('edit.log.you', 'you')}
-                  </span>
-                  {op.held && <span className="ed-log-held">{t('edit.log.held', 'not applied')}</span>}
-                  <span>{new Date(op.at).toDateString() === new Date().toDateString() ? new Date(op.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : fmtDateTime(op.at, lang)}</span>
-                  <button className="ed-log-undo" data-testid={`edit-log-undo-${i}`} onClick={() => run(() => boardEditStore.undoTo(i))}
-                    title={t('edit.log.undoToHere', 'Undo this edit and every edit after it')}>{t('edit.log.undoBtn', 'Undo to here')}</button>
-                </span>
-              </li>
-            ))}
-          </ol>
-          {hist.ops.length > 2000 && <div className="ed-dim">{t('edit.log.more', 'and {n} older edits', { n: hist.ops.length - 2000 })}</div>}
-          {hist.ops.length > 0 && (confirm === 'discard'
-            ? (
-              <div className="ed-confirm" data-testid="edit-confirm">
-                <span>{t('edit.discardQ', 'Throw away all {n} edits?', { n: hist.ops.length })}</span>
-                <button onClick={() => { setConfirm(null); run(() => boardEditStore.discardAll()); }}>{t('edit.discard', 'Discard')}</button>
-                <button onClick={() => setConfirm(null)}>{t('edit.cancel', 'Cancel')}</button>
-              </div>
-            )
-            : <button className="ed-btn subtle ed-discard" data-testid="edit-discard" onClick={() => setConfirm('discard')}>{t('edit.discardAll', 'Discard all edits')}</button>)}
-        </div>
-      ) : (
       <div className="ed-scroll">
         {!board && <div className="ed-empty">{t('edit.empty', 'Open a board to edit it.')}</div>}
 
@@ -503,43 +427,6 @@ export function EditorPanel({ visible }: { visible: boolean }) {
           </section>
         )}
       </div>
-      )}
-
-      {board && (
-        <div className="ed-save" data-testid="edit-save">
-          <div className={`ed-save-state${save.kept ? '' : ' bad'}`} data-testid="edit-save-state">
-            {!save.kept && hist.ops.length > 0
-              ? t('edit.save.notKept', 'This browser cannot keep your edits. Save them to a file before you close the page.')
-              : hist.ops.length === 0 && !save.saved
-                ? t('edit.save.none2', 'No edits yet. Each one is kept in this browser as you make it; a file is written when you press a button below.')
-                : save.diverged
-                  ? t('edit.save.diverged', 'The edits differ from the last saved file. They are kept in this browser only.')
-                  : save.unsaved > 0
-                    ? t('edit.save.unsaved', '{n, plural, one {# edit} other {# edits}} not in a file yet, kept in this browser only.', { n: save.unsaved })
-                    : t('edit.save.done', 'Every edit is in the last saved file.')}
-          </div>
-          {save.saved && (
-            <div className="ed-dim ed-save-last" title={save.saved.file} translate="no">
-              {save.saved.where === 'library'
-                ? t('edit.save.lastLibrary', '{time} · {file} (library)', { time: fmtDateTime(save.saved.at, lang), file: save.saved.file })
-                : t('edit.save.lastDownload', '{time} · {file} (downloaded)', { time: fmtDateTime(save.saved.at, lang), file: save.saved.file })}
-            </div>
-          )}
-          {save.held > 0 && <div className="ed-dim">{t('edit.save.held', '{n, plural, one {# edit does} other {# edits do}} not fit this board and are not in the file, see the Log.', { n: save.held })}</div>}
-          <div className="ed-row">
-            <button className="ed-btn primary" data-testid="edit-export" disabled={!hist.ops.length || saving} onClick={doDownload}
-              title={t('edit.save.kicadTip', 'A new KiCad file with the edited board and all its copper layers. The original stays as it is.')}>
-              <IconDownload size={14} /> {t('edit.save.download', 'Download')}
-            </button>
-            {hasHttpBackend() && (
-              <button className="ed-btn" data-testid="edit-save-library" disabled={!hist.ops.length || saving} onClick={doIncoming}
-                title={t('edit.save.incomingTip', 'A new KiCad file in the library\'s Incoming folder. The original stays as it is.')}>
-                <IconInbox size={14} /> {t('edit.save.incoming', 'Save to Incoming')}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

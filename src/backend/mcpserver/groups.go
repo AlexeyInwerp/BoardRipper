@@ -35,7 +35,7 @@ var toolGroup = map[string]string{
 	"file_get": "library", "file_download": "library", "kb_search": "library",
 
 	"edit_status": "edit", "edit_history": "edit", "part_geometry": "edit", "board_netlist": "edit", "pdf_page_words": "pdf",
-	"edit_mode": "edit", "edit_batch": "edit", "move_part": "edit", "add_part": "edit",
+	"edit_mode": "edit", "edit_open": "edit", "edit_batch": "edit", "move_part": "edit", "add_part": "edit",
 	"edit_undo": "edit", "edit_redo": "edit", "edit_export_kicad": "edit",
 }
 
@@ -49,7 +49,7 @@ var mutatingTools = map[string]bool{
 	"pdf_goto": true, "switch_tab": true, "open_file": true,
 	"worklist_add": true, "worklist_update": true, "worklist_set_list_note": true,
 	"request_measurement": true, "post_message": true,
-	"edit_mode": true, "edit_batch": true, "move_part": true, "add_part": true,
+	"edit_mode": true, "edit_open": true, "edit_batch": true, "move_part": true, "add_part": true,
 	"edit_undo": true, "edit_redo": true, "edit_export_kicad": true,
 }
 

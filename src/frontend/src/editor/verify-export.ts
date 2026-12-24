@@ -7,6 +7,7 @@
  */
 import type { BoardData } from '../parsers/types';
 import { parseKiCadPCB } from '../parsers/kicad-parser';
+import { trailStamp, type EditTrail } from './edit-trail';
 import { drawsYUp } from './export-kicad';
 
 export interface ExportCheck {
@@ -17,7 +18,7 @@ export interface ExportCheck {
   problems: string[];
 }
 
-export function verifyExport(board: BoardData, text: string): ExportCheck {
+export function verifyExport(board: BoardData, text: string, trail?: EditTrail): ExportCheck {
   let back: BoardData;
   try { back = parseKiCadPCB(new TextEncoder().encode(text).buffer as ArrayBuffer); }
   catch (e) { return { ok: false, pins: 0, problems: [`does not open: ${(e as Error).message}`] }; }
@@ -42,5 +43,6 @@ export function verifyExport(board: BoardData, text: string): ExportCheck {
     }
   }
   if ((back.vias?.length ?? 0) !== (board.vias?.length ?? 0)) say(`${back.vias?.length ?? 0} vias instead of ${board.vias?.length ?? 0}`);
+  if (trail && (!back.editTrail || trailStamp(back.editTrail) !== trailStamp(trail))) say('the edit log does not read back');
   return { ok: problems.length === 0, pins, problems };
 }

@@ -69,6 +69,12 @@ export interface DatabankFile {
   /** Hex content hash shared by byte-identical duplicates. Omitted/absent for
    *  unique-size singletons (the dedup pass only hashes size-collisions). */
   content_hash?: string;
+  /** Boards saved by the board editor: the file name they were made from, and
+   *  "<copy id> <edits> <last edit id>" (editor/edit-trail.ts). */
+  edited_from?: string;
+  edited_copy?: string;
+  /** Desktop app only: where the file is on this computer. */
+  fullPath?: string;
   /** Millisecond mtime, written only by the local-folder producer. `mod_time`
    *  is seconds, and the parsed-board cache is keyed on `File.lastModified`,
    *  which is milliseconds — rounding would miss the cache on every file
@@ -2448,6 +2454,15 @@ class DatabankStore extends Emitter {
    *  eventually calls finish(), so PDFs left the overlay open until the
    *  watchdog fired 30 s later. */
   async fetchFileBuffer(file: DatabankFile, opts?: { quiet?: boolean }): Promise<File> {
+    const f = await this._readLibraryFile(file, opts);
+    this._rowOf.set(f, file);
+    return f;
+  }
+  private _rowOf = new WeakMap<File, DatabankFile>();
+  /** The library row a File was read from, as it was then. */
+  rowOf(f: File | undefined): DatabankFile | undefined { return f && this._rowOf.get(f); }
+
+  private async _readLibraryFile(file: DatabankFile, opts?: { quiet?: boolean }): Promise<File> {
     // `quiet` is for the extra reads that belong to a load already being
     // tracked — the sibling sections of a split .asc board. start() clears
     // the overlay's log, so letting them track would blank the board's own

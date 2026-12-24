@@ -12,7 +12,9 @@ import { boardEditStore, type PlaceDraft } from './board-edit-store';
 import { pdfStore } from './pdf-store';
 import { ensureEditKeys, type EditOp, type NewPin } from '../editor/board-edit';
 import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
-import { uploadEdited } from './board-edit-save';
+import { checkSaveTarget, uploadEdited } from './board-edit-save';
+import { editedCopies } from './edited-copies';
+import { openLibraryFileById } from './file-actions';
 import { leaveEditMode, showSidebarTab } from '../components/Sidebar.utils';
 import type { Part } from '../parsers/types';
 
@@ -109,21 +111,28 @@ function partGeom(view: Part, i: number) {
 export async function editReadOp(op: string, p: P): Promise<unknown> {
   switch (op) {
     case 'edit_status': {
-      const h = boardEditStore.history();
+      const h = boardEditStore.history(), s = boardEditStore.saveState();
+      const target = await checkSaveTarget();
       return {
         edit_mode: boardEditStore.active, tool: boardEditStore.tool,
-        file: boardStore.fileName || null, edits: h.ops.length, redo: h.redo.length,
-        saved_since_last_edit: h.ops.length > 0 && boardEditStore.saveState().unsaved === 0,
-        not_applied: boardEditStore.saveState().held, last_file: boardEditStore.saveState().saved?.file ?? null,
+        file: boardStore.fileName || null,
+        edited_copy: s.live || s.fromCopy ? { title: s.title, original: s.original } : null,
+        edits: h.ops.length, edits_from_file: h.past.length, redo: h.redo.length,
+        not_saved: s.unsaved, not_applied: s.held,
+        last_file: s.saved?.file ?? s.downloaded?.file ?? null,
+        save_to_library: target.incoming,
+        copies: editedCopies.list.slice(0, 100).map(e => ({
+          title: e.title, original: e.original || null, not_saved: e.unsaved, in_browser: !!e.draft, library_path: e.row?.path ?? null,
+        })),
       };
     }
     case 'edit_history': {
       const h = boardEditStore.history();
       const limit = Math.min(1000, Math.max(1, Number(p.limit) || 100));
-      return {
-        total: h.ops.length,
-        edits: h.ops.slice(-limit).map(o => ({ text: boardEditStore.describe(o), by: o.by ?? 'user', at: o.at })),
-      };
+      const own = h.ops.slice(-limit).map(o => ({ text: boardEditStore.describe(o), by: o.by ?? 'user', at: o.at }));
+      const room = limit - own.length, lines = room ? boardEditStore.pastLines() : [];
+      const past = room ? h.past.map((o, i) => ({ text: lines[i], by: o.by ?? 'user', at: o.at, from_file: true })).slice(-room) : [];
+      return { total: h.past.length + h.ops.length, edits: [...past, ...own] };
     }
     case 'part_geometry': {
       const b = boardStore.board;
@@ -207,6 +216,20 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
         if (p.tool === 'select' || p.tool === 'move' || p.tool === 'place') boardEditStore.setTool(p.tool);
       }
       return { ok: true, edit_mode: p.on !== false, tool: boardEditStore.tool };
+    }
+    case 'edit_open': {
+      if (p.what === 'original') {
+        if (!(await boardEditStore.openOriginal(requireTab()))) throw new Error('the original is not in the library');
+      } else {
+        const want = String(p.copy ?? '').trim().replace(/\.kicad_pcb$/i, '').toLowerCase();
+        const e = editedCopies.list.find(x => x.title.toLowerCase() === want);
+        if (!e) throw new Error(`no edited copy "${p.copy ?? ''}" (edit_status lists them)`);
+        if (e.draft) { if (!(await boardEditStore.openDraft(e.draft.id))) throw new Error(`the file "${e.title}" was made from is not at hand`); }
+        else await openLibraryFileById(e.row!.id);
+      }
+      const s = boardEditStore.saveState();
+      toast(`Agent opened ${s.title || boardStore.fileName}`);
+      return { ok: true, file: boardStore.fileName, edited_copy: s.live || s.fromCopy ? s.title : null, not_saved: s.unsaved };
     }
     case 'edit_batch': {
       const tabId = requireTab();

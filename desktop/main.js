@@ -3,6 +3,7 @@ const { fileURLToPath } = require('url');
 const path = require('path');
 const os = require('os');
 const { registerWorklistIpc } = require('./worklist-files');
+const { registerSaveBoardIpc, sniffEdited } = require('./save-board');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
 const fs = require('fs');
 const {
@@ -106,7 +107,7 @@ function saveSettings(settings) {
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
 }
 
-const BOARD_EXTENSIONS = new Set(['.bvr', '.bv', '.brd', '.bdv', '.fz', '.cae', '.cad', '.pcb', '.xzz', '.tvw']);
+const BOARD_EXTENSIONS = new Set(['.bvr', '.bv', '.brd', '.bdv', '.fz', '.cae', '.cad', '.pcb', '.xzz', '.tvw', '.kicad_pcb', '.pcbdoc']);
 const PDF_EXTENSIONS = new Set(['.pdf']);
 
 function scanDirectory(dirPath) {
@@ -152,6 +153,7 @@ function scanDirectory(dirPath) {
             net_count: null,
             donor_pool: false,
             has_preview: false,
+            ...sniffEdited(fullPath),
           });
         }
       }
@@ -477,7 +479,7 @@ async function openFileDialog() {
     filters: [
       {
         name: 'Board Files',
-        extensions: ['bvr', 'bv', 'brd', 'fz', 'cae', 'cad', 'pcb', 'xzz'],
+        extensions: ['bvr', 'bv', 'brd', 'bdv', 'fz', 'cae', 'cad', 'pcb', 'xzz', 'tvw', 'kicad_pcb', 'pcbdoc'],
       },
       { name: 'PDF', extensions: ['pdf'] },
       { name: 'All Files', extensions: ['*'] },
@@ -515,6 +517,10 @@ ipcMain.handle('platform', () => process.platform);
 // same with MCP on or off. The renderer only calls these when no backend
 // answers. See worklist-files.js.
 registerWorklistIpc(ipcMain, path.join(app.getPath('userData'), 'worklists'));
+
+// Edited boards: Save asks where the first time and updates that file from
+// then on. See save-board.js.
+registerSaveBoardIpc(ipcMain, { dialog, shell, app, window: () => mainWindow, loadSettings, saveSettings });
 
 // MCP server sidecar toggle. Persisted in settings.json; gates whether the Go
 // backend child process is spawned. Enabling spawns + health-checks + reloads
