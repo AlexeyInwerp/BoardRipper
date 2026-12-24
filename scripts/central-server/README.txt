@@ -11,7 +11,7 @@ DTIT CENTRAL SERVER — FIRST START
 7. Open the DTIT AI REPAIR Client, choose File > Central Server Connection, and enter the stable Windows computer name:
    https://<SERVER-COMPUTER-NAME>:8787
    The certificate includes the Windows computer name and the LAN IP addresses present at first startup. Prefer the hostname: it can keep working when DHCP changes the server IP, provided Windows name resolution works on the LAN. The printed IP URLs are fallback addresses only and may change.
-8. Complete first-time setup in the browser window: one Super Admin and four User accounts.
+8. Complete first-time setup with exactly one Super Admin account. The setup wizard must not require a fixed number of regular users; create additional users later from Server Manager. User count is configurable and is not limited to five.
 9. Keep the server PC awake and connected to the LAN. Use "Stop DTIT Central Server" before maintenance.
 
 The application does not expose SQLite files or the Vault as an SMB share. Do not place the database on a network share.
