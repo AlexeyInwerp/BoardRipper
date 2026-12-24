@@ -134,15 +134,35 @@ func (s *Store) AssignUserRole(ctx context.Context,userID,roleID int64) error {
 }
 
 func (s *Store) ListRoles(ctx context.Context) ([]map[string]any,error) {
-	rows,err:=s.db.QueryContext(ctx,"SELECT id,name,description,is_system FROM central_roles ORDER BY is_system DESC,name")
-	if err!=nil { return nil,err }; defer rows.Close()
+	// Use one joined query. The Store intentionally limits SQLite to one
+	// connection; issuing a nested query while role rows remain open deadlocks
+	// the pool and hangs the Super Admin Administration panel.
+	rows,err:=s.db.QueryContext(ctx,`
+		SELECT r.id,r.name,r.description,r.is_system,rp.permission_key
+		FROM central_roles r
+		LEFT JOIN central_role_permissions rp ON rp.role_id=r.id
+		ORDER BY r.is_system DESC,r.name,rp.permission_key
+	`)
+	if err!=nil { return nil,err }
+	defer rows.Close()
 	out:=[]map[string]any{}
+	byID:=map[int64]map[string]any{}
 	for rows.Next() {
-		var id int64; var name,description string; var system int
-		if err:=rows.Scan(&id,&name,&description,&system); err!=nil { return nil,err }
-		pr,err:=s.db.QueryContext(ctx,"SELECT permission_key FROM central_role_permissions WHERE role_id=? ORDER BY permission_key",id); if err!=nil { return nil,err }
-		perms:=[]string{}; for pr.Next(){ var key string; if err:=pr.Scan(&key); err!=nil { pr.Close(); return nil,err }; perms=append(perms,key) }; if err:=pr.Err(); err!=nil { pr.Close(); return nil,err }; pr.Close()
-		out=append(out,map[string]any{"id":id,"name":name,"description":description,"system":system==1,"permissions":perms})
+		var id int64
+		var name,description string
+		var system int
+		var permission sql.NullString
+		if err:=rows.Scan(&id,&name,&description,&system,&permission); err!=nil { return nil,err }
+		role,ok:=byID[id]
+		if !ok {
+			role=map[string]any{"id":id,"name":name,"description":description,"system":system==1,"permissions":[]string{}}
+			byID[id]=role
+			out=append(out,role)
+		}
+		if permission.Valid {
+			perms:=role["permissions"].([]string)
+			role["permissions"]=append(perms,permission.String)
+		}
 	}
 	return out,rows.Err()
 }
