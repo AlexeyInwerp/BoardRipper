@@ -94,3 +94,13 @@ Before L9 can be marked complete, attach:
 **Final status: NO-GO until all release gates are satisfied.**
 
 **Latest L9 source changes:** Electron sandbox hardening and a static regression test are committed in the L9 branch. Server-backed trial registration remains a confirmed HIGH finding and is not yet remediated.
+
+
+## Latest exact-commit CI evidence (2026-12-24)
+
+- Commit: `59402176d4b4614e96902115674cd5f83970bcd4`.
+- Workflow run #234: https://github.com/digitaltestkolkata/DTIT_BoardRipper/actions/runs/51576446079 — conclusion `success`.
+- Frontend typecheck/Vite build, Go backend tests, and Windows server/client installer job all passed. The Windows job also passed desktop unit tests, PowerShell syntax parsing, Inno Setup compilation, required output checks, SHA-256 manifest generation, and artifact upload.
+- Artifact: `DTIT-Central-LAN-Windows-x64`, SHA-256 `05d7e3190deb372b514769b2f5a804b00318c94d99fe55218a2fa2be2a70e6f9`.
+
+**Interpretation:** the exact commit has a successful automated CI/package build. This does not close L9-F02 (desktop trial registration is still absent from `desktop/main.js`), L9-F04 (Authenticode signing is not established), or the physical Windows 10/11, TPM/DPAPI, LAN, backup/restore, and installer lifecycle acceptance tests. Production release remains **NO-GO** until those gates have evidence.
