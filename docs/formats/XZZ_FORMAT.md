@@ -532,7 +532,7 @@ value resolves in the net block.
 
 ```
 ┌───────────────────┐
-│ u32: layer        │  28 = outline, 17 = silkscreen, 1–16 = copper / mask
+│ u32: layer        │  28 = outline, 17 = silkscreen, 1 = top copper, 2–15 inner, 16 = bottom copper
 │ i32: cx           │  centre X (÷ 10000 → mils)
 │ i32: cy           │  centre Y
 │ i32: r            │  radius

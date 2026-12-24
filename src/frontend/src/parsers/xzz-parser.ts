@@ -556,6 +556,28 @@ function plausibleUtf8(s: string): boolean {
   return true;
 }
 
+/**
+ * Names of the copper layers an XZZ file uses, for its raw layer ids in
+ * ascending order.
+ *
+ * Id 1 is the top copper, 2–15 the inner layers, and **16 the bottom copper,
+ * whatever the number of layers** — it was called "Solder Mask" until
+ * 2026-12-24, with "Bottom Copper" on id 7, an inner layer on every board of
+ * more than seven. Measured on 76 `… PCB layer.pcb` deliveries (iPhone,
+ * MacBook, Switch, PS5, DualSense): all use id 16, every segment on it carries
+ * a net, and the lands of bottom parts end on it while those of top parts do
+ * not. As a "mask" it was left out of the 3D stack and written to a user layer
+ * in a KiCad export. Id 17 is silkscreen; 28, the outline, never gets here.
+ */
+export function xzzLayerNames(rawIds: readonly number[]): string[] {
+  const deepest = Math.max(1, ...rawIds.filter(id => id < 16));
+  return rawIds.map(id =>
+    id === 1 ? 'L1 Top Copper'
+      : id < 16 ? `L${id} Inner`
+        : id === 16 ? `L${deepest + 1} Bottom Copper`
+          : id === 17 ? 'Silkscreen' : `Layer ${id}`);
+}
+
 /** Names, labels and board text are GB2312 on files from Chinese tooling and
  *  UTF-8 elsewhere; nothing in the file says which. A lenient UTF-8 decode
  *  turned every Chinese glyph into U+FFFD, and isPlausiblePartValue then
@@ -3042,24 +3064,11 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
     }
   }
 
-  // Build multi-layer trace data. XZZ layer IDs observed in the wild: 1–7
-  // are copper signal layers, 16 is solder mask, 17 is silkscreen, 28 is the
-  // board outline (handled as polygon above). The raw ID → 0-based index
-  // mapping is driven by the set of layers actually present in *this* file.
-  const LAYER_NAME_HINT: Record<number, string> = {
-    1: 'L1 Top Copper', 2: 'L2 Inner', 3: 'L3 Inner', 4: 'L4 Inner',
-    5: 'L5 Inner', 6: 'L6 Inner', 7: 'L7 Bottom Copper',
-    8: 'L8', 9: 'L9', 10: 'L10', 11: 'L11', 12: 'L12', 13: 'L13',
-    14: 'L14', 15: 'L15',
-    16: 'Solder Mask', 17: 'Silkscreen',
-  };
+  // Multi-layer trace data: the file's layer ids become a 0-based stack of
+  // the layers this file uses, top copper first (`xzzLayerNames`).
   const usedLayers = [...new Set(rawTraces.map(t => t.rawLayer))].sort((a, b) => a - b);
-  const layerIndex = new Map<number, number>();
-  const layerNames: string[] = [];
-  for (const rawId of usedLayers) {
-    layerIndex.set(rawId, layerNames.length);
-    layerNames.push(LAYER_NAME_HINT[rawId] ?? `Layer ${rawId}`);
-  }
+  const layerIndex = new Map(usedLayers.map((rawId, i) => [rawId, i]));
+  const layerNames = xzzLayerNames(usedLayers);
   const traces: Trace[] = rawTraces.map(t => {
     const raw2 = netDict.get(t.netIndex) ?? '';
     const net = (raw2 === 'NC' || raw2 === 'UNCONNECTED') ? '' : raw2;

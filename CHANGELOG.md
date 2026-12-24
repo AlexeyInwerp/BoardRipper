@@ -11,6 +11,13 @@
   so KiCad shows them too. An AI assistant can set the same marks over MCP.
 - A part's note now shows in the Info panel.
 
+### Fixed
+
+- **XZZ boards with traces: the bottom copper is the bottom copper.** It was
+  listed as "Solder Mask", with "Bottom Copper" on a layer in the middle, so
+  the 3D layer stack left it out and a saved KiCad file had it on a user
+  layer.
+
 ## v0.57.0 — 2026-12-24
 
 ### Added
