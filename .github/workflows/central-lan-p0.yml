@@ -10,8 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: central-lan-p0-${{ github.sha }}
-  cancel-in-progress: false
+  # Only the newest source revision needs a release build. Cancel stale queued
+  # and in-progress builds so an older blocked test run cannot starve the latest.
+  group: central-lan-p0-release
+  cancel-in-progress: true
 
 jobs:
   backend-tests:
