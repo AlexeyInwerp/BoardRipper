@@ -143,15 +143,40 @@ jobs:
             if ($item.Length -lt 1024) { throw "Build output is unexpectedly small: $file" }
             Write-Host "$($item.FullName) ($($item.Length) bytes)"
           }
+      - name: Generate release SHA-256 manifest
+        shell: powershell
+        run: |
+          $files = @(
+            'desktop/out-installers/DTIT-Central-Server-Setup-x64.exe',
+            'desktop/out-installers/DTIT-AI-REPAIR-Client-Setup-x64.exe',
+            'desktop/bin/win32/server.exe',
+            'desktop/bin/win32/license-server.exe',
+            'desktop/bin/win32/license-keygen.exe',
+            'desktop/bin/win32/license-certgen.exe',
+            'desktop/out-win/DTIT Repair AI-win32-x64/DTIT Repair AI.exe',
+            'docs/DTIT_CENTRAL_LAN_USER_GUIDE_BN.md',
+            'docs/DTIT_CENTRAL_LAN_USER_GUIDE_EN.md',
+            'docs/DTIT_MULTIUSER_GUI_IMPLEMENTATION.md'
+          )
+          $lines = foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "Checksum input missing: $file" }
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            "$hash  $file"
+          }
+          $lines | Set-Content -LiteralPath 'desktop/out-installers/SHA256SUMS.txt' -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: DTIT-Central-LAN-Windows-x64
           path: |
             desktop/out-installers/*.exe
+            desktop/out-installers/SHA256SUMS.txt
             desktop/bin/win32/server.exe
             desktop/bin/win32/license-server.exe
             desktop/bin/win32/license-keygen.exe
             desktop/bin/win32/license-certgen.exe
             desktop/out-win/DTIT Repair AI-win32-x64/
+            docs/DTIT_CENTRAL_LAN_USER_GUIDE_BN.md
+            docs/DTIT_CENTRAL_LAN_USER_GUIDE_EN.md
+            docs/DTIT_MULTIUSER_GUI_IMPLEMENTATION.md
           if-no-files-found: error
           retention-days: 30
