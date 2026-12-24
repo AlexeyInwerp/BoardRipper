@@ -96,6 +96,7 @@ jobs:
             'scripts/central-server/Stop-DTIT-Central-Server.ps1',
             'scripts/license-server/Initialize-DTIT-License-Server.ps1',
             'scripts/license-server/Initialize-DTIT-License-Server-UI.ps1',
+            'scripts/license-server/Start-DTIT-License-Server-IfReady.ps1',
             'scripts/license-server/Start-DTIT-License-Server.ps1',
             'scripts/license-server/Install-DTIT-License-Certificate-UI.ps1',
             'scripts/license-server/Export-DTIT-License-Certificate-UI.ps1',
