@@ -32,7 +32,7 @@ try {
         $zipPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         [long]$zipExpandedBytes = 0
         foreach ($zipEntry in $zip.Entries) {
-            $zipName = ([string]$zipEntry.FullName).Replace('\\','/')
+            $zipName = ([string]$zipEntry.FullName).Replace('\','/')
             if ([string]::IsNullOrWhiteSpace($zipName) -or $zipName.StartsWith('/') -or $zipName -match '(^|/)\.\.(/|$)' -or $zipName.Contains(':')) { throw 'Backup ZIP contains an unsafe entry path.' }
             if (-not $zipName.StartsWith('Central/',[StringComparison]::OrdinalIgnoreCase)) { throw 'Backup ZIP contains an entry outside the Central data root.' }
             if (-not $zipPaths.Add($zipName)) { throw "Backup ZIP contains a duplicate entry: $zipName" }
