@@ -95,7 +95,7 @@ test('fails closed when secure storage is unavailable', () => {
       publicKey: f.publicKey, getFingerprint: () => f.fingerprint,
     });
     assert.equal(unavailable.save(f.token()).status, 'secure_storage_unavailable');
-    assert.equal(unavailable.getStatus().status, 'trial_state_invalid');
+    assert.equal(unavailable.getStatus().status, 'trial_not_registered');
   } finally { f.cleanup(); }
 });
 
