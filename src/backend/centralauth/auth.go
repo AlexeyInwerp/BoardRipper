@@ -51,10 +51,11 @@ type AccountInput struct {
 }
 
 type Principal struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
-	Role     Role   `json:"role"`
-	Session  string `json:"-"`
+	ID         int64  `json:"id"`
+	Username   string `json:"username"`
+	Role       Role   `json:"role"`
+	CustomRole string `json:"custom_role"`
+	Session    string `json:"-"`
 }
 
 type Store struct {
@@ -97,6 +98,26 @@ func Open(dataDir string) (*Store, error) {
 			expires_at INTEGER NOT NULL,
 			verified_at TEXT NOT NULL
 		)`,
+		`CREATE TABLE IF NOT EXISTS central_roles (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+			description TEXT NOT NULL DEFAULT '',
+			is_system INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS central_permissions (
+			permission_key TEXT PRIMARY KEY,
+			description TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS central_role_permissions (
+			role_id INTEGER NOT NULL REFERENCES central_roles(id) ON DELETE CASCADE,
+			permission_key TEXT NOT NULL REFERENCES central_permissions(permission_key) ON DELETE CASCADE,
+			PRIMARY KEY(role_id,permission_key)
+		)`,
+		`CREATE TABLE IF NOT EXISTS central_user_roles (
+			user_id INTEGER PRIMARY KEY REFERENCES central_users(id) ON DELETE CASCADE,
+			role_id INTEGER NOT NULL REFERENCES central_roles(id)
+		)`,
 		`CREATE TABLE IF NOT EXISTS central_audit (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			occurred_at TEXT NOT NULL,
@@ -111,6 +132,7 @@ func Open(dataDir string) (*Store, error) {
 	} {
 		if _, err := db.Exec(q); err != nil { db.Close(); return nil, err }
 	}
+	if err := s.ensureRolePermissionSchema(); err != nil { db.Close(); return nil, err }
 	return s, nil
 }
 
@@ -200,6 +222,7 @@ func (s *Store) Login(ctx context.Context, username, password string) (string, P
 	_, err = s.db.ExecContext(ctx, "INSERT INTO central_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)",
 		digest[:], p.ID, now.Format(time.RFC3339Nano), now.Add(SessionLifetime).Format(time.RFC3339Nano))
 	if err != nil { return "", Principal{}, err }
+	p.CustomRole, _ = s.userRoleName(ctx, p.ID)
 	return token, p, nil
 }
 
@@ -218,6 +241,7 @@ func (s *Store) Authenticate(ctx context.Context, token string) (Principal, erro
 		_, _ = s.db.ExecContext(ctx, "UPDATE central_sessions SET revoked=1 WHERE token_hash=?", digest[:])
 		return Principal{}, ErrUnauthorized
 	}
+	p.CustomRole, _ = s.userRoleName(ctx, p.ID)
 	p.Session = token
 	return p, nil
 }
@@ -327,24 +351,16 @@ func bearerToken(r *http.Request) string {
 	return ""
 }
 
-func userReadAllowed(method, path string) bool {
-	if path == "/api/central/logout" && method == http.MethodPost { return true }
-	if method != http.MethodGet && method != http.MethodHead { return false }
+func permissionForRequest(method, path string) string {
+	if path == "/api/central/logout" && method == http.MethodPost { return "session.logout" }
+	if method != http.MethodGet && method != http.MethodHead { return "" }
 	switch {
-	case path=="/api/central/me", path=="/api/files", strings.HasPrefix(path,"/api/files/path/"):
-		return true
-	case strings.HasPrefix(path,"/api/files/") && path!="/api/files/probe":
-		return true
-	case path=="/api/databank/files", strings.HasPrefix(path,"/api/databank/files/"):
-		return true
-	case path=="/api/databank/tree", path=="/api/databank/search", path=="/api/databank/search/stream", path=="/api/databank/browse":
-		return true
-	case strings.HasPrefix(path,"/api/boards/"):
-		return true
-	case path=="/api/pdfindex/stats", strings.HasPrefix(path,"/api/pdfindex/status/"):
-		return true
-	default:
-		return false
+	case path == "/api/central/me": return "session.view"
+	case path == "/api/files" || strings.HasPrefix(path,"/api/files/path/") || (strings.HasPrefix(path,"/api/files/") && path!="/api/files/probe"): return "vault.read"
+	case path == "/api/databank/files" || strings.HasPrefix(path,"/api/databank/files/") || path=="/api/databank/tree" || path=="/api/databank/search" || path=="/api/databank/search/stream" || path=="/api/databank/browse": return "databank.view"
+	case strings.HasPrefix(path,"/api/boards/"): return "boardview.view"
+	case path=="/api/pdfindex/stats" || strings.HasPrefix(path,"/api/pdfindex/status/"): return "pdfindex.view"
+	default: return ""
 	}
 }
 
@@ -358,7 +374,8 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 		token:=bearerToken(r)
 		p,err:=h.Store.Authenticate(r.Context(),token)
 		if err!=nil { http.Error(w,"authentication required",401); return }
-		if p.Role!=RoleSuperAdmin && !userReadAllowed(r.Method,r.URL.Path) {
+		permission := permissionForRequest(r.Method,r.URL.Path)
+		if p.Role!=RoleSuperAdmin && (permission=="" || !h.Store.HasPermission(r.Context(),p.ID,permission)) {
 			h.Store.Audit(r.Context(),p,clientIP(r),"access_denied",r.Method+" "+r.URL.Path,403)
 			http.Error(w,"permission denied",403); return
 		}
