@@ -326,12 +326,14 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
   const silkOf = (part: Part): Set<SilkscreenPath> => {
     const out = new Set<SilkscreenPath>();
     if (!silk?.length || !part.pins.length) return out;
+    // The pads' own extent plus the clearance silkscreen is drawn with.
     const reach = (p: Part): BBox => {
-      let e = 10;
-      for (const q of p.pins) e = Math.max(e, (q.padWidth && q.padHeight ? Math.max(q.padWidth, q.padHeight) / 2 : q.radius) + 10);
-      const b = p.bounds, cap = Math.max(20, 0.35 * Math.max(b.maxX - b.minX, b.maxY - b.minY));
-      e = Math.min(e, cap) + 5;
-      return { minX: b.minX - e, minY: b.minY - e, maxX: b.maxX + e, maxY: b.maxY + e };
+      const r = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+      for (const { position: q, padBounds: b, radius } of p.pins) {
+        r.minX = Math.min(r.minX, b ? b.minX : q.x - radius); r.maxX = Math.max(r.maxX, b ? b.maxX : q.x + radius);
+        r.minY = Math.min(r.minY, b ? b.minY : q.y - radius); r.maxY = Math.max(r.maxY, b ? b.maxY : q.y + radius);
+      }
+      return { minX: r.minX - 15, minY: r.minY - 15, maxX: r.maxX + 15, maxY: r.maxY + 15 };
     };
     const within = (a: BBox, b: BBox) => a.minX >= b.minX && a.maxX <= b.maxX && a.minY >= b.minY && a.maxY <= b.maxY;
     const size = (b: BBox) => (b.maxX - b.minX) * (b.maxY - b.minY);
@@ -340,7 +342,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
     if (!out.size) return out;
     for (const q of parts) {
       if (q === part || q.side !== part.side || !q.pins.length || q.editKey === part.editKey) continue;
-      if (q.bounds.minX > own.maxX || q.bounds.maxX < own.minX || q.bounds.minY > own.maxY || q.bounds.maxY < own.minY) continue;
+      if (q.bounds.minX - 200 > own.maxX || q.bounds.maxX + 200 < own.minX || q.bounds.minY - 200 > own.maxY || q.bounds.maxY + 200 < own.minY) continue;
       const r = reach(q);
       if (size(r) >= size(own)) continue;
       for (const path of [...out]) if (within(silkBox(path), r)) out.delete(path);
