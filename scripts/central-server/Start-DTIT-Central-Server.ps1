@@ -62,6 +62,24 @@ if (-not $healthy) {
 }
 
 Write-Host "DTIT Central Server is HEALTHY (PID $($process.Id))." -ForegroundColor Green
+# Trust the locally generated public certificate for this Windows user so the
+# Server PC can open its own Manager UI without a browser certificate warning.
+try {
+    $certPath = Join-Path $DataRoot 'central-server.crt'
+    if (Test-Path -LiteralPath $certPath) {
+        $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
+        if ($cert.HasPrivateKey -or $cert.Subject -ne $cert.Issuer -or $cert.NotAfter -le (Get-Date)) { throw 'Central TLS certificate failed local trust validation.' }
+        $san = $cert.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }
+        if (-not $san -or $san.Format($false) -notmatch 'localhost') { throw 'Central TLS certificate SAN does not include localhost.' }
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root','CurrentUser')
+        $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+        try {
+            $existing = $store.Certificates | Where-Object { $_.Thumbprint -eq $cert.Thumbprint }
+            if (-not $existing) { $store.Add($cert) }
+        } finally { $store.Close() }
+        Write-Host 'Central Server certificate trusted for this Windows user.' -ForegroundColor Green
+    }
+} catch { Write-Warning ('Could not add local Central Server certificate trust: ' + $_.Exception.Message) }
 try { $serverName = [System.Net.Dns]::GetHostName() } catch { $serverName = $env:COMPUTERNAME }
 Write-Host "Stable server hostname: $serverName" -ForegroundColor Cyan
 Write-Host "Recommended client URL: https://$serverName`:8787" -ForegroundColor Green
