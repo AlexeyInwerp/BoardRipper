@@ -127,6 +127,20 @@ export async function editReadOp(op: string, p: P): Promise<unknown> {
         parts: rows.slice(offset, offset + limit).map(({ pt, i }) => partGeom(pt, i)),
       };
     }
+    case 'board_netlist': {
+      // every part with every pin's net, compact, for tools that match a
+      // schematic against the board (scripts/mcp/)
+      const b = boardStore.board;
+      if (!b) throw new Error('no board open in BoardRipper');
+      const limit = Math.min(20000, Math.max(1, Number(p.limit) || 20000));
+      const offset = Math.max(0, Number(p.offset) || 0);
+      const rows = b.parts.filter(pt => !pt.hidden);
+      return {
+        total: rows.length, offset, has_more: offset + limit < rows.length,
+        format: 'parts: [refdes, side, value, [[pin number, net], …]]',
+        parts: rows.slice(offset, offset + limit).map(pt => [pt.name, pt.side, (pt.meta?.value as string | undefined) ?? '', pt.pins.map(q => [q.number, q.net])]),
+      };
+    }
     case 'pdf_page_words': {
       const d = (() => {
         const want = typeof p.file === 'string' ? p.file.toLowerCase() : '';

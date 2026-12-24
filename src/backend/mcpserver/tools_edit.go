@@ -37,6 +37,14 @@ type partGeometryArgs struct {
 
 func (a partGeometryArgs) session() string { return a.Session }
 
+type netlistArgs struct {
+	Limit   int    `json:"limit,omitempty" jsonschema:"parts per call (default and max 20000)"`
+	Offset  int    `json:"offset,omitempty"`
+	Session string `json:"session,omitempty"`
+}
+
+func (a netlistArgs) session() string { return a.Session }
+
 type pdfWordsArgs struct {
 	Page    int    `json:"page,omitempty" jsonschema:"1-based page (default: current page)"`
 	File    string `json:"file,omitempty" jsonschema:"which open PDF, by file name or part of it (default: the active PDF)"`
@@ -125,6 +133,7 @@ func registerEditTools(s *mcp.Server, b *Bridge, gate func(context.Context) bool
 	liveTool[editStatusArgs](s, b, "edit_status", "Board editor state on the active board: edit mode on/off, the tool, how many edits are logged, whether they were saved since.", "edit_status", true, nil)
 	liveTool[editHistoryArgs](s, b, "edit_history", "The active board's edit log, newest last, each as one readable line and who made it (user or mcp).", "edit_history", true, nil)
 	liveTool[partGeometryArgs](s, b, "part_geometry", "Positions of parts on the active board as shown (mils, y down): refdes, side, centre x/y, box w/h, pin count, value. Filter by side and pin count; paginate with limit/offset. Use it to match parts against a placement drawing.", "part_geometry", true, nil)
+	liveTool[netlistArgs](s, b, "board_netlist", "Every part of the active board with every pin's net in one compact list: [refdes, side, value, [[pin, net], …]]. For tools that match a schematic or a netlist against the board.", "board_netlist", true, nil)
 	liveTool[pdfWordsArgs](s, b, "pdf_page_words", "The words of a page of an open PDF with their positions (PDF points, origin top-left). match filters by regular expression. Use it to read where reference designators sit on a placement drawing, or which labels sit next to which pins on a schematic.", "pdf_page_words", true, nil)
 
 	liveTool[editModeArgs](s, b, "edit_mode", "Turn the board editor on or off for the user, and pick its tool (select, move, place).", "edit_mode", false, gate)

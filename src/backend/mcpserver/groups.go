@@ -34,7 +34,7 @@ var toolGroup = map[string]string{
 	"obd_match": "library", "obd_data": "library", "board_resolve": "library", "file_list": "library",
 	"file_get": "library", "file_download": "library", "kb_search": "library",
 
-	"edit_status": "edit", "edit_history": "edit", "part_geometry": "edit", "pdf_page_words": "pdf",
+	"edit_status": "edit", "edit_history": "edit", "part_geometry": "edit", "board_netlist": "edit", "pdf_page_words": "pdf",
 	"edit_mode": "edit", "edit_batch": "edit", "move_part": "edit", "add_part": "edit",
 	"edit_undo": "edit", "edit_redo": "edit", "edit_export_kicad": "edit",
 }
