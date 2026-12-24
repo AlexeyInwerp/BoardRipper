@@ -45,6 +45,7 @@ Source: "..\scripts\license-server\README.txt"; DestDir: "{app}\license"; Flags:
 
 [Icons]
 Name: "{group}\Start DTIT Central Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Start-DTIT-Central-Server.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\server.exe"
+Name: "{group}\Central Server Network Status"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Get-DTIT-Central-Network.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Stop DTIT Central Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Stop-DTIT-Central-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Initialize DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Initialize-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Start DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Start-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
