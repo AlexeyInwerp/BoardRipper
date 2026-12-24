@@ -151,9 +151,12 @@ func Open(dataDir string) (*Store, error) {
 func (s *Store) Close() error { return s.db.Close() }
 
 func (s *Store) Configured(ctx context.Context) (bool, error) {
+	// First-run setup is complete once the protected Super Admin exists.
+	// Regular users are created later from the Server Manager; there is no
+	// fixed account-count requirement.
 	var n int
-	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM central_users").Scan(&n)
-	return n >= 5, err
+	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM central_users WHERE role = ?", RoleSuperAdmin).Scan(&n)
+	return n >= 1, err
 }
 
 func validUsername(v string) bool {
@@ -175,8 +178,8 @@ func (s *Store) bootstrap(ctx context.Context, supplied, expected string, accoun
 	if expected == "" || len(supplied) != len(expected) || subtle.ConstantTimeCompare([]byte(supplied), []byte(expected)) != 1 {
 		return ErrUnauthorized
 	}
-	if len(accounts) != 5 { return fmt.Errorf("exactly five accounts are required") }
-	admins, users := 0, 0
+	if len(accounts) < 1 { return fmt.Errorf("create the Super Admin account to initialize the server") }
+	admins := 0
 	seen := map[string]bool{}
 	for i := range accounts {
 		a := &accounts[i]
@@ -186,11 +189,11 @@ func (s *Store) bootstrap(ctx context.Context, supplied, expected string, accoun
 		if len(a.Password) < 12 || len(a.Password) > 256 { return fmt.Errorf("each password must contain 12 to 256 characters") }
 		switch a.Role {
 		case RoleSuperAdmin: admins++
-		case RoleUser: users++
-		default: return fmt.Errorf("invalid account role")
+		case RoleUser:
+		default: return fmt.Errorf("invalid account role") 
 		}
 	}
-	if admins != 1 || users != 4 { return fmt.Errorf("initial roles must be one super_admin and four user accounts") }
+	if admins != 1 { return fmt.Errorf("initial setup must create exactly one super_admin; add regular users later in Server Manager") }
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil { return err }
