@@ -66,7 +66,7 @@ export function CentralConnectionDialog() {
             style={{ width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 8, border: '1px solid var(--border, #475569)', background: 'var(--bg, #0f172a)', color: 'inherit' }} />
         </label>
         <p style={{ margin: 0, fontSize: 11, color: 'var(--text-secondary, #9ca3af)' }}>
-          Prefer the Server PC Windows computer name, for example https://DTIT-SERVER:8787. A hostname is more reliable than a DHCP address that may change. The server certificate must be trusted on this PC. Leave the field empty only if you want to disconnect from Central Server.
+          Prefer the Server PC Windows computer name, for example https://DTIT-SERVER:8787. A hostname is more reliable than a DHCP address that may change. If certificate validation fails, open Start Menu → DTIT AI REPAIR → Trust DTIT Central Server Certificate, select the public central-server.crt from the Server PC, and approve only after its SHA-256 fingerprint matches. Leave the field empty only if you want to disconnect from Central Server.
         </p>
         {url.trim() && <button type="button" onClick={() => void testConnection()} disabled={busy} style={{justifySelf:'start',padding:'7px 12px',borderRadius:7,border:'1px solid var(--border, #475569)',background:'transparent',color:'inherit'}}>{busy ? 'Testing…' : 'Test Server Connection'}</button>}
         {testResult && <div role="status" style={{color:testResult.ok?'#86efac':'#fca5a5',fontSize:12}}>{testResult.message}</div>}
