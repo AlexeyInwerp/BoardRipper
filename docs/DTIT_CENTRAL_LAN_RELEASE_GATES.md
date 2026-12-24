@@ -2,7 +2,7 @@
 
 Date: 2026-12-24
 Target branch: `feature/dtit-central-lan-p0`
-Status: **NO-GO for production; CI packaging verification pending**
+Status: **CI packaging PASS on commit 59402176; NO-GO for production pending runtime commissioning and licensing/signing gates**
 
 This document distinguishes source inspection from executed validation. Passing a source-level check or compiling an installer does not establish Windows runtime safety.
 
@@ -59,8 +59,10 @@ Current documented server process runs under the signed-in Windows administrator
 
 ## Current GitHub Actions snapshot (24 Dec 2026)
 
-- Run #159 (run ID 51556996077): frontend TypeScript/Vite job passed; Go backend tests passed; Desktop unit tests passed; Windows server/client installer job was in progress at inspection time.
-- Run #159 had no uploaded artifacts at inspection time.
+- Run #234 (run ID 51576446079) for exact commit `59402176d4b4614e96902115674cd5f83970bcd4`: all three jobs completed successfully — frontend Typecheck/Vite build, Go backend tests, and Windows server/client installers.
+- Windows job passed desktop unit tests, license build configuration validation, server/client EXE build, PowerShell syntax validation, Inno Setup compilation, required output checks, SHA-256 manifest generation, and artifact upload.
+- Artifact `DTIT-Central-LAN-Windows-x64` (ID `17764363141`) uploaded; SHA-256 `05d7e3190deb372b514769b2f5a804b00318c94d99fe55218a2fa2be2a70e6f9`; expires 2027-01-23.
+- This is CI/build evidence only. It does not replace Windows 10/11 runtime commissioning, LAN security testing, TPM/DPAPI verification, Authenticode signing, or the server-backed trial registration integration gate.
 - No Windows 10/11 physical commissioning evidence was supplied by CI.
 
 ## Release disposition
