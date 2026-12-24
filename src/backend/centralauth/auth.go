@@ -453,6 +453,11 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 		p,err:=h.Store.Authenticate(r.Context(),token)
 		if err!=nil { http.Error(w,"authentication required",401); return }
 		permission := permissionForRequest(r.Method,r.URL.Path)
+		// A metadata/read request is not equivalent to a file download. Require
+		// the explicit vault.download role permission for download=1 streams.
+		if permission=="vault.read" && r.URL.Query().Get("download")=="1" {
+			permission="vault.download"
+		}
 		if p.Role!=RoleSuperAdmin && (permission=="" || !h.Store.HasPermission(r.Context(),p.ID,permission)) {
 			h.Store.Audit(r.Context(),p,clientIP(r),"access_denied",r.Method+" "+r.URL.Path,403)
 			http.Error(w,"permission denied",403); return
