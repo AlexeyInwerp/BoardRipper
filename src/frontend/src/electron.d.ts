@@ -30,7 +30,9 @@ interface ElectronAPI {
     signChallenge: (challengeBase64: string) => Promise<{ status: string; signature?: string; code?: string; message?: string }>;
     activateLicense: (activationKey: string) => Promise<{ status: string; message?: string }>;
     importOfflineLicense: () => Promise<{ status: string; message?: string; claims?: Record<string, unknown> }>;
-    getConfiguration: () => Promise<{ offlineAvailable: boolean; onlineAvailable: boolean }>;
+    getConfiguration: () => Promise<{ offlineAvailable: boolean; onlineAvailable: boolean; serverUrl?: string }>;
+    setServerUrl: (url: string) => Promise<{ saved: boolean; serverUrl: string }>;
+    testServer: (url: string) => Promise<{ ok: boolean; message: string }>;
   };
   showOpenDialog: () => Promise<void>;
   onOpenHelp?: (callback: (section?: string) => void) => () => void;
