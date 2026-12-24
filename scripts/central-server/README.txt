@@ -8,8 +8,9 @@ DTIT CENTRAL SERVER — FIRST START
 4. Read central-bootstrap.token locally on the server PC. Never send this token over chat or email.
 5. On a client PC, copy central-server.crt using a trusted removable drive or another trusted local method.
 6. Run install-central-certificate.ps1 on the client PC and type TRUST after checking the certificate fingerprint.
-7. Open the DTIT AI REPAIR Client, choose File > Central Server Connection, and enter:
-   https://<server-LAN-IP>:8787
+7. Open the DTIT AI REPAIR Client, choose File > Central Server Connection, and enter the stable Windows computer name:
+   https://<SERVER-COMPUTER-NAME>:8787
+   The certificate includes the Windows computer name and the LAN IP addresses present at first startup. Prefer the hostname: it can keep working when DHCP changes the server IP, provided Windows name resolution works on the LAN. The printed IP URLs are fallback addresses only and may change.
 8. Complete first-time setup in the browser window: one Super Admin and four User accounts.
 9. Keep the server PC awake and connected to the LAN. Use "Stop DTIT Central Server" before maintenance.
 
