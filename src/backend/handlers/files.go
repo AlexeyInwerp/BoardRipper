@@ -71,6 +71,7 @@ type FileHandler struct {
 	dedupFn    DedupFunc           // finds an existing byte-identical library file (may be nil)
 	pdfSubmit  func(fileID int64)  // hands a freshly ingested PDF to the text indexer (may be nil)
 	aclCheck func(context.Context, int64, string, string) bool
+	audit func(context.Context, string, string, int)
 }
 
 type FileInfo struct {
@@ -90,11 +91,22 @@ func (h *FileHandler) SetDedupFunc(fn DedupFunc) { h.dedupFn = fn }
 // SetACLChecker installs the server-side Vault ACL decision function.
 func (h *FileHandler) SetACLChecker(fn func(context.Context, int64, string, string) bool) { h.aclCheck = fn }
 
+// SetAuditRecorder records file-operation decisions without logging file contents.
+func (h *FileHandler) SetAuditRecorder(fn func(context.Context, string, string, int)) { h.audit = fn }
+
 func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
-	if h.aclCheck == nil { return true }
-	p,ok:=centralauth.FromContext(r.Context()); if !ok { return false }
-	if p.Role==centralauth.RoleSuperAdmin { return true }
-	return h.aclCheck(r.Context(),p.ID,filepath.ToSlash(relPath),permission)
+	p,ok:=centralauth.FromContext(r.Context())
+	allowed:=ok
+	if allowed && h.aclCheck!=nil && p.Role!=centralauth.RoleSuperAdmin {
+		allowed=h.aclCheck(r.Context(),p.ID,filepath.ToSlash(relPath),permission)
+	}
+	if h.audit!=nil && ok {
+		action:="file_"+permission
+		code:=http.StatusOK
+		if !allowed { action+="_denied"; code=http.StatusForbidden }
+		h.audit(r.Context(),action,filepath.ToSlash(relPath),code)
+	}
+	return allowed
 }
 
 // SetPdfSubmitHook installs the callback that pushes an ingested PDF's id to
