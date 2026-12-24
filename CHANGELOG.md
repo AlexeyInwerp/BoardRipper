@@ -6,23 +6,27 @@
 
 - **Board editor.** A new *Edit* destination in the side rail. Rename parts
   and nets, fill in value, package, description and note, move a pin to
-  another net (with suggestions from the nets on the board), name pins,
-  move, turn, flip side, add and delete parts. The original file is never
-  changed: every edit goes into a log you can read in the *Log* tab and
-  undo step by step or back to any point. The log is kept per file in the
-  browser and comes back when you open the file again.
-- **Save an edited board** as a KiCad `.kicad_pcb` with all copper layers,
-  traces, vias and pours: *Download*, or *Save to Incoming* to put it in
-  the library.
-- **New parts from presets.** Resistors, capacitors and inductors 0201 to
-  1206, ferrite bead, fuse, diodes, SOT-23, SOIC, TSSOP, QFN and BGA, with
-  a preview of the pads. Every size can be changed, and a BGA can leave its
-  centre empty.
-- **Turning parts.** Each part shows its angle; type a new one or turn it
-  90° either way or 180° (R and Shift+R on the keyboard). A turn goes the
-  way the button says on screen, on every board format and side.
+  another net (with suggestions from the nets on the board), name pins, add,
+  move, turn, flip, duplicate and delete parts. The original file is never
+  changed: every edit is kept at once in this browser, comes back when you
+  open the file again, and is listed in the *Log* tab, where you can go back
+  to any point.
+- **Right-click to add a part.** With the Edit panel open, a right-click on
+  the board lists resistors, capacitors, inductors, diodes, SOT, SOIC,
+  TSSOP, QFN and BGA by size: one click places it there. On a part the same
+  menu turns, moves, flips, duplicates or deletes it.
+- **Keys as in KiCad:** R and Shift+R turn, M picks a part up, F flips it,
+  P places another of the last kind, ⌘D / Ctrl+D duplicates, Del deletes
+  (with Undo), Esc cancels. The part hangs on the pointer until you click.
+- **Diagonal parts.** Parts can be placed and turned at any angle, in steps
+  from 90° to 1° or typed in, and the panel shows the angle of parts that
+  already sit diagonally, also for formats that store none.
+- **Save an edited board** as a new KiCad `.kicad_pcb` with all copper
+  layers, traces, vias and pours: *Download*, or *Save to Incoming* to put it
+  in the library. Every file is read back and compared with the board, and
+  you are told what the format cannot hold.
 - **Assistants can edit too.** The MCP server has edit tools (many renames
-  in one call, move, add part, undo, export) and `board_netlist`;
+  in one call, move, turn, flip, add part, undo, export) and `board_netlist`;
   `scripts/mcp/` has a small client and a tool that names nets from a
   schematic PDF's wiring.
 - **VRAM marking decoder** (Tools): type what a graphics-memory chip prints
@@ -39,6 +43,8 @@
 
 ### Fixed
 
+- **XZZ: diagonal parts on the back** of iPhone, console and other two-sided
+  boards were drawn tilted the wrong way against their own pins.
 - **BDV: the back side was mirrored** top-to-bottom on most plain-text BDV
   files. It is now drawn under the top side as on the real board.
 - **Desktop app: outside links** open in the system browser, never in an
