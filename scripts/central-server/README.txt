@@ -32,3 +32,14 @@ The initial release runs the server as a managed background process for the sign
     e. The client script refuses a mismatched fingerprint and requires the operator to type TRUST. Then restart DTIT AI REPAIR Client and test the hostname URL.
     f. Keep the old certificate trusted only during a planned overlap. After all clients are migrated, remove the old certificate from CurrentUser\Root by its verified thumbprint using Windows Certificate Manager (certmgr.msc). Do not remove unrelated certificates.
 14. If the server certificate or Windows computer name changes, existing clients must verify and trust the new certificate before reconnecting. Do not bypass TLS validation, use curl -k as a client workaround, or trust a certificate based only on a file sent through the same untrusted channel.
+
+15. Backup the Central Server:
+    Run PowerShell as Administrator:
+      powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<install-folder>\scripts\Backup-DTIT-Central.ps1" -DestinationPath "D:\DTIT-Backups\Central-Backup.zip"
+    The utility stops the Central Server before copying SQLite/WAL data and Vault files, creates a SHA-256 manifest, protects the archive ACL, and restarts the server. Store backups on a separate protected disk. The archive contains sensitive database and TLS identity material; restrict access and never email or upload it to public storage.
+
+16. Restore a verified backup (destructive; Administrator only):
+    First verify the backup archive and target server identity. Then run:
+      powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<install-folder>\scripts\Restore-DTIT-Central.ps1" -BackupPath "D:\DTIT-Backups\Central-Backup.zip" -ConfirmRestore
+    Restore verifies every listed file hash before stopping the server. It retains the previous live data directory as a timestamped .pre-restore folder so rollback remains possible. After restore, verify the server health endpoint, user login, product license status, and Vault file hashes before allowing clients to reconnect.
+    Do not restore an archive from an untrusted source. A backup contains sensitive authentication and TLS key material.
