@@ -288,3 +288,15 @@ func TestVaultACLRoleAssignmentAndValidation(t *testing.T) {
 	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"role",SubjectID:"apple_team",ResourcePath:"../outside",Permission:"read",Effect:"allow",Inherit:true}); err==nil { t.Fatal("path traversal ACL accepted") }
 	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"role",SubjectID:"apple_team",ResourcePath:"Apple",Permission:"execute",Effect:"allow",Inherit:true}); err==nil { t.Fatal("unknown permission accepted") }
 }
+
+
+func TestDefaultUserVaultACLCompatibility(t *testing.T) {
+	s,accounts:=testStore(t)
+	testBootstrap(t,s,accounts)
+	ctx:=context.Background()
+	var userID int64
+	if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_users WHERE username='repair1'").Scan(&userID); err!=nil { t.Fatal(err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"incoming/Apple/board.brd","read"); err!=nil || !ok { t.Fatalf("existing default user read access should remain: allowed=%v err=%v",ok,err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"incoming/Apple/board.brd","download"); err!=nil || !ok { t.Fatalf("existing default user download access should remain: allowed=%v err=%v",ok,err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"incoming/Apple/board.brd","delete"); err!=nil || ok { t.Fatalf("delete must remain denied by default: allowed=%v err=%v",ok,err) }
+}
