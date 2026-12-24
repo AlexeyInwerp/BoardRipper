@@ -26,7 +26,8 @@ try {
     $expectedPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($entry in $manifest.files) {
         $relative = [string]$entry.path
-        if ([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|/)\.\.(/|$)') { throw 'Backup contains an unsafe relative path.' }
+        if ([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|/)\.\.(/|$)' -or $relative.Contains(':') -or $relative.Contains('\')) { throw 'Backup contains an unsafe relative path.' }
+        if (-not $expectedPaths.Add($relative)) { throw "Backup contains a duplicate path: $relative" }
         $file = Join-Path $payload ($relative.Replace('/','\'))
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Backup file missing: $relative" }
         $actual = Get-FileHash -LiteralPath $file -Algorithm SHA256
