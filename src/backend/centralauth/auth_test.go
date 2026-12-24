@@ -212,3 +212,50 @@ func (s *Store) dbUserID(ctx context.Context, username string) (int64, error) {
 	err := s.db.QueryRowContext(ctx, "SELECT id FROM central_users WHERE username=?", username).Scan(&id)
 	return id, err
 }
+
+
+func TestFeaturePermissionRouteMatrix(t *testing.T) {
+	cases := []struct{ method,path,want string }{
+		{http.MethodGet,"/api/files","vault.read"},
+		{http.MethodPost,"/api/upload","vault.upload"},
+		{http.MethodDelete,"/api/files/test.brd","vault.delete"},
+		{http.MethodGet,"/api/databank/tree","databank.view"},
+		{http.MethodPost,"/api/databank/scan","databank.use"},
+		{http.MethodPatch,"/api/databank/files/12","databank.edit"},
+		{http.MethodPost,"/api/databank/reset","databank.edit"},
+		{http.MethodGet,"/api/boards/resolve","boardview.view"},
+		{http.MethodGet,"/api/worklists","worklists.view"},
+		{http.MethodPut,"/api/worklists/12","worklists.edit"},
+		{http.MethodGet,"/api/pdfindex/stats","pdfindex.view"},
+		{http.MethodPost,"/api/pdfindex/run","pdfindex.use"},
+		{http.MethodPut,"/api/pdfindex/files/12/pages","pdfindex.manage"},
+		{http.MethodGet,"/api/config","settings.view"},
+		{http.MethodPut,"/api/config","settings.manage"},
+		{http.MethodPost,"/api/unknown/operation",""},
+	}
+	for _,tc:=range cases {
+		if got:=permissionForRequest(tc.method,tc.path); got!=tc.want {
+			t.Errorf("%s %s: expected %q, got %q",tc.method,tc.path,tc.want,got)
+		}
+	}
+}
+
+func TestCustomFeaturePermissionsAreEnforcedByMiddleware(t *testing.T) {
+	s,accounts:=testStore(t)
+	ctx:=context.Background()
+	testBootstrap(t,s,accounts)
+	userID,err:=s.dbUserID(ctx,"repair1"); if err!=nil { t.Fatal(err) }
+	roleID,err:=s.CreateRole(ctx,"scan_operator","Can view and run scans only"); if err!=nil { t.Fatal(err) }
+	if err:=s.SetRolePermissions(ctx,roleID,[]string{"session.view","session.logout","databank.view","databank.use"}); err!=nil { t.Fatal(err) }
+	if err:=s.AssignUserRole(ctx,userID,roleID); err!=nil { t.Fatal(err) }
+	token,_,err:=s.Login(ctx,"repair1",accounts[1].Password); if err!=nil { t.Fatal(err) }
+	h:=NewHandler(s,"setup-secret").Middleware(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(204)}))
+	check:=func(method,path string)int{
+		req:=httptest.NewRequest(method,path,nil); req.Header.Set("Authorization","Bearer "+token)
+		rec:=httptest.NewRecorder(); h.ServeHTTP(rec,req); return rec.Code
+	}
+	if code:=check(http.MethodGet,"/api/databank/tree"); code!=204 { t.Fatalf("view permission denied: %d",code) }
+	if code:=check(http.MethodPost,"/api/databank/scan"); code!=204 { t.Fatalf("use permission denied: %d",code) }
+	if code:=check(http.MethodPatch,"/api/databank/files/12"); code!=403 { t.Fatalf("edit should be denied, got %d",code) }
+	if code:=check(http.MethodPost,"/api/upload"); code!=403 { t.Fatalf("unassigned upload should be denied, got %d",code) }
+}
