@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle } from '@tabler/icons-react';
+import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconCpu, IconBook2 } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useUpdateStore } from '../hooks/useUpdateStore';
@@ -27,6 +27,7 @@ import { countInBoardTab, countInPdf, findInBoardTab, findInPdf } from '../store
 import { SearchScopeBadge, type SearchScope } from './SearchScopeBadge';
 import { isTwoWindowMode, toggleTwoWindowMode, onTwoWindowModeChange } from '../store/two-window-mode';
 import { uiZoom } from '../store/ui-zoom';
+import { ensureSchematicIntelligencePanel } from '../store/dockview-api';
 
 declare const __APP_VERSION__: string;
 
@@ -48,7 +49,7 @@ function DownloadOfflineButton() {
       href="./boardripper-lite.html"
       download="boardripper-lite.html"
       data-testid="download-offline"
-      title={t('toolbar.offlineCopy.title', 'Download BoardRipper as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
+      title={t('toolbar.offlineCopy.title', 'Download DTIT Repair AI as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <IconDownload size={15} stroke={2} />
@@ -84,8 +85,8 @@ function InfoBadge() {
         data-testid="info-badge"
         className={`toolbar-btn toolbar-info-badge${open ? ' active' : ''}`}
         onClick={() => setOpen(v => !v)}
-        title={t('about.button', 'About BoardRipper')}
-        aria-label={t('about.button', 'About BoardRipper')}
+        title={t('about.button', 'About DTIT Repair AI')}
+        aria-label={t('about.button', 'About DTIT Repair AI')}
       >
         <IconInfoCircle size={15} stroke={2} />
       </button>
@@ -94,23 +95,23 @@ function InfoBadge() {
         <div className="update-dropdown info-dropdown">
           <div className="update-dropdown-header">
             <div className="update-dropdown-header-main">
-              <span>{t('about.title', 'BoardRipper {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
+              <span>{t('about.title', 'DTIT Repair AI {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
             </div>
             <button className="update-dropdown-close" onClick={() => setOpen(false)}>x</button>
           </div>
           <div className="update-dropdown-body info-dropdown-body">
             <p>
-              {t('about.intro', 'Built as a tool for my own repair shop, then shared once it turned out useful. Free software under AGPL-3.0 — no accounts, no paywall, no telemetry; your boards stay on your machine.')}
+              {t('about.intro', 'A professional workstation for BoardView inspection, schematic navigation, net tracing and evidence-led repair analysis.')}
             </p>
-            <p className="info-dropdown-author">{t('about.author', 'by Alexey Lavrov — RipperDoc, Munich')}</p>
+            <p className="info-dropdown-author">{t('about.author', 'Developed by DigitalTest IT')}</p>
             <p>
-              {t('about.support', 'Development runs about €100 a month in AI tokens out of my own pocket. If BoardRipper is useful to you, support is genuinely appreciated.')}
+              {t('about.support', 'Built for electronics repair professionals. Your board files and local workspaces remain under your control.')}
             </p>
             <div className="info-dropdown-links">
-              <a href="https://buymeacoffee.com/inwerp" target="_blank" rel="noopener noreferrer"
+              <a href="https://github.com/digitaltestkolkata/DTIT_BoardRipper" target="_blank" rel="noopener noreferrer"
                 className="info-dropdown-donate">{t('about.donate', 'Buy me a coffee')}</a>
-              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{/* i18n: link to the project website */ t('about.website', 'Website')}</a>
-              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
+              <a href="https://github.com/digitaltestkolkata/DTIT_BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the project website */ t('about.website', 'Website')}</a>
+              <a href="https://github.com/digitaltestkolkata/DTIT_BoardRipper" target="_blank" rel="noopener noreferrer" >{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
             </div>
           </div>
         </div>
@@ -246,11 +247,11 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
                     split at the anchor, so a translation keeps the link. */}
                 {t('update.unverified.keyBefore', 'The current signing key is published at')}{' '}
                 <a
-                  href="https://www.ripperdoc.de/boardripper/"
+                  href="https://github.com/digitaltestkolkata/DTIT_BoardRipper/releases"
                   target="_blank"
                   rel="noopener noreferrer"
                   translate="no"
-                >ripperdoc.de/boardripper</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
+                 >DTIT Repair AI release page</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
               </p>
             </div>
           )}
@@ -275,11 +276,11 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
               ) : (
                 <a
                   className="update-dropdown-btn"
-                  href="https://www.ripperdoc.de/boardripper/"
+                  href="https://github.com/digitaltestkolkata/DTIT_BoardRipper/releases"
                   target="_blank"
                   rel="noopener"
                 >
-                  {t('update.download', 'Download from ripperdoc.de')}
+                  {t('update.download', 'Download from DTIT Repair AI releases')}
                 </a>
               )}
               <div className="update-dropdown-actions-right">
@@ -687,6 +688,16 @@ export function Toolbar() {
         <IconUpload size={16} stroke={1.75} />{t('toolbar.open', 'Open')}
       </button>
 
+      <button
+        onClick={ensureSchematicIntelligencePanel}
+        className="toolbar-btn toolbar-quiet"
+        data-testid="schematic-intelligence-open"
+        data-tooltip="Open AI Schematic Analyzer"
+      >
+        <IconCpu size={16} stroke={1.75} />
+        <span>AI Analyzer</span>
+      </button>
+
       {/* ── Search, centred ── */}
       <div className="toolbar-spacer" />
       <GlobalSearch />
@@ -717,6 +728,7 @@ export function Toolbar() {
           the toolbar — removed until the feature actually ships, at which
           point it belongs in an overflow menu. exportToBVR3 stays in parsers. */}
 
+      <button className="toolbar-btn toolbar-quiet" data-testid="help-center-open" title="Open User Guide" aria-label="Open User Guide" onClick={() => window.dispatchEvent(new CustomEvent('dtit:open-help', { detail: 'start' }))}><IconBook2 size={16} stroke={1.75}/><span>Help</span></button>
       <InfoBadge />
       {!isElectron() && !isLiteBuild() && <UpdateBadge update={update} />}
       {isElectron() && <DesktopUpdateBadge />}

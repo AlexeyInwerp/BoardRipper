@@ -1,7 +1,7 @@
 {
-  "name": "boardripper",
+  "name": "dtit-repair-ai",
   "version": "1.0.0",
-  "description": "BoardRipper — standalone desktop app",
+  "description": "DTIT Repair AI — standalone desktop app",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

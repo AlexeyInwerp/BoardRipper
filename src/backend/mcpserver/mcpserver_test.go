@@ -129,7 +129,11 @@ func TestBridge_PicksMostRecentlyFocused(t *testing.T) {
 	b.register("a", json.RawMessage(`{"name":"A"}`), "", "")
 	time.Sleep(2 * time.Millisecond)
 	b.register("b", json.RawMessage(`{"name":"B"}`), "", "")
-	b.touchFocus("a") // a now most recent
+	// Use an explicit future focus timestamp: Windows clock granularity can
+	// make rapid register/touchFocus calls compare equal.
+	b.mu.Lock()
+	b.sessions["a"].focusedAt = time.Now().Add(time.Second)
+	b.mu.Unlock()
 	if got, err := b.pick("", Scope{}); err != nil || got.id != "a" {
 		t.Fatalf("pick = %v, want a", got)
 	}

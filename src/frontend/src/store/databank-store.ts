@@ -20,7 +20,7 @@ export type { PdfIndexProgress, PdfIndexStats };
 
 /** Are we running inside Electron with library APIs available? */
 export function isElectron(): boolean {
-  return typeof window !== 'undefined' && !!window.electronAPI?.scanLibrary;
+  return typeof window !== 'undefined' && !!window.electronAPI?.scanLibrary && window.electronAPI?.centralClientMode !== true;
 }
 
 /** True whenever a real Go backend is reachable at the current origin. Always
@@ -49,7 +49,7 @@ export interface DatabankFile {
   path: string;
   filename: string;
   extension: string;
-  file_type: 'board' | 'pdf';
+  file_type: 'board' | 'pdf' | 'bios' | 'image';
   size: number;
   mod_time: number;
   scan_time: number;
@@ -307,7 +307,7 @@ export type ViewMode = 'history' | 'metadata' | 'folders' | 'model' | 'search' |
 /** Entry in the recently-opened history */
 export interface RecentItem {
   fileName: string;
-  fileType: 'board' | 'pdf';
+  fileType: 'board' | 'pdf' | 'bios' | 'image';
   path: string;
   openedAt: number;
   /** Databank file ID (if available) */

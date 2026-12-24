@@ -45,7 +45,7 @@ function resolveBoardDbPath() {
 
 /** Spawn the backend. Caller owns the returned process (attach stdout/stderr/
  *  exit listeners; call stopBackend to tear it down). */
-function startBackend({ dataDir, libraryDir, staticDir, boardDbPath, port }) {
+function startBackend({ dataDir, libraryDir, staticDir, boardDbPath, port, features = [] }) {
   const env = {
     ...process.env,
     PORT: String(port),
@@ -56,6 +56,8 @@ function startBackend({ dataDir, libraryDir, staticDir, boardDbPath, port }) {
     LIBRARY_DIR: libraryDir || '',
     STATIC_DIR: staticDir,
     BOARDDB_PATH: boardDbPath,
+    DTIT_FEATURE_GATES_ENABLED: '1',
+    DTIT_FEATURES_JSON: JSON.stringify(Array.isArray(features) ? features : []),
   };
   return spawn(resolveBinaryPath(), [], { env, stdio: ['ignore', 'pipe', 'pipe'] });
 }

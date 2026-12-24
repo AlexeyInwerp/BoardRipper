@@ -576,6 +576,12 @@ export function LibraryPanel() {
     databankStore.addToHistory(file);
     let pdfFailed: ((err: unknown) => void) | null = null;
     try {
+      // BIOS files are intentionally metadata/download-only in the Library UI.
+      // Never route them into the BoardView or PDF viewer.
+      if (file.file_type === 'bios') {
+        log.ui.info('BIOS image selected; viewer is disabled for this read-only file type.');
+        return;
+      }
       // A board or PDF that is already cached opens without the folder —
       // which is the difference between "pick the folder again" once per
       // session and once per file.

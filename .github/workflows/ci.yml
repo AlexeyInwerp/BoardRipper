@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/dtit-central-lan-p0']
   pull_request:
     branches: [main]
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   lint-and-typecheck:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -37,7 +37,7 @@ jobs:
   # `skipped` — so the Docker build and smoke test stopped running entirely and
   # nobody noticed. Independent jobs surface independent breakage.
   frontend-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -59,7 +59,7 @@ jobs:
           retention-days: 7
 
   backend-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v5
@@ -75,7 +75,7 @@ jobs:
   # Gated on backend-tests only (the image embeds the Go binary, so a failing
   # backend makes the build pointless). Deliberately NOT gated on lint.
   docker-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: backend-tests
     steps:
       - uses: actions/checkout@v5

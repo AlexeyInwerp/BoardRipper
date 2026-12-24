@@ -28,6 +28,7 @@ func donorTestHandler(t *testing.T) (*DatabankHandler, *databank.DB, int64) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
+	t.Cleanup(func() { if err := db.Close(); err != nil { t.Errorf("close databank: %v", err) } })
 	if err := db.MigratePdfIndexV1(); err != nil {
 		t.Fatalf("MigratePdfIndexV1: %v", err)
 	}
@@ -100,6 +101,7 @@ func TestResetWritesDonorSnapshotThenRestore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
+	t.Cleanup(func() { if err := db.Close(); err != nil { t.Errorf("close databank: %v", err) } })
 	if err := db.MigratePdfIndexV1(); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
@@ -181,6 +183,7 @@ func TestImportContentHashNonPdfSkipped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
+	t.Cleanup(func() { if err := db.Close(); err != nil { t.Errorf("close databank: %v", err) } })
 	if err := db.MigratePdfIndexV1(); err != nil {
 		t.Fatalf("MigratePdfIndexV1: %v", err)
 	}

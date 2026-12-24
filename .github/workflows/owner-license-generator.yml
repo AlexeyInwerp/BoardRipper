@@ -1,0 +1,116 @@
+name: DTIT Owner License Generator
+on:
+  push:
+    branches:
+      - feature/owner-license-generator-exe
+    paths:
+      - 'src/backend/cmd/dtit-owner-license-generator/**'
+      - 'src/backend/licensing/**'
+      - 'desktop/installation-identity.js'
+      - 'desktop/installation-identity.test.js'
+      - 'desktop/main.js'
+      - 'desktop/license-token.js'
+      - 'desktop/offline-license.js'
+      - 'desktop/offline-license.test.js'
+      - 'desktop/license-token.test.js'
+      - 'desktop/license-config.js'
+      - 'desktop/build-all.mjs'
+      - 'src/frontend/src/electron.d.ts'
+      - 'desktop/preload.js'
+      - 'src/frontend/src/components/LicenseDialog.tsx'
+      - 'src/backend/cmd/dtit-owner-license-generator/Owner-License-Generator-UI.ps1'
+      - '.github/workflows/owner-license-generator.yml'
+  pull_request:
+    branches:
+      - feature/l9-security-release-audit
+    paths:
+      - 'src/backend/cmd/dtit-owner-license-generator/**'
+      - 'src/backend/licensing/**'
+      - 'desktop/installation-identity.js'
+      - 'desktop/installation-identity.test.js'
+      - 'desktop/main.js'
+      - 'desktop/license-token.js'
+      - 'desktop/offline-license.js'
+      - 'desktop/offline-license.test.js'
+      - 'desktop/license-token.test.js'
+      - 'desktop/license-config.js'
+      - 'desktop/build-all.mjs'
+      - 'desktop/preload.js'
+      - 'src/frontend/src/electron.d.ts'
+      - 'src/frontend/src/components/LicenseDialog.tsx'
+      - '.github/workflows/owner-license-generator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/backend/go.mod
+          cache-dependency-path: src/backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check desktop licensing JavaScript syntax
+        run: |
+          node --check desktop/main.js
+          node --check desktop/preload.js
+          node --check desktop/license-token.js
+          node --check desktop/offline-license.js
+          node --check desktop/installation-identity.js
+      - name: Test offline license import
+        run: node --test desktop/offline-license.test.js desktop/license-token.test.js
+      - name: Test desktop installation identity
+        run: node --test desktop/installation-identity.test.js
+      - name: Test licensing package
+        working-directory: src/backend
+        run: go test ./licensing -count=1
+      - name: Test Owner offline issuer
+        working-directory: src/backend
+        run: go test ./cmd/dtit-owner-license-generator -count=1
+      - name: Build portable Windows x64 CLI engine
+        working-directory: src/backend
+        run: |
+          New-Item -ItemType Directory -Force -Path ../../release-artifacts | Out-Null
+          go build -trimpath -ldflags="-s -w" -o ../../release-artifacts/DTIT-Owner-License-Generator.exe ./cmd/dtit-owner-license-generator
+      - name: Build Windows GUI executable
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module ps2exe -Scope CurrentUser -Force
+          Invoke-ps2exe -inputFile "src/backend/cmd/dtit-owner-license-generator/Owner-License-Generator-UI.ps1" -outputFile "release-artifacts/DTIT-Owner-License-Generator-UI.exe" -noConsole -title "DTIT Owner License Generator" -version "1.0.0.0"
+      - name: Verify generator executables
+        shell: pwsh
+        run: |
+          $checks = @(
+            @{ Name = "DTIT-Owner-License-Generator.exe"; MinimumBytes = 100000 },
+            # PS2EXE GUI launchers can legitimately be much smaller than a Go binary.
+            @{ Name = "DTIT-Owner-License-Generator-UI.exe"; MinimumBytes = 1 }
+          )
+          foreach ($check in $checks) {
+            $path = Join-Path "release-artifacts" $check.Name
+            if (!(Test-Path $path)) { throw "EXE missing: $path" }
+            $item = Get-Item $path
+            if ($item.Length -lt $check.MinimumBytes) {
+              throw "EXE unexpectedly small ($($item.Length) bytes): $path"
+            }
+            $stream = [System.IO.File]::OpenRead($path)
+            try {
+              $header = New-Object byte[] 2
+              if ($stream.Read($header, 0, 2) -ne 2 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) {
+                throw "Invalid Windows executable header: $path"
+              }
+            } finally { $stream.Dispose() }
+            Get-FileHash $path -Algorithm SHA256 | Format-List
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DTIT-Owner-License-Generator-Windows-x64
+          path: release-artifacts/*.exe
+          if-no-files-found: error
+          retention-days: 14

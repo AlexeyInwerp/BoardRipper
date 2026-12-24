@@ -12,6 +12,7 @@ func TestPdfDonorIndexerStatusFor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
+	t.Cleanup(func() { if err := store.Close(); err != nil { t.Errorf("close pdfindex: %v", err) } })
 	// File 7 indexed; file 8 never seen → maps to "pending".
 	if won, err := store.Claim(7, "test"); err != nil || !won {
 		t.Fatalf("Claim: won=%v err=%v", won, err)

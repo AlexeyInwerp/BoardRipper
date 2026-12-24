@@ -1,8 +1,27 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell, net } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, net, safeStorage } = require('electron');
 const path = require('path');
 const os = require('os');
 const { registerWorklistIpc } = require('./worklist-files');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
+const { createTrialTokenStore } = require('./trial-token');
+const { createHardwareIdentity } = require('./hardware-identity');
+const { createInstallationIdentity } = require('./installation-identity');
+const { createLicenseTokenStore } = require('./license-token');
+const { loadLicenseConfig, validateServerUrl } = require('./license-config');
+const { importOfflineLicense } = require('./offline-license');
+const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
+const hardwareIdentity = createHardwareIdentity(); // retained for legacy TPM diagnostics
+const installationIdentity = createInstallationIdentity({ app, safeStorage });
+const licenseTokenStore = createLicenseTokenStore({
+  app, safeStorage,
+  publicKey: licenseConfig.publicKey,
+  getFingerprint: () => installationIdentity.getIdentity().fingerprint || '',
+});
+const trialTokenStore = createTrialTokenStore({
+  app, safeStorage,
+  publicKey: licenseConfig.publicKey,
+  getFingerprint: () => installationIdentity.getIdentity().fingerprint || '',
+});
 const fs = require('fs');
 const {
   pickFreePort,
@@ -28,12 +47,10 @@ let stoppingDeliberately = false;
 // Consecutive mid-session crash retries (see handleUnexpectedExit).
 let crashRetries = 0;
 
-// ── GPU/sandbox workarounds for Windows ──
-// exitCode 18 = renderer launch-failed, typically GPU process or sandbox issues
-if (process.platform === 'win32') {
-  app.commandLine.appendSwitch('no-sandbox');
-  app.commandLine.appendSwitch('disable-gpu-sandbox');
-}
+// ── GPU compatibility settings for Windows ──
+// Keep Chromium's renderer and GPU sandbox enabled. If a machine has a GPU
+// startup issue, the renderer crash handler below retries with GPU disabled;
+// do not globally disable Chromium's security sandbox as a workaround.
 // Fallback to software rendering if GPU is unavailable
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 app.disableHardwareAcceleration && void 0; // keep HW accel on, but add ANGLE fallback
@@ -42,7 +59,7 @@ app.commandLine.appendSwitch('use-angle', 'default');
 // ── Crash logging ──
 const LOG_DIR = path.join(app.getPath('userData'), 'logs');
 try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch {}
-const LOG_FILE = path.join(LOG_DIR, 'boardripper.log');
+const LOG_FILE = path.join(LOG_DIR, 'dtit-repair-ai.log');
 
 function log(level, msg) {
   const line = `[${new Date().toISOString()}] [${level}] ${msg}\n`;
@@ -56,7 +73,7 @@ function logFatal(context, err) {
   log('FATAL', msg);
   try {
     dialog.showErrorBox(
-      `BoardRipper — Fatal Error`,
+      `DTIT Repair AI — Fatal Error`,
       `${context}\n\n${err?.stack || err?.message || String(err)}\n\nLog file: ${LOG_FILE}`,
     );
   } catch {}
@@ -70,7 +87,7 @@ process.on('unhandledRejection', (reason) => {
   logFatal('Unhandled rejection in main process', reason);
 });
 
-log('INFO', '═══ BoardRipper starting ═══');
+log('INFO', '═══ DTIT Repair AI starting ═══');
 log('INFO', `Electron ${process.versions.electron}, Chrome ${process.versions.chrome}, Node ${process.versions.node}`);
 log('INFO', `Platform: ${process.platform} ${process.arch}`);
 log('INFO', `App path: ${app.getAppPath()}`);
@@ -194,6 +211,7 @@ let mainWindow;
 
 function createWindow() {
   log('INFO', 'Creating BrowserWindow...');
+  const centralClientMode = Boolean(loadSettings().centralServerUrl);
   const preloadPath = path.join(__dirname, 'preload.js');
   log('INFO', `Preload path: ${preloadPath}`);
   log('INFO', `Preload exists: ${fs.existsSync(preloadPath)}`);
@@ -203,20 +221,24 @@ function createWindow() {
     height: 900,
     minWidth: 800,
     minHeight: 600,
-    title: 'BoardRipper',
+    title: 'DTIT Repair AI',
+    // Canonical DTIT Repair AI Windows icon (multi-size ICO).
+    icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      additionalArguments: centralClientMode ? ['--dtit-central-client'] : [],
     },
   });
 
   // 2-Window Mode: Dockview pops out the PDF group via window.open(). Override
   // child BrowserWindow options so the detached window has a sensible title,
-  // no menu bar, the BoardRipper icon, and the same preload as the main window.
+  // no menu bar, the DTIT Repair AI icon, and the same preload as the main window.
   // Without this handler, Electron's default child window has the application
-  // menu and a "BoardRipper" title (inherited from the loaded page title).
-  const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
+  // menu and a "DTIT Repair AI" title (inherited from the loaded page title).
+  const childIconPath = path.join(__dirname, 'icon.ico');
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     log('INFO', `Popout requested: ${url}`);
     return {
@@ -226,13 +248,14 @@ function createWindow() {
         height: 1200,
         minWidth: 400,
         minHeight: 400,
-        title: 'BoardRipper PDF',
+        title: 'DTIT Repair AI PDF',
         autoHideMenuBar: true,
         icon: fs.existsSync(childIconPath) ? childIconPath : undefined,
         webPreferences: {
           preload: preloadPath,
           contextIsolation: true,
           nodeIntegration: false,
+          sandbox: true,
         },
       },
     };
@@ -263,7 +286,7 @@ function createWindow() {
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     log('ERROR', `Failed to load: ${errorDescription} (code ${errorCode}) URL: ${validatedURL}`);
     dialog.showErrorBox(
-      'BoardRipper — Load Failed',
+      'DTIT Repair AI — Load Failed',
       `Failed to load the app.\n\n${errorDescription} (code ${errorCode})\nURL: ${validatedURL}\n\nLog: ${LOG_FILE}`,
     );
   });
@@ -300,6 +323,7 @@ function createWindow() {
           accelerator: 'CmdOrCtrl+O',
           click: () => openFileDialog(),
         },
+        { label: 'Edit Server Address…', click: () => mainWindow?.webContents.send('app:open-central-connection') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -339,12 +363,15 @@ function createWindow() {
         { role: 'front' },
       ],
     },
-    ...(isMac ? [] : [{
+    {
       label: 'Help',
       submenu: [
+        { label: 'User Guide', accelerator: 'F1', click: () => mainWindow?.webContents.send('app:open-help', 'start') },
+        { label: 'Keyboard Shortcuts', click: () => mainWindow?.webContents.send('app:open-help', 'shortcuts') },
+        { type: 'separator' },
         { label: 'Check for Updates…', click: () => checkForUpdatesFromMenu() },
       ],
-    }]),
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -390,6 +417,7 @@ async function startBackendAndLoad() {
     staticDir: WEBAPP_DIR,
     boardDbPath: resolveBoardDbPath(),
     port,
+    features: getFeatureAccess().features,
   });
   startingProc = proc;
   proc.stdout.on('data', d => log('INFO', `[backend] ${d.toString().trim()}`));
@@ -421,7 +449,7 @@ async function startBackendAndLoad() {
     s.mcpEnabled = false;
     saveSettings(s);
     dialog.showErrorBox(
-      'BoardRipper — MCP server failed to start',
+      'DTIT Repair AI — MCP server failed to start',
       `The local server did not become healthy in time. MCP has been disabled.\n\nLog: ${LOG_FILE}`,
     );
     return false;
@@ -486,6 +514,14 @@ function stopCurrentBackend() {
 /** Startup entry point: honours the persisted mcpEnabled setting. */
 async function boot() {
   const settings = loadSettings();
+  const trialRegistration = await registerTrialWithServer();
+  log('INFO', 'Trial registration result: ' + trialRegistration.status);
+  if (settings.centralServerUrl) {
+    log('INFO', 'Central client mode: connecting to ' + settings.centralServerUrl);
+    try { await mainWindow.loadURL(settings.centralServerUrl); }
+    catch (err) { log('ERROR', 'Central server load failed: ' + (err?.message || err)); }
+    return; // Never silently fall back to local sidecar or local data.
+  }
   if (settings.mcpEnabled) {
     const ok = await startBackendAndLoad();
     if (ok) return;
@@ -513,6 +549,67 @@ async function openFileDialog() {
 // IPC: renderer can also request the open dialog
 ipcMain.handle('show-open-dialog', () => openFileDialog());
 
+ipcMain.handle('central:get-url', () => loadSettings().centralServerUrl || '');
+ipcMain.handle('central:test-url', async (_event, rawUrl) => {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) return { ok: false, message: 'Invalid server URL.' };
+  let parsed;
+  try { parsed = new URL(rawUrl.trim()); } catch { return { ok: false, message: 'Enter a valid HTTPS URL.' }; }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash || parsed.search) {
+    return { ok: false, message: 'Central Server URL must use HTTPS and cannot contain credentials, query parameters or fragments.' };
+  }
+  try {
+    const healthUrl = new URL('/api/health', parsed).toString();
+    const response = await net.fetch(healthUrl, { method: 'GET' });
+    if (!response.ok) return { ok: false, message: 'Server responded with HTTP ' + response.status + '.' };
+    const body = await response.json().catch(() => null);
+    if (!body || body.status !== 'ok') return { ok: false, message: 'The address responded, but it is not a healthy DTIT Central Server.' };
+    return { ok: true, message: 'DTIT Central Server is reachable and its HTTPS certificate is trusted.' };
+  } catch (error) {
+    const message = String(error?.message || error);
+    return { ok: false, message: message.includes('CERT') || message.includes('certificate')
+      ? 'TLS certificate is not trusted or does not match this hostname. Install the verified server certificate on this PC.'
+      : 'Cannot reach the server. Check the hostname, LAN connection, firewall and port 8787.' };
+  }
+});
+ipcMain.handle('central:provision', async (_event, payload) => {
+  const settings = loadSettings();
+  if (!settings.centralServerUrl) throw new Error('No Central Server is configured.');
+  const targetBase = new URL(settings.centralServerUrl);
+  const current = new URL(mainWindow?.webContents.getURL() || 'file:///');
+  if (current.origin !== targetBase.origin) throw new Error('Provisioning is only allowed from the configured Central Server window.');
+  const licenseToken = licenseTokenStore.getToken();
+  if (!licenseToken) throw new Error('This Windows Client has no active signed DTIT product license.');
+  const target = new URL('/api/central/setup', targetBase).toString();
+  const response = await net.fetch(target, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, license_token: licenseToken }),
+  });
+  return { status: response.status, body: await response.text() };
+});
+
+ipcMain.handle('central:set-url', (_event, rawUrl) => {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) throw new Error('Invalid server URL');
+  const parsed = new URL(rawUrl.trim());
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash) {
+    throw new Error('Central Server URL must be HTTPS and cannot contain credentials or a fragment');
+  }
+  const settings = loadSettings();
+  settings.centralServerUrl = parsed.toString().replace(/\/+$/, '');
+  saveSettings(settings);
+  app.relaunch();
+  app.exit(0);
+  return true;
+});
+ipcMain.handle('central:disconnect', () => {
+  const settings = loadSettings();
+  delete settings.centralServerUrl;
+  saveSettings(settings);
+  app.relaunch();
+  app.exit(0);
+  return true;
+});
+
 // Reveal a library file in the OS file browser. Path is interpreted
 // relative to the persisted library folder. Guards: relative path must
 // resolve inside libraryDir (no traversal); file must exist.
@@ -531,6 +628,189 @@ ipcMain.handle('show-item-in-folder', (_event, relativePath) => {
 
 // Return process.platform — used by the renderer for label formatting.
 ipcMain.handle('platform', () => process.platform);
+
+// Licensing L1: encrypted local trial status. Activation and server validation
+// are added in later licensing phases; this endpoint never grants a paid license.
+function getFeatureAccess() {
+  const paid = licenseTokenStore.getStatus();
+  if (paid.status === 'license_active' && Array.isArray(paid.claims.features)) {
+    return { status: 'licensed', plan: paid.claims.plan, features: paid.claims.features };
+  }
+  const trial = trialTokenStore.getStatus();
+  if (trial.status === 'trial_active') {
+    return { status: 'trial', plan: 'trial', features: ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] };
+  }
+  return { status: paid.status === 'no_license' ? trial.status : paid.status, plan: null, features: [] };
+}
+
+ipcMain.handle('licensing:get-trial-status', () => {
+  const paid = licenseTokenStore.getStatus();
+  if (paid.status === 'license_active') {
+    return { ...paid, plan: paid.claims.plan, features: paid.claims.features, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000, features: paid.claims.features, activationMode: paid.claims.activation_mode || 'online' };
+  }
+  const trial = trialTokenStore.getStatus();
+  return { ...trial, features: trial.status === 'trial_active' ? ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] : [], licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
+});
+ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
+
+ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
+function getLicenseServerUrl() {
+  const settings = loadSettings();
+  return validateServerUrl(settings.licenseServerUrl) || licenseConfig.serverUrl;
+}
+
+// L3 trial registration: only a server-signed, installation-bound token grants
+// trial entitlements. A local first-run timestamp alone is never sufficient.
+async function registerTrialWithServer() {
+  if (licenseTokenStore.getStatus().status === 'license_active') return { status: 'licensed' };
+  if (!licenseConfig.publicKey) return { status: 'verification_not_configured' };
+  const serverUrl = getLicenseServerUrl();
+  if (!serverUrl) return { status: 'server_not_configured' };
+  let base;
+  try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid' }; }
+  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
+    return { status: 'insecure_server_url' };
+  }
+  const identity = installationIdentity.getIdentity();
+  if (identity.status !== 'ok') return { status: 'device_identity_unavailable' };
+  try {
+    const response = await net.fetch(new URL('/v1/trial/register', base).toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        installation_id: identity.installationId,
+        public_key: identity.publicKey,
+        fingerprint: identity.fingerprint,
+      }),
+    });
+    let payload;
+    try { payload = await response.json(); } catch { return { status: 'invalid_server_response' }; }
+    if (!response.ok || typeof payload.token !== 'string') {
+      return { status: 'registration_rejected', code: payload.error || ('http_' + response.status) };
+    }
+    const saved = trialTokenStore.save(payload.token);
+    if (saved.status !== 'trial_active') return { status: 'signed_trial_rejected', code: saved.status };
+    log('INFO', 'Server-signed trial validated; existing=' + Boolean(payload.existing));
+    return { status: 'trial_active', existing: Boolean(payload.existing) };
+  } catch (error) {
+    const detail = String(error?.message || error);
+    log('WARN', 'Trial server registration unavailable: ' + detail);
+    return { status: /CERT|certificate|trust|authority/i.test(detail) ? 'tls_untrusted' : 'network_error' };
+  }
+}
+ipcMain.handle('licensing:get-configuration', () => ({
+  offlineAvailable: licenseConfig.offlineConfigured,
+  onlineAvailable: licenseConfig.configured,
+  serverUrl: getLicenseServerUrl(),
+}));
+ipcMain.handle('licensing:set-server-url', (_event, rawUrl) => {
+  const serverUrl = validateServerUrl(rawUrl);
+  if (!serverUrl || new URL(serverUrl).protocol !== 'https:') throw new Error('Enter a valid HTTPS server URL, for example https://DTIT-SERVER:8788.');
+  const settings = loadSettings();
+  settings.licenseServerUrl = serverUrl;
+  saveSettings(settings);
+  return { saved: true, serverUrl };
+});
+ipcMain.handle('licensing:test-server', async (_event, rawUrl) => {
+  const serverUrl = validateServerUrl(rawUrl);
+  if (!serverUrl || new URL(serverUrl).protocol !== 'https:') return { ok: false, message: 'Enter a valid HTTPS URL.' };
+  try {
+    const response = await net.fetch(new URL('/health', serverUrl).toString(), { method: 'GET' });
+    if (!response.ok) return { ok: false, message: 'Server responded with HTTP ' + response.status + '.' };
+    return { ok: true, message: 'License Server is reachable.' };
+  } catch (error) {
+    const detail = String(error?.message || error);
+    const certificateFailure = /CERT|certificate|trust|authority/i.test(detail);
+    return {
+      ok: false,
+      message: certificateFailure
+        ? 'TLS certificate is not trusted or does not match this hostname. Open Start Menu > DTIT AI REPAIR > Trust DTIT License Server Certificate, verify the SHA-256 fingerprint with the Server PC, then test again.'
+        : 'Could not reach the License Server. Check that it is running, the hostname resolves, and TCP port 8788 is allowed on the private LAN.',
+    };
+  }
+});
+ipcMain.handle('licensing:import-offline-license', async () => {
+  if (!licenseConfig.offlineConfigured) {
+    return { status: 'verification_not_configured', message: 'This build has no DTIT license verification public key. Install a correctly configured build.' };
+  }
+  const identity = installationIdentity.getIdentity();
+  if (identity.status !== 'ok') {
+    return { status: 'device_identity_unavailable', message: 'The installation identity is unavailable. Do not delete the identity file.' };
+  }
+  const selected = await dialog.showOpenDialog(mainWindow, {
+    title: 'Import DTIT Offline License',
+    buttonLabel: 'Import License',
+    properties: ['openFile'],
+    filters: [{ name: 'DTIT Offline License', extensions: ['dtitlic', 'json', 'txt'] }],
+  });
+  if (selected.canceled || !selected.filePaths?.length) return { status: 'cancelled' };
+  let input;
+  try {
+    const stats = fs.statSync(selected.filePaths[0]);
+    if (!stats.isFile() || stats.size < 1 || stats.size > 16 * 1024) {
+      return { status: 'invalid_file', message: 'License file must be a regular file no larger than 16 KB.' };
+    }
+    input = fs.readFileSync(selected.filePaths[0]);
+  } catch {
+    return { status: 'file_read_failed', message: 'Could not read the selected license file.' };
+  }
+  const result = importOfflineLicense({
+    input,
+    publicKey: licenseConfig.publicKey,
+    fingerprint: identity.fingerprint,
+    saveToken: token => licenseTokenStore.save(token),
+  });
+  if (result.status !== 'activated') {
+    return { ...result, message: 'Offline license rejected: ' + result.status + '.' };
+  }
+  if (currentBackend) {
+    stopCurrentBackend();
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const restarted = await startBackendAndLoad();
+    if (!restarted) return { status: 'activated_backend_restart_failed', message: 'License is active, but the local backend could not restart. Restart the application.' };
+  }
+  return { status: 'activated', message: 'Offline license signature, product, expiry, features and installation fingerprint verified.' };
+});
+
+// Backward-compatible IPC name; the payload is the software Installation ID identity, not TPM data.
+ipcMain.handle('licensing:get-hardware-identity', () => installationIdentity.getIdentity());
+ipcMain.handle('licensing:get-installation-identity', () => installationIdentity.getIdentity());
+ipcMain.handle('licensing:sign-challenge', (_event, challenge) => installationIdentity.signChallenge(challenge));
+
+ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
+  if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) return { status: 'invalid_input', message: 'Enter a valid activation key.' };
+  const serverUrl = getLicenseServerUrl();
+  if (!serverUrl) return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
+  let base;
+  try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
+  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) return { status: 'insecure_server_url', message: 'License activation requires HTTPS.' };
+  const identity = installationIdentity.getIdentity();
+  if (identity.status !== 'ok') return { status: 'device_identity_unavailable', message: 'The installation identity is unavailable. Check Windows secure storage and do not delete the licensing identity file.' };
+  try {
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    const challengeResponse = await net.fetch(new URL('/v1/license/challenge', base).toString(), { method: 'POST', headers, body: JSON.stringify({ installation_id: identity.installationId, public_key: identity.publicKey, fingerprint: identity.fingerprint }) });
+    const challenge = await challengeResponse.json();
+    if (!challengeResponse.ok || typeof challenge.challenge_id !== 'string' || typeof challenge.challenge !== 'string') return { status: 'challenge_failed', message: challenge.error || 'The licensing server could not issue a device challenge.' };
+    const proof = installationIdentity.signChallenge(challenge.challenge);
+    if (proof.status !== 'ok' || typeof proof.signature !== 'string') return { status: 'device_proof_failed', message: proof.message || proof.code || 'The installation key could not sign the activation challenge.' };
+    const response = await net.fetch(new URL('/v1/license/activate', base).toString(), { method: 'POST', headers, body: JSON.stringify({ activation_key: activationKey.trim().toUpperCase(), installation_id: identity.installationId, public_key: identity.publicKey, fingerprint: identity.fingerprint, challenge_id: challenge.challenge_id, challenge: challenge.challenge, signature: proof.signature }) });
+    const payload = await response.json();
+    if (!response.ok) return { status: 'rejected', message: payload.message || payload.error || 'The licensing server rejected this activation.' };
+    if (typeof payload.token !== 'string') return { status: 'verification_failed', message: 'Server response did not contain a signed license token.' };
+    const verified = licenseTokenStore.save(payload.token);
+    if (verified.status !== 'license_active') return { status: 'verification_failed', message: 'Signed license rejected: ' + verified.status + '.' };
+    // The sidecar snapshots entitlements at process start. Restart it after
+    // successful activation so backend API permissions immediately match the
+    // newly verified signed license claims.
+    if (currentBackend) {
+      stopCurrentBackend();
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const restarted = await startBackendAndLoad();
+      if (!restarted) return { status: 'activated_backend_restart_failed', message: 'License is active, but the local backend could not restart with the new permissions. Restart the application.' };
+    }
+    return { status: 'activated', message: 'Installation-key challenge, license signature, installation binding and feature entitlements verified.' };
+  } catch { return { status: 'network_error', message: 'Could not contact the licensing server. Check your internet connection.' }; }
+});
 
 // Worklists: <userData>/worklists/<id>.json — the same directory and format
 // the backend sidecar serves (its DATA_DIR is userData), so worklists are the
@@ -675,7 +955,7 @@ function netRequest(url, { maxBytes, timeoutMs, file, onProgress }) {
       if (err) { try { req.abort(); } catch {} reject(err); } else resolve(value);
     };
     const req = net.request({ url, redirect: 'follow' });
-    req.setHeader('User-Agent', `BoardRipper-Desktop/${UPDATE_VERSION}`);
+    req.setHeader('User-Agent', `DTIT-Repair-AI-Desktop/${UPDATE_VERSION}`);
     req.setHeader('Cache-Control', 'no-cache');
     const timer = setTimeout(() => finish(new Error('timed out')), timeoutMs);
     req.on('response', (res) => {
@@ -757,7 +1037,7 @@ async function offerRestart() {
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'info',
     message: 'The update is ready',
-    detail: 'BoardRipper installs it when it quits. Restart now?',
+    detail: 'DTIT Repair AI installs it when it quits. Restart now?',
     buttons: ['Restart Now', 'Later'],
     defaultId: 0,
     cancelId: 1,
@@ -783,12 +1063,12 @@ async function checkForUpdatesFromMenu() {
     return;
   }
   if (st.phase !== 'available') {
-    await dialog.showMessageBox(mainWindow, { type: 'info', message: 'BoardRipper is up to date', detail: `You are running ${st.current}.` });
+    await dialog.showMessageBox(mainWindow, { type: 'info', message: 'DTIT Repair AI is up to date', detail: `You are running ${st.current}.` });
     return;
   }
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'info',
-    message: `BoardRipper ${st.latest.version} is available`,
+    message: `DTIT Repair AI ${st.latest.version} is available`,
     detail: `You are running ${st.current}.`,
     buttons: ['Download and Install', 'Release Notes', 'Later'],
     defaultId: 0,

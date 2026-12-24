@@ -50,8 +50,12 @@ func TestBridge_ReRegisterKeepsFocus(t *testing.T) {
 	b := NewBridge()
 	b.register("a1", json.RawMessage(`{}`), "alex", "Alex")
 	b.register("b1", json.RawMessage(`{}`), "marc", "Marc")
-	b.touchFocus("a1") // user is actively working in a1
-	time.Sleep(2 * time.Millisecond)
+	// Set a clearly newer focus instant than b1's registration. Windows
+	// wall-clock granularity can otherwise make two time.Now calls compare
+	// equal, making this ordering test flaky.
+	b.mu.Lock()
+	b.sessions["a1"].focusedAt = time.Now().Add(time.Second)
+	b.mu.Unlock()
 	// b1's socket bounces (10-min idle read timeout → reconnect). The
 	// re-register must carry the old focus recency, not reset it to now.
 	b.register("b1", json.RawMessage(`{}`), "marc", "Marc")

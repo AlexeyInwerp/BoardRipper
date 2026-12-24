@@ -1,0 +1,185 @@
+name: DTIT Central LAN P0 Build
+
+on:
+  push:
+    branches:
+      - feature/dtit-central-lan-p0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only the newest source revision needs a release build. Cancel stale queued
+  # and in-progress builds so an older blocked test run cannot starve the latest.
+  group: central-lan-p0-release
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    name: Go backend tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: src/backend/go.sum
+      - name: Test backend packages
+        working-directory: src/backend
+        run: go test ./... -count=1
+
+  frontend-check:
+    name: Frontend typecheck and production build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+      - name: TypeScript
+        working-directory: src/frontend
+        run: npx tsc -b --noEmit
+      - name: Vite production build
+        working-directory: src/frontend
+        run: npx vite build --base ./
+
+  windows-build:
+    name: Windows server and client installers
+    runs-on: windows-latest
+    needs:
+      - backend-tests
+      - frontend-check
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: src/backend/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            desktop/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Desktop unit tests
+        working-directory: desktop
+        run: npm test
+      - name: Validate DTIT license build configuration
+        shell: powershell
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_PUBLIC_KEY)) { throw "Missing GitHub Actions Secret: DTIT_LICENSE_PUBLIC_KEY" }
+      - name: Build Windows client and Go server executable
+        working-directory: desktop
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+        run: npm run build:win
+      - name: Validate Central Server PowerShell operations
+        shell: powershell
+        run: |
+          $scripts = @(
+            'scripts/central-server/Backup-DTIT-Central.ps1',
+            'scripts/central-server/Restore-DTIT-Central.ps1',
+            'scripts/central-server/Start-DTIT-Central-Server.ps1',
+            'scripts/central-server/Stop-DTIT-Central-Server.ps1',
+            'scripts/license-server/Initialize-DTIT-License-Server.ps1',
+            'scripts/license-server/Initialize-DTIT-License-Server-UI.ps1',
+            'scripts/license-server/Start-DTIT-License-Server-IfReady.ps1',
+            'scripts/license-server/Start-DTIT-License-Server.ps1',
+            'scripts/license-server/Install-DTIT-License-Certificate-UI.ps1',
+            'scripts/license-server/Export-DTIT-License-Certificate-UI.ps1',
+            'scripts/central-server/Install-DTIT-Central-Certificate-UI.ps1',
+            'scripts/central-server/Export-DTIT-Central-Certificate-UI.ps1',
+            'scripts/central-server/Open-DTIT-Central-Manager.ps1',
+            'scripts/central-server/Backup-DTIT-Central-UI.ps1',
+            'scripts/central-server/Restore-DTIT-Central-UI.ps1'
+          )
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
+            Write-Host "PowerShell syntax OK: $script"
+          }
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+      - name: Compile Windows installers
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/out-installers | Out-Null
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc installer/central-server.iss
+          if ($LASTEXITCODE -ne 0) { throw "Central Server installer compilation failed: $LASTEXITCODE" }
+          & $iscc installer/central-client.iss
+          if ($LASTEXITCODE -ne 0) { throw "Central Client installer compilation failed: $LASTEXITCODE" }
+      - name: Verify release files
+        shell: powershell
+        run: |
+          $required = @(
+            'desktop/bin/win32/server.exe',
+            'desktop/bin/win32/license-server.exe',
+            'desktop/bin/win32/license-keygen.exe',
+            'desktop/bin/win32/license-certgen.exe',
+            'desktop/out-win/DTIT Repair AI-win32-x64/DTIT Repair AI.exe',
+            'desktop/out-installers/DTIT-Central-Server-Setup-x64.exe',
+            'desktop/out-installers/DTIT-AI-REPAIR-Client-Setup-x64.exe'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Expected build output missing: $file" }
+            $item = Get-Item $file
+            if ($item.Length -lt 1024) { throw "Build output is unexpectedly small: $file" }
+            Write-Host "$($item.FullName) ($($item.Length) bytes)"
+          }
+      - name: Generate release SHA-256 manifest
+        shell: powershell
+        run: |
+          $files = @(
+            'desktop/out-installers/DTIT-Central-Server-Setup-x64.exe',
+            'desktop/out-installers/DTIT-AI-REPAIR-Client-Setup-x64.exe',
+            'desktop/bin/win32/server.exe',
+            'desktop/bin/win32/license-server.exe',
+            'desktop/bin/win32/license-keygen.exe',
+            'desktop/bin/win32/license-certgen.exe',
+            'desktop/out-win/DTIT Repair AI-win32-x64/DTIT Repair AI.exe',
+            'docs/DTIT_CENTRAL_LAN_USER_GUIDE_BN.md',
+            'docs/DTIT_CENTRAL_LAN_USER_GUIDE_EN.md',
+            'docs/DTIT_MULTIUSER_GUI_IMPLEMENTATION.md'
+          )
+          $lines = foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "Checksum input missing: $file" }
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            "$hash  $file"
+          }
+          $lines | Set-Content -LiteralPath 'desktop/out-installers/SHA256SUMS.txt' -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DTIT-Central-LAN-Windows-x64
+          path: |
+            desktop/out-installers/*.exe
+            desktop/out-installers/SHA256SUMS.txt
+            desktop/bin/win32/server.exe
+            desktop/bin/win32/license-server.exe
+            desktop/bin/win32/license-keygen.exe
+            desktop/bin/win32/license-certgen.exe
+            desktop/out-win/DTIT Repair AI-win32-x64/
+            docs/DTIT_CENTRAL_LAN_USER_GUIDE_BN.md
+            docs/DTIT_CENTRAL_LAN_USER_GUIDE_EN.md
+            docs/DTIT_MULTIUSER_GUI_IMPLEMENTATION.md
+          if-no-files-found: error
+          retention-days: 30

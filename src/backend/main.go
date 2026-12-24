@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log"
@@ -19,9 +21,13 @@ import (
 	"encoding/json"
 
 	"boardripper/boarddb"
+	"boardripper/centralauth"
+	"boardripper/centralvault"
+	"boardripper/centraltls"
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
+	"boardripper/licensing"
 	"boardripper/assistant"
 	"boardripper/mcpserver"
 	"boardripper/obd"
@@ -86,15 +92,51 @@ func plausibleMemLimit(v int64) bool {
 	return v > 0 && v < maxPlausible
 }
 
+
+// ensureCentralBootstrapSecret creates a high-entropy, one-time setup credential
+// in the server-local data directory. It is never returned by an HTTP endpoint.
+func ensureCentralBootstrapSecret(dataDir string) (string, error) {
+	if supplied := os.Getenv("CENTRAL_BOOTSTRAP_TOKEN"); supplied != "" {
+		if len(supplied) < 32 { return "", fmt.Errorf("CENTRAL_BOOTSTRAP_TOKEN must contain at least 32 characters") }
+		return supplied, nil
+	}
+	path := filepath.Join(dataDir, "central-bootstrap.token")
+	if b, err := os.ReadFile(path); err == nil {
+		token := strings.TrimSpace(string(b))
+		if len(token) < 32 { return "", fmt.Errorf("bootstrap token file is invalid: %s", path) }
+		return token, nil
+	} else if !errors.Is(err, os.ErrNotExist) { return "", err }
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil { return "", err }
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil { return "", err }
+	if _, err = f.WriteString(token + "\n"); err != nil { f.Close(); return "", err }
+	if err = f.Sync(); err != nil { f.Close(); return "", err }
+	if err = f.Close(); err != nil { return "", err }
+	log.Printf("Central LAN first-run bootstrap token created at server-local file: %s (read locally; never share it)", path)
+	return token, nil
+}
+
+
+func loadCentralLicensePublicKey(dataDir string) string {
+	if key:=strings.TrimSpace(os.Getenv("DTIT_LICENSE_PUBLIC_KEY")); key!="" { return key }
+	path:=strings.TrimSpace(os.Getenv("DTIT_LICENSE_PUBLIC_CONFIG"))
+	if path=="" { path=filepath.Join(dataDir,"licensing-public-config.json") }
+	raw,err:=os.ReadFile(path); if err!=nil { log.Printf("Central product license key unavailable at %s: %v",path,err); return "" }
+	var cfg map[string]string
+	if err:=json.Unmarshal(raw,&cfg); err!=nil { log.Printf("Central product license config invalid: %v",err); return "" }
+	return strings.TrimSpace(cfg["publicKey"])
+}
+
 func main() {
 	// Derive a soft GOMEMLIMIT from the cgroup cap before any allocation-heavy
 	// work (DB open, board index) so the GC budget is in force from the start.
 	configureMemoryLimit()
 
+	centralMode := os.Getenv("CENTRAL_SERVER_MODE") == "1"
 	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	if port == "" { if centralMode { port = "8787" } else { port = "8080" } }
 
 	dataDir := os.Getenv("DATA_DIR")
 	if dataDir == "" {
@@ -104,6 +146,30 @@ func main() {
 	// Ensure data directory exists
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
 		log.Fatalf("Failed to create data directory: %v", err)
+	}
+
+	var centralAuthHandler *centralauth.Handler
+	if centralMode {
+		if strings.TrimSpace(os.Getenv("BIND_HOST")) == "" { log.Fatal("CENTRAL_SERVER_MODE requires an explicit BIND_HOST") }
+		certFile, keyFile := os.Getenv("TLS_CERT_FILE"), os.Getenv("TLS_KEY_FILE")
+		if certFile == "" && keyFile == "" {
+			tlsFiles, tlsErr := centraltls.Ensure(dataDir, os.Getenv("CENTRAL_SERVER_HOSTNAME"))
+			if tlsErr != nil { log.Fatalf("central TLS identity: %v", tlsErr) }
+			certFile, keyFile = tlsFiles.Certificate, tlsFiles.PrivateKey
+			log.Printf("Central TLS certificate created: %s (install this public certificate into each client PC's Current User Trusted Root store)", certFile)
+		} else if certFile == "" || keyFile == "" {
+			log.Fatal("set both TLS_CERT_FILE and TLS_KEY_FILE, or leave both unset for automatic certificate generation")
+		}
+		os.Setenv("DTIT_CENTRAL_TLS_CERT", certFile)
+		os.Setenv("DTIT_CENTRAL_TLS_KEY", keyFile)
+		bootstrapToken, err := ensureCentralBootstrapSecret(dataDir)
+		if err != nil { log.Fatalf("central bootstrap token: %v", err) }
+		authStore, err := centralauth.Open(dataDir)
+		if err != nil { log.Fatalf("central auth store: %v", err) }
+		defer authStore.Close()
+		licensePublicKey:=loadCentralLicensePublicKey(dataDir)
+		if licensePublicKey=="" { log.Printf("WARNING: Central Server product features remain locked until a valid DTIT license public key is installed") }
+		centralAuthHandler = centralauth.NewHandler(authStore, bootstrapToken, licensePublicKey)
 	}
 
 	staticDir := os.Getenv("STATIC_DIR")
@@ -198,6 +264,59 @@ func main() {
 		defer pdfIndex.Close()
 	}
 	mux := http.NewServeMux()
+	if centralMode {
+		// Extension policy is server-authoritative and writable only by the
+		// authenticated Super Admin. The central middleware rejects regular
+		// users because this route intentionally has no regular-user permission.
+		mux.HandleFunc("/api/admin/file-extensions", func(w http.ResponseWriter, r *http.Request) {
+			principal, ok := centralauth.FromContext(r.Context())
+			if !ok || principal.Role != centralauth.RoleSuperAdmin {
+				http.Error(w, "Super Admin access required", http.StatusForbidden)
+				return
+			}
+			const resource = "/api/admin/file-extensions"
+			switch r.Method {
+			case http.MethodGet:
+				extensions, err := db.FileExtensionRegistry()
+				if err != nil {
+					centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_read_failed", resource, http.StatusInternalServerError)
+					http.Error(w, "extension registry unavailable", http.StatusInternalServerError)
+					return
+				}
+				centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_read", resource, http.StatusOK)
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Cache-Control", "no-store, private")
+				_ = json.NewEncoder(w).Encode(map[string]any{"extensions": extensions})
+			case http.MethodPut:
+				var request struct {
+					Extensions []databank.FileExtension `json:"extensions"`
+				}
+				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
+				decoder.DisallowUnknownFields()
+				if err := decoder.Decode(&request); err != nil {
+					centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_rejected", resource, http.StatusBadRequest)
+					http.Error(w, "invalid extension registry request", http.StatusBadRequest)
+					return
+				}
+				if err := db.SaveFileExtensionRegistry(request.Extensions); err != nil {
+					centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_rejected", resource, http.StatusBadRequest)
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
+				centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_updated", resource, http.StatusOK)
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Cache-Control", "no-store, private")
+				_ = json.NewEncoder(w).Encode(map[string]any{"saved": true})
+			default:
+				w.Header().Set("Allow", "GET, PUT")
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+		})
+
+		folderHandler, folderErr := centralvault.NewFolderHandler(scanner.ScanRoot())
+		if folderErr != nil { log.Fatalf("central Vault folder handler: %v", folderErr) }
+		mux.Handle("/api/vault/folders", folderHandler)
+	}
 
 	// Per-route handler timeouts. Reads get 30s (covers full-list queries
 	// at 100k rows + FTS5 search). Writes get 10s. Long-running endpoints
@@ -212,6 +331,7 @@ func main() {
 	ready := func() bool { return true }
 	healthHandler := handlers.NewHealthHandler(ready)
 	mux.HandleFunc("GET /api/health", healthHandler.Serve)
+	if centralMode { mux.Handle("/api/central/", centralAuthHandler) }
 
 	// Worklists: one JSON document per worklist under <dataDir>/worklists/
 	// (docs/specs/2026-11-10-worklist-storage-redesign.md). Shared by every
@@ -229,6 +349,21 @@ func main() {
 
 	// File API routes (existing)
 	fileHandler := handlers.NewFileHandler(dataDir, scanner.ScanRoot, scanner.ExtractMetadata, scanner.IndexFile)
+	fileHandler.SetExtensionRegistry(scanner.FileExtensions)
+	if centralMode && centralAuthHandler != nil {
+		fileHandler.SetACLChecker(func(ctx context.Context, userID int64, relPath, permission string) bool {
+			allowed, err := centralAuthHandler.Store.CheckVaultAccess(ctx, userID, relPath, permission)
+			return err == nil && allowed
+		})
+		fileHandler.SetAuditRecorder(func(req *http.Request, action, resource string, code int) {
+			ctx := req.Context()
+			principal, ok := centralauth.FromContext(ctx)
+			if !ok { return }
+			ip, _, err := net.SplitHostPort(req.RemoteAddr)
+			if err != nil { ip = req.RemoteAddr }
+			centralAuthHandler.Store.Audit(ctx, principal, ip, action, resource, code)
+		})
+	}
 	// Drop-to-library dedup: a byte-identical file anywhere in the library
 	// is reused instead of copied into incoming/.
 	fileHandler.SetDedupFunc(scanner.FindIdenticalFile)
@@ -662,6 +797,12 @@ func main() {
 	// CSRF check has to see the request before mux dispatches; gzip wraps
 	// only the inner handler so headers go on the un-compressed response.
 	handler := withSecurityHeaders(withCSRFCheck(gzipMiddleware(mux)))
+	// Desktop sidecars opt into signed-license feature enforcement. Container
+	// deployments do not set this flag and retain their existing access model.
+	if os.Getenv("DTIT_FEATURE_GATES_ENABLED") == "1" {
+		handler = licensing.FeatureGateMiddleware(os.Getenv("DTIT_FEATURES_JSON"), handler)
+	}
+	if centralMode { handler = centralAuthHandler.Middleware(handler) }
 	// Protocol-level timeouts (slowloris defence). ReadHeaderTimeout caps
 	// how long a client can drip-feed headers; ReadTimeout caps the whole
 	// request including body (file uploads up to ~5 min); WriteTimeout
@@ -686,7 +827,9 @@ func main() {
 	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
 	serverErrCh := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		var serveErr error
+		if centralMode { serveErr = srv.ListenAndServeTLS(os.Getenv("DTIT_CENTRAL_TLS_CERT"), os.Getenv("DTIT_CENTRAL_TLS_KEY")) } else { serveErr = srv.ListenAndServe() }
+		if err := serveErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErrCh <- err
 		}
 		close(serverErrCh)

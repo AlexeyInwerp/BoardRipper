@@ -17,6 +17,7 @@ import (
 
 	"boardripper/archive"
 	"boardripper/databank"
+	"boardripper/centralauth"
 )
 
 // ScanRootFunc returns the current scan root directory.
@@ -63,12 +64,15 @@ const uncategorizedSubdir = "uncategorized"
 const maxUploadBytes = 512 << 20 // 512 MiB
 
 type FileHandler struct {
+	extensionRegistry func() []databank.FileExtension
 	dataDir    string
 	scanRootFn ScanRootFunc        // returns the active scan root (may differ from dataDir if library_dir is set)
 	extractFn  ExtractMetadataFunc // resolves brand/model so we can pick a subfolder (may be nil → flat incoming/)
 	indexFn    IndexFileFunc       // indexes an uploaded file into the databank (may be nil)
 	dedupFn    DedupFunc           // finds an existing byte-identical library file (may be nil)
 	pdfSubmit  func(fileID int64)  // hands a freshly ingested PDF to the text indexer (may be nil)
+	aclCheck func(context.Context, int64, string, string) bool
+	audit func(*http.Request, string, string, int)
 }
 
 type FileInfo struct {
@@ -81,9 +85,68 @@ func NewFileHandler(dataDir string, scanRootFn ScanRootFunc, extractFn ExtractMe
 	return &FileHandler{dataDir: dataDir, scanRootFn: scanRootFn, extractFn: extractFn, indexFn: indexFn}
 }
 
+// SetExtensionRegistry supplies the active server-approved extension policy.
+func (h *FileHandler) SetExtensionRegistry(fn func() []databank.FileExtension) { h.extensionRegistry = fn }
+
+func (h *FileHandler) extensionType(name string) string {
+	if h.extensionRegistry != nil { return databank.FileTypeFromRegistry(name, h.extensionRegistry()) }
+	return databank.FileTypeFromExt(name)
+}
+
+func (h *FileHandler) extensionReadOnly(name string) bool {
+	if h.extensionRegistry == nil { return strings.EqualFold(filepath.Ext(name), ".pdf") }
+	typ := h.extensionType(name)
+	for _, item := range h.extensionRegistry() {
+		if strings.EqualFold(item.Extension, filepath.Ext(name)) && item.Enabled { return item.ReadOnly || typ == "bios" || typ == "image" || typ == "pdf" }
+	}
+	return false
+}
+
 // SetDedupFunc installs the ingest-time duplicate check. Without it every
 // upload is written, even when the library already holds the same bytes.
 func (h *FileHandler) SetDedupFunc(fn DedupFunc) { h.dedupFn = fn }
+
+// SetACLChecker installs the server-side Vault ACL decision function.
+func (h *FileHandler) SetACLChecker(fn func(context.Context, int64, string, string) bool) { h.aclCheck = fn }
+
+// SetAuditRecorder records file-operation decisions without logging file contents.
+func (h *FileHandler) SetAuditRecorder(fn func(*http.Request, string, string, int)) { h.audit = fn }
+
+func (h *FileHandler) recordOperation(r *http.Request, action, resource string, code int) {
+	if h.audit != nil {
+		h.audit(r, action, filepath.ToSlash(resource), code)
+	}
+}
+
+type auditStatusWriter struct { http.ResponseWriter; status int }
+func (w *auditStatusWriter) WriteHeader(code int) { if w.status==0 { w.status=code }; w.ResponseWriter.WriteHeader(code) }
+func (w *auditStatusWriter) Write(p []byte) (int,error) { if w.status==0 { w.WriteHeader(http.StatusOK) }; return w.ResponseWriter.Write(p) }
+func (w *auditStatusWriter) Flush() { if f,ok:=w.ResponseWriter.(http.Flusher); ok { if w.status==0 { w.WriteHeader(http.StatusOK) }; f.Flush() } }
+func (h *FileHandler) serveAudited(w http.ResponseWriter,r *http.Request,filePath,contentType,action,resource string) {
+	sw:=&auditStatusWriter{ResponseWriter:w}
+	serveFileEager(sw,r,filePath,contentType)
+	code:=sw.status; if code==0 { code=http.StatusOK }
+	event:=action+"_completed"; if code<200 || code>=300 { event=action+"_failed" }
+	h.recordOperation(r,event,resource,code)
+}
+
+func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
+	// Non-central/local mode has no central ACL provider and retains its existing
+	// local authorization behavior. Central mode installs the checker at startup.
+	if h.aclCheck == nil { return true }
+	p,ok:=centralauth.FromContext(r.Context())
+	allowed:=ok
+	if allowed && p.Role!=centralauth.RoleSuperAdmin {
+		allowed=h.aclCheck(r.Context(),p.ID,filepath.ToSlash(relPath),permission)
+	}
+	if h.audit!=nil && ok {
+		action:="file_"+permission
+		code:=http.StatusOK
+		if !allowed { action+="_denied"; code=http.StatusForbidden }
+		h.audit(r,action,filepath.ToSlash(relPath),code)
+	}
+	return allowed
+}
 
 // SetPdfSubmitHook installs the callback that pushes an ingested PDF's id to
 // the text indexer so it becomes searchable without waiting for a scan.
@@ -199,8 +262,28 @@ func resolveWithinRoot(root, relPath string) (string, error) {
 // (temp + rename) so the indexer / a concurrent scan never sees a partial
 // file. Best-effort indexing: a write that succeeds but fails to index
 // still returns 200, since the next full scan reconciles it.
+func (h *FileHandler) isSupportedFile(name string) bool { return h.extensionType(name) != "" }
+
+// BIOS images may be indexed and viewed/downloaded, but never ingested through upload APIs.
+func (h *FileHandler) isUploadableFile(name string) bool {
+	t := h.extensionType(name)
+	return t == "board" || t == "pdf" || t == "image"
+}
+
+func safeImageContentType(ext string) string {
+	switch strings.ToLower(ext) {
+	case ".png": return "image/png"
+	case ".jpg", ".jpeg": return "image/jpeg"
+	case ".webp": return "image/webp"
+	case ".bmp": return "image/bmp"
+	case ".gif": return "image/gif"
+	default: return "application/octet-stream"
+	}
+}
+
 func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes)
+	if !h.allowed(r, incomingSubdir, "upload") { http.Error(w, "Upload permission denied", http.StatusForbidden); return }
 
 	file, header, err := r.FormFile("file")
 	if err != nil {
@@ -216,12 +299,12 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 
 	// A ZIP / 7z / RAR is unpacked into its own folder under incoming/.
 	if archive.Kind(header.Filename) != "" {
-		h.uploadArchive(w, file, filepath.Base(header.Filename))
+		h.uploadArchive(w, r, file, filepath.Base(header.Filename))
 		return
 	}
 
 	// Accept any supported board or PDF format.
-	if !databank.IsSupportedFile(header.Filename) {
+	if !h.isUploadableFile(header.Filename) {
 		http.Error(w, "Unsupported file type (boards: "+databank.BoardExtensionList()+", .pdf, or a .zip / .7z / .rar of them)", http.StatusBadRequest)
 		return
 	}
@@ -282,6 +365,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeUploadResponse(w, res.status, res.rec, res.relPath)
+	h.recordOperation(r, "file_upload_completed", res.relPath, http.StatusOK)
 }
 
 // ingestResult is what became of one received file.
@@ -380,7 +464,7 @@ type archiveFileResult struct {
 // dedup, never overwrite, index — so the response lists them with the same
 // ok / renamed / exists statuses. Other entries are left in the archive and
 // counted; the archive itself is not kept.
-func (h *FileHandler) uploadArchive(w http.ResponseWriter, file io.Reader, name string) {
+func (h *FileHandler) uploadArchive(w http.ResponseWriter, r *http.Request, file io.Reader, name string) {
 	incomingRoot := filepath.Join(h.scanRootFn(), incomingSubdir)
 	if err := os.MkdirAll(incomingRoot, 0o755); err != nil {
 		http.Error(w, "Failed to create incoming folder (library mount read-only?): "+err.Error(), http.StatusInternalServerError)
@@ -423,7 +507,7 @@ func (h *FileHandler) uploadArchive(w http.ResponseWriter, file io.Reader, name 
 	}
 	defer os.RemoveAll(stage)
 
-	entries, skipped, xerr := archive.Extract(archivePath, stage, databank.IsSupportedFile, archive.DefaultLimits)
+	entries, skipped, xerr := archive.Extract(archivePath, stage, h.isUploadableFile, archive.DefaultLimits)
 	if xerr != nil && len(entries) == 0 {
 		code := http.StatusBadRequest
 		msg := name + ": " + xerr.Error()
@@ -479,6 +563,7 @@ func (h *FileHandler) uploadArchive(w http.ResponseWriter, file io.Reader, name 
 	log.Printf("Upload: unpacked %s → %s (%d files, %d other entries left out: %s)", name, folderRel, len(results), len(skipped), strings.Join(skipped[:min(len(skipped), 5)], ", "))
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
+	h.recordOperation(r, "file_archive_upload_completed", filepath.ToSlash(filepath.Join(incomingSubdir, folderRel)), http.StatusOK)
 }
 
 // freeDirName is freeDestName for a folder: "name (n)", with no extension
@@ -542,7 +627,8 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 		if entry.IsDir() {
 			continue
 		}
-		if !databank.IsSupportedFile(entry.Name()) {
+		if !h.allowed(r, entry.Name(), "read") { continue }
+		if !h.isSupportedFile(entry.Name()) {
 			continue
 		}
 		info, err := entry.Info()
@@ -573,10 +659,13 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	// (.update-secret, .mcp-secret, .update-counter) and anything that isn't
 	// a supported board/PDF (e.g. *.db). Mirrors the allowlist List()/Upload()
 	// already apply, keeping the data-dir's private state files unreachable.
-	if strings.HasPrefix(safeName, ".") || !databank.IsSupportedFile(safeName) {
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
+	accessPermission := "read"
+	if r.URL.Query().Get("download") == "1" { accessPermission = "download" }
+	if !h.allowed(r, safeName, accessPermission) { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath := filepath.Join(h.dataDir, safeName)
 
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
@@ -588,8 +677,16 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("download") == "1" {
 		disposition = "attachment"
 	}
+	contentType := "application/octet-stream"
+	switch h.extensionType(safeName) {
+	case "board": contentType = "text/plain; charset=utf-8"
+	case "pdf": contentType = "application/pdf"
+	case "image": contentType = safeImageContentType(strings.ToLower(filepath.Ext(safeName)))
+	case "bios": contentType = "application/octet-stream"
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
-	serveFileEager(w, r, filePath, "text/plain; charset=utf-8")
+	if accessPermission == "download" { h.serveAudited(w,r,filePath,contentType,"file_download",safeName) } else { serveFileEager(w,r,filePath,contentType) }
 }
 
 // GetByPath serves files from subdirectories within dataDir.
@@ -612,6 +709,9 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	// Check scan root first (may be library_dir), then fall back to dataDir.
 	// resolveWithinRoot also blocks symlink-out-of-root escapes — necessary
 	// because os.Stat / os.Open follow symlinks transparently.
+	accessPermission := "read"
+	if r.URL.Query().Get("download") == "1" { accessPermission = "download" }
+	if !h.allowed(r, relPath, accessPermission) { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath, err := resolveWithinRoot(h.scanRootFn(), relPath)
 	if err != nil {
 		filePath, err = resolveWithinRoot(h.dataDir, relPath)
@@ -628,11 +728,21 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 
 	safeName := filepath.Base(relPath)
 	ext := strings.ToLower(filepath.Ext(safeName))
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
 
 	// Determine content type
 	contentType := "application/octet-stream"
 	if ext == ".pdf" {
 		contentType = "application/pdf"
+	} else if h.extensionType(safeName) == "board" {
+		contentType = "text/plain; charset=utf-8"
+	} else if h.extensionType(safeName) == "image" {
+		contentType = safeImageContentType(ext)
+	} else if h.extensionType(safeName) == "bios" {
+		contentType = "application/octet-stream"
 	} else if databank.IsBoardFile(safeName) {
 		contentType = "text/plain; charset=utf-8"
 	}
@@ -641,8 +751,9 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("download") == "1" {
 		disposition = "attachment"
 	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
-	serveFileEager(w, r, filePath, contentType)
+	if accessPermission == "download" { h.serveAudited(w,r,filePath,contentType,"file_download",relPath) } else { serveFileEager(w,r,filePath,contentType) }
 }
 
 // probeReadBytes is how many bytes the diagnostic Probe handler reads
@@ -697,6 +808,17 @@ func (h *FileHandler) Probe(w http.ResponseWriter, r *http.Request) {
 	relPath = filepath.Clean(relPath)
 	if strings.Contains(relPath, "..") {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+	// Probe exposes filesystem metadata and reads bytes, so apply the same
+	// allowlist and Vault read ACL as the normal file-serving endpoint.
+	safeName := filepath.Base(relPath)
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
+	if !h.allowed(r, relPath, "read") {
+		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
 
@@ -787,10 +909,11 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	// this endpoint. Reject dotfiles (.update-secret, .mcp-secret,
 	// .update-counter) and non-supported files (e.g. *.db) so the data-dir's
 	// private state files can't be deleted through it.
-	if strings.HasPrefix(safeName, ".") || !databank.IsSupportedFile(safeName) {
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
+	if h.extensionReadOnly(safeName) { http.Error(w, "File is read-only", http.StatusForbidden); return }; if !h.allowed(r, safeName, "delete") { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath := filepath.Join(h.dataDir, safeName)
 
 	if err := os.Remove(filePath); err != nil {
@@ -804,4 +927,5 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"status": "deleted"})
+	h.recordOperation(r, "file_delete_completed", safeName, http.StatusOK)
 }

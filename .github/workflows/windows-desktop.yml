@@ -1,0 +1,177 @@
+# Revalidate Windows packaging after the URL-regex correction.
+name: DTIT Repair AI — Windows Desktop Build
+
+on:
+  push:
+    branches:
+      - feature/schematic-intelligence-panel
+      - feature/p8-evidence-based-diagnosis
+      - feature/rebrand-dtit-repair-ai
+      - feature/dtit-repair-ai-complete-rebrand-help
+      - feature/licensing-hybrid-l1-trial-engine
+      - fix/windows-ci-run126
+      - feature/l8-permission-engine
+      - feature/l9-security-release-audit
+      - feature/owner-license-generator-exe
+    paths:
+      - "desktop/**"
+      - "src/frontend/**"
+      - "src/backend/**"
+      - ".github/workflows/windows-desktop.yml"
+      - "docs/licensing-build-configuration.md"
+      - "docs/L9_SECURITY_AUDIT.md"
+  pull_request:
+    branches:
+      - feature/p6.1-schematic-board-navigation
+      - feature/p8-evidence-based-diagnosis
+      - main
+    paths:
+      - "desktop/**"
+      - "src/frontend/**"
+      - "src/backend/**"
+      - ".github/workflows/windows-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Run backend licensing and regression tests
+        working-directory: src/backend
+        run: go test ./... -count=1
+
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Run frontend unit tests
+        working-directory: src/frontend
+        run: npm run test:unit
+
+      - name: Run desktop licensing unit tests
+        working-directory: desktop
+        run: npm test
+
+      - name: TypeScript production build
+        working-directory: src/frontend
+        run: npm run build
+
+      - name: Validate Owner public signing key
+        shell: pwsh
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DTIT_LICENSE_PUBLIC_KEY)) {
+            throw "DTIT_LICENSE_PUBLIC_KEY secret is missing. Generate the Owner Ed25519 key pair, then add the PUBLIC .der.b64 contents as this GitHub Actions secret. Never upload the private key."
+          }
+          try {
+            $bytes = [Convert]::FromBase64String($env:DTIT_LICENSE_PUBLIC_KEY.Trim())
+            if ($bytes.Length -ne 44) { throw "Unexpected DER/SPKI public key length." }
+          } catch {
+            throw "DTIT_LICENSE_PUBLIC_KEY must contain the Base64 DER/SPKI public key from dtit-ed25519-public.der.b64."
+          }
+
+      - name: Build Windows x64 portable application
+        working-directory: desktop
+        env:
+          DTIT_LICENSE_PUBLIC_KEY: ${{ secrets.DTIT_LICENSE_PUBLIC_KEY }}
+          DTIT_LICENSE_SERVER_URL: ${{ vars.DTIT_LICENSE_SERVER_URL }}
+        run: npm run build:win
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Create Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pkg = Get-Content "src/frontend/package.json" -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          $appDir = Get-ChildItem "desktop/out-win" -Directory | Where-Object { $_.Name -like "DTIT Repair AI-win32-x64" } | Select-Object -First 1
+          if (-not $appDir) {
+            $appDir = Get-ChildItem "desktop/out-win" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "DTIT Repair AI.exe") } | Select-Object -First 1
+          }
+          if (-not $appDir) { throw "Packaged DTIT Repair AI application directory was not found." }
+          $iss = @"
+          #define MyAppName "DTIT Repair AI"
+          #define MyAppVersion "$version"
+          #define MyAppPublisher "digitaltestkolkata"
+          #define MyAppExeName "DTIT Repair AI.exe"
+          [Setup]
+          AppId={{A5B0A2E8-0E31-4A67-8B1C-6D5F8D9A2C71}
+          AppName={#MyAppName}
+          AppVersion={#MyAppVersion}
+          AppPublisher={#MyAppPublisher}
+          DefaultDirName={autopf}\DTIT Repair AI
+          DefaultGroupName=DTIT Repair AI
+          OutputDir=out-win
+          OutputBaseFilename=DTIT-Repair-AI-Setup-x64-v{#MyAppVersion}
+          ArchitecturesInstallIn64BitMode=x64
+          ArchitecturesAllowed=x64
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          UninstallDisplayIcon={app}\{#MyAppExeName}
+          [Tasks]
+          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
+          [Files]
+          Source: "$($appDir.FullName)\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          [Icons]
+          Name: "{group}\DTIT Repair AI"; Filename: "{app}\{#MyAppExeName}"
+          Name: "{autodesktop}\DTIT Repair AI"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+          [Run]
+          Filename: "{app}\{#MyAppExeName}"; Description: "Launch DTIT Repair AI"; Flags: postinstall nowait skipifsilent
+          "@
+          Set-Content -Path "desktop\windows-installer.iss" -Value $iss -Encoding UTF8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "desktop\windows-installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Verify build outputs
+        shell: pwsh
+        run: |
+          $portable = Get-ChildItem "desktop/out-win" -Filter "DTIT-Repair-AI-Windows-x64-v*.zip" -File
+          $installer = Get-ChildItem "desktop/out-win" -Filter "DTIT-Repair-AI-Setup-x64-v*.exe" -File
+          if (-not $portable) { throw "Portable ZIP missing." }
+          if (-not $installer) { throw "Windows installer missing." }
+          Get-Item $portable.FullName, $installer.FullName | Format-Table Name, Length
+
+      - name: Upload Windows downloads
+        uses: actions/upload-artifact@v5
+        with:
+          name: DTIT-Repair-AI-Windows-x64
+          path: |
+            desktop/out-win/DTIT-Repair-AI-Windows-x64-v*.zip
+            desktop/out-win/DTIT-Repair-AI-Setup-x64-v*.exe
+          if-no-files-found: error
+          retention-days: 30

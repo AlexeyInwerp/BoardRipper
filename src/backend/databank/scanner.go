@@ -61,6 +61,7 @@ type Scanner struct {
 	libraryDir  string      // optional separate library directory
 	boardDB     *boarddb.DB // optional board reference database
 	boardDBPath string      // on-disk path of boards.db, for the resolve-fingerprint gate
+	extensions []FileExtension // immutable snapshot refreshed at operation boundaries
 
 	mu             sync.Mutex
 	status         ScanStatus
@@ -138,7 +139,8 @@ func NewScanner(db *DB, dataDir string, envLibraryDir string) *Scanner {
 		log.Printf("Scanner: library_dir from LIBRARY_DIR env: %s", envLibraryDir)
 	}
 
-	// Check if supported extensions changed since last scan (code update added new formats)
+	// Load the server-authoritative extension policy before the first scan.
+	if err := s.refreshExtensions(); err != nil { log.Printf("Scanner: extension registry unavailable; using built-in defaults: %v", err) }
 	s.checkExtensionsChanged()
 
 	// Restore last scan status from DB so Status() returns meaningful data after restart
@@ -147,11 +149,41 @@ func NewScanner(db *DB, dataDir string, envLibraryDir string) *Scanner {
 	return s
 }
 
+// refreshExtensions takes a validated snapshot of the persisted server policy.
+// The snapshot is replaced atomically and read without holding locks during walks.
+func (s *Scanner) refreshExtensions() error {
+	items, err := s.db.FileExtensionRegistry()
+	if err != nil { return err }
+	s.mu.Lock()
+	s.extensions = items
+	s.mu.Unlock()
+	return nil
+}
+
+// FileExtensions returns a defensive copy of the active registry for API policy checks.
+func (s *Scanner) FileExtensions() []FileExtension { return s.extensionSnapshot() }
+
+func (s *Scanner) extensionSnapshot() []FileExtension {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]FileExtension(nil), s.extensions...)
+}
+
+func (s *Scanner) isSupportedFile(name string) bool {
+	return FileTypeFromRegistry(name, s.extensionSnapshot()) != ""
+}
+
+func (s *Scanner) fileTypeFromExt(name string) string {
+	return FileTypeFromRegistry(name, s.extensionSnapshot())
+}
+
 // checkExtensionsChanged compares the current extensions fingerprint with
 // the one stored in the DB. If different, logs a notice — the startup scan
 // will naturally pick up files with newly-supported extensions.
 func (s *Scanner) checkExtensionsChanged() {
-	fp := ExtensionsFingerprint()
+	items := s.extensionSnapshot()
+	b, _ := json.Marshal(items)
+	fp := string(b)
 	stored, _ := s.db.GetConfig("extensions_fingerprint")
 	if stored != fp {
 		if stored != "" {
@@ -247,13 +279,14 @@ func (s *Scanner) ExtractMetadata(relPath string) Metadata {
 // persisted on the new row so the file joins its size-collision group without
 // waiting for the next scan. Unique-size uploads pass nil and stay unhashed.
 func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, error) {
+	if err := s.refreshExtensions(); err != nil { return nil, fmt.Errorf("load extension policy: %w", err) }
 	relPath = filepath.ToSlash(filepath.Clean(relPath))
 	abs := filepath.Join(s.ScanRoot(), filepath.FromSlash(relPath))
 	info, err := os.Stat(abs)
 	if err != nil {
 		return nil, err
 	}
-	if info.IsDir() || !IsSupportedFile(info.Name()) {
+	if info.IsDir() || !s.isSupportedFile(info.Name()) {
 		return nil, fmt.Errorf("not a supported file: %s", relPath)
 	}
 	size := info.Size()
@@ -272,7 +305,7 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 			// The bytes changed under a known path: flip the PDF back to
 			// 'pending' exactly as the scan worker does, or the index keeps
 			// serving text from the old file.
-			if s.onPdfModified != nil && FileTypeFromExt(relPath) == "pdf" {
+			if s.onPdfModified != nil && s.fileTypeFromExt(relPath) == "pdf" {
 				if err := s.onPdfModified(existing.ID); err != nil {
 					log.Printf("Scanner: pdf-modified hook (id=%d): %v", existing.ID, err)
 				}
@@ -288,7 +321,7 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 		Path:              relPath,
 		Filename:          filepath.Base(relPath),
 		Extension:         strings.ToLower(filepath.Ext(relPath)),
-		FileType:          FileTypeFromExt(relPath),
+		FileType:          s.fileTypeFromExt(relPath),
 		Size:              size,
 		ModTime:           modTime,
 		ScanTime:          time.Now().Unix(),
@@ -408,6 +441,7 @@ func (s *Scanner) resolveFingerprint() string {
 
 func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 	start := time.Now()
+	if err := s.refreshExtensions(); err != nil { log.Printf("Scanner: extension policy refresh failed; retaining last valid snapshot: %v", err) }
 
 	// Resolve-fingerprint gate (M11): only re-resolve disk-unchanged files when
 	// boards.db or the resolver logic changed since the last completed scan.
@@ -458,7 +492,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 		if info.IsDir() {
 			return nil
 		}
-		if !IsSupportedFile(info.Name()) {
+		if !s.isSupportedFile(info.Name()) {
 			return nil
 		}
 
@@ -486,7 +520,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 	// Log file type breakdown
 	typeCounts := make(map[string]int)
 	for _, df := range diskFiles {
-		ft := FileTypeFromExt(df.relPath)
+		ft := s.fileTypeFromExt(df.relPath)
 		if ft == "" {
 			ft = "other"
 		}
@@ -617,7 +651,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 			// PDF whose bytes likely changed → re-queue for text extraction.
 			// The hook is wired to pdfindex.DB.MarkPending in main.go; nil
 			// hook (e.g. degraded boot without pdfindex) silently skips.
-			if s.onPdfModified != nil && FileTypeFromExt(df.relPath) == "pdf" {
+			if s.onPdfModified != nil && s.fileTypeFromExt(df.relPath) == "pdf" {
 				if err := s.onPdfModified(rec.ID); err != nil {
 					log.Printf("Scanner: re-queue PDF index for %s failed: %v", df.relPath, err)
 				}
@@ -625,7 +659,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 		} else {
 			// New file — append to the pending insert buffer; flush when full.
 			meta := ExtractMetadataWithBoardDB(df.relPath, s.boardDB)
-			fileType := FileTypeFromExt(df.relPath)
+			fileType := s.fileTypeFromExt(df.relPath)
 			ext := strings.ToLower(filepath.Ext(df.relPath))
 
 			pending = append(pending, FileRecord{
@@ -831,6 +865,7 @@ type BrowseResult struct {
 
 // BrowseDir lists the contents of a directory relative to the scan root.
 func (s *Scanner) BrowseDir(relPath string) (*BrowseResult, error) {
+	if err := s.refreshExtensions(); err != nil { return nil, fmt.Errorf("load extension policy: %w", err) }
 	root := s.ScanRoot()
 	relPath = filepath.Clean(relPath)
 	if relPath == "." {
@@ -866,7 +901,7 @@ func (s *Scanner) BrowseDir(relPath string) (*BrowseResult, error) {
 			result.Entries = append(result.Entries, BrowseEntry{Name: name, IsDir: true})
 			continue
 		}
-		if !IsSupportedFile(name) {
+		if !s.isSupportedFile(name) {
 			continue
 		}
 		info, err := entry.Info()
@@ -875,7 +910,7 @@ func (s *Scanner) BrowseDir(relPath string) (*BrowseResult, error) {
 		}
 		result.Entries = append(result.Entries, BrowseEntry{
 			Name: name, IsDir: false, Size: info.Size(),
-			ModTime: info.ModTime().Unix(), FileType: FileTypeFromExt(name),
+			ModTime: info.ModTime().Unix(), FileType: s.fileTypeFromExt(name),
 		})
 	}
 	return result, nil
