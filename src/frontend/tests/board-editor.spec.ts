@@ -280,6 +280,25 @@ test('saved means the file is out, and later saves go into it', async ({ page })
   await expect(state).toContainText('You took back changes the file still has');
 });
 
+test('a suggestion is marked on the board and in the saved file', async ({ page }) => {
+  await open(page);
+  await select(page, 'R9');
+  await page.getByTestId('edit-part-value').fill('4K7');
+  await page.keyboard.press('Enter');
+  await page.getByTestId('edit-part-suggested').check();
+  await page.getByTestId('edit-part-suggested-why').fill('measured');
+  await page.keyboard.press('Enter');
+  const net = await page.evaluate(() => { const b = (window as any).__boardStore; b.focusNet('+3V3'); return b.board.nets.has('+3V3') ? '+3V3' : ''; });
+  expect(net).toBe('+3V3');
+  await page.getByTestId('edit-net-suggested').check();
+  const marks = await page.evaluate(() => { const b = (window as any).__boardStore.board; return { part: b.parts.find((p: any) => p.name === 'R9').meta.suggested, net: b.suggestedNets?.get('+3V3') }; });
+  expect(marks).toEqual({ part: 'measured', net: '?' });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('edit-export').click()]);
+  const text = readFileSync((await dl.path())!, 'utf8');
+  expect(text).toMatch(/\(net_class "Suggested"[^]*?\(add_net "\+3V3"\)/);
+  expect(text).toContain('(property "Suggested" "measured"');
+});
+
 test('a downloaded copy brings its history along', async ({ page, browser }, info) => {
   await open(page);
   await select(page, 'R9');

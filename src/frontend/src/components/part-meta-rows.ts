@@ -1,5 +1,6 @@
 import type { Part } from '../parsers/types';
-import { msg, type MessageRef } from '../i18n';
+import { msg, t, type MessageRef } from '../i18n';
+import { reasonOf } from '../editor/suggested';
 
 /** Display names of the row labels; the rows keep the English label as their id. */
 export const META_LABELS: Readonly<Record<string, MessageRef>> = {
@@ -14,6 +15,9 @@ export const META_LABELS: Readonly<Record<string, MessageRef>> = {
   // i18n: row in a part's metadata: the component's height above the board
   Height: msg('sidebar.info.meta.height', 'Height'),
   Rotation: msg('sidebar.info.meta.rotation', 'Rotation'),
+  Note: msg('edit.field.note', 'Note'),
+  // i18n: row in a part's metadata: its name or value was worked out, not taken from the maker; the row says why
+  Suggestion: msg('sidebar.info.meta.suggestion', 'Suggestion'),
 };
 
 export type MetaRow = [label: string, value: string];
@@ -25,7 +29,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[\s_\-./,]+/g, '');
 
 /**
  * Component Info's metadata, split in two. `main` holds what helps a repair —
- * the value, the part number, a description — and only when it says
+ * the value, the part number, a description, a note, a doubt — and only when it says
  * something: a value that repeats the refdes or the package, an exporter
  * placeholder, or a part number / description that repeats the value is moved
  * to `more`. `more` holds everything else the file carried (package, type,
@@ -47,6 +51,8 @@ export function splitPartMeta(part: Pick<Part, 'name' | 'meta' | 'angleDeg'>): {
   put('Value', m.value, part.name, m.package);
   put('Part number', m.serial, part.name);
   put('Description', m.description, part.name);
+  if (m.note) main.push(['Note', m.note]);
+  if (m.suggested) main.push(['Suggestion', reasonOf(m.suggested) || t('sidebar.info.suggested.plain', 'not certain')]);
 
   if (m.package) more.push(['Package', m.package]);
   if (m.partType) more.push(['Type', m.partType]);

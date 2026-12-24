@@ -1639,6 +1639,12 @@ body {
   text-decoration: underline;
 }
 
+/* A name that was worked out, not taken from the maker. */
+.suggested-mark {
+  display: inline-block; margin-left: 4px; padding: 0 4px; border: 1px solid var(--border); border-radius: 7px;
+  color: var(--text-secondary); font-size: 10px; line-height: 13px; text-decoration: none; cursor: help;
+}
+
 /* ── Net branch section (Info tab, shown when a PIN is selected) ──────────
    The component block above keeps its own scroll box only while it is the
    whole tab. Once the net branch is present both blocks flow into the

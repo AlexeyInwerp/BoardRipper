@@ -25,7 +25,8 @@
  * reads `pinfunction` as the pin name, user layer names as layer names and
  * silkscreen lines as silkscreen, the `Diode` property as the pins' readings
  * and the footprints `BoardRipper:FreePads` as copper that belongs to no part
- * — things a KiCad-made file means differently.
+ * — things a KiCad-made file means differently. Names that are a suggestion
+ * are marked as such, for KiCad and for us (`suggested.ts`).
  *
  * What a `.kicad_pcb` has no place for is returned in `left` and shown to the
  * user; nothing is dropped in silence.
@@ -34,6 +35,7 @@ import type { BoardData, Pad, Part, Pin, Point } from '../parsers/types';
 import { getFormat } from '../parsers/registry';
 import { isCopperLayerName } from '../store/copper-layers';
 import { encodeTrail, type EditTrail } from './edit-trail';
+import { encodeSuggested, suggestedClass, SUGGESTED_FIELD } from './suggested';
 
 const MM = 0.0254;
 const f = (v: number) => {
@@ -138,8 +140,12 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   out.push(`  (setup (pad_to_mask_clearance 0))`);
   // Where KiCad itself writes board properties: after the setup, before the nets.
   if (opts.trail) for (const [k, v] of encodeTrail(opts.trail)) out.push(`  (property ${q(k)} ${q(v)})`);
+  const hasNet = (n: string) => netIds.has(n);
+  for (const [k, v] of encodeSuggested(board.suggestedNets, hasNet)) out.push(`  (property ${q(k)} ${q(v)})`);
   out.push(`  (net 0 "")`);
   for (const [n, id] of netIds) out.push(`  (net ${id} ${q(n)})`);
+  const cls = suggestedClass(board.suggestedNets, hasNet, q);
+  if (cls) out.push(cls);
 
   // --- footprints ---------------------------------------------------------
   for (const part of board.parts) out.push(footprint(part));
@@ -162,6 +168,7 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     if (part.meta?.serial) lines.push(prop('MPN', part.meta.serial, true));
     const note = part.meta?.note;
     if (note) lines.push(prop('Note', note, true));
+    if (part.meta?.suggested) lines.push(prop(SUGGESTED_FIELD, part.meta.suggested, true));
     if (part.meta?.partType) lines.push(prop('PartType', part.meta.partType, true));
     // Pin position in the part → reading, in pad order.
     const readings = part.pins.flatMap((p, i) => (p.diode && p.diode.kind !== 'none' ? [`${i}=${p.diode.raw}`] : []));

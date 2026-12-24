@@ -25,6 +25,7 @@ import { useT } from '../i18n/react';
 import { EditCopyCard } from './EditCopyCard';
 import type { Part } from '../parsers/types';
 import { ensureEditKeys, normDeg, type EditOp } from '../editor/board-edit';
+import { NO_REASON, reasonOf } from '../editor/suggested';
 
 const subscribe = (cb: () => void) => boardEditStore.subscribe(cb);
 const snap = () => boardEditStore.snapshot;
@@ -353,6 +354,8 @@ export function EditorPanel({ visible }: { visible: boolean }) {
                   testId={`edit-part-${f}`} value={(rawPart.meta?.[f] as string | undefined) ?? ''}
                   onCommit={v => run(() => boardEditStore.applyOne({ op: 'setPartMeta', part: key, [f]: v || null }))} />
               ))}
+              <SuggestedRow key={`${key}:suggested`} testId="edit-part-suggested" why={rawPart.meta?.suggested}
+                onChange={v => run(() => boardEditStore.applyOne({ op: 'setPartMeta', part: key, suggested: v }))} />
               <label>{t('edit.place.side', 'Side')}</label>
               <span className="ed-pair">
                 <select className="ed-input" data-testid="edit-part-side" value={toUser(rawPart.side === 'bottom' ? 'bottom' : 'top')}
@@ -407,6 +410,8 @@ export function EditorPanel({ visible }: { visible: boolean }) {
                 onCommit={v => run(() => boardEditStore.applyOne({ op: 'renameNet', from: net, to: v, merge: mergeNet }))} />
               <label />
               <label className="ed-check"><input type="checkbox" checked={mergeNet} onChange={e => setMergeNet(e.target.checked)} /> {t('edit.net.merge', 'Merge into an existing net')}</label>
+              <SuggestedRow key={`net:${net}:suggested`} testId="edit-net-suggested" why={raw?.suggestedNets?.get(net)}
+                onChange={v => run(() => boardEditStore.applyOne({ op: 'markNet', net, suggested: v }))} />
             </div>
           </section>
         )}
@@ -428,6 +433,20 @@ export function EditorPanel({ visible }: { visible: boolean }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** "Suggestion, not certain", and once ticked, why. */
+function SuggestedRow({ why, onChange, testId }: { why: string | undefined; onChange: (why: string | null) => void; testId: string }) {
+  const t = useT();
+  return (
+    <>
+      <label />
+      <label className="ed-check" title={t('edit.suggested.hint', 'The name or value was worked out, not taken from the maker. The saved KiCad file says so too.')}>
+        <input type="checkbox" data-testid={testId} checked={!!why} onChange={e => onChange(e.target.checked ? NO_REASON : null)} /> {t('edit.suggested', 'Suggestion, not certain')}
+      </label>
+      {why && <FieldRow label={/* i18n: field under the tick box "Suggestion, not certain": the reason for the suggestion */ t('edit.suggested.why', 'Why')} testId={`${testId}-why`} value={reasonOf(why)} onCommit={v => onChange(v || NO_REASON)} />}
+    </>
   );
 }
 

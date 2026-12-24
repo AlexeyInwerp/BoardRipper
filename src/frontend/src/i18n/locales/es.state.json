@@ -2135,6 +2135,24 @@
     "at": "2026-12-23",
     "by": "manual:claude-opus-5.5"
   },
+  "edit.suggested": {
+    "state": "machine",
+    "src": "715168f6",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.suggested.hint": {
+    "state": "machine",
+    "src": "4c119528",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "edit.suggested.why": {
+    "state": "machine",
+    "src": "21e2caea",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.toast.exists": {
     "state": "machine",
     "src": "9b6b3fab",
@@ -13589,6 +13607,12 @@
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
+  "sidebar.info.meta.suggestion": {
+    "state": "machine",
+    "src": "ab9befa1",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "sidebar.info.meta.type": {
     "state": "machine",
     "src": "3deb7456",
@@ -13630,6 +13654,24 @@
     "src": "1ad14764",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "sidebar.info.suggested.plain": {
+    "state": "machine",
+    "src": "ec772749",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "sidebar.info.suggested.title": {
+    "state": "machine",
+    "src": "fccecc29",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
+  "sidebar.info.suggested.why": {
+    "state": "machine",
+    "src": "a625af92",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "sidebar.info.tab": {
     "state": "machine",
@@ -17560,6 +17602,12 @@
     "src": "4f256000",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
+  },
+  "tooltip.suggestedNet": {
+    "state": "machine",
+    "src": "9fe61a4c",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
   },
   "tooltip.trace": {
     "state": "machine",

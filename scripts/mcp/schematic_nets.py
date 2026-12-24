@@ -605,12 +605,15 @@ def main():
         if b in given and b not in want:
             want[b] = f'{b}_OLD'
     ops = [{'op': 'renameNet', 'from': x, 'to': y} for x, y in in_order(want, board.nets)]
+    # a derived name is ours, not the drawing's: the board and the saved file say so
+    ours = {n: names.why[b] for b, n in want.items() if names.kind.get(b) == 'derived'}
+    ops += [{'op': 'markNet', 'net': n, 'suggested': w} for n, w in ours.items()]
     ops += [{'op': 'renameNet', 'from': want.get(b, b), 'to': l, 'merge': True} for b, l in joins]
     json.dump(ops, open(a.out, 'w'), indent=1, ensure_ascii=False)
 
     on_both = [r for r in s.pins if r in board.pins]
     print(f'{len(pages)} pages: {len(s.pins)} parts, {len(on_both)} of them on the board; {len(s.nets)} drawn nets, {len(s.labels)} with a label')
-    print(f'{len(m)} nets matched, {dict(C(names.kind.values()))} of {len(board.nets)} board nets named, {len(ops)} renames → {a.out}')
+    print(f'{len(m)} nets matched, {dict(C(names.kind.values()))} of {len(board.nets)} board nets named, {len(want)} renames, {len(ours)} marked as suggestions → {a.out}')
     if a.report:
         with open(a.report, 'w') as fh:
             fh.write('net\tname\tkind\twhy\tpins\ton\n')

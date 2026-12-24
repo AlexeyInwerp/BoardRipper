@@ -72,7 +72,7 @@ type editModeArgs struct {
 func (a editModeArgs) session() string { return a.Session }
 
 type editBatchArgs struct {
-	Ops     []map[string]any `json:"ops" jsonschema:"edits, applied in order. Each is an object with op and its fields: {op:'renamePart',part:'N123',to:'C1001'} · {op:'renameNet',from:'Net45',to:'PP1V8',merge?:bool} · {op:'setPartMeta',part,value?,package?,description?,note?,partType?,serial?} (null clears a field) · {op:'setPinNet',part,pin,net} · {op:'setPinName',part,pin,name} · {op:'rotatePart',part,deg} · {op:'setPartSide',part,side} · {op:'deletePart',part}. part is the CURRENT refdes; pin is the pin number (or #n for the n-th pin)."`
+	Ops     []map[string]any `json:"ops" jsonschema:"edits, applied in order. Each is an object with op and its fields: {op:'renamePart',part:'N123',to:'C1001'} · {op:'renameNet',from:'Net45',to:'PP1V8',merge?:bool,suggested?:'why'} · {op:'markNet',net,suggested:'why'|null} · {op:'setPartMeta',part,value?,package?,description?,note?,partType?,serial?,suggested?:'why'} (null clears a field) · {op:'setPinNet',part,pin,net} · {op:'setPinName',part,pin,name} · {op:'rotatePart',part,deg} · {op:'setPartSide',part,side} · {op:'deletePart',part}. part is the CURRENT refdes; pin is the pin number (or #n for the n-th pin). suggested says why a name or value is worked out rather than printed by the maker; the board and the saved KiCad file mark it. Always set it on a guess."`
 	Session string           `json:"session,omitempty"`
 }
 

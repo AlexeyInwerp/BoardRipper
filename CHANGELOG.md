@@ -1,5 +1,16 @@
 # BoardRipper changelog
 
+## Unreleased
+
+### Added
+
+- **Suggestions are marked as such.** In the board editor, a net or a part can
+  be ticked *Suggestion, not certain*, with the reason. The mark shows in the
+  tooltip and the Info panel, and the saved KiCad file carries it: suggested
+  nets are in a net class called *Suggested*, parts have a *Suggested* field,
+  so KiCad shows them too. An AI assistant can set the same marks over MCP.
+- A part's note now shows in the Info panel.
+
 ## v0.57.0 — 2026-12-24
 
 ### Added

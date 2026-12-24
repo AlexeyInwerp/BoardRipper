@@ -45,6 +45,7 @@ import { NetBranchSection } from './NetBranchSection';
 import { ObdCell } from './ObdCell';
 import { orderPins, PIN_FILTER_MIN_PINS, type PinSortCol } from './pin-order';
 import { splitPartMeta, META_LABELS } from './part-meta-rows';
+import { SuggestedMark } from './SuggestedMark';
 import { useT } from '../i18n/react';
 
 type TFn = ReturnType<typeof useT>;
@@ -380,6 +381,7 @@ export function ComponentInfoBody({
                         (issue #36; fix after Sean Johnson, b682b55). A net name is
                         an identifier, so it is not translated. */}
                     <span translate="no">{pin.net}</span>
+                    <SuggestedMark why={board.suggestedNets?.get(pin.net)} />
                     {isSelected && branchNet && netStats && (
                       <span className="pin-net-counts" data-testid="net-counts">
                         {/* i18n: after the net name: how many pins and components the net has; starts with " · "; "comp" is short for component */ t('sidebar.net.counts', ' · {pins, plural, one {{pins} pin} other {{pins} pins}} · {comps, plural, one {{comps} comp} other {{comps} comps}}', { pins: netStats.pins, comps: netStats.comps })}

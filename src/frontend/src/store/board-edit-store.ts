@@ -29,7 +29,7 @@ import { hasHttpBackend } from './build-mode';
 import { editDrafts, markWith, unsavedSince, type Draft, type DraftBase, type SavedMark } from './edit-drafts';
 import { log } from './log-store';
 import { t } from '../i18n';
-import { applyEdits, assignEditKeys, ensureEditKeys, describeOp, EditError, findPinIndex, normDeg, padCorners, partAngle, type EditOp, type NewPin } from '../editor/board-edit';
+import { applyEdits, assignEditKeys, ensureEditKeys, describeOp, EditError, META_FIELDS, findPinIndex, normDeg, padCorners, partAngle, type EditOp, type NewPin } from '../editor/board-edit';
 import { describeLog, mergeLogs, newOpId, refOf, replayLog, type LoggedOp } from '../editor/edit-log';
 import { editedName, newCopyId, sniffEdited, trailStamp, EDITED_HEAD_BYTES, type EditTrail } from '../editor/edit-trail';
 import { writeKiCad, type ExportLeft } from '../editor/export-kicad';
@@ -602,9 +602,10 @@ class BoardEditStore extends Emitter {
         if (was === to) return;
         if (was !== undefined) { o = { ...op, was }; names.set(op.part, to); }
       } else if (op.op === 'renameNet') { if (op.from === op.to.trim()) return; }
+      else if (op.op === 'markNet') { if (input.length === 1 && (cur.suggestedNets?.get(op.net) ?? null) === (op.suggested || null)) return; }
       else if (op.op === 'setPartMeta') {
         const meta = metas.get(op.part) ?? { ...(partAt.get(op.part)?.meta ?? {}) };
-        const f = (['value', 'package', 'description', 'note', 'partType', 'serial'] as const).filter(k => op[k] !== undefined && (op[k] || undefined) !== (meta[k] || undefined));
+        const f = META_FIELDS.filter(k => op[k] !== undefined && (op[k] || undefined) !== (meta[k] || undefined));
         if (!f.length && partAt.has(op.part)) return;
         for (const k of f) meta[k] = op[k] || undefined;
         metas.set(op.part, meta);

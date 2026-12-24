@@ -28,4 +28,10 @@ describe('splitPartMeta', () => {
   it('keeps rotation from the part when meta has none', () => {
     expect(splitPartMeta({ name: 'C1', angleDeg: 90, meta: {} }).more).toEqual([['Rotation', '90°']]);
   });
+
+  it('says when a value was worked out, and why if a reason was given', () => {
+    const m = splitPartMeta({ name: 'R7172', meta: { value: '33K', note: 'parts list says 39K', suggested: 'measured' } }).main;
+    expect(m).toEqual([['Value', '33K'], ['Note', 'parts list says 39K'], ['Suggestion', 'measured']]);
+    expect(splitPartMeta({ name: 'R1', meta: { suggested: '?' } }).main).toEqual([['Suggestion', 'not certain']]);
+  });
 });

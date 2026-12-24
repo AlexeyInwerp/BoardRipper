@@ -35,6 +35,7 @@
 
 import { classifyXzzDiode } from './diode-token';
 import { decodeTrail } from '../editor/edit-trail';
+import { decodeSuggested, SUGGESTED_FIELD } from '../editor/suggested';
 import type { BoardData, BBox, Nail, Pad, PadShape, Part, PartMeta, Pin, Point, SilkscreenPath, Surface, Trace, Via } from './types';
 import {
   computeBBox,
@@ -745,6 +746,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
         const k = atom(prop, 1), v = atom(prop, 2);
         if (!v) continue;
         if (k === 'Note') part.meta!.note = v;
+        else if (k === SUGGESTED_FIELD) part.meta!.suggested = v;
         else if (k === 'PartType') part.meta!.partType = v;
         else if (k === 'Diode') for (const r of v.split(' ')) {
           const [i, raw] = r.split('=');
@@ -981,8 +983,11 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   if (layerNames.length > 0) board.layerNames = layerNames;
   if (ghosts.length > 0) board.ghosts = ghosts;
   // Read whoever wrote the file last: KiCad keeps board properties it does not know.
-  const trail = decodeTrail(new Map(childrenOf(root, 'property').map(p => [atom(p, 1), atom(p, 2)])));
+  const props = new Map(childrenOf(root, 'property').map(p => [atom(p, 1), atom(p, 2)] as const));
+  const trail = decodeTrail(props);
   if (trail) board.editTrail = trail;
+  const suggested = decodeSuggested(props);
+  if (suggested) board.suggestedNets = suggested;
   if (ours) {
     const read = diodes.value + diodes.open;
     if (read) board.diodeReference = { source: 'xzz-pcb', units: 'mV', counts: diodes, matched: read, unmatched: 0 };

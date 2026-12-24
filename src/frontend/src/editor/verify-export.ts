@@ -35,6 +35,7 @@ export function verifyExport(board: BoardData, text: string, trail?: EditTrail):
     if (a.name !== b.name) { say(`part ${i}: ${b.name} instead of ${a.name}`); continue; }
     if (a.pins.length !== b.pins.length) { say(`${a.name}: ${b.pins.length} pins instead of ${a.pins.length}`); continue; }
     if (a.side !== 'both' && (a.side === 'bottom') !== swap !== (b.side === 'bottom')) say(`${a.name} is on the other side`);
+    if ((a.meta?.suggested ?? '') !== (b.meta?.suggested ?? '')) say(`${a.name}: the suggestion mark does not read back`);
     for (let k = 0; k < a.pins.length; k++) {
       const p = a.pins[k], q = b.pins[k];
       pins++;
@@ -43,6 +44,9 @@ export function verifyExport(board: BoardData, text: string, trail?: EditTrail):
     }
   }
   if ((back.vias?.length ?? 0) !== (board.vias?.length ?? 0)) say(`${back.vias?.length ?? 0} vias instead of ${board.vias?.length ?? 0}`);
+  for (const [n, why] of board.suggestedNets ?? []) {
+    if (board.nets.has(n) && back.suggestedNets?.get(n) !== why) { say(`net ${n}: the suggestion mark does not read back`); break; }
+  }
   if (trail && (!back.editTrail || trailStamp(back.editTrail) !== trailStamp(trail))) say('the edit log does not read back');
   return { ok: problems.length === 0, pins, problems };
 }

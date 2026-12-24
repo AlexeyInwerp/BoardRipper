@@ -151,6 +151,9 @@ export interface PartMeta {
   /** Free-text note about how this part's data was obtained, shown in the
    *  Component Info panel. Used for inferred placement. */
   note?: string;
+  /** The part's name or value is a suggestion, not certain: why
+   *  (`editor/suggested.ts`; `?` when no reason was given). */
+  suggested?: string;
   /** BOM value, e.g. "100K", "10uF", "FCN-235P-G/0" */
   value?: string;
   /** Package / footprint name, e.g. "CHIP0603R", "QFN32" */
@@ -448,6 +451,9 @@ export interface BoardData {
    *  prose (Chinese on every file seen). Includes nets this board does not
    *  carry. Absent when the file has no glossary. */
   netDescriptions?: Map<string, string>;
+
+  /** Nets whose name is a suggestion, not certain → why (`editor/suggested.ts`). */
+  suggestedNets?: Map<string, string>;
 }
 
 export interface BomAlternateCluster {

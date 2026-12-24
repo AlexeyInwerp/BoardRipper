@@ -10,7 +10,8 @@
 import { boardStore } from './board-store';
 import { boardEditStore, type PlaceDraft } from './board-edit-store';
 import { pdfStore } from './pdf-store';
-import { ensureEditKeys, type EditOp, type NewPin } from '../editor/board-edit';
+import { ensureEditKeys, META_FIELDS, type EditOp, type NewPin } from '../editor/board-edit';
+import { NO_REASON } from '../editor/suggested';
 import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
 import { checkSaveTarget, uploadEdited } from './board-edit-save';
 import { editedCopies } from './edited-copies';
@@ -25,6 +26,9 @@ function requireTab(): number {
   if (id == null || !boardStore.getTab(id)?.board) throw new Error('no board open in BoardRipper');
   return id;
 }
+
+/** `suggested` of an agent's op: a reason, or just true; false or null takes the mark off. */
+const why = (v: unknown): string | null => (v === true ? NO_REASON : v ? String(v) : null);
 
 /** refdes → edit key as a batch runs: a later op may name a part by the
  *  name an earlier op in the same batch gave it. */
@@ -59,12 +63,14 @@ function resolveOp(raw: P, names: NameMap, sides: Map<string, string>, tabId: nu
       return { op: 'renamePart', part: k, to };
     }
     case 'renameNet': case 'rename_net':
-      return { op: 'renameNet', from: String(raw.from ?? raw.net), to: String(raw.to ?? raw.name), merge: !!raw.merge };
+      return { op: 'renameNet', from: String(raw.from ?? raw.net), to: String(raw.to ?? raw.name), merge: !!raw.merge, ...(why(raw.suggested) ? { suggested: why(raw.suggested)! } : {}) };
+    case 'markNet': case 'mark_net':
+      return { op: 'markNet', net: String(raw.net ?? raw.from), suggested: why(raw.suggested ?? true) };
     case 'setPartMeta': case 'set_part_info': {
       const o: EditOp = { op: 'setPartMeta', part: key(partRef) };
-      for (const f of ['value', 'package', 'description', 'note', 'partType', 'serial'] as const) {
+      for (const f of META_FIELDS) {
         const v = raw[f] ?? (f === 'partType' ? raw.part_type : undefined);
-        if (v !== undefined) (o as P)[f] = v === null ? null : String(v);
+        if (v !== undefined) (o as P)[f] = f === 'suggested' ? why(v) : v === null ? null : String(v);
       }
       return o;
     }
@@ -89,7 +95,7 @@ function resolveOp(raw: P, names: NameMap, sides: Map<string, string>, tabId: nu
       return { op: 'setPartSide', part: k, side };
     }
     default:
-      throw new Error(`unknown or unsupported op in batch: ${op} (use renamePart, renameNet, setPartMeta, setPinNet, setPinName, rotatePart, flipPart, setPartSide, deletePart; move_part and add_part are their own tools)`);
+      throw new Error(`unknown or unsupported op in batch: ${op} (use renamePart, renameNet, markNet, setPartMeta, setPinNet, setPinName, rotatePart, flipPart, setPartSide, deletePart; move_part and add_part are their own tools)`);
   }
 }
 

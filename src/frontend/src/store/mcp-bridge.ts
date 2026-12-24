@@ -17,6 +17,7 @@ import { renderPdfPageImage, regionAroundText, clampRegion, type PageRegion } fr
 import { getActiveApp } from '../renderer/renderer-registry';
 import { openLibraryFileById } from './file-actions';
 import { editReadOp, editWriteOp } from './mcp-edit-ops';
+import { reasonOf } from '../editor/suggested';
 
 type Frame = { id: number; op: string; params: any };
 
@@ -357,6 +358,12 @@ function netPins(b: BoardData, netName: string) {
 
 // Full component info incl. pins + descriptive metadata. Shared by part_info
 // (by refdes) and selected_part (the currently-selected component).
+/** `suggested`: the name is somebody's guess, not the maker's — with the reason when there is one. */
+function suggestedNet(b: BoardData, net: string) {
+  const why = b.suggestedNets?.get(net);
+  return why ? { suggested: reasonOf(why) || true } : {};
+}
+
 function partInfo(part: BoardData['parts'][number]) {
   return {
     refdes: part.name,
@@ -375,6 +382,7 @@ function partInfo(part: BoardData['parts'][number]) {
     mechanical: !!part.mechanical,
     pin_count: part.pins.length,
     note: part.meta?.note ?? null,
+    ...(part.meta?.suggested ? { suggested: reasonOf(part.meta.suggested) || true } : {}),
     origin: { x: Math.round(part.origin.x * 10) / 10, y: Math.round(part.origin.y * 10) / 10 },
     pins: part.pins.map((pn) => ({ name: pn.name, number: pn.number, net: pn.net })),
   };
@@ -420,7 +428,7 @@ async function dispatch(op: string, p: any): Promise<any> {
       const names = Array.from(b.nets.keys());
       const out = f ? names.filter((n) => n.toLowerCase().includes(f)) : names;
       const { total, offset, has_more, page } = paginate(out, p.limit, p.offset);
-      return { nets: page.map((n) => ({ name: n, reliability: classifyNetName(n) })), total, offset, has_more };
+      return { nets: page.map((n) => ({ name: n, reliability: classifyNetName(n), ...suggestedNet(b, n) })), total, offset, has_more };
     }
     case 'list_parts': {
       const b = boardForTab(p.tab);
@@ -438,7 +446,7 @@ async function dispatch(op: string, p: any): Promise<any> {
       const pins = netPins(b, p.net);
       if (!pins) throw new Error(`net not found: ${p.net}`);
       const parts = Array.from(new Set(pins.map((x) => x.part).filter(Boolean)));
-      return { net: p.net, pin_count: pins.length, pins, parts, reliability: classifyNetName(p.net) };
+      return { net: p.net, pin_count: pins.length, pins, parts, reliability: classifyNetName(p.net), ...suggestedNet(b, p.net) };
     }
     case 'net_neighbors': {
       const b = boardForTab(p.tab);

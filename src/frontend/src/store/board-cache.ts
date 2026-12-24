@@ -183,7 +183,8 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     pads and via sizes.
 // 123: KiCad files written by the editor carry their edit log.
 // 124: … and say which pin names are functions, so the pad keeps its number.
-const PARSER_VERSION = 124;
+// 125: … and which names are only suggestions.
+const PARSER_VERSION = 125;
 
 interface CachedBoard {
   key: string;
@@ -241,6 +242,7 @@ interface SerializedBoardData {
   annotations?: BoardData['annotations'];
   editTrail?: BoardData['editTrail'];
   netDescriptions?: Array<[string, string]>;
+  suggestedNets?: Array<[string, string]>;
 }
 
 interface SerializedRevision {
@@ -303,6 +305,7 @@ function serialize(board: BoardData): SerializedBoardData {
     annotations: board.annotations,
     editTrail: board.editTrail,
     netDescriptions: board.netDescriptions ? Array.from(board.netDescriptions.entries()) : undefined,
+    suggestedNets: board.suggestedNets ? Array.from(board.suggestedNets.entries()) : undefined,
   };
 }
 
@@ -353,6 +356,7 @@ function deserialize(data: SerializedBoardData): BoardData | null {
       annotations: data.annotations,
       editTrail: data.editTrail,
       netDescriptions: data.netDescriptions ? new Map(data.netDescriptions) : undefined,
+      suggestedNets: data.suggestedNets ? new Map(data.suggestedNets) : undefined,
     };
   } catch {
     return null;

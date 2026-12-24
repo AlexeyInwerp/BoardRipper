@@ -41,8 +41,11 @@ export interface NewPin {
 
 export type EditOp =
   | { op: 'renamePart'; part: PartKey; to: string; /** name before, for the log */ was?: string }
-  | { op: 'renameNet'; from: string; to: string; merge?: boolean }
-  | { op: 'setPartMeta'; part: PartKey; value?: string | null; package?: string | null; description?: string | null; note?: string | null; partType?: string | null; serial?: string | null }
+  /** `suggested`: the new name is a suggestion, and why. Without it the name is taken as certain. */
+  | { op: 'renameNet'; from: string; to: string; merge?: boolean; suggested?: string }
+  /** Mark a net's name as a suggestion (why), or as certain (null). */
+  | { op: 'markNet'; net: string; suggested: string | null }
+  | { op: 'setPartMeta'; part: PartKey; value?: string | null; package?: string | null; description?: string | null; note?: string | null; partType?: string | null; serial?: string | null; suggested?: string | null }
   | { op: 'movePart'; part: PartKey; dx: number; dy: number }
   | { op: 'rotatePart'; part: PartKey; deg: number }
   | { op: 'setPinNet'; part: PartKey; pin: string; net: string }
@@ -54,6 +57,9 @@ export type EditOp =
   | { op: 'setPartSide'; part: PartKey; side: 'top' | 'bottom'; mirror?: boolean };
 
 export class EditError extends Error {}
+
+/** What `setPartMeta` can set. */
+export const META_FIELDS = ['value', 'package', 'description', 'note', 'partType', 'serial', 'suggested'] as const;
 
 /** Give every part of a freshly parsed board its `o:<index>` key. Mutates the
  *  parts in place (the key is identity, not content). A part that already has
@@ -275,6 +281,10 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
   for (const v of board.vias ?? []) if (v.net) geomNets.add(v.net);
   const netExists = (n: string) => (netIndex.get(n)?.size ?? 0) > 0 || geomNets.has(n);
 
+  /** Net names that are suggestions, copied before the first change. */
+  let marks = board.suggestedNets ?? new Map<string, string>();
+  const ownMarks = () => { if (marks === board.suggestedNets) marks = new Map(marks); return marks; };
+
   /** Composed rename map for the geometry that is not pins. */
   const geomRename = new Map<string, string>();
 
@@ -446,12 +456,21 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
         for (const [k, v] of geomRename) if (v === from) geomRename.set(k, to);
         if (!geomRename.has(from)) geomRename.set(from, to);
         if (geomNets.has(from)) { geomNets.delete(from); geomNets.add(to); }
+        // Whoever gives a name says how sure it is; merged into a net, that net's own mark stands.
+        if (marks.has(from)) ownMarks().delete(from);
+        if (op.suggested) ownMarks().set(to, op.suggested);
+        break;
+      }
+      case 'markNet': {
+        const net = String(op.net ?? '');
+        if (!netExists(net)) throw new EditError(`no net named ${net}`);
+        if (op.suggested) ownMarks().set(net, String(op.suggested)); else if (marks.has(net)) ownMarks().delete(net);
         break;
       }
       case 'setPartMeta': {
         const { part } = own(op.part);
         const meta = { ...(part.meta ?? {}) };
-        for (const f of ['value', 'package', 'description', 'note', 'partType', 'serial'] as const) {
+        for (const f of META_FIELDS) {
           const v = op[f];
           if (v === undefined) continue;
           if (v === null || v === '') delete meta[f]; else meta[f] = String(v);
@@ -577,6 +596,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
   });
 
   const out: BoardData = { ...board, parts, nets: buildNets(parts) };
+  if (marks.size) out.suggestedNets = marks; else delete out.suggestedNets;
   if (geomRename.size) {
     const rn = (n: string) => geomRename.get(n) ?? n;
     if (board.traces) out.traces = board.traces.map(t => (geomRename.has(t.net) ? { ...t, net: rn(t.net) } : t));
@@ -608,9 +628,10 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
 export function describeOp(op: EditOp, nameOf: (key: PartKey) => string): string {
   switch (op.op) {
     case 'renamePart': return `${op.was ?? nameOf(op.part)} → ${op.to}`;
-    case 'renameNet': return `net ${op.from} → ${op.to}${op.merge ? ' (merge)' : ''}`;
+    case 'renameNet': return `net ${op.from} → ${op.to}${op.merge ? ' (merge)' : ''}${op.suggested ? ' (suggestion)' : ''}`;
+    case 'markNet': return `net ${op.net} ${op.suggested ? 'is a suggestion' : 'is certain'}`;
     case 'setPartMeta': {
-      const f = (['value', 'package', 'description', 'note', 'partType', 'serial'] as const).filter(k => op[k] !== undefined).map(k => `${k}=${op[k] ?? '∅'}`);
+      const f = META_FIELDS.filter(k => op[k] !== undefined).map(k => `${k}=${op[k] ?? '∅'}`);
       return `${nameOf(op.part)}: ${f.join(', ')}`;
     }
     case 'movePart': return `move ${nameOf(op.part)} by ${Math.round(op.dx)}, ${Math.round(op.dy)} mil`;

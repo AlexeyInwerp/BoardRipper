@@ -10,7 +10,7 @@ frontend's `pdfjs-dist`; nothing to install beyond `npm install` in
 | `br_mcp.py` | Client for `/api/mcp`: list tools, call one, send a list of edit ops in chunks, fetch the whole netlist. Command and module. |
 | `pdf-geometry.mjs` | Reads a schematic PDF's drawing: words with positions, line segments, junction dots, one JSON per page. |
 | `schematic_page.py` | Turns one page of that drawing into wires, labels, two-pin parts and IC pins. Used by the next one. |
-| `schematic_nets.py` | Matches the schematic's netlist to the board's and proposes `renameNet` ops, with where each name comes from. Also finds wrong names, pins counted backwards and nets broken in two. |
+| `schematic_nets.py` | Matches the schematic's netlist to the board's and proposes `renameNet` ops, with where each name comes from; a name made with `--derive` is marked as a suggestion (`markNet`), on the board and in the saved KiCad file. Also finds wrong names, pins counted backwards and nets broken in two. |
 | `test_schematic_nets.py` | `python3 scripts/mcp/test_schematic_nets.py`, a few seconds, needs no board. |
 
 ## Connect

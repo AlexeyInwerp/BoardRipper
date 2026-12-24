@@ -7967,7 +7967,10 @@ export class BoardRenderer {
     const hasNet = info.net && info.net !== '(null)';
     // Reuse pre-created spans — avoids DOM allocation + forced reflow on every mousemove
     if (this.tooltipNetSpan) {
-      this.tooltipNetSpan.textContent = hasNet ? info.net : '';
+      const guess = hasNet && this.board?.suggestedNets?.has(info.net);
+      this.tooltipNetSpan.textContent = !hasNet ? '' : guess
+        ? /* i18n: hover tooltip: the net's name was worked out, not taken from the maker */ t('tooltip.suggestedNet', '{net} (suggestion)', { net: info.net })
+        : info.net;
       this.tooltipNetSpan.style.display = hasNet ? '' : 'none';
     }
     if (this.tooltipDetailSpan) {
