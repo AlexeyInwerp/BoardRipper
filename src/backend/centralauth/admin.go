@@ -28,6 +28,19 @@ var builtInPermissions = map[string]string{
 	"pdfindex.view":"View indexed PDF information",
 	"reports.view":"View reports",
 	"audit.view":"View activity audit",
+	"vault.manage":"Manage Vault settings and folders",
+	"databank.use":"Run databank scans and search workflows",
+	"databank.edit":"Modify databank records and bindings",
+	"databank.manage":"Reset, optimize, and administer databank",
+	"boardview.use":"Use BoardView tools",
+	"boardview.edit":"Modify BoardView data",
+	"boardview.export":"Export BoardView data",
+	"pdfindex.use":"Run PDF indexing",
+	"pdfindex.manage":"Manage PDF index jobs and settings",
+	"worklists.view":"View worklists",
+	"worklists.edit":"Create, modify, and delete worklists",
+	"settings.view":"View application configuration",
+	"settings.manage":"Modify application configuration",
 }
 
 func (s *Store) ensureRolePermissionSchema() error {
