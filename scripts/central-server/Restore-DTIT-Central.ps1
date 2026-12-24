@@ -23,6 +23,25 @@ function Test-CentralHealth {
 }
 try {
     if ((Get-Item -LiteralPath $archive).Length -gt 20GB) { throw 'Backup archive exceeds the 20 GB safety limit.' }
+    # Inspect ZIP metadata before extraction to reject path traversal, duplicate
+    # entries, excessive file counts, and oversized expanded payloads.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
+    try {
+        if ($zip.Entries.Count -gt 500002) { throw 'Backup archive contains too many ZIP entries.' }
+        $zipPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        [long]$zipExpandedBytes = 0
+        foreach ($zipEntry in $zip.Entries) {
+            $zipName = ([string]$zipEntry.FullName).Replace('\\','/')
+            if ([string]::IsNullOrWhiteSpace($zipName) -or $zipName.StartsWith('/') -or $zipName -match '(^|/)\.\.(/|$)' -or $zipName.Contains(':')) { throw 'Backup ZIP contains an unsafe entry path.' }
+            if (-not $zipName.StartsWith('Central/',[StringComparison]::OrdinalIgnoreCase)) { throw 'Backup ZIP contains an entry outside the Central data root.' }
+            if (-not $zipPaths.Add($zipName)) { throw "Backup ZIP contains a duplicate entry: $zipName" }
+            if (-not $zipName.EndsWith('/')) {
+                $zipExpandedBytes += [long]$zipEntry.Length
+                if ($zipExpandedBytes -gt 100GB) { throw 'Backup ZIP expanded size exceeds the 100 GB safety limit.' }
+            }
+        }
+    } finally { $zip.Dispose() }
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     Expand-Archive -LiteralPath $archive -DestinationPath $work
     $payload = Join-Path $work 'Central'
