@@ -13,12 +13,12 @@ import (
 func TestProbe_HappyPathLocalFile(t *testing.T) {
 	h := newTestFileHandler(t)
 	body := []byte("hello probe world")
-	fp := filepath.Join(h.dataDir, "ok.txt")
+	fp := filepath.Join(h.dataDir, "ok.brd")
 	if err := os.WriteFile(fp, body, 0644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/files/probe?path=ok.txt", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/files/probe?path=ok.brd", nil)
 	rec := httptest.NewRecorder()
 	h.Probe(rec, req)
 	if rec.Code != http.StatusOK {
