@@ -92,7 +92,7 @@ test('fails closed when secure storage is unavailable', () => {
     const unavailable = createTrialTokenStore({
       app: { getPath: () => f.dir },
       safeStorage: { isEncryptionAvailable: () => false },
-      publicKey: f.publicKey, getFingerprint: () => f.fingerprint,
+      publicKey: f.publicKey, getFingerprint: () => f.fingerprint, now: () => Date.UTC(2026, 0, 1),
     });
     assert.equal(unavailable.save(f.token()).status, 'secure_storage_unavailable');
     assert.equal(unavailable.getStatus().status, 'trial_not_registered');
