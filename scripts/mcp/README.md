@@ -9,7 +9,9 @@ frontend's `pdfjs-dist`; nothing to install beyond `npm install` in
 |---|---|
 | `br_mcp.py` | Client for `/api/mcp`: list tools, call one, send a list of edit ops in chunks, fetch the whole netlist. Command and module. |
 | `pdf-geometry.mjs` | Reads a schematic PDF's drawing: words with positions, line segments, junction dots, one JSON per page. |
-| `schematic_nets.py` | Follows the drawn wires from IC pins, capacitors and resistors to net labels and proposes `renameNet` ops for the board's unnamed nets, with the evidence for each. |
+| `schematic_page.py` | Turns one page of that drawing into wires, labels, two-pin parts and IC pins. Used by the next one. |
+| `schematic_nets.py` | Matches the schematic's netlist to the board's and proposes `renameNet` ops, with where each name comes from. Also finds wrong names, pins counted backwards and nets broken in two. |
+| `test_schematic_nets.py` | `python3 scripts/mcp/test_schematic_nets.py`, a few seconds, needs no board. |
 
 ## Connect
 
@@ -38,40 +40,64 @@ one, or the untouched original.
 ## Name nets from a schematic
 
 ```sh
-node scripts/mcp/pdf-geometry.mjs schematic.pdf 5 31 /tmp/geo
+node scripts/mcp/pdf-geometry.mjs schematic.pdf 6 28 /tmp/geo       # the drawn pages
 python3 scripts/mcp/br_mcp.py netlist > /tmp/parts.json
 python3 scripts/mcp/schematic_nets.py --geometry /tmp/geo --parts /tmp/parts.json \
     --out /tmp/ops.json --report /tmp/nets.tsv --check
-# read /tmp/nets.tsv, then
+# read /tmp/nets.tsv and the list --check prints, then
 python3 scripts/mcp/br_mcp.py batch /tmp/ops.json
 ```
 
-Repeat the last three steps until no new renames come out: each named net
-settles which way round the two-pin parts beside it sit.
+The parts need their refdes first: that and the pin numbers are what drawing
+and board have in common. Net names already on the board are not used, so a
+wrong one shows up in `--check`. Work through what it lists, in this order:
 
-The part names have to be on the board first: the matcher joins the drawing
-to the board by refdes and pin number. On a boardview without refdes, name
-the parts first (e.g. from a placement drawing, using `part_geometry` and
-`pdf_page_words`).
+1. **Pin numbers that fit better another way.** Look at pin 1 of one such chip
+   in the datasheet and on the board, then put the right reading into the
+   corrections file (`{"numbers": {"IC7302": "reversed+0/31"}}`). A low score
+   is a guess: the best three are often one apart.
+2. **Labels on several board nets.** Mostly one net the board file broke in
+   two, at a via or a plane it does not contain. `--join` writes them as
+   merges. A signal with two or three pins on each side may as well be a
+   mistake in the drawing: look first.
+3. **Named nets the drawing calls something else.** Either side can be wrong.
+4. Run again with `--corrections`. `--derive` then names the nets the drawing
+   gives no label: `1.1V_SOC_PHASE` for the switching side of a coil,
+   `<net>_R` behind a series resistor, `IC7107_TRIP` after a pin. These names
+   are ours, not the maker's; the report marks them `derived`.
 
-Things learned on the first board (PS5 EDM-010, Sony service manual,
-2026-12):
+`schematic_nets.py --help` describes the matching and the corrections file.
 
-- **Check the board's own pin names.** That XZZ file named the SoC's BGA balls
-  partly wrong. Its nets disagreed with the GDDR6 side wherever both
-  existed. Leave such a part out with `--exclude IC1002` and use `--check` to
-  list named nets the drawing contradicts. JEDEC parts (DRAM, NAND) are the
-  reliable side.
-- **Rail sections behind a fuse or a jumper** are separate nets on the board
-  but one label in the schematic. The matcher gives the label to the
-  strongest net and holds the rest back ("wins on several nets") rather than
-  guessing a suffix.
-- **Overbars and split words.** A label drawn as `S50_/NAND_CH1_WE` can come
-  out of the PDF as `NAND_CH1_WE`. Prefer the full form where the drawing
-  has it elsewhere.
-- **About 40 % of a board's nets have no label at all** (a pin to a passive
-  and nothing else). They stay `NetNNN`; that is the drawing, not a miss.
+### Parts without a refdes
 
-Symbol sizes (`CAP_PLATE`, `CAP_GAP`, `RES_BOX`) are tuned to Sony's drawing
-style. Another vendor's schematics may need them changed. Run with
-`--report` and look at how many capacitors and resistors were found.
+Service manuals often have a placement drawing with every refdes at its part.
+`pdf_page_words` gives their positions, `part_geometry` those of the parts.
+What worked:
+
+- Fit one scale and offset per side from parts that can only be one thing (the
+  largest ICs), then correct locally with the neighbours: drawings are not
+  exact over a whole board.
+- Assign all parts at once for the least total distance, not each to its
+  nearest. In a dense field of capacitors the nearest is often the next one's.
+- Let the nets decide between equals: a candidate whose two nets are the ones
+  drawn beats one that is 5 mil closer.
+
+### Learned on the first board (PS5 EDM-010, 5,950 parts, 23 pages)
+
+- **Pin numbers in a board file are not always the chip's.** Ten QFNs were
+  numbered backwards, the M.2 connector counted along one row and back along
+  the other, and the SoC's ball names were scrambled. Leave a part like that
+  out with `--exclude` until it is understood.
+- **Copied sheets keep old labels.** Two NAND pages carried another channel's
+  names. The pin names inside the chip were right: `ignore` the labels of that
+  page and give them by `pins`.
+- **Labels are misspelt or cut off** between pages (`MI_IRQ` and `/HDMI_IRQ`).
+  `labels` in the corrections file makes them one.
+- **How far it gets:** with only the SoC left out and no corrections it gave
+  1,121 nets a printed name, 11 of them wrong or misspelt. With corrections it
+  was 1,180, all equal to the names settled by hand and by the SoC's side.
+
+The symbol sizes in `schematic_page.py` follow Sony's drawings. For another
+vendor, compare the number of parts found (first line of output) with the
+schematic, and give the refdes style with `--refdes` if it is not a letter
+and three to five digits.
