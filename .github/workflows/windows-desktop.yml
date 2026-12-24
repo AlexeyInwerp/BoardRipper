@@ -13,6 +13,7 @@ on:
       - feature/l8-permission-engine
       - feature/l9-security-release-audit
       - feature/owner-license-generator-exe
+      - feature/dtit-central-lan-p0
     paths:
       - "desktop/**"
       - "src/frontend/**"
@@ -136,7 +137,7 @@ jobs:
           DefaultDirName={autopf}\DTIT Repair AI
           DefaultGroupName=DTIT Repair AI
           OutputDir=out-win
-          OutputBaseFilename=DTIT-Repair-AI-Setup-x64-v{#MyAppVersion}
+          OutputBaseFilename=DTIT-Repair-AI-Standalone-Setup-x64-v{#MyAppVersion}
           ArchitecturesInstallIn64BitMode=x64
           ArchitecturesAllowed=x64
           Compression=lzma2
@@ -161,7 +162,7 @@ jobs:
         shell: pwsh
         run: |
           $portable = Get-ChildItem "desktop/out-win" -Filter "DTIT-Repair-AI-Windows-x64-v*.zip" -File
-          $installer = Get-ChildItem "desktop/out-win" -Filter "DTIT-Repair-AI-Setup-x64-v*.exe" -File
+          $installer = Get-ChildItem "desktop/out-win" -Filter "DTIT-Repair-AI-Standalone-Setup-x64-v*.exe" -File
           if (-not $portable) { throw "Portable ZIP missing." }
           if (-not $installer) { throw "Windows installer missing." }
           Get-Item $portable.FullName, $installer.FullName | Format-Table Name, Length
@@ -169,7 +170,7 @@ jobs:
       - name: Upload Windows downloads
         uses: actions/upload-artifact@v5
         with:
-          name: DTIT-Repair-AI-Windows-x64
+          name: DTIT-Repair-AI-Standalone-Windows-x64
           path: |
             desktop/out-win/DTIT-Repair-AI-Windows-x64-v*.zip
             desktop/out-win/DTIT-Repair-AI-Setup-x64-v*.exe
