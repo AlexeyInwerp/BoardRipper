@@ -21,3 +21,14 @@ The initial release runs the server as a managed background process for the sign
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<install-folder>\scripts\Get-DTIT-Central-Network.ps1"
 11. The server binds to 0.0.0.0:8787. The License Server binds to 0.0.0.0:8788. DHCP changes do not require changing the bind address. Keep the Windows computer name unchanged and use it as the client endpoint.
 12. If clients cannot resolve the computer name, configure name resolution on the LAN/router or use a DNS name that resolves to the server. Do not disable TLS validation or trust an unverified certificate.
+
+13. Certificate renewal / replacement:
+    a. On the Server PC, run Export-DTIT-Central-Certificate.ps1 and choose a destination, for example:
+       powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<install-folder>\scripts\Export-DTIT-Central-Certificate.ps1" -DestinationPath "$env:USERPROFILE\Desktop\central-server.crt"
+    b. Record the SHA-256 fingerprint printed by the script. Verify it with each Client PC administrator using a separate trusted channel (for example, in person).
+    c. Copy only central-server.crt to the Client PC. Never copy central-server.key.
+    d. On the Client PC, open PowerShell and run:
+       powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<client-install-folder>\tools\install-central-certificate.ps1" -CertificatePath "<path-to-central-server.crt>" -ExpectedSha256 "<64-HEX-SHA256>"
+    e. The client script refuses a mismatched fingerprint and requires the operator to type TRUST. Then restart DTIT AI REPAIR Client and test the hostname URL.
+    f. Keep the old certificate trusted only during a planned overlap. After all clients are migrated, remove the old certificate from CurrentUser\Root by its verified thumbprint using Windows Certificate Manager (certmgr.msc). Do not remove unrelated certificates.
+14. If the server certificate or Windows computer name changes, existing clients must verify and trust the new certificate before reconnecting. Do not bypass TLS validation, use curl -k as a client workaround, or trust a certificate based only on a file sent through the same untrusted channel.
