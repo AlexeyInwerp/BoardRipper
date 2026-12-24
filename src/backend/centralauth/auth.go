@@ -129,6 +129,18 @@ func Open(dataDir string) (*Store, error) {
 			resource TEXT NOT NULL,
 			result_code INTEGER NOT NULL
 		)`,
+		`CREATE TABLE IF NOT EXISTS central_vault_acl (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			subject_type TEXT NOT NULL CHECK(subject_type IN ('user','role')),
+			subject_id TEXT NOT NULL,
+			resource_path TEXT NOT NULL,
+			permission TEXT NOT NULL CHECK(permission IN ('read','upload','download','modify','delete','manage')),
+			effect TEXT NOT NULL CHECK(effect IN ('allow','deny')),
+			inherit INTEGER NOT NULL DEFAULT 1 CHECK(inherit IN (0,1)),
+			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			UNIQUE(subject_type,subject_id,resource_path,permission,effect)
+		)`,
+		`CREATE INDEX IF NOT EXISTS central_vault_acl_lookup_idx ON central_vault_acl(permission,subject_type,subject_id)`,
 	} {
 		if _, err := db.Exec(q); err != nil { db.Close(); return nil, err }
 	}
