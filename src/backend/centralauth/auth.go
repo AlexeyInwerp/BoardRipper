@@ -119,7 +119,7 @@ func (s *Store) Close() error { return s.db.Close() }
 func (s *Store) Configured(ctx context.Context) (bool, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM central_users").Scan(&n)
-	return n == 5, err
+	return n >= 5, err
 }
 
 func validUsername(v string) bool {
@@ -276,7 +276,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/api/central/setup/status":
 		configured, err := h.Store.Configured(r.Context())
 		if err != nil { http.Error(w,"internal error",500); return }
-		writeJSON(w,200,map[string]any{"configured":configured,"account_limit":5,"session_hours":12})
+		writeJSON(w,200,map[string]any{"configured":configured,"session_hours":12})
 	case "/api/central/setup":
 		if r.Method != http.MethodPost { http.Error(w,"method not allowed",405); return }
 		var req struct { BootstrapToken string `json:"bootstrap_token"`; LicenseToken string `json:"license_token"`; Accounts []AccountInput `json:"accounts"` }
