@@ -51,6 +51,8 @@ export function LicenseDialog() {
   const [device, setDevice] = useState<InstallationIdentity | null>(null);
   const [modes, setModes] = useState({ offlineAvailable: false, onlineAvailable: false });
   const [key, setKey] = useState('');
+  const [serverUrl, setServerUrl] = useState('');
+  const [serverBusy, setServerBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,6 +65,7 @@ export function LicenseDialog() {
       setTrial(status);
       setDevice(identity);
       setModes(configuration);
+      setServerUrl(configuration.serverUrl || '');
       if (status.status !== 'trial_active') setOpen(true);
     } catch {
       setError('Licensing service is unavailable in this application build.');
@@ -70,6 +73,30 @@ export function LicenseDialog() {
   };
 
   useEffect(() => { void refresh(); }, []);
+
+  const saveServer = async () => {
+    if (serverBusy) return;
+    setServerBusy(true); setError(null); setNotice(null);
+    try {
+      const result = await window.electronAPI?.licensing?.setServerUrl(serverUrl.trim());
+      setServerUrl(result?.serverUrl || serverUrl.trim());
+      setNotice('License Server address saved on this PC.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the License Server address.');
+    } finally { setServerBusy(false); }
+  };
+
+  const testServer = async () => {
+    if (serverBusy) return;
+    setServerBusy(true); setError(null); setNotice(null);
+    try {
+      const result = await window.electronAPI?.licensing?.testServer(serverUrl.trim());
+      if (result?.ok) setNotice(result.message || 'License Server is reachable.');
+      else setError(result?.message || 'License Server connection test failed.');
+    } catch {
+      setError('Could not test the License Server connection.');
+    } finally { setServerBusy(false); }
+  };
 
   const activate = async () => {
     if (!key.trim() || busy) return;
@@ -85,7 +112,7 @@ export function LicenseDialog() {
         await refresh();
       }
     } catch {
-      setError('Could not contact the licensing service. Check your internet connection and try again.');
+      setError('Could not contact the licensing service. Check the server address, LAN connection and trusted certificate, then try again.');
     } finally {
       setBusy(false);
     }
@@ -146,6 +173,16 @@ export function LicenseDialog() {
             </div>
 
             {trial?.status === 'license_active' && trial.features?.length ? <div className="library-modal-field"><span>Licensed features</span><div className="dtit-license-device"><code>{trial.features.join(' · ')}</code></div></div> : null}
+
+            {modes.onlineAvailable ? <div className="library-modal-field">
+              <span>License Server Address</span>
+              <input type="url" autoComplete="url" spellCheck={false} placeholder="https://DTIT-SERVER:8788" value={serverUrl} onChange={(event) => setServerUrl(event.target.value)} disabled={serverBusy || busy} />
+              <small>Use the Server PC Windows computer name. If its network address changes, this hostname can remain the same when your LAN resolves it.</small>
+              <div className="library-modal-actions">
+                <button type="button" onClick={() => void testServer()} disabled={serverBusy || busy || !serverUrl.trim()}>{serverBusy ? 'Please wait…' : 'Test connection'}</button>
+                <button type="button" onClick={() => void saveServer()} disabled={serverBusy || busy || !serverUrl.trim()}>Save Server Address</button>
+              </div>
+            </div> : null}
 
             {modes.onlineAvailable ? <div className="library-modal-field">
               <span>Activation key</span>
