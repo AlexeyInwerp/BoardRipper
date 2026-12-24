@@ -100,6 +100,18 @@ func (h *FileHandler) recordOperation(r *http.Request, action, resource string, 
 	}
 }
 
+type auditStatusWriter struct { http.ResponseWriter; status int }
+func (w *auditStatusWriter) WriteHeader(code int) { if w.status==0 { w.status=code }; w.ResponseWriter.WriteHeader(code) }
+func (w *auditStatusWriter) Write(p []byte) (int,error) { if w.status==0 { w.WriteHeader(http.StatusOK) }; return w.ResponseWriter.Write(p) }
+func (w *auditStatusWriter) Flush() { if f,ok:=w.ResponseWriter.(http.Flusher); ok { if w.status==0 { w.WriteHeader(http.StatusOK) }; f.Flush() } }
+func (h *FileHandler) serveAudited(w http.ResponseWriter,r *http.Request,filePath,contentType,action,resource string) {
+	sw:=&auditStatusWriter{ResponseWriter:w}
+	serveFileEager(sw,r,filePath,contentType)
+	code:=sw.status; if code==0 { code=http.StatusOK }
+	event:=action+"_completed"; if code<200 || code>=300 { event=action+"_failed" }
+	h.recordOperation(r,event,resource,code)
+}
+
 func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
 	// Non-central/local mode has no central ACL provider and retains its existing
 	// local authorization behavior. Central mode installs the checker at startup.
@@ -629,8 +641,7 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 		disposition = "attachment"
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
-	serveFileEager(w, r, filePath, "text/plain; charset=utf-8")
-	if accessPermission == "download" { h.recordOperation(r, "file_download_completed", safeName, http.StatusOK) }
+	if accessPermission == "download" { h.serveAudited(w,r,filePath,"text/plain; charset=utf-8","file_download",safeName) } else { serveFileEager(w,r,filePath,"text/plain; charset=utf-8") }
 }
 
 // GetByPath serves files from subdirectories within dataDir.
@@ -686,8 +697,7 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 		disposition = "attachment"
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
-	serveFileEager(w, r, filePath, contentType)
-	if accessPermission == "download" { h.recordOperation(r, "file_download_completed", relPath, http.StatusOK) }
+	if accessPermission == "download" { h.serveAudited(w,r,filePath,contentType,"file_download",relPath) } else { serveFileEager(w,r,filePath,contentType) }
 }
 
 // probeReadBytes is how many bytes the diagnostic Probe handler reads
