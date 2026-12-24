@@ -3,17 +3,21 @@ const path = require('path');
 const os = require('os');
 const { registerWorklistIpc } = require('./worklist-files');
 const { createUpdater, DEFAULT_FEEDS } = require('./updater');
-const { createTrialEngine } = require('./trial-engine');
+const { createTrialTokenStore } = require('./trial-token');
 const { createHardwareIdentity } = require('./hardware-identity');
 const { createInstallationIdentity } = require('./installation-identity');
 const { createLicenseTokenStore } = require('./license-token');
 const { loadLicenseConfig, validateServerUrl } = require('./license-config');
 const { importOfflineLicense } = require('./offline-license');
 const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
-const trialEngine = createTrialEngine({ app, safeStorage });
 const hardwareIdentity = createHardwareIdentity(); // retained for legacy TPM diagnostics
 const installationIdentity = createInstallationIdentity({ app, safeStorage });
 const licenseTokenStore = createLicenseTokenStore({
+  app, safeStorage,
+  publicKey: licenseConfig.publicKey,
+  getFingerprint: () => installationIdentity.getIdentity().fingerprint || '',
+});
+const trialTokenStore = createTrialTokenStore({
   app, safeStorage,
   publicKey: licenseConfig.publicKey,
   getFingerprint: () => installationIdentity.getIdentity().fingerprint || '',
@@ -510,6 +514,8 @@ function stopCurrentBackend() {
 /** Startup entry point: honours the persisted mcpEnabled setting. */
 async function boot() {
   const settings = loadSettings();
+  const trialRegistration = await registerTrialWithServer();
+  log('INFO', 'Trial registration result: ' + trialRegistration.status);
   if (settings.centralServerUrl) {
     log('INFO', 'Central client mode: connecting to ' + settings.centralServerUrl);
     try { await mainWindow.loadURL(settings.centralServerUrl); }
@@ -630,7 +636,7 @@ function getFeatureAccess() {
   if (paid.status === 'license_active' && Array.isArray(paid.claims.features)) {
     return { status: 'licensed', plan: paid.claims.plan, features: paid.claims.features };
   }
-  const trial = trialEngine.getStatus();
+  const trial = trialTokenStore.getStatus();
   if (trial.status === 'trial_active') {
     return { status: 'trial', plan: 'trial', features: ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] };
   }
@@ -642,7 +648,7 @@ ipcMain.handle('licensing:get-trial-status', () => {
   if (paid.status === 'license_active') {
     return { ...paid, plan: paid.claims.plan, features: paid.claims.features, trialDays: 0, remainingDays: Math.max(0, Math.ceil((paid.claims.expires_at * 1000 - Date.now()) / 86400000)), expiresAt: paid.claims.expires_at * 1000, features: paid.claims.features, activationMode: paid.claims.activation_mode || 'online' };
   }
-  const trial = trialEngine.getStatus();
+  const trial = trialTokenStore.getStatus();
   return { ...trial, features: trial.status === 'trial_active' ? ['board_viewer', 'pdf_viewer', 'databank', 'worklists', 'schematic_ai'] : [], licenseStatus: paid.status === 'no_license' ? undefined : paid.status };
 });
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
@@ -651,6 +657,46 @@ ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus
 function getLicenseServerUrl() {
   const settings = loadSettings();
   return validateServerUrl(settings.licenseServerUrl) || licenseConfig.serverUrl;
+}
+
+// L3 trial registration: only a server-signed, installation-bound token grants
+// trial entitlements. A local first-run timestamp alone is never sufficient.
+async function registerTrialWithServer() {
+  if (licenseTokenStore.getStatus().status === 'license_active') return { status: 'licensed' };
+  if (!licenseConfig.publicKey) return { status: 'verification_not_configured' };
+  const serverUrl = getLicenseServerUrl();
+  if (!serverUrl) return { status: 'server_not_configured' };
+  let base;
+  try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid' }; }
+  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
+    return { status: 'insecure_server_url' };
+  }
+  const identity = installationIdentity.getIdentity();
+  if (identity.status !== 'ok') return { status: 'device_identity_unavailable' };
+  try {
+    const response = await net.fetch(new URL('/v1/trial/register', base).toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        installation_id: identity.installationId,
+        public_key: identity.publicKey,
+        fingerprint: identity.fingerprint,
+      }),
+    });
+    let payload;
+    try { payload = await response.json(); } catch { return { status: 'invalid_server_response' }; }
+    if (!response.ok || typeof payload.token !== 'string') {
+      return { status: 'registration_rejected', code: payload.error || ('http_' + response.status) };
+    }
+    const saved = trialTokenStore.save(payload.token);
+    if (saved.status !== 'trial_active') return { status: 'signed_trial_rejected', code: saved.status };
+    log('INFO', 'Server-signed trial validated; existing=' + Boolean(payload.existing));
+    return { status: 'trial_active', existing: Boolean(payload.existing) };
+  } catch (error) {
+    const detail = String(error?.message || error);
+    log('WARN', 'Trial server registration unavailable: ' + detail);
+    return { status: /CERT|certificate|trust|authority/i.test(detail) ? 'tls_untrusted' : 'network_error' };
+  }
 }
 ipcMain.handle('licensing:get-configuration', () => ({
   offlineAvailable: licenseConfig.offlineConfigured,
