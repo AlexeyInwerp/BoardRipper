@@ -6,10 +6,10 @@ Base: `feature/owner-license-generator-exe` at `261e01cc2895ee5756da78d83528247b
 
 ## 1. Scope and invariants
 
-Deliver a Windows central server and Windows desktop client for a five-account LAN deployment:
-- exactly one Super Admin and four Users;
+Deliver a Windows central server and Windows desktop client for a LAN deployment with dynamic account capacity:
+- one protected Super Admin and a configurable number of Users; initial bootstrap provisions one Super Admin and four Users; Super Admin can add, disable, and manage additional accounts;
 - 12-hour absolute server-enforced sessions;
-- Super Admin only: upload, delete, create/rename/move/delete folders, user administration, settings, audit review, backup/restore;
+- Access is controlled by custom roles and per-user/per-folder Vault ACLs; Super Admin retains protected ownership and recovery privileges;
 - Users: search, read metadata, open authorized files, copy internal DTIT links;
 - application data and Vault files reside on the server's local storage;
 - wired Ethernet and Wi-Fi clients use the same authenticated API;
@@ -61,11 +61,9 @@ The database and its WAL/SHM files must remain on local NTFS storage. Vault file
 ## 5. Identity, sessions, and authorization
 
 ### Accounts
-Provision exactly five enabled accounts through a first-run setup wizard:
-- one immutable `super_admin` role;
-- four `user` accounts.
+First-run setup provisions one protected `super_admin` and four initial `user` accounts. Further accounts are created by Super Admin; custom roles and permission sets determine access.
 
-No self-registration and no sixth account creation through ordinary administration UI. Account replacement/deactivation must be an explicit audited Super Admin operation while preserving the five-seat policy.
+No self-registration. Account capacity is dynamic and constrained by server resources and the applicable product license; there is no hard-coded five-account ceiling. Super Admin creates, disables, resets and assigns custom roles to accounts through the administration UI.
 
 ### Authentication
 - Argon2id password hashes; never store plaintext passwords.
@@ -159,7 +157,7 @@ The current file API includes upload, list, download/open, delete, path-based se
 - Clean Windows 10/11 install tests.
 
 ### P0.7 — P0 release validation
-- Five concurrent account sessions.
+- Concurrent account sessions beyond the initial five-user bootstrap set.
 - User mutation attempts return 403.
 - Expired/invalid sessions return 401.
 - Ethernet and Wi-Fi clients connect.
