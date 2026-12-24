@@ -92,25 +92,26 @@ type addPartPin struct {
 }
 
 type addPartArgs struct {
-	Name    string       `json:"name" jsonschema:"refdes of the new part"`
-	X       float64      `json:"x" jsonschema:"centre, mils, the board as shown"`
-	Y       float64      `json:"y"`
-	Side    string       `json:"side,omitempty" jsonschema:"top (default) or bottom"`
-	Pins    []addPartPin `json:"pins,omitempty" jsonschema:"explicit pins; or give count+layout"`
-	Count   int          `json:"count,omitempty" jsonschema:"pin count for a generated layout"`
-	Preset  string       `json:"preset,omitempty" jsonschema:"a footprint preset: R-0201 R-0402 R-0603 R-0805 R-1206, C-… (same sizes), L-0603 L-0805 L-1008 L-4x4mm, FB-0402, F-0603, D-SOD323, D-SOD523, Q-SOT23, U-SOT23-5, U-SOT23-6, U-SOIC8, U-TSSOP14, U-QFN16, U-QFN32, U-QFN48, U-BGA; other fields override it"`
-	Layout  string       `json:"layout,omitempty" jsonschema:"row | dual | quad | grid | sot23"`
-	Span    float64      `json:"span,omitempty" jsonschema:"dual/sot23: distance between the two pin rows; quad: between opposite sides (mils)"`
-	Rows    int          `json:"rows,omitempty" jsonschema:"grid (BGA): rows"`
-	Cols    int          `json:"cols,omitempty" jsonschema:"grid (BGA): columns"`
-	Hole    int          `json:"hole,omitempty" jsonschema:"grid (BGA): balls a side left out in the centre"`
-	Pitch   float64      `json:"pitch,omitempty" jsonschema:"pin pitch, mils (default 40)"`
-	PadW    float64      `json:"pad_w,omitempty"`
-	PadH    float64      `json:"pad_h,omitempty"`
-	Nets    []string     `json:"nets,omitempty" jsonschema:"net per generated pin, in pin order"`
-	Value   string       `json:"value,omitempty"`
-	Package string       `json:"package,omitempty"`
-	Session string       `json:"session,omitempty"`
+	Name     string       `json:"name" jsonschema:"refdes of the new part"`
+	X        float64      `json:"x" jsonschema:"centre, mils, the board as shown"`
+	Y        float64      `json:"y"`
+	Side     string       `json:"side,omitempty" jsonschema:"top (default) or bottom"`
+	Rotation float64      `json:"rotation,omitempty" jsonschema:"any angle, degrees counter-clockwise as shown (45 for a diagonal part)"`
+	Pins     []addPartPin `json:"pins,omitempty" jsonschema:"explicit pins; or give count+layout"`
+	Count    int          `json:"count,omitempty" jsonschema:"pin count for a generated layout"`
+	Preset   string       `json:"preset,omitempty" jsonschema:"a footprint preset: R-0201 R-0402 R-0603 R-0805 R-1206, C-… (same sizes), L-0603 L-0805 L-1008 L-4x4mm, FB-0402, F-0603, D-SOD323, D-SOD523, Q-SOT23, U-SOT23-5, U-SOT23-6, U-SOIC8, U-TSSOP14, U-QFN16, U-QFN32, U-QFN48, U-BGA; other fields override it"`
+	Layout   string       `json:"layout,omitempty" jsonschema:"row | dual | quad | grid | sot23"`
+	Span     float64      `json:"span,omitempty" jsonschema:"dual/sot23: distance between the two pin rows; quad: between opposite sides (mils)"`
+	Rows     int          `json:"rows,omitempty" jsonschema:"grid (BGA): rows"`
+	Cols     int          `json:"cols,omitempty" jsonschema:"grid (BGA): columns"`
+	Hole     int          `json:"hole,omitempty" jsonschema:"grid (BGA): balls a side left out in the centre"`
+	Pitch    float64      `json:"pitch,omitempty" jsonschema:"pin pitch, mils (default 40)"`
+	PadW     float64      `json:"pad_w,omitempty"`
+	PadH     float64      `json:"pad_h,omitempty"`
+	Nets     []string     `json:"nets,omitempty" jsonschema:"net per generated pin, in pin order"`
+	Value    string       `json:"value,omitempty"`
+	Package  string       `json:"package,omitempty"`
+	Session  string       `json:"session,omitempty"`
 }
 
 func (a addPartArgs) session() string { return a.Session }
@@ -136,11 +137,11 @@ func registerEditTools(s *mcp.Server, b *Bridge, gate func(context.Context) bool
 	liveTool[netlistArgs](s, b, "board_netlist", "Every part of the active board with every pin's net in one compact list: [refdes, side, value, [[pin, net], …]]. For tools that match a schematic or a netlist against the board.", "board_netlist", true, nil)
 	liveTool[pdfWordsArgs](s, b, "pdf_page_words", "The words of a page of an open PDF with their positions (PDF points, origin top-left). match filters by regular expression. Use it to read where reference designators sit on a placement drawing, or which labels sit next to which pins on a schematic.", "pdf_page_words", true, nil)
 
-	liveTool[editModeArgs](s, b, "edit_mode", "Turn the board editor on or off for the user, and pick its tool (select, move, place).", "edit_mode", false, gate)
-	liveToolTimeout[editBatchArgs](s, b, "edit_batch", "Apply many edits in one call: rename parts and nets, set value/package/description/note, reassign a pin's net, name pins, rotate, change side, delete. Applied in order; ops that fail are reported by index and the rest still apply. One call can carry thousands of renames. Undo with edit_undo.", "edit_batch", false, gate, bridgeRenderTimeout)
+	liveTool[editModeArgs](s, b, "edit_mode", "Open or close the board editor's panel for the user, and pick its tool (select, move, place). Edits work without it.", "edit_mode", false, gate)
+	liveToolTimeout[editBatchArgs](s, b, "edit_batch", "Apply many edits in one call: rename parts and nets, set value/package/description/note, reassign a pin's net, name pins, rotatePart (deg, any angle, counter-clockwise as shown), flipPart (over to the other side, pads mirrored), setPartSide (only corrects the side it is listed on), deletePart. Applied in order; ops that fail are reported by index and the rest still apply. One call can carry thousands of renames. Undo with edit_undo.", "edit_batch", false, gate, bridgeRenderTimeout)
 	liveTool[movePartArgs](s, b, "move_part", "Move a part on the active board, by dx/dy or to x/y (mils, as part_geometry reports). Its pads move with it; traces stay.", "move_part", false, gate)
 	liveTool[addPartArgs](s, b, "add_part", "Add a part to the active board: name, centre x/y, side, and either explicit pins (number, offset, net) or count+layout (row, dual, quad, grid) with optional nets per pin. Nets may be existing names (joins that net) or new ones.", "add_part", false, gate)
-	liveTool[stepsArgs](s, b, "edit_undo", "Undo the last edit(s) on the active board.", "edit_undo", false, gate)
+	liveTool[stepsArgs](s, b, "edit_undo", "Undo your own last edit(s) on the active board. Stops at an edit the user made; the user undoes those.", "edit_undo", false, gate)
 	liveTool[stepsArgs](s, b, "edit_redo", "Redo edit(s) undone with edit_undo.", "edit_redo", false, gate)
-	liveToolTimeout[exportArgs](s, b, "edit_export_kicad", "Write the edited board as a KiCad .kicad_pcb (all copper layers, traces, vias, parts with nets and values). With save_to_library it is stored in the library's incoming folder and can be opened from there.", "edit_export_kicad", false, gate, bridgeRenderTimeout)
+	liveToolTimeout[exportArgs](s, b, "edit_export_kicad", "Write the edited board as a KiCad .kicad_pcb (all copper layers, traces, vias, parts with nets and values). With save_to_library it is stored in the library's incoming folder under a new dated name; without it nothing is saved and the answer only describes the file. The answer says what the format cannot carry and whether the file read back as the same board.", "edit_export_kicad", false, gate, bridgeRenderTimeout)
 }
