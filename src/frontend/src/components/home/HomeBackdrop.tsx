@@ -37,6 +37,8 @@ import { sessionRant } from './rants';
 import { renderMarkdown } from './markdown';
 import instructionsMd from './instructions.md?raw';
 import { hdrTileUrl } from '../../renderer/hdr-selection-outline';
+import { CommandCenter } from './CommandCenter';
+import './command-center.css';
 
 /**
  * A sentence with markup inside it (a bold count, a `<code>` path, a button):
@@ -1226,6 +1228,7 @@ export function HomeBackdrop() {
     <div className={`home-backdrop${visible ? '' : ' hidden'}`} aria-hidden={!visible}>
       <div className="home-backdrop-scroll">
         <div className="home-backdrop-inner">
+          <CommandCenter />
           <Banner />
           <div className="home-ui-scale-row">
             <HomeLanguageCard />
