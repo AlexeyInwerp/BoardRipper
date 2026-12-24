@@ -266,6 +266,8 @@ func TestVaultACLInheritanceAndDenyPrecedence(t *testing.T) {
 	ctx:=context.Background()
 	testBootstrap(t,s,accounts)
 	userID,err:=s.dbUserID(ctx,"repair1"); if err!=nil { t.Fatal(err) }
+	restrictedRole,err:=s.CreateRole(ctx,"acl_restricted","ACL test role without default Vault grants"); if err!=nil { t.Fatal(err) }
+	if err:=s.AssignUserRole(ctx,userID,restrictedRole); err!=nil { t.Fatal(err) }
 
 	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"user",SubjectID:fmt.Sprint(userID),ResourcePath:"Apple",Permission:"read",Effect:"allow",Inherit:true}); err!=nil { t.Fatal(err) }
 	if ok,err:=s.CheckVaultAccess(ctx,userID,"Apple/MacBook/820-0001.brd","read"); err!=nil || !ok { t.Fatalf("inherited allow: allowed=%v err=%v",ok,err) }
