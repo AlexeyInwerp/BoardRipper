@@ -3,8 +3,8 @@
 ## 1. Prepare the Server PC
 
 1. Install **DTIT Central Server Setup** on the Main Windows PC.
-2. From Start Menu, run **Initialize DTIT License Server**. It opens a graphical wizard and may request Windows UAC approval.
-3. Start **DTIT License Server** and **DTIT Central Server** from Start Menu.
+2. From Start Menu, run **Initialize DTIT License Server**. It opens a graphical wizard, may request Windows UAC approval, and starts the License Server when provisioning succeeds.
+3. The Central Server starts automatically after installation. Use the Start Menu controls only if you need to restart it.
 4. Use **Export Central Server Certificate** and **Export License Server Certificate** to export the public `.crt` files.
 5. Open the administration site using **Open Central Server Manager**.
 
