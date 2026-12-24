@@ -3,7 +3,7 @@
 ## ১. Server PC প্রস্তুত করুন
 
 1. Windows Server/Main PC-তে **DTIT Central Server Setup** ইনস্টল করুন।
-2. Start Menu থেকে **Initialize DTIT License Server** চালান। এটি graphical wizard; প্রয়োজন হলে Windows UAC approval চাইবে।
+2. Start Menu থেকে **Initialize DTIT License Server** চালান। এটি graphical wizard; প্রয়োজন হলে Windows UAC approval চাইবে। সফল হলে License Server নিজে থেকেই চালু হবে।
 3. Start Menu থেকে **Start DTIT License Server** এবং **Start DTIT Central Server** চালান।
 4. **Export Central Server Certificate** এবং **Export License Server Certificate** দিয়ে public `.crt` ফাইল দুটি আলাদা করে export করুন।
 5. Server Manager চালু করতে Start Menu থেকে **Open Central Server Manager** নির্বাচন করুন।
