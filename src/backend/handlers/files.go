@@ -671,8 +671,16 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("download") == "1" {
 		disposition = "attachment"
 	}
+	contentType := "application/octet-stream"
+	switch h.extensionType(safeName) {
+	case "board": contentType = "text/plain; charset=utf-8"
+	case "pdf": contentType = "application/pdf"
+	case "image": contentType = safeImageContentType(strings.ToLower(filepath.Ext(safeName)))
+	case "bios": contentType = "application/octet-stream"
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
-	if accessPermission == "download" { h.serveAudited(w,r,filePath,"text/plain; charset=utf-8","file_download",safeName) } else { serveFileEager(w,r,filePath,"text/plain; charset=utf-8") }
+	if accessPermission == "download" { h.serveAudited(w,r,filePath,contentType,"file_download",safeName) } else { serveFileEager(w,r,filePath,contentType) }
 }
 
 // GetByPath serves files from subdirectories within dataDir.
@@ -714,6 +722,10 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 
 	safeName := filepath.Base(relPath)
 	ext := strings.ToLower(filepath.Ext(safeName))
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
 
 	// Determine content type
 	contentType := "application/octet-stream"
@@ -733,6 +745,7 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("download") == "1" {
 		disposition = "attachment"
 	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
 	if accessPermission == "download" { h.serveAudited(w,r,filePath,contentType,"file_download",relPath) } else { serveFileEager(w,r,filePath,contentType) }
 }
