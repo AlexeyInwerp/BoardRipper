@@ -39,7 +39,7 @@ function fixture() {
 
 test('accepts a valid server-signed trial bound to this installation', () => {
   const f = fixture(); try {
-    assert.equal(verifyTrialToken(f.token(), f.publicKey, f.fingerprint).status, 'trial_active');
+    assert.equal(verifyTrialToken(f.token(), f.publicKey, f.fingerprint, Date.UTC(2026, 0, 1)).status, 'trial_active');
   } finally { f.cleanup(); }
 });
 
