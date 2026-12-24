@@ -52,6 +52,7 @@ Name: "{group}\Initialize DTIT License Server"; Filename: "powershell.exe"; Para
 Name: "{group}\Start DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Start-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Export License Server Certificate"; Filename: "powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\license\Export-DTIT-License-Certificate-UI.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Export Central Server Certificate"; Filename: "powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\scripts\Export-DTIT-Central-Certificate-UI.ps1"""; WorkingDir: "{app}"
+Name: "{group}\Open Central Server Manager"; Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\Open-DTIT-Central-Manager.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Stop DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Stop-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Central Server Data Folder"; Filename: "{commonappdata}\DTIT\Central"
 Name: "{group}\License Server Data Folder"; Filename: "{commonappdata}\DTIT\License"
