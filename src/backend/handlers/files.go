@@ -95,9 +95,12 @@ func (h *FileHandler) SetACLChecker(fn func(context.Context, int64, string, stri
 func (h *FileHandler) SetAuditRecorder(fn func(*http.Request, string, string, int)) { h.audit = fn }
 
 func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
+	// Non-central/local mode has no central ACL provider and retains its existing
+	// local authorization behavior. Central mode installs the checker at startup.
+	if h.aclCheck == nil { return true }
 	p,ok:=centralauth.FromContext(r.Context())
 	allowed:=ok
-	if allowed && h.aclCheck!=nil && p.Role!=centralauth.RoleSuperAdmin {
+	if allowed && p.Role!=centralauth.RoleSuperAdmin {
 		allowed=h.aclCheck(r.Context(),p.ID,filepath.ToSlash(relPath),permission)
 	}
 	if h.audit!=nil && ok {
