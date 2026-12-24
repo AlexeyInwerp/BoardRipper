@@ -126,6 +126,19 @@ describe('diagonal parts', () => {
     }
   });
 
+  it('takes the silkscreen of the part along, and leaves the neighbours alone', () => {
+    const base = load();
+    const u = base.parts.find(p => p.name === 'U2')!, r = base.parts.find(p => p.name === 'R9')!;
+    const frame = (p: typeof u) => ({ side: p.side as 'top' | 'bottom', points: [{ x: p.bounds.minX, y: p.bounds.minY }, { x: p.bounds.maxX, y: p.bounds.minY }, { x: p.bounds.maxX, y: p.bounds.maxY }] });
+    base.silkscreen = [frame(u), frame(r)];
+    const moved = applyEdits(base, [{ op: 'movePart', part: u.editKey!, dx: 40, dy: 0 }]);
+    expect(moved.silkscreen![0].points[0].x).toBeCloseTo(u.bounds.minX + 40);
+    expect(moved.silkscreen![1]).toBe(base.silkscreen[1]);
+    const gone = applyEdits(base, [{ op: 'deletePart', part: u.editKey! }]);
+    expect(gone.silkscreen).toEqual([base.silkscreen[1]]);
+    expect(gone.pads!.length).toBe(base.pads!.length - u.pins.length);
+  });
+
   it('reads the angle of a diagonal part whose file stores none', () => {
     const base = load();
     for (const id of ['R-0402', 'Q-SOT23', 'U-SOIC8', 'U-QFN16', 'U-BGA']) {

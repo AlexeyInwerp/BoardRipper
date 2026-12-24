@@ -42,6 +42,14 @@ const inBox = (b: BBox, x: number, y: number, pad = 0.5): boolean =>
 const flipSide = <S extends 'top' | 'bottom' | 'both'>(s: S): S =>
   (s === 'top' ? 'bottom' : s === 'bottom' ? 'top' : s) as S;
 
+/** Mirroring a part turns its angle the other way round. */
+const mirrorDeg = <T extends number | undefined>(d: T): T => (d ? (360 - (d % 360)) % 360 : d) as T;
+/** The fields of a pin that a mirror changes besides its place. */
+const mirrorPad = (pin: Pin, pt: (p: Point) => Point): Partial<Pin> => ({
+  ...(pin.padAngleDeg ? { padAngleDeg: mirrorDeg(pin.padAngleDeg) } : {}),
+  ...(pin.padPolygon ? { padPolygon: pin.padPolygon.map(pt) } : {}),
+});
+
 export function deriveBoardView(
   board: BoardData,
   foldMode: FoldMode,
@@ -150,8 +158,9 @@ function derivePack(
       side: flipSide(pin.side),
       position: mirrorPt(pin.position, bi),
       ...(pin.padBounds ? { padBounds: mirrorBox(pin.padBounds, bi) } : {}),
+      ...mirrorPad(pin, q => mirrorPt(q, bi)),
     }));
-    return { ...part, side: flipSide(part.side), origin: mirrorPt(part.origin, bi), bounds: mirrorBox(part.bounds, bi), pins };
+    return { ...part, angleDeg: mirrorDeg(part.angleDeg), side: flipSide(part.side), origin: mirrorPt(part.origin, bi), bounds: mirrorBox(part.bounds, bi), pins };
   });
 
   const traces = board.traces?.flatMap(t => {
@@ -165,7 +174,7 @@ function derivePack(
     if (!keepIdx(bi)) return [];
     if (!swapSet.has(bi)) return [p];
     return [{
-      ...p, side: flipSide(p.side), bounds: mirrorBox(p.bounds, bi),
+      ...p, side: flipSide(p.side), bounds: mirrorBox(p.bounds, bi), angleDeg: mirrorDeg(p.angleDeg),
       ...(p.polygon ? { polygon: p.polygon.map(q => mirrorPt(q, bi)) } : {}),
     }];
   });
@@ -247,11 +256,14 @@ function derivePackAllSides(board: BoardData, boards: Board[], sel: number | nul
     const b = bi >= 0 ? boards[bi] : null;
     if (!b) return part;
     const mirror = part.side === 'bottom';
+    const turned = mirror && !!b.fold && b.fold.offset === undefined;   // a slid half was never mirrored
     const pins: Pin[] = part.pins.map(pin => ({
       ...pin, position: unfoldPt(pin.position, b, mirror),
       ...(pin.padBounds ? { padBounds: unfoldBox(pin.padBounds, b, mirror) } : {}),
+      ...(pin.padPolygon ? { padPolygon: pin.padPolygon.map(q => unfoldPt(q, b, mirror)) } : {}),
+      ...(turned && pin.padAngleDeg ? { padAngleDeg: mirrorDeg(pin.padAngleDeg) } : {}),
     }));
-    return { ...part, origin: unfoldPt(part.origin, b, mirror), bounds: unfoldBox(part.bounds, b, mirror), pins };
+    return { ...part, ...(turned ? { angleDeg: mirrorDeg(part.angleDeg) } : {}), origin: unfoldPt(part.origin, b, mirror), bounds: unfoldBox(part.bounds, b, mirror), pins };
   });
   const traces = board.traces?.flatMap(t => {
     const bi = boardAt((t.start.x + t.end.x) / 2, (t.start.y + t.end.y) / 2);
@@ -267,7 +279,7 @@ function derivePackAllSides(board: BoardData, boards: Board[], sel: number | nul
     const b = bi >= 0 ? boards[bi] : null;
     if (!b) return [p];
     const m = p.side === 'bottom';
-    return [{ ...p, bounds: unfoldBox(p.bounds, b, m), ...(p.polygon ? { polygon: p.polygon.map(q => unfoldPt(q, b, m)) } : {}) }];
+    return [{ ...p, bounds: unfoldBox(p.bounds, b, m), ...(m && b.fold && b.fold.offset === undefined ? { angleDeg: mirrorDeg(p.angleDeg) } : {}), ...(p.polygon ? { polygon: p.polygon.map(q => unfoldPt(q, b, m)) } : {}) }];
   });
   const silkscreen = board.silkscreen?.flatMap(s => {
     const p0 = s.points[0];
@@ -334,8 +346,8 @@ function deriveLegacy(board: BoardData, foldMode: FoldMode, selectedBoardIndex: 
         ? { minX: 2 * f.axis - part.bounds.maxX, maxX: 2 * f.axis - part.bounds.minX, minY: part.bounds.minY, maxY: part.bounds.maxY }
         : { minX: part.bounds.minX, maxX: part.bounds.maxX, minY: 2 * f.axis - part.bounds.maxY, maxY: 2 * f.axis - part.bounds.minY }
       : part.bounds;
-    const pins: Pin[] = part.pins.map(pin => ({ ...pin, side: 'top' as const, position: mirror ? mirrorPt(pin.position) : pin.position }));
-    return { ...part, side: 'top', origin: mirror ? mirrorPt(part.origin) : part.origin, bounds, pins };
+    const pins: Pin[] = part.pins.map(pin => ({ ...pin, side: 'top' as const, position: mirror ? mirrorPt(pin.position) : pin.position, ...(mirror ? mirrorPad(pin, mirrorPt) : {}) }));
+    return { ...part, ...(mirror ? { angleDeg: mirrorDeg(part.angleDeg) } : {}), side: 'top', origin: mirror ? mirrorPt(part.origin) : part.origin, bounds, pins };
   });
 
   let traces = board.traces;

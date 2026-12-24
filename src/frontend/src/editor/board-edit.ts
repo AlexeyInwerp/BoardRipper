@@ -18,7 +18,7 @@
  * Pure: no stores, no DOM. Copy-on-write — the input board is never mutated,
  * parts that no op touched are shared with it.
  */
-import type { BoardData, Part, Pin, Pad, Point, BBox, PadShape } from '../parsers/types';
+import type { BoardData, Part, Pin, Point, BBox, PadShape, SilkscreenPath } from '../parsers/types';
 import { buildNets, computeBBox } from '../parsers/types';
 
 export type PartKey = string;
@@ -138,6 +138,13 @@ function padBox(c: Point, w: number, h: number, deg: number, round: boolean): BB
     hh = (w * sin + h * cos) / 2;
   }
   return { minX: c.x - hw, maxX: c.x + hw, minY: c.y - hh, maxY: c.y + hh };
+}
+
+const silkBoxes = new WeakMap<SilkscreenPath, BBox>();
+function silkBox(s: SilkscreenPath): BBox {
+  let b = silkBoxes.get(s);
+  if (!b) { b = computeBBox(s.points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y))); silkBoxes.set(s, b); }
+  return b;
 }
 
 /** The corners of a w × h pad turned by `deg` about its centre. */
@@ -312,6 +319,35 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
     return { part, index };
   };
 
+  let silk = board.silkscreen;
+  /** Silkscreen drawn for a part: the file keeps no link, so it is what lies
+   *  within the part's own box on its side — and not within a smaller part's,
+   *  so a shield does not take the outlines of what stands under it. */
+  const silkOf = (part: Part): Set<SilkscreenPath> => {
+    const out = new Set<SilkscreenPath>();
+    if (!silk?.length || !part.pins.length) return out;
+    const reach = (p: Part): BBox => {
+      let e = 10;
+      for (const q of p.pins) e = Math.max(e, (q.padWidth && q.padHeight ? Math.max(q.padWidth, q.padHeight) / 2 : q.radius) + 10);
+      const b = p.bounds, cap = Math.max(20, 0.35 * Math.max(b.maxX - b.minX, b.maxY - b.minY));
+      e = Math.min(e, cap) + 5;
+      return { minX: b.minX - e, minY: b.minY - e, maxX: b.maxX + e, maxY: b.maxY + e };
+    };
+    const within = (a: BBox, b: BBox) => a.minX >= b.minX && a.maxX <= b.maxX && a.minY >= b.minY && a.maxY <= b.maxY;
+    const size = (b: BBox) => (b.maxX - b.minX) * (b.maxY - b.minY);
+    const own = reach(part);
+    for (const path of silk) if (path.side === part.side && within(silkBox(path), own)) out.add(path);
+    if (!out.size) return out;
+    for (const q of parts) {
+      if (q === part || q.side !== part.side || !q.pins.length || q.editKey === part.editKey) continue;
+      if (q.bounds.minX > own.maxX || q.bounds.maxX < own.minX || q.bounds.minY > own.maxY || q.bounds.maxY < own.minY) continue;
+      const r = reach(q);
+      if (size(r) >= size(own)) continue;
+      for (const path of [...out]) if (within(silkBox(path), r)) out.delete(path);
+    }
+    return out;
+  };
+
   /**
    * Move a part's pins and the free pads under them through one rigid map.
    * `pt` maps a point, `ang` a pad angle; `side` puts the copper on that side.
@@ -320,6 +356,8 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
    */
   const transform = (part: Part, pt: (p: Point) => Point, ang: (a: number) => number, side?: 'top' | 'bottom') => {
     const turned = ang(0) !== 0 || ang(1) !== 1;
+    const art = silkOf(part);
+    if (art.size) silk = silk!.map(s => (art.has(s) ? { points: s.points.map(q => (Number.isNaN(q.x) ? q : pt(q))), side: side ?? s.side } : s));
     const under = part.pins.map(pin => padsAt(pin.position.x, pin.position.y, pin.side));
     const box = (b: BBox, c: Point, nc: Point, dims: { w: number; h: number } | null, a: number, round: boolean, poly?: Point[]): BBox => {
       if (!turned) return shiftBox(b, nc.x - c.x, nc.y - c.y);
@@ -498,7 +536,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
         if (!isFinite(deg)) throw new EditError('a new part needs a numeric angle');
         part.angleDeg = 0;
         // Its pins carry their own pads: no free pad under them is its.
-        if (deg % 360 !== 0) { const free = pads; pads = undefined; turn(part, deg); pads = free; }
+        if (deg % 360 !== 0) { const free = pads, art = silk; pads = undefined; silk = undefined; turn(part, deg); pads = free; silk = art; }
         parts.push(part);
         owned.add(part);
         keyIndex.set(key, parts.length - 1);
@@ -510,6 +548,8 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
         if (index === undefined) throw new EditError(`no part with key ${op.part}`);
         const gone = parts[index];
         gone.pins.forEach((p, k) => p.net && netIndex.get(p.net)?.delete(`${gone.editKey}#${k}`));
+        const art = silkOf(gone);
+        if (art.size) silk = silk!.filter(s => !art.has(s));
         // Its own copper goes with it; a pad the file says stands alone stays.
         if (pads) {
           const drop = new Set<number>();
@@ -556,6 +596,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
     for (const j of under) pads![j] = { ...pads![j], net: pin.net };
   }
   if (pads !== board.pads) out.pads = pads;
+  if (silk !== board.silkscreen) out.silkscreen = silk;
   return out;
 }
 
@@ -583,4 +624,3 @@ export function isEditOp(x: unknown): x is EditOp {
   return !!x && typeof x === 'object' && typeof (x as { op?: unknown }).op === 'string';
 }
 
-export type { Pad };

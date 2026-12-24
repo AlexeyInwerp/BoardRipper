@@ -177,7 +177,11 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     top-to-bottom and is put back about the BRDOUT height (pins, part boxes,
 //     nails); the Y direction comes from the writer, not the outline's winding
 //     (120 of 505 such files were mirrored as a whole).
-const PARSER_VERSION = 121;
+// 122: XZZ — pad angles are mirrored with the bottom half they belong to
+//     (diagonal parts on folded bottoms were tilted the wrong way). KiCad
+//     files written by the editor carry diode readings, free copper, polygon
+//     pads and via sizes.
+const PARSER_VERSION = 122;
 
 interface CachedBoard {
   key: string;

@@ -1776,6 +1776,12 @@ interface PackResult {
  *
  *  Returns null when there are fewer than two loops; `boards` is empty when
  *  nothing paired (the caller then runs the legacy single-outline path). */
+/** A pad's angle after its board half was mirrored: the turn runs the other
+ *  way. Without it every diagonal part on a folded bottom half was drawn
+ *  tilted against its own pins (2026-12-24: 82 of the 91 bottom chips at
+ *  angles that can show it, over 75 files; a slid half keeps its angles). */
+const mirroredAngle = (deg: number) => (deg ? (360 - (deg % 360)) % 360 : deg);
+
 function foldBoardPack(args: {
   segments: Segment[]; comps: OutlineComponent[]; parts: PartData[];
   rawTraces: RawTrace[]; vias: ViaData[]; silk: Segment[]; testPads: TestPadData[];
@@ -1988,7 +1994,7 @@ function foldBoardPack(args: {
       if (!c || !isBottom(c.x, c.y)) continue;
       pd.side = 'bottom';
       mirroredParts++;
-      for (const p of pd.pins) mx(p);
+      for (const p of pd.pins) { mx(p); if (off === undefined) p.padAngleDeg = mirroredAngle(p.padAngleDeg); }
       for (const s of pd.silkLines) {
         if (dim === 'x') { s.x1 = fv(s.x1); s.x2 = fv(s.x2); }
         else             { s.y1 = fv(s.y1); s.y2 = fv(s.y2); }
@@ -2007,7 +2013,7 @@ function foldBoardPack(args: {
     });
     testPads.forEach((tp, i) => {
       if (tpBoard[i] !== bi) return;
-      if (isBottom(tp.x, tp.y)) { tp.side = 'bottom'; mx(tp); } else tp.side = 'top';
+      if (isBottom(tp.x, tp.y)) { tp.side = 'bottom'; mx(tp); if (off === undefined) tp.padAngleDeg = mirroredAngle(tp.padAngleDeg); } else tp.side = 'top';
     });
     for (const ci of [b.bottom, ...cutoutsOf(b.bottom)]) for (const si of comps[ci].segIdxs) if (!seamSegs.has(si)) dropSeg.add(si);
   });
@@ -2361,6 +2367,7 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
       const isBottom = fold.lowerIsBottom ? c < fold.axis : c > fold.axis;
       if (isBottom) {
         pd.side = 'bottom';
+        for (const p of pd.pins) p.padAngleDeg = mirroredAngle(p.padAngleDeg);
         if (fold.dim === 'x') {
           for (const p of pd.pins) p.x = 2 * fold.axis - p.x;
           for (const s of pd.silkLines) { s.x1 = 2 * fold.axis - s.x1; s.x2 = 2 * fold.axis - s.x2; }
@@ -2394,6 +2401,7 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
       const isBottom = fold.lowerIsBottom ? c < fold.axis : c > fold.axis;
       tp.side = isBottom ? 'bottom' : 'top';
       if (!isBottom) continue;
+      tp.padAngleDeg = mirroredAngle(tp.padAngleDeg);
       if (fold.dim === 'x') tp.x = 2 * fold.axis - tp.x;
       else                  tp.y = 2 * fold.axis - tp.y;
     }
@@ -2578,10 +2586,10 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
 
       if (axis === 'x') {
         for (const pd of partDataList) {
-          for (const p of pd.pins) p.x = -p.x;
+          for (const p of pd.pins) { p.x = -p.x; p.padAngleDeg = mirroredAngle(p.padAngleDeg); }
           for (const s of pd.silkLines) { s.x1 = -s.x1; s.x2 = -s.x2; }
         }
-        for (const tp of testPads) tp.x = -tp.x;
+        for (const tp of testPads) { tp.x = -tp.x; tp.padAngleDeg = mirroredAngle(tp.padAngleDeg); }
         for (const vd of viasRaw) vd.x = -vd.x;
         for (const s of segments) { s.p1.x = -s.p1.x; s.p2.x = -s.p2.x; }
         for (const s of silkSegments) { s.p1.x = -s.p1.x; s.p2.x = -s.p2.x; }
@@ -2598,10 +2606,10 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
         }
       } else {
         for (const pd of partDataList) {
-          for (const p of pd.pins) p.y = -p.y;
+          for (const p of pd.pins) { p.y = -p.y; p.padAngleDeg = mirroredAngle(p.padAngleDeg); }
           for (const s of pd.silkLines) { s.y1 = -s.y1; s.y2 = -s.y2; }
         }
-        for (const tp of testPads) tp.y = -tp.y;
+        for (const tp of testPads) { tp.y = -tp.y; tp.padAngleDeg = mirroredAngle(tp.padAngleDeg); }
         for (const vd of viasRaw) vd.y = -vd.y;
         for (const s of segments) { s.p1.y = -s.p1.y; s.p2.y = -s.p2.y; }
         for (const s of silkSegments) { s.p1.y = -s.p1.y; s.p2.y = -s.p2.y; }

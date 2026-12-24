@@ -1402,6 +1402,10 @@ body {
 .quick-menu-choice-opt { all: unset; box-sizing: border-box; cursor: pointer; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border); color: var(--text-secondary); font-size: 11px; line-height: 16px; white-space: nowrap; }
 .quick-menu-choice-opt:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 .quick-menu-choice-opt.on { color: var(--accent-contrast, #111); background: var(--accent); border-color: var(--accent); }
+.quick-menu[data-testid="edit-menu"] .quick-menu-choice { padding-top: 1px; padding-bottom: 1px; }
+.quick-menu[data-testid="edit-menu"] button.quick-menu-choice-opt { display: inline-block; width: auto; min-width: 0; padding: 2px 7px; border: 1px solid transparent; }
+.quick-menu[data-testid="edit-menu"] button.quick-menu-choice-opt:hover { border-color: var(--accent); }
+@media (pointer: coarse) { .quick-menu[data-testid="edit-menu"] button.quick-menu-choice-opt { padding: 7px 9px; } }
 .quick-menu-choice-opt.swatch { width: 18px; height: 18px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .quick-menu-choice-opt.swatch.on { border-color: var(--text-primary); background: var(--sw); }
 .quick-menu-choice-opt:disabled { opacity: 0.4; cursor: default; }
@@ -10983,7 +10987,7 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .edit-ghost { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 6; }
 .edit-ghost path { fill: color-mix(in srgb, var(--accent) 45%, transparent); stroke: var(--accent); stroke-width: 1.25; }
 .edit-chip {
-  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 12; max-width: calc(100% - 24px); box-sizing: border-box;
+  position: absolute; left: 10px; bottom: 38px; z-index: 12; max-width: calc(100% - 20px); box-sizing: border-box;
   display: flex; align-items: center; gap: 7px; padding: 4px 5px 4px 10px; border-radius: 14px; font-size: 12px;
   background: var(--surface, #1b2430); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }

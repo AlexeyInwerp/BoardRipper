@@ -4234,6 +4234,10 @@ export class BoardRenderer {
   } | null {
     if (!this.viewport || !this.activeScene || !this.board) return null;
     const mat = (c: Container): [number, number, number, number, number, number] => {
+      // Pixi fills localTransform while rendering; a scene built a moment ago
+      // still reads as identity, and the map then drew the board unflipped
+      // until something else repainted it.
+      c.updateLocalTransform();
       const t = c.localTransform;
       return [t.a, t.b, t.c, t.d, t.tx, t.ty];
     };
