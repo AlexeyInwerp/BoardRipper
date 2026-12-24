@@ -73,6 +73,42 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Fil
 Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-NetFirewallRule -DisplayName 'DTIT Central LAN TCP 8787' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; Get-NetFirewallRule -DisplayName 'DTIT License LAN TCP 8788' -ErrorAction SilentlyContinue | Remove-NetFirewallRule"""; Flags: runhidden waituntilterminated
 
 [Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  PowerShellExe: String;
+  StopScript: String;
+begin
+  Result := '';
+  PowerShellExe := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+
+  { Stop existing processes before replacing locked binaries during upgrade.
+    On a first install the old scripts do not exist, so this is a no-op. }
+  StopScript := ExpandConstant('{app}\scripts\Stop-DTIT-Central-Server.ps1');
+  if FileExists(StopScript) then begin
+    if not Exec(PowerShellExe, '-NoProfile -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then begin
+      Result := 'Could not start the Central Server stop operation. Close DTIT Central Server and retry.';
+      exit;
+    end;
+    if ResultCode <> 0 then begin
+      Result := 'Central Server could not be stopped safely. Review its process state before upgrading.';
+      exit;
+    end;
+  end;
+
+  StopScript := ExpandConstant('{app}\license\Stop-DTIT-License-Server.ps1');
+  if FileExists(StopScript) then begin
+    if not Exec(PowerShellExe, '-NoProfile -ExecutionPolicy Bypass -File "' + StopScript + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then begin
+      Result := 'Could not start the License Server stop operation. Close DTIT License Server and retry.';
+      exit;
+    end;
+    if ResultCode <> 0 then begin
+      Result := 'License Server could not be stopped safely. Review its process state before upgrading.';
+      exit;
+    end;
+  end;
+end;
+
 function InitializeSetup(): Boolean;
 begin
   Result := True;
