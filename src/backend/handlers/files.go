@@ -213,6 +213,7 @@ func resolveWithinRoot(root, relPath string) (string, error) {
 // still returns 200, since the next full scan reconciles it.
 func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes)
+	if !h.allowed(r, incomingSubdir, "upload") { http.Error(w, "Upload permission denied", http.StatusForbidden); return }
 
 	file, header, err := r.FormFile("file")
 	if err != nil {
@@ -554,6 +555,7 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 		if entry.IsDir() {
 			continue
 		}
+		if !h.allowed(r, entry.Name(), "read") { continue }
 		if !databank.IsSupportedFile(entry.Name()) {
 			continue
 		}
@@ -589,6 +591,7 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
+	if !h.allowed(r, safeName, "read") { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath := filepath.Join(h.dataDir, safeName)
 
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
@@ -624,6 +627,7 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	// Check scan root first (may be library_dir), then fall back to dataDir.
 	// resolveWithinRoot also blocks symlink-out-of-root escapes — necessary
 	// because os.Stat / os.Open follow symlinks transparently.
+	if !h.allowed(r, relPath, "read") { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath, err := resolveWithinRoot(h.scanRootFn(), relPath)
 	if err != nil {
 		filePath, err = resolveWithinRoot(h.dataDir, relPath)
@@ -803,6 +807,7 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
+	if !h.allowed(r, safeName, "delete") { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath := filepath.Join(h.dataDir, safeName)
 
 	if err := os.Remove(filePath); err != nil {
