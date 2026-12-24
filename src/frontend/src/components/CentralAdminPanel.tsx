@@ -37,6 +37,7 @@ export function CentralAdminPanel({ role }: { role: string }) {
   const [roleName,setRoleName]=useState('');
   const [roleDescription,setRoleDescription]=useState('');
   const [rolePermissions,setRolePermissions]=useState<string[]>([]);
+  const [editingRoleId,setEditingRoleId]=useState<number|null>(null);
   const [passwords,setPasswords]=useState<Record<number,string>>({});
   const [newUsername,setNewUsername]=useState('');
   const [newPassword,setNewPassword]=useState('');
@@ -101,6 +102,25 @@ export function CentralAdminPanel({ role }: { role: string }) {
       if(!response.ok) throw new Error(await response.text() || 'Role creation failed.');
       setRoleName(''); setRoleDescription(''); setRolePermissions([]); await load();
     } catch(e) { setError(e instanceof Error ? e.message : 'Role creation failed.'); setBusy(false); }
+  }
+
+  function beginEditRole(role:AdminRole) {
+    if (role.system) return;
+    setEditingRoleId(role.id);
+    setRoleName(role.name);
+    setRoleDescription(role.description);
+    setRolePermissions(role.permissions);
+  }
+
+  async function saveRolePermissions() {
+    if (editingRoleId===null) return;
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/roles/'+editingRoleId+'/permissions',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({permissions:rolePermissions})});
+      if(!response.ok) throw new Error(await response.text() || 'Role permission update failed.');
+      setEditingRoleId(null); setRoleName(''); setRoleDescription(''); setRolePermissions([]);
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Role permission update failed.'); setBusy(false); }
   }
 
   async function assignRole(user:AdminUser,roleID:number) {
@@ -196,9 +216,11 @@ export function CentralAdminPanel({ role }: { role: string }) {
         <section style={{display:'grid',gap:10}}>
           <h3 style={{margin:0,fontSize:14}}>Custom roles & permissions</h3>
           <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-            <input value={roleName} onChange={e=>setRoleName(e.target.value)} placeholder="Role name (e.g. boardviewer)" style={{flex:'1 1 180px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
-            <input value={roleDescription} onChange={e=>setRoleDescription(e.target.value)} placeholder="Description (optional)" style={{flex:'2 1 240px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
-            <button disabled={busy || roleName.trim().length<2} onClick={()=>void createRole()}>Create role</button>
+            <input value={roleName} disabled={editingRoleId!==null} onChange={e=>setRoleName(e.target.value)} placeholder="Role name (e.g. boardviewer)" style={{flex:'1 1 180px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <input value={roleDescription} disabled={editingRoleId!==null} onChange={e=>setRoleDescription(e.target.value)} placeholder="Description (optional)" style={{flex:'2 1 240px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            {editingRoleId!==null
+              ? <><button disabled={busy} onClick={()=>void saveRolePermissions()}>Save permission changes</button><button disabled={busy} onClick={()=>{setEditingRoleId(null);setRoleName('');setRoleDescription('');setRolePermissions([]);}}>Cancel</button></>
+              : <button disabled={busy || roleName.trim().length<2} onClick={()=>void createRole()}>Create role</button>}
           </div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:6}}>
             {Object.entries(permissionCatalog).map(([key,description])=><label key={key} style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,padding:7,border:'1px solid #334155',borderRadius:6}}>
@@ -206,10 +228,10 @@ export function CentralAdminPanel({ role }: { role: string }) {
               <span><strong>{key}</strong><br/><span style={{color:'#9ca3af'}}>{description}</span></span>
             </label>)}
           </div>
-          <div style={{fontSize:12,color:'#9ca3af'}}>Choose permissions before creating a role. Built-in roles are protected.</div>
+          <div style={{fontSize:12,color:'#9ca3af'}}>Create a role or edit permissions on an existing custom role. Built-in roles are protected.</div>
           <div style={{overflowX:'auto'}}>
-            <table style={table}><thead><tr>{['Role','Description','Permissions','Assigned users'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
-              <tbody>{roles.map(r=><tr key={r.id}><td style={cell}>{r.name}{r.system?' (system)':''}</td><td style={cell}>{r.description}</td><td style={cell}>{r.permissions.join(', ')||'No permissions'}</td><td style={cell}>{users.filter(u=>u.role_id===r.id).length}</td></tr>)}</tbody>
+            <table style={table}><thead><tr>{['Role','Description','Permissions','Assigned users','Actions'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
+              <tbody>{roles.map(r=><tr key={r.id}><td style={cell}>{r.name}{r.system?' (system)':''}</td><td style={cell}>{r.description}</td><td style={cell}>{r.permissions.join(', ')||'No permissions'}</td><td style={cell}>{users.filter(u=>u.role_id===r.id).length}</td><td style={cell}><button disabled={busy || r.system} onClick={()=>beginEditRole(r)}>{r.system?'Protected':'Edit permissions'}</button></td></tr>)}</tbody>
             </table>
           </div>
           <div style={{display:'grid',gap:6}}>
