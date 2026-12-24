@@ -39,6 +39,8 @@ Implementation status: **SOURCE CHANGES COMMITTED — CI/runtime verification pe
 - Verify Super Admin and regular-user direct API access, role changes, session revocation, and Vault ACL enforcement against the installed server.
 - Verify existing `dtit-licenses.db`, `signing-private.key`, `signing-public.der.b64`, `license-server-tls.key`, and offline Professional license remain unchanged through upgrade.
 
+The CI workflow uses a latest-revision release concurrency group so stale queued builds are cancelled when a newer source revision is pushed.
+
 ## Release rule
 
 A successful CI package is a build artifact, not proof of Windows LAN commissioning. Do not mark production release complete until the runtime and data-preservation checks above are recorded.
