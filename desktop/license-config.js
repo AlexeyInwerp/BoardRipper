@@ -15,9 +15,10 @@ function validatePublicKey(value) {
 function validateServerUrl(value) {
   if (typeof value !== 'string' || value.length > 2048) return '';
   try {
-    const url = new URL(value);
-    if (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) {
-      return url.toString().replace(/\/$/, '');
+    const url = new URL(value.trim());
+    if ((url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
+      && !url.username && !url.password && !url.hash) {
+      return url.toString().replace(/\/+$/, '');
     }
   } catch {}
   return '';
@@ -30,7 +31,7 @@ function loadLicenseConfig({ appPath, env = process.env, isPackaged = false } = 
   } catch {}
   const publicKey = validatePublicKey(isPackaged ? fileConfig.publicKey : (env.DTIT_LICENSE_PUBLIC_KEY || fileConfig.publicKey));
   const serverUrl = validateServerUrl(isPackaged ? fileConfig.serverUrl : (env.DTIT_LICENSE_SERVER_URL || fileConfig.serverUrl));
-  return Object.freeze({ publicKey, serverUrl, configured: !!(publicKey && serverUrl), offlineConfigured: !!publicKey });
+  return Object.freeze({ publicKey, serverUrl, configured: !!publicKey, offlineConfigured: !!publicKey });
 }
 
 module.exports = { validatePublicKey, validateServerUrl, loadLicenseConfig };
