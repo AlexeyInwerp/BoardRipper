@@ -764,6 +764,122 @@ function compactLine(c: PdfIndexProgress['compact'], startError: string | null, 
   return t('settings.server.compactDone', 'Compacted {before} → {after} in {mins} min.', { before: gb(c.size_before), after: gb(c.size_after), mins });
 }
 
+type LibraryFileExtension = {
+  extension: string;
+  file_type: 'board' | 'pdf' | 'bios' | 'image';
+  enabled: boolean;
+  read_only: boolean;
+};
+
+function LibraryFileExtensionsEditor() {
+  const [items, setItems] = useState<LibraryFileExtension[]>([]);
+  const [draft, setDraft] = useState('');
+  const [fileType, setFileType] = useState<LibraryFileExtension['file_type']>('board');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(''); setNotice('');
+    try {
+      const response = await fetch('/api/admin/file-extensions', { cache: 'no-store', credentials: 'same-origin' });
+      if (!response.ok) {
+        if (response.status === 403) throw new Error('Super Admin access required to manage supported file extensions.');
+        if (response.status === 404) throw new Error('Extension management is available on the authenticated Central LAN server. This installation does not expose that API.');
+        throw new Error('Could not load file extensions (HTTP ' + response.status + ').');
+      }
+      const body = await response.json() as { extensions?: LibraryFileExtension[] };
+      if (!Array.isArray(body.extensions)) throw new Error('The server returned an invalid extension list.');
+      setItems(body.extensions);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load file extensions.');
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const add = useCallback(() => {
+    const raw = draft.trim().toLowerCase();
+    const extension = raw.startsWith('.') ? raw : '.' + raw;
+    if (!/^\.[a-z0-9][a-z0-9._-]{0,15}$/.test(extension)) {
+      setError('Enter a valid extension, for example .brd or .kicad_pcb.');
+      return;
+    }
+    if (['.exe','.dll','.com','.msi','.bat','.cmd','.ps1','.vbs','.js','.jse','.wsf','.scr','.sh','.php','.html','.htm','.svg'].includes(extension)) {
+      setError('Executable or active-content file extensions are not allowed.');
+      return;
+    }
+    if (items.some(item => item.extension.toLowerCase() === extension)) {
+      setError(extension + ' is already in the list.');
+      return;
+    }
+    setItems(current => [...current, {
+      extension, file_type: fileType, enabled: true,
+      read_only: fileType === 'pdf' || fileType === 'bios' || fileType === 'image',
+    }].sort((a, b) => a.extension.localeCompare(b.extension)));
+    setDraft(''); setError(''); setNotice('Extension added to the pending changes. Click Save to apply it.');
+  }, [draft, fileType, items]);
+
+  const save = useCallback(async () => {
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const response = await fetch('/api/admin/file-extensions', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ extensions: items }),
+      });
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || 'Could not save file extensions (HTTP ' + response.status + ').');
+      }
+      const body = await response.json() as { saved?: boolean };
+      if (!body.saved) throw new Error('The server did not confirm the save.');
+      setNotice('Supported file extensions saved. Run Scan now to index newly included files.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save file extensions.');
+    } finally { setSaving(false); }
+  }, [items]);
+
+  return (
+    <div className="settings-subsection" data-testid="library-file-extensions">
+      <div className="settings-subsection-label">Supported File Extensions</div>
+      <p className="settings-hint">Choose which file types the Library scanner indexes. Adding an extension does not install a parser; board files still need a compatible format parser.</p>
+      {loading ? <div className="settings-pdfindex-stats">Loading extension registry…</div> : (
+        <>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0' }}>
+            {items.map(item => (
+              <span key={item.extension} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 8px', borderRadius: 6, background: 'var(--surface-2, #263449)', fontSize: 12 }}>
+                <code>{item.extension}</code>
+                <span style={{ opacity: .7 }}>{item.file_type}{item.read_only ? ' · read-only' : ''}</span>
+                <button type="button" aria-label={'Remove ' + item.extension} title={'Remove ' + item.extension}
+                  onClick={() => { setItems(current => current.filter(entry => entry.extension !== item.extension)); setNotice('Pending change — click Save to apply.'); }}
+                  style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer', padding: '0 2px' }}>×</button>
+              </span>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <input aria-label="New file extension" data-testid="new-file-extension" value={draft}
+              onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+              placeholder=".brd" style={{ minWidth: 130, flex: '1 1 150px' }} />
+            <select aria-label="File type" value={fileType} onChange={e => setFileType(e.target.value as LibraryFileExtension['file_type'])}>
+              <option value="board">Board</option><option value="pdf">PDF</option>
+              <option value="bios">BIOS (read-only)</option><option value="image">Image (read-only)</option>
+            </select>
+            <button type="button" className="settings-action-btn" onClick={add} disabled={!draft.trim()}>＋ Add Extension</button>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
+            <button type="button" className="settings-action-btn" onClick={() => void load()} disabled={saving}>Reload</button>
+            <button type="button" className="settings-action-btn active" onClick={() => void save()} disabled={saving || items.length === 0}>{saving ? 'Saving…' : 'Save'}</button>
+          </div>
+        </>
+      )}
+      {error && <div className="settings-pdfindex-stats settings-pdfindex-err" role="alert">{error}</div>}
+      {notice && <div className="settings-pdfindex-stats" role="status">{notice}</div>}
+    </div>
+  );
+}
+
 function LibrarySettingsSection() {
   const t = useT();
   const lang = useLanguage();
@@ -838,6 +954,8 @@ function LibrarySettingsSection() {
 
       {/* Scan / index actions — moved from the Library panel statsbar so the
        *  panel chrome stays focused on browsing. */}
+      <LibraryFileExtensionsEditor />
+
       <div className="settings-row-field">
         <span>{t('settings.server.scanBoardsPdfs', 'Scan boards & PDFs')}</span>
         {scanRunning ? (
