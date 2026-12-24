@@ -115,6 +115,10 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
         const response = await fetch('/api/central/setup/status', { cache: 'no-store' });
         if (response.status === 404) { setMode('local'); return; }
         if (!response.ok) throw new Error(`Central server returned HTTP ${response.status}`);
+        const contentType = response.headers.get('content-type') || '';
+        // A frontend-only dev server may serve index.html for unknown /api routes.
+        // Treat that fallback as local mode instead of blocking the UI on JSON parsing.
+        if (!contentType.toLowerCase().includes('application/json')) { setMode('local'); return; }
         const status = await response.json() as { configured: boolean };
         if (cancelled) return;
         window.__dtitCentralMode = true;
