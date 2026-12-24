@@ -42,7 +42,6 @@ Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignorev
 Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\license-server\*.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
-Source: "..\scripts\license-server\Export-DTIT-License-Certificate-UI.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
 Source: "..\scripts\license-server\README.txt"; DestDir: "{app}\license"; Flags: ignoreversion
 
 [Icons]
