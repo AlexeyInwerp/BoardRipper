@@ -591,7 +591,9 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
-	if !h.allowed(r, safeName, "read") { http.Error(w, "File not found", http.StatusNotFound); return }
+	accessPermission := "read"
+	if r.URL.Query().Get("download") == "1" { accessPermission = "download" }
+	if !h.allowed(r, safeName, accessPermission) { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath := filepath.Join(h.dataDir, safeName)
 
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
@@ -627,7 +629,9 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	// Check scan root first (may be library_dir), then fall back to dataDir.
 	// resolveWithinRoot also blocks symlink-out-of-root escapes — necessary
 	// because os.Stat / os.Open follow symlinks transparently.
-	if !h.allowed(r, relPath, "read") { http.Error(w, "File not found", http.StatusNotFound); return }
+	accessPermission := "read"
+	if r.URL.Query().Get("download") == "1" { accessPermission = "download" }
+	if !h.allowed(r, relPath, accessPermission) { http.Error(w, "File not found", http.StatusNotFound); return }
 	filePath, err := resolveWithinRoot(h.scanRootFn(), relPath)
 	if err != nil {
 		filePath, err = resolveWithinRoot(h.dataDir, relPath)
