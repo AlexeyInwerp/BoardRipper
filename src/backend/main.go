@@ -306,6 +306,13 @@ func main() {
 			allowed, err := centralAuthHandler.Store.CheckVaultAccess(ctx, userID, relPath, permission)
 			return err == nil && allowed
 		})
+		fileHandler.SetAuditRecorder(func(ctx context.Context, action, resource string, code int) {
+			principal, ok := centralauth.FromContext(ctx)
+			if !ok { return }
+			ip, _, err := net.SplitHostPort(r.RemoteAddr)
+			if err != nil { ip = r.RemoteAddr }
+			centralAuthHandler.Store.Audit(ctx, principal, ip, action, resource, code)
+		})
 	}
 	// Drop-to-library dedup: a byte-identical file anywhere in the library
 	// is reused instead of copied into incoming/.
