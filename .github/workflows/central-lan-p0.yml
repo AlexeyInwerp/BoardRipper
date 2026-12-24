@@ -99,7 +99,8 @@ jobs:
             'scripts/license-server/Install-DTIT-License-Certificate-UI.ps1',
             'scripts/license-server/Export-DTIT-License-Certificate-UI.ps1',
             'scripts/central-server/Install-DTIT-Central-Certificate-UI.ps1',
-            'scripts/central-server/Export-DTIT-Central-Certificate-UI.ps1'
+            'scripts/central-server/Export-DTIT-Central-Certificate-UI.ps1',
+            'scripts/central-server/Open-DTIT-Central-Manager.ps1'
           )
           foreach ($script in $scripts) {
             $tokens = $null
