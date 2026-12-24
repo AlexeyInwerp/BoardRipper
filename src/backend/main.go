@@ -265,6 +265,54 @@ func main() {
 	}
 	mux := http.NewServeMux()
 	if centralMode {
+		// Extension policy is server-authoritative and writable only by the
+		// authenticated Super Admin. The central middleware rejects regular
+		// users because this route intentionally has no regular-user permission.
+		mux.HandleFunc("/api/admin/file-extensions", func(w http.ResponseWriter, r *http.Request) {
+			principal, ok := centralauth.FromContext(r.Context())
+			if !ok || principal.Role != centralauth.RoleSuperAdmin {
+				http.Error(w, "Super Admin access required", http.StatusForbidden)
+				return
+			}
+			const resource = "/api/admin/file-extensions"
+			switch r.Method {
+			case http.MethodGet:
+				extensions, err := db.FileExtensionRegistry()
+				if err != nil {
+					centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_read_failed", resource, http.StatusInternalServerError)
+					http.Error(w, "extension registry unavailable", http.StatusInternalServerError)
+					return
+				}
+				centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_read", resource, http.StatusOK)
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Cache-Control", "no-store, private")
+				_ = json.NewEncoder(w).Encode(map[string]any{"extensions": extensions})
+			case http.MethodPut:
+				var request struct {
+					Extensions []databank.FileExtension `json:"extensions"`
+				}
+				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
+				decoder.DisallowUnknownFields()
+				if err := decoder.Decode(&request); err != nil {
+					centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_rejected", resource, http.StatusBadRequest)
+					http.Error(w, "invalid extension registry request", http.StatusBadRequest)
+					return
+				}
+				if err := db.SaveFileExtensionRegistry(request.Extensions); err != nil {
+					centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_rejected", resource, http.StatusBadRequest)
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
+				centralAuthHandler.Store.Audit(r.Context(), principal, r.RemoteAddr, "extension_registry_updated", resource, http.StatusOK)
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Cache-Control", "no-store, private")
+				_ = json.NewEncoder(w).Encode(map[string]any{"saved": true})
+			default:
+				w.Header().Set("Allow", "GET, PUT")
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+		})
+
 		folderHandler, folderErr := centralvault.NewFolderHandler(scanner.ScanRoot())
 		if folderErr != nil { log.Fatalf("central Vault folder handler: %v", folderErr) }
 		mux.Handle("/api/vault/folders", folderHandler)
