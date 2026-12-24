@@ -376,9 +376,9 @@ func TestBootstrapSingleSuperAdminAndOptionalUsers(t *testing.T) {
 // cannot be modified through the role-permission API.
 func TestDefaultUserRoleCanBeCustomizedButSuperAdminRoleIsProtected(t *testing.T) {
 	s, accounts := testStore(t)
+	testBootstrap(t, s, accounts)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	testBootstrap(t, s, accounts)
 	roles, err := s.ListRoles(ctx)
 	if err != nil { t.Fatal(err) }
 	var userRoleID, adminRoleID int64
