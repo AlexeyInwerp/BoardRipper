@@ -94,6 +94,12 @@ func (h *FileHandler) SetACLChecker(fn func(context.Context, int64, string, stri
 // SetAuditRecorder records file-operation decisions without logging file contents.
 func (h *FileHandler) SetAuditRecorder(fn func(*http.Request, string, string, int)) { h.audit = fn }
 
+func (h *FileHandler) recordOperation(r *http.Request, action, resource string, code int) {
+	if h.audit != nil {
+		h.audit(r, action, filepath.ToSlash(resource), code)
+	}
+}
+
 func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
 	// Non-central/local mode has no central ACL provider and retains its existing
 	// local authorization behavior. Central mode installs the checker at startup.
@@ -310,6 +316,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeUploadResponse(w, res.status, res.rec, res.relPath)
+	h.recordOperation(r, "file_upload_completed", res.relPath, http.StatusOK)
 }
 
 // ingestResult is what became of one received file.
@@ -622,6 +629,7 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
 	serveFileEager(w, r, filePath, "text/plain; charset=utf-8")
+	if accessPermission == "download" { h.recordOperation(r, "file_download_completed", safeName, http.StatusOK) }
 }
 
 // GetByPath serves files from subdirectories within dataDir.
@@ -678,6 +686,7 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeName))
 	serveFileEager(w, r, filePath, contentType)
+	if accessPermission == "download" { h.recordOperation(r, "file_download_completed", relPath, http.StatusOK) }
 }
 
 // probeReadBytes is how many bytes the diagnostic Probe handler reads
@@ -840,4 +849,5 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"status": "deleted"})
+	h.recordOperation(r, "file_delete_completed", safeName, http.StatusOK)
 }
