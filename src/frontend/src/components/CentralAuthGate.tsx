@@ -79,6 +79,7 @@ function Panel({ title, description, children, error, busy }: {
 export function CentralAuthGate({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>('checking');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -170,7 +171,7 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
         throw new Error(result.status === 401 ? 'Bootstrap token is incorrect.' : result.body || 'Initial setup failed.');
       }
       setUsername(adminName.trim()); setPassword(''); setMode('login');
-      setError('Super Admin account created. Sign in, then add users from Administration.');
+      setError(''); setNotice('Super Admin account created. Sign in, then add regular users from Administration.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Initial setup failed.'); }
     finally { setBusy(false); }
   }
@@ -200,6 +201,7 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
     </form>
   </Panel>;
   if (mode === 'login') return <Panel title="Sign in" description="Authenticate with your Central LAN account. Sessions expire automatically after 12 hours." error={error} busy={busy}>
+    {notice && <div role="status" style={{ color: '#86efac', background: '#14532d33', padding: 10, borderRadius: 8, fontSize: 13 }}>{notice}</div>}
     <form onSubmit={submitLogin} style={{ display: 'grid', gap: 13 }}>
       <Field label="Username" value={username} onChange={setUsername} placeholder="Your server username" />
       <Field label="Password" value={password} onChange={setPassword} password placeholder="Your password" />
