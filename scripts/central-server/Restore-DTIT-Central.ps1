@@ -18,16 +18,25 @@ try {
     $payload = Join-Path $work 'Central'
     $manifestPath = Join-Path $payload 'backup-manifest.json'
     if (-not (Test-Path $manifestPath)) { throw 'Backup manifest is missing.' }
+    if ((Get-Item -LiteralPath $archive).Length -gt 20GB) { throw 'Backup archive exceeds the 20 GB safety limit.' }
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     if ($manifest.format -ne 'DTIT-CENTRAL-BACKUP' -or $manifest.version -ne 1) { throw 'Unsupported backup format.' }
+    if (@($manifest.files).Count -gt 500000) { throw 'Backup contains too many file entries.' }
+    [long]$totalBytes = 0
+    $expectedPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($entry in $manifest.files) {
         $relative = [string]$entry.path
         if ([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|/)\.\.(/|$)') { throw 'Backup contains an unsafe relative path.' }
         $file = Join-Path $payload ($relative.Replace('/','\'))
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Backup file missing: $relative" }
         $actual = Get-FileHash -LiteralPath $file -Algorithm SHA256
-        if ($actual.Hash -ne $entry.sha256 -or (Get-Item -LiteralPath $file).Length -ne [long]$entry.length) { throw "Backup integrity check failed: $relative" }
+        $length = (Get-Item -LiteralPath $file).Length
+        if ($actual.Hash -ne $entry.sha256 -or $length -ne [long]$entry.length) { throw "Backup integrity check failed: $relative" }
+        $totalBytes += $length
+        if ($totalBytes -gt 100GB) { throw 'Expanded backup exceeds the 100 GB safety limit.' }
     }
+    $actualFiles = @(Get-ChildItem -LiteralPath $payload -File -Recurse | Where-Object { $_.FullName -ne $manifestPath })
+    if ($actualFiles.Count -ne $expectedPaths.Count) { throw 'Backup contains missing or unmanifested files.' }
     if (Test-Path $StopScript) { & $StopScript; $stopped = $true }
     if (Test-Path $DataRoot) { Move-Item -LiteralPath $DataRoot -Destination $oldRoot }
     try {
