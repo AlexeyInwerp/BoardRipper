@@ -17,7 +17,7 @@ import (
 func (s *Store) BootstrapLicensed(ctx context.Context, supplied, expected string, accounts []AccountInput, licenseToken, publicKey string) error {
 	entitlement, err := licensing.VerifyCentralLicenseToken(licenseToken, publicKey, time.Now().UTC())
 	if err != nil { return fmt.Errorf("product license validation failed: %w", err) }
-	return s.bootstrap(ctx, supplied, expected, accounts, licenseToken, publicKey, &entitlement)
+	return s.bootstrap(ctx, supplied, expected, accounts, &entitlement)
 }
 
 func (s *Store) EntitlementInfo(ctx context.Context) ([]string, int64, string, error) {
