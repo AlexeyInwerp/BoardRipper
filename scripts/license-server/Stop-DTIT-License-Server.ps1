@@ -2,14 +2,21 @@ $ErrorActionPreference = 'Stop'
 $InstallRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $DataRoot = Join-Path $env:ProgramData 'DTIT\License'
 $PidFile = Join-Path $DataRoot 'license-server.pid'
-if (-not (Test-Path $PidFile)) { Write-Host 'DTIT License Server is not running.'; exit 0 }
-$id = 0; [void][int]::TryParse((Get-Content -Raw $PidFile),[ref]$id)
-if ($id -gt 0) {
-    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
-    $expected = Join-Path $InstallRoot 'license-server.exe'
-    if ($proc -and [string]::Equals($proc.ExecutablePath,$expected,[System.StringComparison]::OrdinalIgnoreCase)) {
-        Stop-Process -Id $id -Force
-        Write-Host "Stopped DTIT License Server (PID $id)." -ForegroundColor Green
-    } else { Write-Warning 'PID file did not match installed License Server; no process was stopped.' }
+$expected = Join-Path $InstallRoot 'license-server.exe'
+$serverPid = 0
+if (Test-Path -LiteralPath $PidFile) { [void][int]::TryParse((Get-Content -Raw $PidFile),[ref]$serverPid) }
+$proc = $null
+if ($serverPid -gt 0) { $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$serverPid" -ErrorAction SilentlyContinue }
+if (-not $proc) {
+    $matches = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { [string]::Equals($_.ExecutablePath,$expected,[System.StringComparison]::OrdinalIgnoreCase) })
+    if ($matches.Count -eq 0) { Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue; Write-Host 'DTIT License Server is not running.'; exit 0 }
+    if ($matches.Count -gt 1) { throw 'Multiple DTIT License Server processes were found. Stop them manually before continuing.' }
+    $proc = $matches[0]
+    $serverPid = [int]$proc.ProcessId
 }
-Remove-Item $PidFile -Force -ErrorAction SilentlyContinue
+if (-not [string]::Equals($proc.ExecutablePath,$expected,[System.StringComparison]::OrdinalIgnoreCase)) { throw "PID file points to a different process (PID $serverPid). No process was stopped and the PID file was preserved." }
+Stop-Process -Id $serverPid -Force
+Wait-Process -Id $serverPid -Timeout 15 -ErrorAction SilentlyContinue
+if (Get-Process -Id $serverPid -ErrorAction SilentlyContinue) { throw "DTIT License Server process $serverPid did not stop within 15 seconds." }
+Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
+Write-Host "Stopped DTIT License Server (PID $serverPid)." -ForegroundColor Green
