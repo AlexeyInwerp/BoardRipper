@@ -22,6 +22,9 @@ export function CentralAdminPanel({ role }: { role: string }) {
   const [open,setOpen]=useState(false);
   const [users,setUsers]=useState<AdminUser[]>([]);
   const [events,setEvents]=useState<AuditEvent[]>([]);
+  const [auditUsername,setAuditUsername]=useState("");
+  const [auditAction,setAuditAction]=useState("");
+  const [auditResult,setAuditResult]=useState("");
   const [aclRules,setAclRules]=useState<ACLRule[]>([]);
   const [aclSubjectType,setAclSubjectType]=useState("role");
   const [aclSubjectID,setAclSubjectID]=useState("user");
@@ -64,6 +67,21 @@ export function CentralAdminPanel({ role }: { role: string }) {
   }
 
   useEffect(()=>{ if(open) void load(); },[open]);
+
+  async function filterAudit() {
+    setBusy(true); setError('');
+    try {
+      const params=new URLSearchParams({limit:'200'});
+      if(auditUsername.trim()) params.set('username',auditUsername.trim());
+      if(auditAction.trim()) params.set('action',auditAction.trim());
+      if(auditResult) params.set('result',auditResult);
+      const response=await fetch('/api/central/audit?'+params.toString(),{cache:'no-store'});
+      if(!response.ok) throw new Error('Unable to filter audit activity.');
+      const data=await response.json() as {events:AuditEvent[]};
+      setEvents(data.events);
+    } catch(e) { setError(e instanceof Error ? e.message : 'Audit filter failed.'); }
+    finally { setBusy(false); }
+  }
 
   async function createUser() {
     if(newUsername.trim().length<3 || newPassword.length<12) { setError('Enter a username (at least 3 characters) and password (at least 12 characters).'); return; }
@@ -244,6 +262,13 @@ export function CentralAdminPanel({ role }: { role: string }) {
         </section>
         <section style={{display:'grid',gap:8}}>
           <h3 style={{margin:0,fontSize:14}}>Recent activity ({events.length})</h3>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <input value={auditUsername} onChange={e=>setAuditUsername(e.target.value)} placeholder="Filter username" style={{flex:'1 1 130px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <input value={auditAction} onChange={e=>setAuditAction(e.target.value)} placeholder="Filter action" style={{flex:'1 1 150px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <select value={auditResult} onChange={e=>setAuditResult(e.target.value)} style={{padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}}><option value="">All results</option><option value="200">200 Success</option><option value="201">201 Created</option><option value="400">400 Bad request</option><option value="403">403 Denied</option><option value="404">404 Not found</option><option value="500">500 Server error</option></select>
+            <button disabled={busy} onClick={()=>void filterAudit()}>Filter activity</button>
+            <button disabled={busy} onClick={()=>{setAuditUsername('');setAuditAction('');setAuditResult('');void (async()=>{const response=await fetch('/api/central/audit?limit=200',{cache:'no-store'});if(response.ok){const data=await response.json() as {events:AuditEvent[]};setEvents(data.events);}})();}}>Clear</button>
+          </div>
           <div style={{overflow:'auto',maxHeight:330,border:'1px solid var(--border, #334155)',borderRadius:8}}>
             <table style={table}><thead><tr>{['UTC time','Account','Action','Resource','Client IP','Result'].map(x=><th key={x} style={{...cell,position:'sticky',top:0,background:'var(--panel, #111827)'}}>{x}</th>)}</tr></thead>
               <tbody>{events.map(e=><tr key={e.id}>
