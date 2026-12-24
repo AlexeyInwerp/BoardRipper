@@ -105,7 +105,7 @@ export function CentralAdminPanel({ role }: { role: string }) {
   }
 
   function beginEditRole(role:AdminRole) {
-    if (role.system) return;
+    if (role.name==='super_admin') return;
     setEditingRoleId(role.id);
     setRoleName(role.name);
     setRoleDescription(role.description);
@@ -228,10 +228,10 @@ export function CentralAdminPanel({ role }: { role: string }) {
               <span><strong>{key}</strong><br/><span style={{color:'#9ca3af'}}>{description}</span></span>
             </label>)}
           </div>
-          <div style={{fontSize:12,color:'#9ca3af'}}>Create a role or edit permissions on an existing custom role. Built-in roles are protected.</div>
+          <div style={{fontSize:12,color:'#9ca3af'}}>Create a role or edit permissions on an existing role. The Super Admin role is protected; the default User role can be customized.</div>
           <div style={{overflowX:'auto'}}>
             <table style={table}><thead><tr>{['Role','Description','Permissions','Assigned users','Actions'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
-              <tbody>{roles.map(r=><tr key={r.id}><td style={cell}>{r.name}{r.system?' (system)':''}</td><td style={cell}>{r.description}</td><td style={cell}>{r.permissions.join(', ')||'No permissions'}</td><td style={cell}>{users.filter(u=>u.role_id===r.id).length}</td><td style={cell}><button disabled={busy || r.system} onClick={()=>beginEditRole(r)}>{r.system?'Protected':'Edit permissions'}</button></td></tr>)}</tbody>
+              <tbody>{roles.map(r=><tr key={r.id}><td style={cell}>{r.name}{r.system?' (system)':''}</td><td style={cell}>{r.description}</td><td style={cell}>{r.permissions.join(', ')||'No permissions'}</td><td style={cell}>{users.filter(u=>u.role_id===r.id).length}</td><td style={cell}><button disabled={busy || r.name==='super_admin'} onClick={()=>beginEditRole(r)}>{r.name==='super_admin'?'Protected':'Edit permissions'}</button></td></tr>)}</tbody>
             </table>
           </div>
           <div style={{display:'grid',gap:6}}>
