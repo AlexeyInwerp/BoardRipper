@@ -191,7 +191,13 @@ func (s *Store) bootstrap(ctx context.Context, supplied, expected string, accoun
 		salt := make([]byte, 16)
 		if _, err := rand.Read(salt); err != nil { return err }
 		hash := append(salt, passwordHash(a.Password, salt)...)
-		if _, err := tx.ExecContext(ctx, "INSERT INTO central_users(username,role,password_hash,created_at) VALUES(?,?,?,?)", a.Username, a.Role, hash, now); err != nil { return err }
+		res, err := tx.ExecContext(ctx, "INSERT INTO central_users(username,role,password_hash,created_at) VALUES(?,?,?,?)", a.Username, a.Role, hash, now)
+		if err != nil { return err }
+		userID, err := res.LastInsertId(); if err != nil { return err }
+		roleName := "user"; if a.Role == RoleSuperAdmin { roleName = "super_admin" }
+		var roleID int64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM central_roles WHERE name=?", roleName).Scan(&roleID); err != nil { return err }
+		if _, err := tx.ExecContext(ctx, "INSERT INTO central_user_roles(user_id,role_id) VALUES(?,?)", userID, roleID); err != nil { return err }
 	}
 	if entitlement != nil {
 		features,err:=json.Marshal(entitlement.Features); if err!=nil { return err }
