@@ -26,10 +26,12 @@ RestartApplications=no
 Source: "..\desktop\out-win\DTIT Repair AI-win32-x64\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "..\scripts\license-server\Install-DTIT-License-Certificate-UI.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "..\scripts\central-server\Install-DTIT-Central-Certificate-UI.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\DTIT AI REPAIR Client"; Filename: "{app}\DTIT Repair AI.exe"
 Name: "{group}\Trust DTIT License Server Certificate"; Filename: "powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\tools\Install-DTIT-License-Certificate-UI.ps1"""; WorkingDir: "{app}"
+Name: "{group}\Trust DTIT Central Server Certificate"; Filename: "powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\tools\Install-DTIT-Central-Certificate-UI.ps1"""; WorkingDir: "{app}"
 Name: "{autodesktop}\DTIT AI REPAIR Client"; Filename: "{app}\DTIT Repair AI.exe"; Tasks: desktopicon
 
 [Tasks]
