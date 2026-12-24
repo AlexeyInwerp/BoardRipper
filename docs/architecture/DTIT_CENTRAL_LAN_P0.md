@@ -7,7 +7,7 @@ Base: `feature/owner-license-generator-exe` at `261e01cc2895ee5756da78d83528247b
 ## 1. Scope and invariants
 
 Deliver a Windows central server and Windows desktop client for a LAN deployment with dynamic account capacity:
-- one protected Super Admin and a configurable number of Users; initial bootstrap provisions one Super Admin and four Users; Super Admin can add, disable, and manage additional accounts;
+- one protected Super Admin; initial bootstrap creates only this owner account. Super Admin can add, disable, reset, assign roles to, and manage a configurable number of regular accounts;
 - 12-hour absolute server-enforced sessions;
 - Access is controlled by custom roles and per-user/per-folder Vault ACLs; Super Admin retains protected ownership and recovery privileges;
 - Users: search, read metadata, open authorized files, copy internal DTIT links;
@@ -22,7 +22,7 @@ Do not remove or weaken existing product licensing, trial, installation identity
 
 The selected source branch is an Electron desktop application with a React/Vite frontend and Go 1.25 backend. The backend uses `net/http`, `modernc.org/sqlite`, a databank SQLite store with WAL and separate reader/writer pools, a separate PDF index database, and filesystem-backed library files. Electron currently starts a Go sidecar bound to loopback for a single local desktop instance.
 
-Do not introduce FastAPI, PySide6, or PostgreSQL as part of P0. Those would be an unnecessary stack replacement and would risk breaking existing modules and data. SQLite remains on the server's local NTFS disk (never on an SMB/network share). Its current single-writer / WAL / multi-reader design is a reasonable P0 fit for five users, subject to concurrency and load tests. Revisit PostgreSQL only if measured workload or multi-server requirements justify migration.
+Do not introduce FastAPI, PySide6, or PostgreSQL as part of P0. Those would be an unnecessary stack replacement and would risk breaking existing modules and data. SQLite remains on the server's local NTFS disk (never on an SMB/network share). Its current single-writer / WAL / multi-reader design is a reasonable P0 fit for a small-shop LAN deployment with configurable account count, subject to concurrency and load tests. Revisit PostgreSQL only if measured workload or multi-server requirements justify migration.
 
 Existing licensing is a separate product-entitlement system. It is not the five-user account/session system. Keep the two systems independent.
 
@@ -61,7 +61,7 @@ The database and its WAL/SHM files must remain on local NTFS storage. Vault file
 ## 5. Identity, sessions, and authorization
 
 ### Accounts
-First-run setup provisions one protected `super_admin` and four initial `user` accounts. Further accounts are created by Super Admin; custom roles and permission sets determine access.
+First-run setup provisions exactly one protected `super_admin` account. No regular-user count is hard-coded; the Super Admin creates additional accounts from the Administration GUI. Custom roles and permission sets determine access.
 
 No self-registration. Account capacity is dynamic and constrained by server resources and the applicable product license; there is no hard-coded five-account ceiling. Super Admin creates, disables, resets and assigns custom roles to accounts through the administration UI.
 
@@ -131,7 +131,7 @@ The current file API includes upload, list, download/open, delete, path-based se
 
 ### P0.3 — Identity and RBAC
 - Add user/account/session schema and migrations.
-- Provision exactly five accounts in setup wizard.
+- Provision one Super Admin account in the setup wizard; add regular users after first sign-in from the Administration GUI.
 - Add login/logout/me/session endpoints and 12-hour absolute expiry.
 - Add default-deny authorization middleware and route policy inventory.
 - Test direct API privilege escalation and session revocation.
