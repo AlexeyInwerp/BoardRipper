@@ -363,6 +363,8 @@ func permissionForRequest(method, path string) string {
 	switch {
 	case path == "/api/central/me":
 		if method == http.MethodGet { return "session.view" }
+	case path == "/api/files/probe":
+		return ""
 	case path == "/api/files" || strings.HasPrefix(path, "/api/files/"):
 		switch method {
 		case http.MethodGet, http.MethodHead: return "vault.read"
@@ -385,7 +387,7 @@ func permissionForRequest(method, path string) string {
 				"/api/databank/autobind/preview", "/api/databank/autobind/run",
 				"/api/databank/dedup/run", "/api/databank/dedup/stop":
 				return "databank.use"
-			case "/api/databank/optimize":
+			case "/api/databank/optimize", "/api/databank/reset":
 				return "databank.manage"
 			default:
 				return "databank.edit"
