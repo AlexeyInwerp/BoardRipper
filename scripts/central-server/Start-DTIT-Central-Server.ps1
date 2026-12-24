@@ -62,7 +62,10 @@ if (-not $healthy) {
 }
 
 Write-Host "DTIT Central Server is HEALTHY (PID $($process.Id))." -ForegroundColor Green
-Write-Host 'LAN IPv4 addresses:'
+try { $serverName = [System.Net.Dns]::GetHostName() } catch { $serverName = $env:COMPUTERNAME }
+Write-Host "Stable server hostname: $serverName" -ForegroundColor Cyan
+Write-Host "Recommended client URL: https://$serverName`:8787" -ForegroundColor Green
+Write-Host 'Detected LAN IPv4 addresses (fallback only; these may change):'
 Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred -ErrorAction SilentlyContinue |
     Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
     ForEach-Object { Write-Host "  https://$($_.IPAddress):8787" }
