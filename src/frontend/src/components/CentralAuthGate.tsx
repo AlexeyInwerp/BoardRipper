@@ -85,12 +85,6 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
   const [bootstrapToken, setBootstrapToken] = useState('');
   const [adminName, setAdminName] = useState('admin');
   const [adminPassword, setAdminPassword] = useState('');
-  const [users, setUsers] = useState([
-    { username: 'repair1', password: '' },
-    { username: 'repair2', password: '' },
-    { username: 'repair3', password: '' },
-    { username: 'repair4', password: '' },
-  ]);
   const [currentUser, setCurrentUser] = useState<CentralUser | null>(null);
 
   const expire = useCallback(() => {
@@ -159,12 +153,14 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
 
   async function submitSetup(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
-    if (adminPassword.length < 12 || users.some(u => u.password.length < 12)) {
-      setError('Every account password must contain at least 12 characters.'); setBusy(false); return;
+    if (adminName.trim().length < 3 || adminPassword.length < 12) {
+      setError('Enter a Super Admin username (at least 3 characters) and password (at least 12 characters).'); setBusy(false); return;
     }
+    // Bootstrap only the protected Super Admin. Regular users are created
+    // later from Central Administration, so initial setup has no fixed
+    // five-account requirement.
     const accounts = [
-      { username: adminName, password: adminPassword, role: 'super_admin' },
-      ...users.map(u => ({ ...u, role: 'user' })),
+      { username: adminName.trim(), password: adminPassword, role: 'super_admin' },
     ];
     try {
       const provision = window.electronAPI?.central?.provision;
@@ -173,8 +169,8 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
       if (result.status < 200 || result.status >= 300) {
         throw new Error(result.status === 401 ? 'Bootstrap token is incorrect.' : result.body || 'Initial setup failed.');
       }
-      setUsername(adminName); setPassword(''); setMode('login');
-      setError('Five accounts created. Sign in with the Super Admin account.');
+      setUsername(adminName.trim()); setPassword(''); setMode('login');
+      setError('Super Admin account created. Sign in, then add users from Administration.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Initial setup failed.'); }
     finally { setBusy(false); }
   }
@@ -189,20 +185,18 @@ export function CentralAuthGate({ children }: { children: ReactNode }) {
   if (mode === 'error') return <Panel title="Server connection unavailable" description="The Central LAN server could not be reached. Check the server address, network connection and TLS certificate, then retry." error={error} busy={false}>
     <button style={{ ...inputStyle, cursor: 'pointer' }} onClick={() => { setError(''); setMode('checking'); window.location.reload(); }}>Retry connection</button>
   </Panel>;
-  if (mode === 'setup') return <Panel title="First-time server setup" description="Create exactly five server accounts: one Super Admin and four Users. Activate the DTIT product license on this Windows Client first. Read the one-time bootstrap token from the server's local central-bootstrap.token file. All passwords require at least 12 characters." error={error} busy={busy}>
+  if (mode === 'setup') return <Panel title="First-time server setup" description="Create your Super Admin account to initialize the server. After signing in, use Administration to add as many regular users as needed and configure their roles, permissions and Vault access. Activate the DTIT product license on this Windows Client first. Read the one-time bootstrap token from the server's local central-bootstrap.token file. The password must contain at least 12 characters." error={error} busy={busy}>
     <form onSubmit={submitSetup} style={{ display: 'grid', gap: 13 }}>
       <Field label="One-time server bootstrap token" value={bootstrapToken} onChange={setBootstrapToken} password />
       <div style={{ padding: 12, borderRadius: 10, background: '#2563eb18', display: 'grid', gap: 10 }}>
-        <strong style={{ fontSize: 13 }}>Super Admin</strong>
+        <strong style={{ fontSize: 13 }}>Super Admin account</strong>
         <Field label="Username" value={adminName} onChange={setAdminName} />
         <Field label="Password (12+ characters)" value={adminPassword} onChange={setAdminPassword} password />
       </div>
-      {users.map((u, i) => <div key={i} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border, #334155)', display: 'grid', gap: 10 }}>
-        <strong style={{ fontSize: 13 }}>User {i + 1}</strong>
-        <Field label="Username" value={u.username} onChange={v => setUsers(old => old.map((x,j) => j===i ? { ...x, username:v } : x))} />
-        <Field label="Password (12+ characters)" value={u.password} onChange={v => setUsers(old => old.map((x,j) => j===i ? { ...x, password:v } : x))} password />
-      </div>)}
-      <button disabled={busy} style={{ ...inputStyle, cursor: 'pointer', background: '#2563eb', border: 0, fontWeight: 700 }} type="submit">Create five accounts</button>
+      <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border, #334155)', fontSize: 12, lineHeight: 1.6, color: 'var(--text-secondary, #9ca3af)' }}>
+        No fixed user limit. Create and manage regular accounts after setup from the Super Admin Administration panel.
+      </div>
+      <button disabled={busy || adminName.trim().length < 3 || adminPassword.length < 12 || !bootstrapToken.trim()} style={{ ...inputStyle, cursor: 'pointer', background: '#2563eb', border: 0, fontWeight: 700 }} type="submit">Create Super Admin account</button>
     </form>
   </Panel>;
   if (mode === 'login') return <Panel title="Sign in" description="Authenticate with your Central LAN account. Sessions expire automatically after 12 hours." error={error} busy={busy}>
