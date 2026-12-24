@@ -632,10 +632,17 @@ class BoardEditStore extends Emitter {
     const { id, part, turn } = this.look(partIndex, tabId);
     this.applyOne({ op: 'rotatePart', part: part.editKey!, deg: -ccw * turn }, id);
   }
-  /** The raw degrees of a counter-clockwise turn on screen, for a batch. */
-  rawTurn(key: string, ccw: number, tabId?: number): number {
+  /** The raw degrees of a counter-clockwise turn on screen, for a batch.
+   *  `rawSide` is the side the part is on by then: an earlier flip in the same
+   *  batch moves it to one that may be shown mirrored. */
+  rawTurn(key: string, ccw: number, tabId: number, rawSide?: string): number {
     const i = boardStore.getTab(this.tabIdOr(tabId))!.board!.parts.findIndex(p => p.editKey === key);
-    return i < 0 ? ccw : -ccw * this.look(i, tabId).turn;
+    if (i < 0) return ccw;
+    const { part, view, side, turn } = this.look(i, tabId);
+    if (rawSide === undefined || rawSide === part.side) return -ccw * turn;
+    const then: Side = side === 'bottom' ? 'top' : 'bottom';
+    const m = this.viewToRaw(tabId, view.origin, then);
+    return -ccw * this.sense(tabId, then) * m.sx * m.sy;
   }
   /** The angle a part sits at as the user sees it, counter-clockwise, 0–360. */
   shownAngle(partIndex: number, tabId?: number): number {

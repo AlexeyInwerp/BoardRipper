@@ -74,15 +74,18 @@ function resolveOp(raw: P, names: NameMap, sides: Map<string, string>, tabId: nu
       return { op: 'deletePart', part: key(partRef) };
     case 'rotatePart': case 'rotate_part':
       // counter-clockwise as shown, like the Rotation field
-      { const k = key(partRef); return { op: 'rotatePart', part: k, deg: boardEditStore.rawTurn(k, Number(raw.deg ?? 90), tabId) }; }
+      { const k = key(partRef); return { op: 'rotatePart', part: k, deg: boardEditStore.rawTurn(k, Number(raw.deg ?? 90), tabId, sides.get(k)) }; }
     case 'flipPart': case 'flip_part': {
       const k = key(partRef), cur = sides.get(k);
       const side = cur === 'bottom' ? 'top' : 'bottom';
       sides.set(k, side);
       return { op: 'setPartSide', part: k, side, mirror: true };
     }
-    case 'setPartSide': case 'set_part_side':
-      return { op: 'setPartSide', part: key(partRef), side: raw.side === 'bottom' ? 'bottom' : 'top' };
+    case 'setPartSide': case 'set_part_side': {
+      const k = key(partRef), side = raw.side === 'bottom' ? 'bottom' : 'top';
+      sides.set(k, side);
+      return { op: 'setPartSide', part: k, side };
+    }
     default:
       throw new Error(`unknown or unsupported op in batch: ${op} (use renamePart, renameNet, setPartMeta, setPinNet, setPinName, rotatePart, flipPart, setPartSide, deletePart; move_part and add_part are their own tools)`);
   }
