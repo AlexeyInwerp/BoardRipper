@@ -318,7 +318,7 @@ func (s *Scanner) IndexFile(relPath string, contentHash []byte) (*FileRecord, er
 		Path:              relPath,
 		Filename:          filepath.Base(relPath),
 		Extension:         strings.ToLower(filepath.Ext(relPath)),
-		FileType:          FileTypeFromExt(relPath),
+		FileType:          s.fileTypeFromExt(relPath),
 		Size:              size,
 		ModTime:           modTime,
 		ScanTime:          time.Now().Unix(),
@@ -489,7 +489,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 		if info.IsDir() {
 			return nil
 		}
-		if !IsSupportedFile(info.Name()) {
+		if !s.isSupportedFile(info.Name()) {
 			return nil
 		}
 
@@ -517,7 +517,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 	// Log file type breakdown
 	typeCounts := make(map[string]int)
 	for _, df := range diskFiles {
-		ft := FileTypeFromExt(df.relPath)
+		ft := s.fileTypeFromExt(df.relPath)
 		if ft == "" {
 			ft = "other"
 		}
@@ -648,7 +648,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 			// PDF whose bytes likely changed → re-queue for text extraction.
 			// The hook is wired to pdfindex.DB.MarkPending in main.go; nil
 			// hook (e.g. degraded boot without pdfindex) silently skips.
-			if s.onPdfModified != nil && FileTypeFromExt(df.relPath) == "pdf" {
+			if s.onPdfModified != nil && s.fileTypeFromExt(df.relPath) == "pdf" {
 				if err := s.onPdfModified(rec.ID); err != nil {
 					log.Printf("Scanner: re-queue PDF index for %s failed: %v", df.relPath, err)
 				}
@@ -656,7 +656,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 		} else {
 			// New file — append to the pending insert buffer; flush when full.
 			meta := ExtractMetadataWithBoardDB(df.relPath, s.boardDB)
-			fileType := FileTypeFromExt(df.relPath)
+			fileType := s.fileTypeFromExt(df.relPath)
 			ext := strings.ToLower(filepath.Ext(df.relPath))
 
 			pending = append(pending, FileRecord{
@@ -898,7 +898,7 @@ func (s *Scanner) BrowseDir(relPath string) (*BrowseResult, error) {
 			result.Entries = append(result.Entries, BrowseEntry{Name: name, IsDir: true})
 			continue
 		}
-		if !IsSupportedFile(name) {
+		if !s.isSupportedFile(name) {
 			continue
 		}
 		info, err := entry.Info()
@@ -907,7 +907,7 @@ func (s *Scanner) BrowseDir(relPath string) (*BrowseResult, error) {
 		}
 		result.Entries = append(result.Entries, BrowseEntry{
 			Name: name, IsDir: false, Size: info.Size(),
-			ModTime: info.ModTime().Unix(), FileType: FileTypeFromExt(name),
+			ModTime: info.ModTime().Unix(), FileType: s.fileTypeFromExt(name),
 		})
 	}
 	return result, nil
