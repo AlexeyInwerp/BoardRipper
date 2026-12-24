@@ -455,7 +455,8 @@ async function startBackendAndLoad() {
     return false;
   }
 
-  await enableMcpConfig(port);
+  // The local backend is a core standalone runtime. MCP remains opt-in
+  // through Settings and is not enabled as a side effect of starting it.
   currentBackend = { proc, port };
   startingProc = null;
   crashRetries = 0;
@@ -511,7 +512,9 @@ function stopCurrentBackend() {
   }
 }
 
-/** Startup entry point: honours the persisted mcpEnabled setting. */
+/** Startup entry point. Central URL explicitly selects LAN client mode;
+ *  otherwise the Windows desktop always starts its loopback-only standalone API.
+ *  MCP remains an optional feature and does not control backend availability. */
 async function boot() {
   const settings = loadSettings();
   const trialRegistration = await registerTrialWithServer();
@@ -522,10 +525,10 @@ async function boot() {
     catch (err) { log('ERROR', 'Central server load failed: ' + (err?.message || err)); }
     return; // Never silently fall back to local sidecar or local data.
   }
-  if (settings.mcpEnabled) {
-    const ok = await startBackendAndLoad();
-    if (ok) return;
-  }
+  log('INFO', 'Standalone mode: starting local loopback backend automatically.');
+  const ok = await startBackendAndLoad();
+  if (ok) return;
+  log('ERROR', 'Standalone backend unavailable; loading static recovery shell.');
   await loadStaticFile();
 }
 
