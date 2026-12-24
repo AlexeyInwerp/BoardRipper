@@ -77,3 +77,15 @@ func (s *Store) CheckVaultAccess(ctx context.Context,userID int64,resourcePath,p
 	if denied { return false,nil }
 	return allowed,nil
 }
+
+func (s *Store) ListACLRules(ctx context.Context) ([]ACLRule,error) {
+	rows,err:=s.db.QueryContext(ctx,"SELECT id,subject_type,subject_id,resource_path,permission,effect,inherit FROM central_vault_acl ORDER BY resource_path,subject_type,subject_id,permission")
+	if err!=nil { return nil,err }; defer rows.Close()
+	out:=[]ACLRule{}
+	for rows.Next() {
+		var r ACLRule; var inherit int
+		if err:=rows.Scan(&r.ID,&r.SubjectType,&r.SubjectID,&r.ResourcePath,&r.Permission,&r.Effect,&inherit); err!=nil { return nil,err }
+		r.Inherit=inherit==1; out=append(out,r)
+	}
+	return out,rows.Err()
+}
