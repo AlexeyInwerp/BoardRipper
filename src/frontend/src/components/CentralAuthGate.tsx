@@ -25,7 +25,21 @@ function installCentralFetch(token: string, onExpired: () => void) {
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
     headers.set('Authorization', `Bearer ${sessionStorage.getItem(TOKEN_KEY) || token}`);
-    const response = await original(input, { ...init, headers });
+    const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const retrySafe = method === 'GET' || method === 'HEAD';
+    let response: Response | undefined;
+    let lastError: unknown;
+    for (let attempt = 0; attempt < (retrySafe ? 3 : 1); attempt++) {
+      try {
+        response = await original(input, { ...init, headers });
+        if (!(retrySafe && [502, 503, 504].includes(response.status) && attempt < 2)) break;
+      } catch (error) {
+        lastError = error;
+        if (!retrySafe || init?.signal?.aborted || attempt >= 2) throw error;
+      }
+      await new Promise(resolve => window.setTimeout(resolve, 250 * (2 ** attempt)));
+    }
+    if (!response) throw lastError instanceof Error ? lastError : new Error('Central server connection failed.');
     if (response.status === 401 && !requestURL.pathname.startsWith('/api/central/')) onExpired();
     return response;
   };
