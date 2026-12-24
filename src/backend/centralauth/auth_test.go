@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -90,6 +91,20 @@ func TestSessionExpiryIsServerEnforced(t *testing.T) {
 }
 
 func sha256Bytes(v string) []byte { h:=sha256.Sum256([]byte(v)); return h[:] }
+
+func TestConcurrentUserSessionsAreIndependent(t *testing.T) {
+	s,accounts:=testStore(t); ctx:=context.Background(); testBootstrap(t,s,accounts)
+	if _,err:=s.CreateUser(ctx,"paralleluser","Parallel-User-Password-2026!"); err!=nil { t.Fatal(err) }
+	const workers=12
+	tokens:=make(chan string,workers); errs:=make(chan error,workers)
+	var wg sync.WaitGroup
+	for i:=0;i<workers;i++ { wg.Add(1); go func(){ defer wg.Done(); token,_,err:=s.Login(ctx,"paralleluser","Parallel-User-Password-2026!"); if err!=nil { errs<-err; return }; tokens<-token }() }
+	wg.Wait(); close(tokens); close(errs)
+	for err:=range errs { t.Errorf("concurrent login failed: %v",err) }
+	seen:=map[string]bool{}
+	for token:=range tokens { if seen[token] { t.Fatal("duplicate session token generated") }; seen[token]=true; if _,err:=s.Authenticate(ctx,token); err!=nil { t.Errorf("concurrent session did not authenticate: %v",err) } }
+	if len(seen)!=workers { t.Fatalf("expected %d independent sessions, got %d",workers,len(seen)) }
+}
 
 func TestUserDisableRevokesAllActiveSessions(t *testing.T) {
 	s,accounts:=testStore(t); ctx:=context.Background(); testBootstrap(t,s,accounts)
