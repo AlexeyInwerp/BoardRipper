@@ -627,7 +627,36 @@ ipcMain.handle('licensing:get-trial-status', () => {
 ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
-ipcMain.handle('licensing:get-configuration', () => ({ offlineAvailable: licenseConfig.offlineConfigured, onlineAvailable: licenseConfig.configured }));
+function getLicenseServerUrl() {
+  const settings = loadSettings();
+  return licenseConfig.validateServerUrl ? licenseConfig.validateServerUrl(settings.licenseServerUrl) || licenseConfig.serverUrl : (settings.licenseServerUrl || licenseConfig.serverUrl);
+}
+ipcMain.handle('licensing:get-configuration', () => ({
+  offlineAvailable: licenseConfig.offlineConfigured,
+  onlineAvailable: licenseConfig.configured,
+  serverUrl: getLicenseServerUrl(),
+}));
+ipcMain.handle('licensing:set-server-url', (_event, rawUrl) => {
+  const { validateServerUrl } = require('./license-config');
+  const serverUrl = validateServerUrl(rawUrl);
+  if (!serverUrl || new URL(serverUrl).protocol !== 'https:') throw new Error('Enter a valid HTTPS server URL, for example https://DTIT-SERVER:8788.');
+  const settings = loadSettings();
+  settings.licenseServerUrl = serverUrl;
+  saveSettings(settings);
+  return { saved: true, serverUrl };
+});
+ipcMain.handle('licensing:test-server', async (_event, rawUrl) => {
+  const { validateServerUrl } = require('./license-config');
+  const serverUrl = validateServerUrl(rawUrl);
+  if (!serverUrl || new URL(serverUrl).protocol !== 'https:') return { ok: false, message: 'Enter a valid HTTPS URL.' };
+  try {
+    const response = await net.fetch(new URL('/health', serverUrl).toString(), { method: 'GET' });
+    if (!response.ok) return { ok: false, message: 'Server responded with HTTP ' + response.status + '.' };
+    return { ok: true, message: 'License Server is reachable.' };
+  } catch {
+    return { ok: false, message: 'Could not reach the server. Check the hostname, port, LAN and trusted certificate.' };
+  }
+});
 ipcMain.handle('licensing:import-offline-license', async () => {
   if (!licenseConfig.offlineConfigured) {
     return { status: 'verification_not_configured', message: 'This build has no DTIT license verification public key. Install a correctly configured build.' };
@@ -678,7 +707,7 @@ ipcMain.handle('licensing:sign-challenge', (_event, challenge) => installationId
 
 ipcMain.handle('licensing:activate-license', async (_event, activationKey) => {
   if (typeof activationKey !== 'string' || !/^[A-Z0-9-]{12,80}$/.test(activationKey.trim().toUpperCase())) return { status: 'invalid_input', message: 'Enter a valid activation key.' };
-  const serverUrl = licenseConfig.serverUrl;
+  const serverUrl = getLicenseServerUrl();
   if (!serverUrl) return { status: 'server_not_configured', message: 'The licensing server has not been configured for this build. Contact your DTIT administrator.' };
   let base;
   try { base = new URL(serverUrl); } catch { return { status: 'server_configuration_invalid', message: 'The licensing server URL is invalid.' }; }
