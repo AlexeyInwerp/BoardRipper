@@ -177,7 +177,7 @@ export function LicenseDialog() {
             {modes.onlineAvailable ? <div className="library-modal-field">
               <span>License Server Address</span>
               <input type="url" autoComplete="url" spellCheck={false} placeholder="https://DTIT-SERVER:8788" value={serverUrl} onChange={(event) => setServerUrl(event.target.value)} disabled={serverBusy || busy} />
-              <small>Use the Server PC Windows computer name. If its network address changes, this hostname can remain the same when your LAN resolves it.</small>
+              <small>Use the Server PC Windows computer name (for this server: https://MAX:8788). On this PC, open Start Menu → DTIT AI REPAIR → Trust DTIT License Server Certificate and approve only after the SHA-256 fingerprint matches the Server PC. Never import a private key.</small>
               <div className="library-modal-actions">
                 <button type="button" onClick={() => void testServer()} disabled={serverBusy || busy || !serverUrl.trim()}>{serverBusy ? 'Please wait…' : 'Test connection'}</button>
                 <button type="button" onClick={() => void saveServer()} disabled={serverBusy || busy || !serverUrl.trim()}>Save Server Address</button>
