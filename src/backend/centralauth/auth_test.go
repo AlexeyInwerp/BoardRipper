@@ -259,3 +259,32 @@ func TestCustomFeaturePermissionsAreEnforcedByMiddleware(t *testing.T) {
 	if code:=check(http.MethodPatch,"/api/databank/files/12"); code!=403 { t.Fatalf("edit should be denied, got %d",code) }
 	if code:=check(http.MethodPost,"/api/upload"); code!=403 { t.Fatalf("unassigned upload should be denied, got %d",code) }
 }
+
+
+func TestVaultACLInheritanceAndDenyPrecedence(t *testing.T) {
+	s,accounts:=testStore(t)
+	ctx:=context.Background()
+	testBootstrap(t,s,accounts)
+	userID,err:=s.dbUserID(ctx,"repair1"); if err!=nil { t.Fatal(err) }
+
+	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"user",SubjectID:fmt.Sprint(userID),ResourcePath:"Apple",Permission:"read",Effect:"allow",Inherit:true}); err!=nil { t.Fatal(err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"Apple/MacBook/820-0001.brd","read"); err!=nil || !ok { t.Fatalf("inherited allow: allowed=%v err=%v",ok,err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"Dell/Latitude/board.brd","read"); err!=nil || ok { t.Fatalf("unmatched path must default deny: allowed=%v err=%v",ok,err) }
+
+	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"user",SubjectID:fmt.Sprint(userID),ResourcePath:"Apple/MacBook",Permission:"read",Effect:"deny",Inherit:true}); err!=nil { t.Fatal(err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"Apple/MacBook/820-0001.brd","read"); err!=nil || ok { t.Fatalf("explicit child deny must override parent allow: allowed=%v err=%v",ok,err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"Apple/iMac/board.brd","read"); err!=nil || !ok { t.Fatalf("parent allow should remain on sibling: allowed=%v err=%v",ok,err) }
+}
+
+func TestVaultACLRoleAssignmentAndValidation(t *testing.T) {
+	s,accounts:=testStore(t)
+	ctx:=context.Background()
+	testBootstrap(t,s,accounts)
+	userID,err:=s.dbUserID(ctx,"repair2"); if err!=nil { t.Fatal(err) }
+	roleID,err:=s.CreateRole(ctx,"apple_team","Apple repair team"); if err!=nil { t.Fatal(err) }
+	if err:=s.AssignUserRole(ctx,userID,roleID); err!=nil { t.Fatal(err) }
+	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"role",SubjectID:"apple_team",ResourcePath:"Apple",Permission:"download",Effect:"allow",Inherit:true}); err!=nil { t.Fatal(err) }
+	if ok,err:=s.CheckVaultAccess(ctx,userID,"Apple/MacBook/board.brd","download"); err!=nil || !ok { t.Fatalf("role ACL: allowed=%v err=%v",ok,err) }
+	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"role",SubjectID:"apple_team",ResourcePath:"../outside",Permission:"read",Effect:"allow",Inherit:true}); err==nil { t.Fatal("path traversal ACL accepted") }
+	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"role",SubjectID:"apple_team",ResourcePath:"Apple",Permission:"execute",Effect:"allow",Inherit:true}); err==nil { t.Fatal("unknown permission accepted") }
+}
