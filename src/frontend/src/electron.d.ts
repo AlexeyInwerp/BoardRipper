@@ -18,6 +18,7 @@ interface ElectronAPI {
   centralClientMode?: boolean;
   central?: {
     getUrl: () => Promise<string>;
+    testUrl: (url: string) => Promise<{ ok: boolean; message: string }>;
     setUrl: (url: string) => Promise<boolean>;
     provision: (payload: { bootstrap_token: string; accounts: Array<{ username: string; password: string; role: string }> }) => Promise<{ status: number; body: string }>;
     disconnect: () => Promise<boolean>;
