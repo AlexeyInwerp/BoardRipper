@@ -24,6 +24,7 @@ import { useRenderSettings } from '../hooks/useRenderSettings';
 import { renderSettingsStore, minimapMode } from '../store/render-settings';
 import type { SlotCtx } from '../components/overlay/slot-ctx';
 import { ResizeModeBanner } from '../components/ResizeModeBanner';
+import { EditModeChip } from '../components/BoardEditLayer';
 import { BoardMinimap } from '../components/BoardMinimap';
 import { SlideLayer } from '../components/slide/SlideLayer';
 import { slideStore } from '../store/slide-store';
@@ -361,6 +362,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
         </div>
       )}
       <ResizeModeBanner />
+      {!is3d && <EditModeChip tabId={tabId} />}
       {is3d && thisTab?.board && (
         <Suspense fallback={<div className="board-3d board-3d-loading">{t('board.loading3d', 'Loading 3D view…')}</div>}>
           <Board3DView tabId={tabId} />

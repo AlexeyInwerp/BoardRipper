@@ -33,6 +33,7 @@
  * https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/
  */
 
+import { classifyXzzDiode } from './diode-token';
 import type { BoardData, BBox, Nail, Pad, PadShape, Part, PartMeta, Pin, Point, SilkscreenPath, Surface, Trace, Via } from './types';
 import {
   computeBBox,
@@ -595,6 +596,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   const parts: Part[] = [];
   const pads: Pad[] = [];
   const outlinePolys: Point[][] = [];
+  const diodes = { value: 0, open: 0, none: 0 };
   let droppedNoPad = 0;
   let droppedNoCopper = 0;
 
@@ -611,6 +613,8 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     const fpSide: 'top' | 'bottom' = graphicLayer(fp) === 'B.Cu' ? 'bottom' : 'top';
     const name = footprintReference(fp) || libId.split(':').pop() || `FP${parts.length + 1}`;
 
+    // Copper of no part, written by our own export as one footprint a side.
+    const free = ours && libId === 'BoardRipper:FreePads';
     const pins: Pin[] = [];
     let anyThruHole = false;
     let anySmd = false;
@@ -643,8 +647,12 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
         : 0;
 
       const rratio = num(child(padNode, 'roundrect_rratio'), 1, 0.25);
-      const { shape, cornerRadius } = mapPadShape(shapeKw, w, h, rratio);
-      const padBounds = rotatedAABB(centre, w, h, padAngle);
+      // Our own `oval` is a stadium pad, drawn as one (`round` with w ≠ h).
+      const { shape, cornerRadius } = ours && shapeKw === 'oval' ? { shape: 'round' as PadShape, cornerRadius: undefined } : mapPadShape(shapeKw, w, h, rratio);
+      const polygon = ours && shapeKw === 'custom'
+        ? childrenOf(child(child(child(padNode, 'primitives') ?? [], 'gr_poly') ?? [], 'pts') ?? [], 'xy').map(xy => ({ x: centre.x + num(xy, 1) * MM_TO_MILS, y: centre.y + num(xy, 2) * MM_TO_MILS }))
+        : [];
+      const padBounds = polygon.length > 2 ? computeBBox(polygon) : rotatedAABB(centre, w, h, padAngle);
       const net = netName(child(padNode, 'net'));
 
       if (copperSide === null) {
@@ -663,13 +671,15 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
         width: w,
         height: h,
         angleDeg: padAngle,
-        attached: !isNp,
+        attached: !isNp && !free,
+        ...(polygon.length > 2 ? { shape: 'poly' as PadShape, polygon, width: padBounds.maxX - padBounds.minX, height: padBounds.maxY - padBounds.minY } : {}),
       };
       if (net) pad.net = net;
       if (drill > 0) pad.drill = drill;
       if (cornerRadius !== undefined && cornerRadius > 0) pad.cornerRadius = cornerRadius;
       pads.push(pad);
 
+      if (free) continue;
       if (isNp) continue; // unplated mounting hole — geometry only, never a pin
 
       if (kind === 'thru_hole') anyThruHole = true;
@@ -691,6 +701,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
         padWidth: w,
         padHeight: h,
         padAngleDeg: padAngle,
+        ...(polygon.length > 2 ? { padShape: 'poly' as PadShape, padPolygon: polygon, padWidth: pad.width, padHeight: pad.height, radius: Math.max(1, Math.min(pad.width!, pad.height!) / 2) } : {}),
       };
       if (drill > 0) pin.drill = drill;
       if (cornerRadius !== undefined && cornerRadius > 0) pin.padCornerRadius = cornerRadius;
@@ -702,6 +713,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     // swept for Edge.Cuts alongside the top-level ones.
     collectEdgeCuts(fp, xf, outlinePolys);
 
+    if (free) continue;
     if (pins.length === 0) {
       // Fiducials, mounting-hole-only and pure-annotation footprints. Nothing
       // to render and nothing to connect — the renderer derives every part
@@ -731,7 +743,14 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
         if (!v) continue;
         if (k === 'Note') part.meta!.note = v;
         else if (k === 'PartType') part.meta!.partType = v;
+        else if (k === 'Diode') for (const r of v.split(' ')) {
+          const [i, raw] = r.split('=');
+          const reading = classifyXzzDiode(raw ?? '');
+          if (reading && pins[Number(i)]) { pins[Number(i)].diode = reading; diodes[reading.kind]++; }
+        }
       }
+      if (part.meta!.package === 'Unknown') delete part.meta!.package;
+      if (!child(fp, 'attr')) part.type = 'unknown';
     }
     if (value && part.meta) part.meta.value = value;
     Object.assign(part.meta!, footprintBomFields(fp, value));
@@ -790,7 +809,8 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     const full = spans.length === 2 && Math.min(...spans) === 0 && Math.max(...spans) === copperCount - 1;
     vias.push({
       position: toMils(num(at, 1), num(at, 2)),
-      diameter: drill > 0 ? drill : num(child(viaNode, 'size'), 1) * MM_TO_MILS,
+      // Our own files carry the via's one diameter as its size (editor/export-kicad.ts).
+      diameter: drill > 0 && !ours ? drill : num(child(viaNode, 'size'), 1) * MM_TO_MILS,
       net: netName(child(viaNode, 'net')),
       layers: full ? [] : spans,
     });
@@ -958,6 +978,8 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   if (layerNames.length > 0) board.layerNames = layerNames;
   if (ghosts.length > 0) board.ghosts = ghosts;
   if (ours) {
+    const read = diodes.value + diodes.open;
+    if (read) board.diodeReference = { source: 'xzz-pcb', units: 'mV', counts: diodes, matched: read, unmatched: 0 };
     // The editor writes each silkscreen path as consecutive gr_lines; join
     // a line onto the previous path when it starts where that one ended.
     const silk: SilkscreenPath[] = [];

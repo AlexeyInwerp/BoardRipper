@@ -1,3 +1,4 @@
+import { classifyXzzDiode } from './diode-token';
 import type { BoardData, BoardText, Part, Pin, Nail, Point, Trace, SilkscreenPath, Pad, DiodeReading, DiodeReferenceChannel } from './types';
 import { computeBBox, buildNets } from './types';
 import { detectXMirrorByPinDirection } from './mirror-detect';
@@ -1417,20 +1418,6 @@ export function isPadsBinaryHeader(header: Uint8Array): boolean {
 /** "v6v6555v6v6" — the XOR-boundary marker. The diode-value table (when
  *  present) begins right after it. */
 const DIODE_MARKER = [0x76,0x36,0x76,0x36,0x35,0x35,0x35,0x76,0x36,0x76,0x36];
-
-/** Classify one raw diode token: "OL" → open, numeric (including "0") →
- *  value (millivolts). Tolerates a trailing dot ("312."). Returns null for an
- *  unparseable token (counted as unmatched by the caller). A literal "0" is a
- *  real measurement (short to ground) — XZZ's own viewer draws it on the pin,
- *  and on connector diode maps it can be the majority of records (776/1144 on
- *  820-03097), so it must not be classified 'none'/suppressed. */
-function classifyXzzDiode(tok: string): DiodeReading | null {
-  if (tok === '') return null;
-  if (/^OL$/i.test(tok)) return { raw: tok, kind: 'open', mv: null, source: 'xzz-pcb' };
-  const n = Number(tok.replace(/\.$/, ''));     // tolerate trailing dot
-  if (!Number.isFinite(n)) return null;
-  return { raw: tok, kind: 'value', mv: Math.round(n), source: 'xzz-pcb' };
-}
 
 /** Locate the `v6v6555v6v6` XOR-boundary marker, or -1. The annotation
  *  section (diode table / rename table) begins right after it. */

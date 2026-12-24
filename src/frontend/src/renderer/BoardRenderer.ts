@@ -1226,6 +1226,7 @@ export class BoardRenderer {
       const renderStart = performance.now();
       try {
         this.app.render();
+        if (this.editGhost) this.updateEditGhost();   // zoom and pan under a resting pointer
       } catch (err) {
         this.handleRenderCrash(err);
         return;
@@ -5082,11 +5083,79 @@ export class BoardRenderer {
     return m.a * m.d - m.b * m.c >= 0 ? 1 : -1;
   }
 
+  /** Last place the pointer was over this board, client px; null once it left. */
+  private editPointer: { x: number; y: number } | null = null;
+  private editGhost: SVGSVGElement | null = null;
+  private editGhostKey = '';
+  private boundEditMove: ((e: PointerEvent) => void) | null = null;
+  private boundEditLeave: (() => void) | null = null;
+  private unsubEdit: (() => void) | null = null;
+
+  /**
+   * The part on the pointer (Add part, or a part picked up with M): its pads
+   * as they would land, drawn as one SVG path over the board. The path is made
+   * once per part, turn and view matrix and only slides with the pointer, so a
+   * BGA with a thousand balls moves as freely as a resistor.
+   */
+  private updateEditGhost(): void {
+    const at = this.editPointer, sc = this.activeScene;
+    const show = boardEditStore.enabled && boardEditStore.tool !== 'move' && this.tabId != null && at && sc && this.board;
+    if (!show) {
+      if (this.editGhost) { this.editGhost.remove(); this.editGhost = null; this.editGhostKey = ''; }
+      return;
+    }
+    const rect = this.containerEl.getBoundingClientRect();
+    const spot = this.boardSpotAt(this.viewport.toWorld(at.x - rect.left, at.y - rect.top));
+    if (!spot) return;
+    const g = boardEditStore.ghost(this.tabId!, spot);
+    if (!g) return;
+    const root = spot.side === 'bottom' && boardStore.butterfly && sc.butterflyRoot ? sc.butterflyRoot : sc.root;
+    const m = root.worldTransform;
+    if (!this.editGhost) {
+      this.editGhost = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      this.editGhost.classList.add('edit-ghost');
+      this.editGhost.dataset.testid = 'edit-ghost';
+      this.editGhost.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      this.containerEl.appendChild(this.editGhost);
+    }
+    const key = `${g.key}|${m.a},${m.b},${m.c},${m.d}`;
+    if (key !== this.editGhostKey) {
+      this.editGhostKey = key;
+      const X = (p: Point) => (p.x * m.a + p.y * m.c).toFixed(1), Y = (p: Point) => (p.x * m.b + p.y * m.d).toFixed(1);
+      const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+      let d = '';
+      for (const q of g.polys) d += `M${q.map(p => `${X(p)} ${Y(p)}`).join('L')}Z`;
+      for (const c of g.rounds) { const r = Math.max(0.5, c.r * scale).toFixed(1); d += `M${X(c)} ${Y(c)}m-${r} 0a${r} ${r} 0 1 0 ${2 * Number(r)} 0a${r} ${r} 0 1 0 -${2 * Number(r)} 0Z`; }
+      this.editGhost.firstElementChild!.setAttribute('d', d);
+    }
+    this.editGhost.style.transform = `translate(${at.x - rect.left}px, ${at.y - rect.top}px)`;
+  }
+
   private installEditDragHandler(): void {
-    if (this.tabId != null) boardEditStore.setTurnSenseProvider(this.tabId, side => this.screenTurnSense(side));
+    if (this.tabId != null) {
+      boardEditStore.setEye(this.tabId, {
+        turnSense: side => this.screenTurnSense(side),
+        pointer: () => {
+          const at = this.editPointer;
+          if (!at || !this.activeScene) return null;
+          const rect = this.containerEl.getBoundingClientRect();
+          const spot = this.boardSpotAt(this.viewport.toWorld(at.x - rect.left, at.y - rect.top));
+          return spot && { at: { x: spot.x, y: spot.y }, side: spot.side, clientX: at.x, clientY: at.y };
+        },
+        menu: () => { if (this.editPointer) this.openEditMenu({ clientX: this.editPointer.x, clientY: this.editPointer.y }); },
+      });
+    }
+    if (this.boundEditMove) this.containerEl.removeEventListener('pointermove', this.boundEditMove, true);
+    if (this.boundEditLeave) this.containerEl.removeEventListener('pointerleave', this.boundEditLeave);
+    this.unsubEdit?.();
+    this.boundEditMove = e => { this.editPointer = { x: e.clientX, y: e.clientY }; if (boardEditStore.enabled) this.updateEditGhost(); };
+    this.boundEditLeave = () => { this.editPointer = null; this.updateEditGhost(); };
+    this.containerEl.addEventListener('pointermove', this.boundEditMove, { capture: true, passive: true });
+    this.containerEl.addEventListener('pointerleave', this.boundEditLeave);
+    this.unsubEdit = boardEditStore.subscribe(() => this.updateEditGhost());
     if (this.boundEditDown) this.containerEl.removeEventListener('pointerdown', this.boundEditDown, true);
     this.boundEditDown = (e: PointerEvent) => {
-      if (!boardEditStore.enabled || boardEditStore.tool !== 'move') return;
+      if (boardEditStore.tool !== 'move') return;
       if (e.button !== 0 || e.shiftKey || !this.activeScene || !this.board) return;
       const rect = this.containerEl.getBoundingClientRect();
       const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
@@ -5094,6 +5163,9 @@ export class BoardRenderer {
       if (!hit) return;
       e.stopImmediatePropagation();
       e.preventDefault();
+      // The default would have taken the focus out of a half-typed field; it
+      // must commit to the part it was typed for before another is selected.
+      if (document.activeElement instanceof HTMLElement && document.activeElement.matches('input, textarea')) document.activeElement.blur();
       const partIndex = hit.partIndex;
       if (boardStore.selection.partIndex !== partIndex) boardStore.selectPart(partIndex);
       const part = this.board.parts[partIndex];
@@ -5135,7 +5207,7 @@ export class BoardRenderer {
         try {
           boardEditStore.moveInView(partIndex, b.x - a.x, b.y - a.y, this.tabId ?? undefined);
         } catch (err) {
-          boardStore.addToast(`Move failed: ${(err as Error).message}`);
+          boardStore.addToast(t('toast.edit.moveFailed', 'Could not move the part: {error}', { error: (err as Error).message }));
         }
       };
       window.addEventListener('pointermove', onMove, { capture: true, passive: false });
@@ -8149,13 +8221,16 @@ export class BoardRenderer {
       this.clearPendingCycleAdvance();
       return;
     }
-    // Editor mode, Place tool: the click puts the drafted part here.
-    if (boardEditStore.enabled && boardEditStore.tool === 'place') {
+    // A part is on the pointer (Add part, or picked up with M): put it down.
+    if (boardEditStore.tool === 'place' || (boardEditStore.tool === 'carry' && boardEditStore.carry?.tabId === this.tabId)) {
       this.lastPointerShift = false;
       this.clickCycle = null;
-      const p = this.worldToScene(world);
-      try { boardEditStore.placeAt(p, this.tabId ?? undefined); }
-      catch (err) { boardStore.addToast(`Could not place the part: ${(err as Error).message}`); }
+      const p = this.boardSpotAt(world);
+      try {
+        if (!p) return;
+        if (boardEditStore.tool === 'carry') boardEditStore.dropAt(p);
+        else boardEditStore.placeAt(p, { tabId: this.tabId ?? undefined });
+      } catch (err) { boardStore.addToast(t('toast.edit.placeFailed', 'Could not put the part here: {error}', { error: (err as Error).message })); }
       return;
     }
     // Resize Mode intercepts the click: classify the element under the cursor
@@ -8648,8 +8723,25 @@ export class BoardRenderer {
     // No netLinesDirty: a camera pose never moves the world-space segments.
   }
 
-  private handleRightClick(e: { clientX: number; clientY: number }) {
+  /** While editing, the board's right-click is the editor's menu; its last
+   *  row opens the ordinary one. */
+  private openEditMenu(e: { clientX: number; clientY: number }): void {
+    const rect = this.containerEl.getBoundingClientRect();
+    const world = this.viewport.toWorld(e.clientX - rect.left, e.clientY - rect.top);
+    const spot = this.boardSpotAt(world);
+    if (!spot || this.tabId == null) return;
+    const hit = boardEditStore.tool === 'select' || boardEditStore.tool === 'move' ? this.hitTest(world) : null;
+    if (hit && boardStore.selection.partIndex !== hit.partIndex) boardStore.selectPart(hit.partIndex);
+    boardEditStore.openMenu({
+      x: e.clientX, y: e.clientY, tabId: this.tabId, partIndex: hit?.partIndex ?? null, at: { x: spot.x, y: spot.y },
+      side: spot.side === 'both' ? boardEditStore.userTop(this.tabId) : spot.side,
+      other: () => this.handleRightClick(e, true),
+    });
+  }
+
+  private handleRightClick(e: { clientX: number; clientY: number }, plain = false) {
     if (!this.board) return;
+    if (boardEditStore.active && !plain) { this.openEditMenu(e); return; }
     const rect = this.containerEl.getBoundingClientRect();
     const worldPoint = this.viewport.toWorld(
       e.clientX - rect.left,
@@ -8967,6 +9059,13 @@ export class BoardRenderer {
     if (this.boundEditDown) {
       this.containerEl.removeEventListener('pointerdown', this.boundEditDown, true);
       this.boundEditDown = null;
+    }
+    if (this.boundEditMove) this.containerEl.removeEventListener('pointermove', this.boundEditMove, true);
+    if (this.boundEditLeave) this.containerEl.removeEventListener('pointerleave', this.boundEditLeave);
+    this.boundEditMove = null; this.boundEditLeave = null; this.editPointer = null;
+    this.unsubEdit?.(); this.unsubEdit = null;
+    if (this.editGhost) {
+      this.editGhost.remove(); this.editGhost = null;
     }
     if (this.boundDragZoomDown) {
       this.containerEl.removeEventListener('pointerdown', this.boundDragZoomDown, true);

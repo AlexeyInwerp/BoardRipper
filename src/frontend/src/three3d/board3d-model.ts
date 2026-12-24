@@ -8,6 +8,7 @@
  * scene is mm, centred on the board, with scene z = −y (Y-up board seen from
  * above, +x right, +z towards the viewer).
  */
+import { isCopperLayerName } from '../store/copper-layers';
 import type { BoardData, BBox, Part, Pin, Point } from '../parsers/types';
 import { getFormat } from '../parsers/registry';
 import { estimatePart, type PartEstimate } from '../store/package-estimate';
@@ -95,11 +96,7 @@ function yUpPartOf(pt: Part, yUp: boolean, swap: boolean): Part {
     pins: pt.pins.map((q: Pin): Pin => ({ ...q, position: P(q.position), padBounds: q.padBounds && B(q.padBounds), padAngleDeg: q.padAngleDeg === undefined ? undefined : -q.padAngleDeg, padPolygon: q.padPolygon?.map(P) })) };
 }
 
-/** Copper layers by name: everything a CAD export lists that is not copper — silkscreen, solder mask, paste, drill,
- *  outline, assembly / documentation, placement bounds, keep-outs, mechanical — is not part of the stack. */
-export function isCopperLayerName(name: string): boolean {
-  return !/silk|solder\s*mask|soldermask|\bmask\b|paste|drill|\bdrl\b|outline|assembly|document|place_?bound|keep\s*-?out|dimension|mechanical|courtyard|\bfab\b|edge\.cuts|legend/i.test(name);
-}
+export { isCopperLayerName };
 
 export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = {}): Board3DModel {
   const yUp = board.flipY ?? getFormat(board.format)?.flipY ?? false;

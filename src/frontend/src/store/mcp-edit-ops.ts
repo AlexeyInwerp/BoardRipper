@@ -8,10 +8,12 @@
  * board as shown (`part_geometry` reports the same frame).
  */
 import { boardStore } from './board-store';
-import { boardEditStore } from './board-edit-store';
+import { boardEditStore, type PlaceDraft } from './board-edit-store';
 import { pdfStore } from './pdf-store';
 import { ensureEditKeys, type EditOp, type NewPin } from '../editor/board-edit';
-import { footprintPins, presetById } from '../editor/part-presets';
+import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
+import { uploadEdited } from './board-edit-save';
+import { leaveEditMode, showSidebarTab } from '../components/Sidebar.utils';
 import type { Part } from '../parsers/types';
 
 type P = Record<string, any>;
@@ -22,7 +24,6 @@ function requireTab(): number {
   return id;
 }
 
-/** An op from an agent, refdes → edit key, field aliases accepted. */
 /** refdes → edit key as a batch runs: a later op may name a part by the
  *  name an earlier op in the same batch gave it. */
 type NameMap = Map<string, string>;
@@ -35,7 +36,9 @@ function nameMap(tabId: number): NameMap {
   return m;
 }
 
-function resolveOp(raw: P, names: NameMap): EditOp {
+/** An op from an agent, refdes → edit key, field aliases accepted. `sides`
+ *  follows flips through the batch. */
+function resolveOp(raw: P, names: NameMap, sides: Map<string, string>, tabId: number): EditOp {
   const op = String(raw.op ?? raw.type ?? '');
   const key = (r: unknown) => {
     const s = String(r);
@@ -70,11 +73,18 @@ function resolveOp(raw: P, names: NameMap): EditOp {
     case 'deletePart': case 'delete_part':
       return { op: 'deletePart', part: key(partRef) };
     case 'rotatePart': case 'rotate_part':
-      return { op: 'rotatePart', part: key(partRef), deg: Number(raw.deg ?? 90) };
+      // counter-clockwise as shown, like the Rotation field
+      { const k = key(partRef); return { op: 'rotatePart', part: k, deg: boardEditStore.rawTurn(k, Number(raw.deg ?? 90), tabId) }; }
+    case 'flipPart': case 'flip_part': {
+      const k = key(partRef), cur = sides.get(k);
+      const side = cur === 'bottom' ? 'top' : 'bottom';
+      sides.set(k, side);
+      return { op: 'setPartSide', part: k, side, mirror: true };
+    }
     case 'setPartSide': case 'set_part_side':
       return { op: 'setPartSide', part: key(partRef), side: raw.side === 'bottom' ? 'bottom' : 'top' };
     default:
-      throw new Error(`unknown or unsupported op in batch: ${op} (use renamePart, renameNet, setPartMeta, setPinNet, setPinName, rotatePart, setPartSide, deletePart; move_part and add_part are their own tools)`);
+      throw new Error(`unknown or unsupported op in batch: ${op} (use renamePart, renameNet, setPartMeta, setPinNet, setPinName, rotatePart, flipPart, setPartSide, deletePart; move_part and add_part are their own tools)`);
   }
 }
 
@@ -98,9 +108,10 @@ export async function editReadOp(op: string, p: P): Promise<unknown> {
     case 'edit_status': {
       const h = boardEditStore.history();
       return {
-        edit_mode: boardEditStore.enabled, tool: boardEditStore.tool,
+        edit_mode: boardEditStore.active, tool: boardEditStore.tool,
         file: boardStore.fileName || null, edits: h.ops.length, redo: h.redo.length,
-        saved_since_last_edit: h.exportedAt === h.ops.length && h.ops.length > 0,
+        saved_since_last_edit: h.ops.length > 0 && boardEditStore.saveState().unsaved === 0,
+        not_applied: boardEditStore.saveState().held, last_file: boardEditStore.saveState().saved?.file ?? null,
       };
     }
     case 'edit_history': {
@@ -187,9 +198,12 @@ export async function editReadOp(op: string, p: P): Promise<unknown> {
 export async function editWriteOp(op: string, p: P, toast: (m: string) => void): Promise<unknown> {
   switch (op) {
     case 'edit_mode': {
-      boardEditStore.setEnabled(p.on !== false);
-      if (p.tool === 'select' || p.tool === 'move' || p.tool === 'place') boardEditStore.setTool(p.tool);
-      return { ok: true, edit_mode: boardEditStore.enabled, tool: boardEditStore.tool };
+      if (p.on === false) { boardEditStore.cancel(); leaveEditMode(); }
+      else {
+        showSidebarTab('edit');
+        if (p.tool === 'select' || p.tool === 'move' || p.tool === 'place') boardEditStore.setTool(p.tool);
+      }
+      return { ok: true, edit_mode: p.on !== false, tool: boardEditStore.tool };
     }
     case 'edit_batch': {
       const tabId = requireTab();
@@ -200,8 +214,9 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
       const errors: { index: number; error: string }[] = [];
       const idx: number[] = [];
       const names = nameMap(tabId);
+      const sides = new Map<string, string>(boardStore.getTab(tabId)!.board!.parts.map(q => [q.editKey!, q.side]));
       list.forEach((raw, i) => {
-        try { ops.push(resolveOp(raw, names)); idx.push(i); } catch (e) { errors.push({ index: i, error: (e as Error).message }); }
+        try { ops.push(resolveOp(raw, names, sides, tabId)); idx.push(i); } catch (e) { errors.push({ index: i, error: (e as Error).message }); }
       });
       const r = ops.length ? boardEditStore.apply(ops, { tabId, by: 'mcp' }) : { applied: 0, errors: [] };
       for (const e of r.errors) errors.push({ index: idx[e.index], error: e.error });
@@ -217,11 +232,10 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
       if (!part) throw new Error(`part not found: ${p.refdes}`);
       const i = raw.parts.indexOf(part);
       let dx = Number(p.dx ?? 0), dy = Number(p.dy ?? 0);
-      if (p.x !== undefined && p.y !== undefined) {
-        dx = Number(p.x) - view.parts[i].origin.x;
-        dy = Number(p.y) - view.parts[i].origin.y;
-      }
-      boardEditStore.moveInView(i, dx, dy, tabId);
+      if (p.x !== undefined) dx = Number(p.x) - view.parts[i].origin.x;
+      if (p.y !== undefined) dy = Number(p.y) - view.parts[i].origin.y;
+      if (!isFinite(dx) || !isFinite(dy) || (dx === 0 && dy === 0)) throw new Error('move_part: give dx and/or dy, or x and/or y');
+      boardEditStore.moveInView(i, dx, dy, tabId, 'mcp');
       const now = boardStore.board!.parts[i];
       toast(`Agent moved ${part.name}`);
       return { ok: true, refdes: part.name, x: now.origin.x, y: now.origin.y };
@@ -229,35 +243,45 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
     case 'add_part': {
       const tabId = requireTab();
       const side = p.side === 'bottom' ? 'bottom' : 'top';
-      let pins: NewPin[];
+      const name = String(p.name ?? '').trim();
+      const x = Number(p.x), y = Number(p.y);
+      if (!name) throw new Error('add_part: name is required');
+      if (!isFinite(x) || !isFinite(y)) throw new Error('add_part: x and y (mils, as shown) are required');
+      const pre = typeof p.preset === 'string' ? presetById(p.preset) : undefined;
+      if (p.preset && !pre) throw new Error(`add_part: no preset ${p.preset}`);
+      // A draft of its own: the one in the user's Add part form stays as it is.
+      const draft: PlaceDraft = { name, side, presetId: '', value: String(p.value ?? ''), package: String(p.package ?? pre?.package ?? ''), rotation: Number(p.rotation) || 0, spec: { layout: 'row', count: 2, pitch: 40, padW: 24, padH: 24 } };
+      let n: number;
       if (Array.isArray(p.pins) && p.pins.length) {
-        pins = p.pins.map((q: P, k: number) => ({
+        // Offsets are in the frame part_geometry reports; a draft is y down on screen.
+        const s = boardEditStore.sense(tabId, side);
+        const pins: NewPin[] = p.pins.map((q: P, k: number) => ({
           number: String(q.number ?? k + 1), name: q.name ? String(q.name) : undefined,
-          dx: Number(q.dx ?? 0), dy: Number(q.dy ?? 0), net: q.net ? String(q.net) : undefined,
+          dx: Number(q.dx ?? 0), dy: Number(q.dy ?? 0) * s, net: q.net ? String(q.net) : undefined,
           w: q.w ? Number(q.w) : undefined, h: q.h ? Number(q.h) : undefined,
         }));
+        draft.copy = { of: '', pins };
+        n = pins.length;
       } else {
-        const pre = typeof p.preset === 'string' ? presetById(p.preset) : undefined;
-        const layout = ['row', 'dual', 'quad', 'grid', 'sot23'].includes(p.layout) ? p.layout : (pre?.spec.layout ?? 'row');
-        pins = footprintPins({
+        const layout = (['row', 'dual', 'quad', 'grid', 'sot23'].includes(p.layout) ? p.layout : (pre?.spec.layout ?? 'row')) as FootprintSpec['layout'];
+        draft.spec = {
           ...(pre?.spec ?? {}), layout,
           count: Number(p.count) || pre?.spec.count || 2, pitch: Number(p.pitch) || pre?.spec.pitch || 40,
           padW: Number(p.pad_w) || pre?.spec.padW || 24, padH: Number(p.pad_h) || pre?.spec.padH || 24,
           ...(p.span ? { span: Number(p.span) } : {}), ...(p.rows ? { rows: Number(p.rows) } : {}),
           ...(p.cols ? { cols: Number(p.cols) } : {}), ...(p.hole ? { hole: Number(p.hole) } : {}),
-        });
-        if (pre && !p.package) p.package = pre.package;
-        if (Array.isArray(p.nets)) pins.forEach((q, k) => { if (p.nets[k]) q.net = String(p.nets[k]); });
+        };
+        const pins = footprintPins(draft.spec);
+        n = pins.length;
+        if (Array.isArray(p.nets)) { pins.forEach((q, k) => { if (p.nets[k]) q.net = String(p.nets[k]); }); draft.copy = { of: '', pins }; }
       }
-      boardEditStore.setDraft({ name: String(p.name ?? ''), side, value: String(p.value ?? ''), package: String(p.package ?? '') });
-      // placeAt lays out the draft; an explicit pin list replaces its layout.
-      const before = boardStore.getTab(tabId)!.board!.parts.length;
-      const name = placeWithPins(Number(p.x), Number(p.y), pins, tabId);
+      boardEditStore.placeAt({ x, y }, { tabId, draft, by: 'mcp' });
       toast(`Agent added ${name}`);
-      return { ok: true, refdes: name, pins: pins.length, parts: before + 1 };
+      return { ok: true, refdes: name, pins: n, parts: boardStore.getTab(tabId)!.board!.parts.length };
     }
     case 'edit_undo': {
-      const n = boardEditStore.undo(undefined, Math.max(1, Number(p.steps) || 1));
+      const n = boardEditStore.undo(undefined, Math.max(1, Number(p.steps) || 1), 'mcp');
+      if (!n) return { ok: false, undone: 0, reason: "nothing to undo: the last edit is the user's own, or there is none", total_edits: boardEditStore.history().ops.length };
       toast(`Agent undid ${n} edit${n === 1 ? '' : 's'}`);
       return { ok: true, undone: n, total_edits: boardEditStore.history().ops.length };
     }
@@ -266,39 +290,16 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
       return { ok: true, redone: n, total_edits: boardEditStore.history().ops.length };
     }
     case 'edit_export_kicad': {
-      const { fileName, text } = boardEditStore.exportKiCad();
       if (p.save_to_library) {
-        const fd = new FormData();
-        fd.append('file', new File([text], fileName, { type: 'application/octet-stream' }));
-        const r = await fetch('/api/upload', { method: 'POST', body: fd, credentials: 'same-origin' });
-        const body = await r.text();
-        if (!r.ok) throw new Error(`upload failed: ${r.status} ${body}`);
-        toast(`Agent saved ${fileName} to the library`);
-        return { ok: true, file_name: fileName, bytes: text.length, library: safeJson(body) };
+        const { file, text, ok, note } = await uploadEdited();
+        toast(`Agent saved ${file.name} to the library`);
+        return { ok, file_name: file.name, bytes: text.length, library: file, ...(note ? { note: note.trim() } : {}) };
       }
-      return { ok: true, file_name: fileName, bytes: text.length, head: text.slice(0, 400) };
+      // Without a place to put it nothing is saved; this is a look at what would be.
+      const { fileName, text, check, left } = boardEditStore.exportKiCad();
+      return { ok: check.ok, saved: false, file_name: fileName, bytes: text.length, problems: check.problems, not_in_file: left, head: text.slice(0, 400) };
     }
     default:
       return undefined;
   }
-}
-
-function safeJson(s: string): unknown { try { return JSON.parse(s); } catch { return s; } }
-
-/** Place a part with an explicit pin list at a view point (MCP add_part). */
-function placeWithPins(x: number, y: number, pins: NewPin[], tabId: number): string {
-  if (!isFinite(x) || !isFinite(y)) throw new Error('add_part: x and y (mils, as shown) are required');
-  const d = boardEditStore.draft;
-  const m = boardEditStore.viewToRaw(tabId, { x, y }, d.side);
-  const raw = boardStore.getTab(tabId)!.board!;
-  const name = d.name.trim();
-  if (!name) throw new Error('add_part: name is required');
-  if (raw.parts.some(pt => pt.name === name)) throw new Error(`a part named ${name} already exists`);
-  boardEditStore.applyOne({
-    op: 'addPart', id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-    name, side: d.side, origin: { x: m.sx * x + m.cx, y: m.sy * y + m.cy },
-    pins: pins.map(q => ({ ...q, dx: q.dx * m.sx, dy: q.dy * m.sy })), boardIndex: m.boardIndex,
-    ...(d.value ? { value: d.value } : {}), ...(d.package ? { package: d.package } : {}),
-  }, tabId);
-  return name;
 }

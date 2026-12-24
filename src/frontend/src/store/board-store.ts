@@ -174,6 +174,11 @@ export interface BoardTab {
   /** Bumped by `replaceTabBoard` — the board changed by an edit, not by
    *  opening another file, so the renderer keeps the camera. */
   editGen?: number;
+  /** The board as the file gave it, while `board` shows an edited copy
+   *  (store/board-edit-store.ts). Whatever rebuilds the shown board from the
+   *  file's data — revision switch, ghost and alternate filters, re-parse —
+   *  starts from here, and the edit log is replayed on the result. */
+  unedited?: BoardData;
 }
 
 export interface PdfEntry {
@@ -1455,10 +1460,11 @@ class BoardStore extends Emitter {
    *  cache keeps the file's own board; this one exists only in the tab. The
    *  selection survives when the edit kept every part where it was (indices
    *  line up), and `editGen` tells the renderer to keep the camera. */
-  replaceTabBoard(tabId: number, board: BoardData, opts: { keepSelection?: boolean } = {}) {
+  replaceTabBoard(tabId: number, board: BoardData, opts: { keepSelection?: boolean; unedited?: BoardData } = {}) {
     const tab = this._tabs.find(t => t.id === tabId);
     if (!tab) return;
     tab.board = board;
+    tab.unedited = opts.unedited && opts.unedited !== board ? opts.unedited : undefined;
     invalidateDerivedBoard(tab);
     tab.editGen = (tab.editGen ?? 0) + 1;
     const sel = tab.selection;
@@ -1861,11 +1867,13 @@ class BoardStore extends Emitter {
    */
   setActiveRevision(index: number) {
     const tab = this.activeTab;
-    if (!tab || !tab.board || !tab.board.revisions) return;
-    const target = tab.board.revisions.find(r => r.index === index);
+    const src = tab?.unedited ?? tab?.board;
+    if (!tab || !src?.revisions) return;
+    const target = src.revisions.find(r => r.index === index);
     if (!target) return;
-    if (tab.board.activeRevision === index && !tab.hideGhosts) return;
-    tab.board = buildRenderedBoard(tab.board, target, tab.hideGhosts, tab.swappedGhostPairs, tab.showBomAlternates, tab.bomClusterSelections);
+    if (src.activeRevision === index && !tab.hideGhosts) return;
+    tab.unedited = undefined;
+    tab.board = buildRenderedBoard(src, target, tab.hideGhosts, tab.swappedGhostPairs, tab.showBomAlternates, tab.bomClusterSelections);
     invalidateDerivedBoard(tab);
     tab.selection = emptySelection;
     tab.searchSelectionActive = false;
@@ -1886,9 +1894,11 @@ class BoardStore extends Emitter {
     tab.hideGhosts = next;
     // Find the current revision (or build from the existing top-level fields
     // for single-revision .cad files where revisions is unset).
-    const rev = tab.board.revisions?.find(r => r.index === tab.board?.activeRevision)
-      ?? syntheticRevisionFromBoard(tab.board);
-    tab.board = buildRenderedBoard(tab.board, rev, next, tab.swappedGhostPairs, tab.showBomAlternates, tab.bomClusterSelections);
+    const src = tab.unedited ?? tab.board;
+    const rev = src.revisions?.find(r => r.index === src.activeRevision)
+      ?? syntheticRevisionFromBoard(src);
+    tab.unedited = undefined;
+    tab.board = buildRenderedBoard(src, rev, next, tab.swappedGhostPairs, tab.showBomAlternates, tab.bomClusterSelections);
     invalidateDerivedBoard(tab);
     tab.selection = emptySelection;
     tab.searchSelectionActive = false;
@@ -1910,9 +1920,11 @@ class BoardStore extends Emitter {
     if (next.has(sig)) next.delete(sig); else next.add(sig);
     tab.swappedGhostPairs = next;
     if (tab.hideGhosts) {
-      const rev = tab.board.revisions?.find(r => r.index === tab.board?.activeRevision)
-        ?? syntheticRevisionFromBoard(tab.board);
-      tab.board = buildRenderedBoard(tab.board, rev, true, next, tab.showBomAlternates, tab.bomClusterSelections);
+      const src = tab.unedited ?? tab.board;
+      const rev = src.revisions?.find(r => r.index === src.activeRevision)
+        ?? syntheticRevisionFromBoard(src);
+      tab.unedited = undefined;
+      tab.board = buildRenderedBoard(src, rev, true, next, tab.showBomAlternates, tab.bomClusterSelections);
       invalidateDerivedBoard(tab);
       tab.selection = emptySelection;
     }
@@ -1929,9 +1941,11 @@ class BoardStore extends Emitter {
     if (!tab || !tab.board) return;
     const next = !tab.showBomAlternates;
     tab.showBomAlternates = next;
-    const rev = tab.board.revisions?.find(r => r.index === tab.board?.activeRevision)
-      ?? syntheticRevisionFromBoard(tab.board);
-    tab.board = buildRenderedBoard(tab.board, rev, tab.hideGhosts, tab.swappedGhostPairs, next, tab.bomClusterSelections);
+    const src = tab.unedited ?? tab.board;
+    const rev = src.revisions?.find(r => r.index === src.activeRevision)
+      ?? syntheticRevisionFromBoard(src);
+    tab.unedited = undefined;
+    tab.board = buildRenderedBoard(src, rev, tab.hideGhosts, tab.swappedGhostPairs, next, tab.bomClusterSelections);
     invalidateDerivedBoard(tab);
     tab.selection = emptySelection;
     this.notify();
@@ -2008,9 +2022,11 @@ class BoardStore extends Emitter {
     else next.delete(clusterSig);
     tab.bomClusterSelections = next;
     if (!tab.showBomAlternates) {
-      const rev = tab.board.revisions?.find(r => r.index === tab.board?.activeRevision)
-        ?? syntheticRevisionFromBoard(tab.board);
-      tab.board = buildRenderedBoard(tab.board, rev, tab.hideGhosts, tab.swappedGhostPairs, false, next);
+      const src = tab.unedited ?? tab.board;
+      const rev = src.revisions?.find(r => r.index === src.activeRevision)
+        ?? syntheticRevisionFromBoard(src);
+      tab.unedited = undefined;
+      tab.board = buildRenderedBoard(src, rev, tab.hideGhosts, tab.swappedGhostPairs, false, next);
       invalidateDerivedBoard(tab);
       tab.selection = emptySelection;
       tab.searchSelectionActive = false;
@@ -2114,6 +2130,7 @@ class BoardStore extends Emitter {
       const board = await parseBoardFileInWorker(buffer, file.name);
       log.parser.log(`Re-parsed in ${(performance.now() - t0).toFixed(0)}ms`);
       tab.board = board;
+      tab.unedited = undefined;
       invalidateDerivedBoard(tab);
       applyBoardFilters(tab);
       tab.selection = emptySelection;
@@ -2144,6 +2161,7 @@ class BoardStore extends Emitter {
         const buffer = await file.arrayBuffer();
         const board = await parseBoardFileInWorker(buffer, file.name);
         tab.board = board;
+        tab.unedited = undefined;
         invalidateDerivedBoard(tab);
         applyBoardFilters(tab);
         tab.selection = emptySelection;

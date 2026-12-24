@@ -235,6 +235,14 @@ export function showSidebarTab(tab: SidebarTab): void {
   emitSidebarChange();
 }
 
+/** Leave the board editor: its panel goes away, whichever way it was kept. */
+export function leaveEditMode(): void {
+  if (state.activeTab !== 'edit') return;
+  if (getSidebarAutoHide() && state.collapsed) setActiveTabRaw('library');
+  else setStage('icons');
+  emitSidebarChange();
+}
+
 export function flipSidebarSide(): void {
   state.side = state.side === 'left' ? 'right' : 'left';
   writeKey(SIDEBAR_SIDE_KEY, state.side);

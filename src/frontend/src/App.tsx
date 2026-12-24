@@ -13,6 +13,7 @@ import { Toolbar } from './components/Toolbar';
 import { consumeTextFastGraduationNotice } from './store/render-settings';
 import { StatusBar } from './components/StatusBar';
 import { ContextMenu } from './components/ContextMenu';
+import { BoardEditLayer } from './components/BoardEditLayer';
 import { ShortcutsOverlay } from './components/ShortcutsOverlay';
 import { TranslationCorrection } from './components/TranslationCorrection';
 import { Sidebar } from './components/Sidebar';
@@ -442,6 +443,7 @@ function App() {
         </div>
       </div>
       <ContextMenu />
+      <BoardEditLayer />
       {/* Interactive Mode handles. Mounted ONCE here, not per board panel:
           the popup state and the settings it edits are global, and a second
           instance's outside-click listener would close the popup the moment

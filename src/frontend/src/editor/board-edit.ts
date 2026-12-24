@@ -52,17 +52,27 @@ export type EditOp =
    *  moved to the other side does; without it only the side label changes. */
   | { op: 'setPartSide'; part: PartKey; side: 'top' | 'bottom'; mirror?: boolean };
 
-/** An op as stored: when and by whom. */
-export type LoggedOp = EditOp & { at: number; by?: 'user' | 'mcp' };
-
 export class EditError extends Error {}
 
-/** Give every part of a freshly parsed board its `o:<index>` key. Idempotent;
- *  mutates the parts in place (the key is identity, not content). */
+/** Give every part of a freshly parsed board its `o:<index>` key. Mutates the
+ *  parts in place (the key is identity, not content). A part that already has
+ *  one keeps it — unless two parts claim the same, which happens when parts
+ *  hidden while keys were given out come back. */
 export function ensureEditKeys(board: BoardData): void {
+  const seen = new Set<string>();
+  let clash = false;
   for (let i = 0; i < board.parts.length; i++) {
-    if (!board.parts[i].editKey) board.parts[i].editKey = `o:${i}`;
+    const p = board.parts[i];
+    if (!p.editKey) p.editKey = `o:${i}`;
+    if (seen.has(p.editKey)) { clash = true; break; }
+    seen.add(p.editKey);
   }
+  if (clash) assignEditKeys(board);
+}
+
+/** Keys from scratch, for a board that just became the base of an edit log. */
+export function assignEditKeys(board: BoardData): void {
+  board.parts.forEach((p, i) => { p.editKey = `o:${i}`; });
 }
 
 /** Which pin of a part an op means: by pin number, then by name, then by
@@ -82,14 +92,15 @@ export function findPinIndex(part: Part, pin: string): number {
   return i;
 }
 
-const NET_NAME_RE = /^[^\s()"]{1,120}$/;
-const PART_NAME_RE = /^[^\s()"]{1,60}$/;
+// KiCad names nets `Net-(U5-Pad3)`; spaces and quotes only ever come in by accident.
+const NET_NAME_RE = /^[^\s"]{1,120}$/;
+const PART_NAME_RE = /^[^\s"]{1,60}$/;
 
 function checkName(kind: 'net' | 'part', s: string): string {
   const v = String(s ?? '').trim();
   if (!v) throw new EditError(`${kind} name is empty`);
   if (!(kind === 'net' ? NET_NAME_RE : PART_NAME_RE).test(v)) {
-    throw new EditError(`${kind} name "${v}" may not contain spaces, quotes or parentheses`);
+    throw new EditError(`${kind} name "${v}" may not contain spaces or quotes`);
   }
   return v;
 }
@@ -127,6 +138,12 @@ function padBox(c: Point, w: number, h: number, deg: number, round: boolean): BB
     hh = (w * sin + h * cos) / 2;
   }
   return { minX: c.x - hw, maxX: c.x + hw, minY: c.y - hh, maxY: c.y + hh };
+}
+
+/** The corners of a w × h pad turned by `deg` about its centre. */
+export function padCorners(c: Point, w: number, h: number, deg: number): Point[] {
+  const r = deg * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+  return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => ({ x: c.x + (x * cos - y * sin) / 2, y: c.y + (x * sin + y * cos) / 2 }));
 }
 
 /** A pad's own width and height. Files that give only the box have it
@@ -199,6 +216,18 @@ export function partAngle(part: Pick<Part, 'angleDeg' | 'pins'>): number {
   for (let d = 1; d < 90; d++) { const a = area(d); if (a < best) { best = a; ang = d; } }
   if (best > straight * 0.85) return 0;
   for (let d = ang - 0.9; d < ang + 0.95; d += 0.1) { const a = area(d); if (a < best) { best = a; ang = d; } }
+  // Compact is not enough: an L-shaped connector is compact at 45° too. The
+  // pins must also stand in rows along that angle, as well as they do straight.
+  const inRows = (deg: number) => {
+    const r = deg * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+    let n = 0;
+    for (const f of [(q: Point) => q.x * c + q.y * sn, (q: Point) => q.y * c - q.x * sn]) {
+      const v = pins.map(p => f(p.position)).sort((x, y) => x - y);
+      v.forEach((x, i) => { if ((i > 0 && x - v[i - 1] < 1) || (i + 1 < v.length && v[i + 1] - x < 1)) n++; });
+    }
+    return n / (2 * pins.length);
+  };
+  if (inRows(ang) < Math.max(pins.length < 12 ? 0.9 : 0.6, inRows(0) * 0.95)) return 0;
   return normDeg(Math.round(ang * 10) / 10);
 }
 
@@ -207,10 +236,11 @@ const posKey = (x: number, y: number) => `${Math.floor(x)},${Math.floor(y)}`;
 
 /**
  * Apply ops to a board. Throws `EditError` on the first op that cannot apply
- * (unknown part, a rename onto an existing name, …) — the caller validates a
- * batch this way before logging any of it.
+ * (unknown part, a rename onto an existing name, …). With `onError` a refused
+ * op is reported by its index and the rest still apply, in the same pass —
+ * every op checks before it changes anything.
  */
-export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData {
+export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (index: number, e: Error) => void): BoardData {
   if (ops.length === 0) return board;
   ensureEditKeys(board);
 
@@ -239,6 +269,9 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
 
   /** Composed rename map for the geometry that is not pins. */
   const geomRename = new Map<string, string>();
+
+  /** Pins given another net: the copper under them follows, at the end. */
+  const netTouched = new Set<string>();
 
   let pads = board.pads;
   let padsOwned = false;
@@ -342,7 +375,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
     part.angleDeg = normDeg(angle + deg);
   };
 
-  for (const op of ops) {
+  const applyOne = (op: EditOp) => {
     switch (op.op) {
       case 'renamePart': {
         const to = checkName('part', op.to);
@@ -411,6 +444,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
         const old = part.pins[k].net;
         if (old) netIndex.get(old)?.delete(ref);
         part.pins[k].net = net;
+        netTouched.add(ref);
         addToNet(net, ref);
         break;
       }
@@ -440,11 +474,8 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
         if (keyIndex.has(key)) throw new EditError(`part ${key} already added`);
         if (parts.some(p => p.name === name)) throw new EditError(`a part named ${name} already exists`);
         if (!Array.isArray(op.pins) || op.pins.length === 0 || op.pins.length > 4000) throw new EditError('a new part needs 1–4000 pins');
-        const seen = new Set<string>();
         const pins: Pin[] = op.pins.map((np, i) => {
           const number = String(np.number ?? i + 1);
-          if (seen.has(number)) throw new EditError(`pin number ${number} twice`);
-          seen.add(number);
           const w = np.w ?? 20, h = np.h ?? 20;
           const x = op.origin.x + np.dx, y = op.origin.y + np.dy;
           const net = np.net ? checkName('net', np.net) : '';
@@ -479,6 +510,15 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
         if (index === undefined) throw new EditError(`no part with key ${op.part}`);
         const gone = parts[index];
         gone.pins.forEach((p, k) => p.net && netIndex.get(p.net)?.delete(`${gone.editKey}#${k}`));
+        // Its own copper goes with it; a pad the file says stands alone stays.
+        if (pads) {
+          const drop = new Set<number>();
+          for (const p of gone.pins) {
+            const under = padsAt(p.position.x, p.position.y, p.side), its = under.filter(i => pads![i].attached);
+            for (const i of its.length ? its : under) drop.add(i);
+          }
+          if (drop.size) { pads = pads.filter((_, i) => !drop.has(i)); padsOwned = true; padGrid = null; }
+        }
         parts = parts.filter((_, i) => i !== index);
         reindex();
         break;
@@ -486,15 +526,18 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
       default:
         throw new EditError(`unknown edit op ${(op as { op: string }).op}`);
     }
-  }
+  };
+  ops.forEach((op, i) => {
+    if (!onError) { applyOne(op); return; }
+    try { applyOne(op); } catch (e) { onError(i, e as Error); }
+  });
 
   const out: BoardData = { ...board, parts, nets: buildNets(parts) };
-  if (pads !== board.pads) out.pads = pads;
   if (geomRename.size) {
     const rn = (n: string) => geomRename.get(n) ?? n;
     if (board.traces) out.traces = board.traces.map(t => (geomRename.has(t.net) ? { ...t, net: rn(t.net) } : t));
     if (board.vias) out.vias = board.vias.map(v => (geomRename.has(v.net) ? { ...v, net: rn(v.net) } : v));
-    if (out.pads) out.pads = out.pads.map(p => (p.net && geomRename.has(p.net) ? { ...p, net: rn(p.net) } : p));
+    if (pads) { pads = pads.map(p => (p.net && geomRename.has(p.net) ? { ...p, net: rn(p.net) } : p)); padsOwned = true; }
     if (board.surfaces) out.surfaces = board.surfaces.map(s => (s.net && geomRename.has(s.net) ? { ...s, net: rn(s.net) } : s));
     if (board.nails) out.nails = board.nails.map(n => (geomRename.has(n.net) ? { ...n, net: rn(n.net) } : n));
     if (board.netDescriptions) {
@@ -503,8 +546,16 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[]): BoardData 
       out.netDescriptions = nd;
     }
   }
-  // Revisions hold their own parts arrays; edits apply to the shown one only.
-  if (out.revisions) delete out.revisions;
+  for (const ref of netTouched) {
+    const [key, k] = ref.split('#');
+    const i = keyIndex.get(key);
+    const pin = i === undefined ? undefined : parts[i].pins[Number(k)];
+    if (!pin) continue;
+    const under = padsAt(pin.position.x, pin.position.y, pin.side);
+    if (under.length) ownPads();
+    for (const j of under) pads![j] = { ...pads![j], net: pin.net };
+  }
+  if (pads !== board.pads) out.pads = pads;
   return out;
 }
 

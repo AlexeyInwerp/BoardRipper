@@ -15,11 +15,11 @@ import { uiZoom } from '../store/ui-zoom';
 export type QuickMenuItem =
   | { kind: 'header'; label: string }
   | { kind: 'sep' }
-  | { kind?: 'item'; label: string; onSelect: () => void; disabled?: boolean; testId?: string; hint?: string }
+  | { kind?: 'item'; label: string; onSelect: () => void; disabled?: boolean; testId?: string; hint?: string; /** Shortcut, shown at the right. */ keys?: string }
   | { kind: 'check'; label: string; checked: boolean; onSelect: () => void; disabled?: boolean; testId?: string; hint?: string }
   /** One line of choices — swatches (when `swatch` is set) or short labels; picking one applies at once and keeps the
    *  menu open, so a colour can be tried and changed without reopening. Each option's test id is `${testId}-${value}`. */
-  | { kind: 'choice'; label: string; value: string; options: { value: string; label: string; swatch?: string; hint?: string }[]; onChange: (v: string) => void; testId?: string; disabled?: boolean }
+  | { kind: 'choice'; label: string; value: string; options: { value: string; label: string; swatch?: string; hint?: string }[]; onChange: (v: string) => void; testId?: string; disabled?: boolean; /** The pick is the action: close after it. */ closes?: boolean }
   /** A slider that stays open while it is dragged and applies live. */
   | { kind: 'range'; label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; format?: (v: number) => string; testId?: string };
 
@@ -85,7 +85,7 @@ export function QuickMenu({ x, y, items, onClose, ariaLabel, testId }: Props) {
                     className={`quick-menu-choice-opt${o.swatch ? ' swatch' : ''}${it.value === o.value ? ' on' : ''}`}
                     data-testid={it.testId ? `${it.testId}-${o.value}` : undefined} title={o.hint ?? o.label} aria-label={o.label}
                     style={o.swatch ? { ['--sw' as string]: o.swatch } : undefined}
-                    onClick={() => it.onChange(o.value)}>
+                    onClick={() => { it.onChange(o.value); if (it.closes) onClose(); }}>
                     {o.swatch ? null : o.label}
                   </button>
                 ))}
@@ -120,6 +120,7 @@ export function QuickMenu({ x, y, items, onClose, ariaLabel, testId }: Props) {
           >
             <span className="quick-menu-tick">{check && it.checked ? '✓' : ''}</span>
             {it.label}
+            {!check && 'keys' in it && it.keys && <kbd className="quick-menu-keys">{it.keys}</kbd>}
           </button>
         );
       })}

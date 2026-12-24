@@ -96,12 +96,17 @@ export function footprintPins(s: FootprintSpec): NewPin[] {
   }
 }
 
+export type PresetRow = 'resistor' | 'capacitor' | 'inductor' | 'ferrite' | 'fuse' | 'diode' | 'sot' | 'ic' | 'bga';
+
 export interface PartPreset {
   id: string;
   /** Shown in the preset list; a footprint name, not translated. */
   label: string;
   /** Group heading. */
   group: 'Chip' | 'Diode / transistor' | 'IC' | 'BGA';
+  /** Row in the right-click menu, and what the choice in it is called. */
+  row: PresetRow;
+  size: string;
   /** Refdes prefix the next free name is made from. */
   prefix: string;
   spec: FootprintSpec;
@@ -109,24 +114,24 @@ export interface PartPreset {
 }
 
 const chip = (id: string, prefix: string, pkg: string, pitch: number, w: number, h: number): PartPreset =>
-  ({ id: `${prefix}-${pkg}`, label: `${id} ${pkg}`, group: 'Chip', prefix, package: pkg, spec: { layout: 'row', count: 2, pitch, padW: w, padH: h } });
+  ({ id: `${prefix}-${pkg}`, row: ({ R: 'resistor', C: 'capacitor', L: 'inductor', FB: 'ferrite', F: 'fuse' } as const)[prefix as 'R'], size: pkg, label: `${id} ${pkg}`, group: 'Chip', prefix, package: pkg, spec: { layout: 'row', count: 2, pitch, padW: w, padH: h } });
 
 export const PRESETS: PartPreset[] = [
   chip('Resistor', 'R', '0201', 20, 11, 12), chip('Resistor', 'R', '0402', 36, 20, 22), chip('Resistor', 'R', '0603', 60, 32, 36), chip('Resistor', 'R', '0805', 76, 40, 52), chip('Resistor', 'R', '1206', 120, 44, 66),
   chip('Capacitor', 'C', '0201', 20, 11, 12), chip('Capacitor', 'C', '0402', 36, 20, 22), chip('Capacitor', 'C', '0603', 60, 32, 36), chip('Capacitor', 'C', '0805', 76, 40, 52), chip('Capacitor', 'C', '1206', 120, 44, 66),
   chip('Inductor', 'L', '0603', 60, 32, 36), chip('Inductor', 'L', '0805', 76, 40, 52), chip('Inductor', 'L', '1008', 90, 40, 80), chip('Inductor', 'L', '4x4mm', 130, 50, 140),
   chip('Ferrite bead', 'FB', '0402', 36, 20, 22), chip('Fuse', 'F', '0603', 60, 32, 36),
-  { id: 'D-SOD323', label: 'Diode SOD-323', group: 'Diode / transistor', prefix: 'D', package: 'SOD-323', spec: { layout: 'row', count: 2, pitch: 90, padW: 24, padH: 20 } },
-  { id: 'D-SOD523', label: 'Diode SOD-523', group: 'Diode / transistor', prefix: 'D', package: 'SOD-523', spec: { layout: 'row', count: 2, pitch: 55, padW: 18, padH: 16 } },
-  { id: 'Q-SOT23', label: 'SOT-23', group: 'Diode / transistor', prefix: 'Q', package: 'SOT-23', spec: { layout: 'sot23', count: 3, pitch: 37, padW: 24, padH: 30, span: 90 } },
-  { id: 'U-SOT23-5', label: 'SOT-23-5', group: 'Diode / transistor', prefix: 'IC', package: 'SOT-23-5', spec: { layout: 'sot23', count: 5, pitch: 37, padW: 22, padH: 40, span: 100 } },
-  { id: 'U-SOT23-6', label: 'SOT-23-6', group: 'Diode / transistor', prefix: 'IC', package: 'SOT-23-6', spec: { layout: 'sot23', count: 6, pitch: 37, padW: 22, padH: 40, span: 100 } },
-  { id: 'U-SOIC8', label: 'SOIC-8', group: 'IC', prefix: 'IC', package: 'SOIC-8', spec: { layout: 'dual', count: 8, pitch: 50, padW: 60, padH: 24, span: 210 } },
-  { id: 'U-TSSOP14', label: 'TSSOP-14', group: 'IC', prefix: 'IC', package: 'TSSOP-14', spec: { layout: 'dual', count: 14, pitch: 25.6, padW: 55, padH: 14, span: 230 } },
-  { id: 'U-QFN16', label: 'QFN-16 3×3', group: 'IC', prefix: 'IC', package: 'QFN-16', spec: { layout: 'quad', count: 16, pitch: 19.7, padW: 30, padH: 10, span: 115 } },
-  { id: 'U-QFN32', label: 'QFN-32 5×5', group: 'IC', prefix: 'IC', package: 'QFN-32', spec: { layout: 'quad', count: 32, pitch: 19.7, padW: 30, padH: 10, span: 190 } },
-  { id: 'U-QFN48', label: 'QFN-48 7×7', group: 'IC', prefix: 'IC', package: 'QFN-48', spec: { layout: 'quad', count: 48, pitch: 19.7, padW: 30, padH: 10, span: 270 } },
-  { id: 'U-BGA', label: 'BGA rows × columns', group: 'BGA', prefix: 'IC', package: 'BGA', spec: { layout: 'grid', count: 0, rows: 10, cols: 10, pitch: 31.5, padW: 16, padH: 16 } },
+  { id: 'D-SOD323', row: 'diode', size: '323', label: 'Diode SOD-323', group: 'Diode / transistor', prefix: 'D', package: 'SOD-323', spec: { layout: 'row', count: 2, pitch: 90, padW: 24, padH: 20 } },
+  { id: 'D-SOD523', row: 'diode', size: '523', label: 'Diode SOD-523', group: 'Diode / transistor', prefix: 'D', package: 'SOD-523', spec: { layout: 'row', count: 2, pitch: 55, padW: 18, padH: 16 } },
+  { id: 'Q-SOT23', row: 'sot', size: '23', label: 'SOT-23', group: 'Diode / transistor', prefix: 'Q', package: 'SOT-23', spec: { layout: 'sot23', count: 3, pitch: 37, padW: 24, padH: 30, span: 90 } },
+  { id: 'U-SOT23-5', row: 'sot', size: '23-5', label: 'SOT-23-5', group: 'Diode / transistor', prefix: 'IC', package: 'SOT-23-5', spec: { layout: 'sot23', count: 5, pitch: 37, padW: 22, padH: 40, span: 100 } },
+  { id: 'U-SOT23-6', row: 'sot', size: '23-6', label: 'SOT-23-6', group: 'Diode / transistor', prefix: 'IC', package: 'SOT-23-6', spec: { layout: 'sot23', count: 6, pitch: 37, padW: 22, padH: 40, span: 100 } },
+  { id: 'U-SOIC8', row: 'ic', size: 'SO-8', label: 'SOIC-8', group: 'IC', prefix: 'IC', package: 'SOIC-8', spec: { layout: 'dual', count: 8, pitch: 50, padW: 60, padH: 24, span: 210 } },
+  { id: 'U-TSSOP14', row: 'ic', size: 'TSSOP-14', label: 'TSSOP-14', group: 'IC', prefix: 'IC', package: 'TSSOP-14', spec: { layout: 'dual', count: 14, pitch: 25.6, padW: 55, padH: 14, span: 230 } },
+  { id: 'U-QFN16', row: 'ic', size: 'QFN-16', label: 'QFN-16 3×3', group: 'IC', prefix: 'IC', package: 'QFN-16', spec: { layout: 'quad', count: 16, pitch: 19.7, padW: 30, padH: 10, span: 115 } },
+  { id: 'U-QFN32', row: 'ic', size: 'QFN-32', label: 'QFN-32 5×5', group: 'IC', prefix: 'IC', package: 'QFN-32', spec: { layout: 'quad', count: 32, pitch: 19.7, padW: 30, padH: 10, span: 190 } },
+  { id: 'U-QFN48', row: 'ic', size: 'QFN-48', label: 'QFN-48 7×7', group: 'IC', prefix: 'IC', package: 'QFN-48', spec: { layout: 'quad', count: 48, pitch: 19.7, padW: 30, padH: 10, span: 270 } },
+  { id: 'U-BGA', row: 'bga', size: '10 × 10', label: 'BGA rows × columns', group: 'BGA', prefix: 'IC', package: 'BGA', spec: { layout: 'grid', count: 0, rows: 10, cols: 10, pitch: 31.5, padW: 16, padH: 16 } },
 ];
 
 export function presetById(id: string): PartPreset | undefined {

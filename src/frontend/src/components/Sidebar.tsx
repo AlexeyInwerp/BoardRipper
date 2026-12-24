@@ -6,6 +6,7 @@ import { SettingsPanel } from '../panels/SettingsPanel';
 import { ToolsPanel } from '../panels/ToolsPanel';
 import { AssistantPanel } from '../panels/AssistantPanel';
 import { HistoryPanel } from '../panels/HistoryPanel';
+import { boardEditStore } from '../store/board-edit-store';
 import { EditorPanel } from '../panels/EditorPanel';
 import { PanelErrorBoundary } from './PanelErrorBoundary';
 import { DebugPanel } from '../panels/DebugPanel';
@@ -65,6 +66,11 @@ export function Sidebar() {
   }, [clampWidth]);
 
   const isLeft = side === 'left';
+  // The board editor owns the board's keys and right-click while its panel is
+  // up. With auto-hide the panel leaves on the first press on the board, so
+  // there the chosen destination counts (the chip on the board says so).
+  const editing = activeTab === 'edit' && (!collapsed || autoHide);
+  useEffect(() => { boardEditStore.setActive(editing); }, [editing]);
   // `rail`: navigation lives in the ActivityRail (App.tsx mounts it beside
   // this component) and the text strip below is not rendered.
   // `autoHide`: the panel is taken out of flow and laid over the board area
