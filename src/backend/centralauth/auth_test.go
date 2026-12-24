@@ -178,3 +178,37 @@ func TestDynamicUserCreationEndpointRequiresSuperAdmin(t *testing.T) {
 	if code := call(userToken); code != http.StatusForbidden { t.Fatalf("regular user creation status: %d", code) }
 	if code := call(adminToken); code != http.StatusCreated { t.Fatalf("admin creation status: %d", code) }
 }
+
+
+func TestCustomRolePermissionAssignmentAndRevocation(t *testing.T) {
+	s, accounts := testStore(t)
+	ctx := context.Background()
+	testBootstrap(t, s, accounts)
+
+	userID, err := s.dbUserID(ctx, "repair1")
+	if err != nil { t.Fatal(err) }
+	roleID, err := s.CreateRole(ctx, "boardviewer", "BoardView read-only access")
+	if err != nil { t.Fatal(err) }
+	if err := s.SetRolePermissions(ctx, roleID, []string{"session.view", "session.logout", "boardview.view"}); err != nil { t.Fatal(err) }
+	if err := s.AssignUserRole(ctx, userID, roleID); err != nil { t.Fatal(err) }
+	if !s.HasPermission(ctx, userID, "boardview.view") { t.Fatal("assigned permission not granted") }
+	if s.HasPermission(ctx, userID, "vault.delete") { t.Fatal("unassigned permission was granted") }
+
+	token, _, err := s.Login(ctx, "repair1", accounts[1].Password)
+	if err != nil { t.Fatal(err) }
+	if err := s.AssignUserRole(ctx, userID, roleID); err != nil { t.Fatal(err) }
+	if _, err := s.Authenticate(ctx, token); err == nil { t.Fatal("role change did not revoke active session") }
+
+	if err := s.SetRolePermissions(ctx, roleID, []string{"unknown.permission"}); err == nil {
+		t.Fatal("unknown permission was accepted")
+	}
+	if _, err := s.CreateRole(ctx, "super_admin", "attempted reserved role"); err == nil {
+		t.Fatal("reserved role name was accepted")
+	}
+}
+
+func (s *Store) dbUserID(ctx context.Context, username string) (int64, error) {
+	var id int64
+	err := s.db.QueryRowContext(ctx, "SELECT id FROM central_users WHERE username=?", username).Scan(&id)
+	return id, err
+}
