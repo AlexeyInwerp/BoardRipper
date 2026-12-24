@@ -17,10 +17,10 @@ FIRST-TIME SETUP (MAIN SERVER PC)
    - license-server.crt (public TLS certificate)
    - license-server-tls.key (TLS private key; server only)
 6. Compare and record the displayed TLS certificate SHA-256 fingerprint.
-7. Configure the desktop build with:
-   - DTIT_LICENSE_PUBLIC_KEY = exact contents of signing-public.der.b64
-   - DTIT_LICENSE_SERVER_URL = https://<stable-server-ip>:8788
-   The URL must match the certificate IP SAN exactly.
+7. Prefer the stable Windows computer name for the desktop URL:
+   - DTIT_LICENSE_SERVER_URL = https://<SERVER-COMPUTER-NAME>:8788
+   - A current preferred LAN IPv4 is also added to the SAN when available.
+   The URL hostname or IP must exactly match a DNS/IP SAN in the certificate.
 8. Keep signing-private.key and license-server-tls.key on the Main Server PC only.
 9. Run "Start DTIT License Server" from Start Menu.
 10. Run "Start DTIT Central Server" from Start Menu.
@@ -28,8 +28,8 @@ FIRST-TIME SETUP (MAIN SERVER PC)
 CLIENT PC CERTIFICATE TRUST
 1. Copy only license-server.crt from the Main Server PC using a trusted local method.
 2. Compare its SHA-256 fingerprint with the value recorded on the Main Server PC.
-3. Run Install-DTIT-License-Certificate.ps1 and type TRUST only when fingerprints match.
-4. Install the updated DTIT Repair AI Client build containing the matching public key and HTTPS URL.
+3. On the client PC, open Start Menu > DTIT AI REPAIR > Trust DTIT License Server Certificate. Select the public .crt file and approve only after its SHA-256 fingerprint exactly matches the value shown on the Server PC.
+4. Install the DTIT Repair AI Client. Set the License Server Address to https://<SERVER-COMPUTER-NAME>:8788 (for this server, https://MAX:8788).
 5. Confirm https://<stable-server-ip>:8788/health returns status=ok.
 
 KEY SECURITY
