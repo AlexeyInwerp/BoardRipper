@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 type AdminUser = { id: number; username: string; role: string; role_id: number; enabled: boolean; created_at: string };
 type AdminRole = { id:number; name:string; description:string; system:boolean; permissions:string[] };
 type PermissionCatalog = Record<string,string>;
+type ACLRule = { id:number; subject_type:string; subject_id:string; resource_path:string; permission:string; effect:string; inherit:boolean };
 type AuditEvent = { id: number; occurred_at: string; username: string; role: string; source_ip: string; action: string; resource: string; result_code: number };
 
 const panel: CSSProperties = {
@@ -21,6 +22,13 @@ export function CentralAdminPanel({ role }: { role: string }) {
   const [open,setOpen]=useState(false);
   const [users,setUsers]=useState<AdminUser[]>([]);
   const [events,setEvents]=useState<AuditEvent[]>([]);
+  const [aclRules,setAclRules]=useState<ACLRule[]>([]);
+  const [aclSubjectType,setAclSubjectType]=useState("role");
+  const [aclSubjectID,setAclSubjectID]=useState("user");
+  const [aclPath,setAclPath]=useState("*");
+  const [aclPermission,setAclPermission]=useState("read");
+  const [aclEffect,setAclEffect]=useState("allow");
+  const [aclInherit,setAclInherit]=useState(true);
   const [roles,setRoles]=useState<AdminRole[]>([]);
   const [permissionCatalog,setPermissionCatalog]=useState<PermissionCatalog>({});
   const [roleName,setRoleName]=useState('');
@@ -39,16 +47,18 @@ export function CentralAdminPanel({ role }: { role: string }) {
   async function load() {
     setBusy(true); setError('');
     try {
-      const [ur,ar,rr]=await Promise.all([
+      const [ur,ar,rr,cr]=await Promise.all([
         fetch('/api/central/users',{cache:'no-store'}),
         fetch('/api/central/audit?limit=200',{cache:'no-store'}),
         fetch('/api/central/roles',{cache:'no-store'}),
+        fetch('/api/central/vault-acl',{cache:'no-store'}),
       ]);
-      if (!ur.ok || !ar.ok || !rr.ok) throw new Error('Unable to load Central LAN administration data.');
+      if (!ur.ok || !ar.ok || !rr.ok || !cr.ok) throw new Error('Unable to load Central LAN administration data.');
       const u=await ur.json() as {users:AdminUser[]};
       const a=await ar.json() as {events:AuditEvent[]};
       const r=await rr.json() as {roles:AdminRole[];available_permissions:PermissionCatalog};
-      setUsers(u.users); setEvents(a.events); setRoles(r.roles); setPermissionCatalog(r.available_permissions);
+      const acl=await cr.json() as {rules:ACLRule[]};
+      setUsers(u.users); setEvents(a.events); setRoles(r.roles); setPermissionCatalog(r.available_permissions); setAclRules(acl.rules);
     } catch(e) { setError(e instanceof Error ? e.message : 'Administration request failed.'); }
     finally { setBusy(false); }
   }
@@ -91,6 +101,25 @@ export function CentralAdminPanel({ role }: { role: string }) {
       if(!response.ok) throw new Error(await response.text() || 'User update failed.');
       await load();
     } catch(e) { setError(e instanceof Error ? e.message : 'User update failed.'); setBusy(false); }
+  }
+
+  async function saveACLRule() {
+    if(!aclPath.trim() || !aclSubjectID.trim()) { setError('Enter a subject and Vault-relative path.'); return; }
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/vault-acl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject_type:aclSubjectType,subject_id:aclSubjectID.trim(),resource_path:aclPath.trim(),permission:aclPermission,effect:aclEffect,inherit:aclInherit})});
+      if(!response.ok) throw new Error(await response.text() || 'ACL rule could not be saved.');
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'ACL rule could not be saved.'); setBusy(false); }
+  }
+
+  async function deleteACLRule(id:number) {
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/vault-acl/'+id,{method:'DELETE'});
+      if(!response.ok) throw new Error(await response.text() || 'ACL rule could not be deleted.');
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'ACL rule could not be deleted.'); setBusy(false); }
   }
 
   async function folderAction(method:string,payload:Record<string,string>) {
@@ -173,6 +202,27 @@ export function CentralAdminPanel({ role }: { role: string }) {
                 {roles.filter(r=>r.name!=='super_admin').map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </div>)}
+          </div>
+        </section>
+        <section style={{display:'grid',gap:10}}>
+          <h3 style={{margin:0,fontSize:14}}>Vault file & folder permissions</h3>
+          <p style={{margin:0,fontSize:12,color:'#9ca3af'}}>Paths are relative to the server Vault root. Use * for the entire Vault. Deny rules override Allow rules. Inheritance applies to child folders and files.</p>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:7}}>
+            <select value={aclSubjectType} onChange={e=>{setAclSubjectType(e.target.value);setAclSubjectID(e.target.value==='role'?'user':String(users.find(u=>u.role!=='super_admin')?.id||''));}} style={{padding:8,background:'#0f172a',color:'white',border:'1px solid #475569',borderRadius:6}}>
+              <option value="role">Role</option><option value="user">User</option>
+            </select>
+            {aclSubjectType==='role' ? <select value={aclSubjectID} onChange={e=>setAclSubjectID(e.target.value)} style={{padding:8,background:'#0f172a',color:'white',border:'1px solid #475569',borderRadius:6}}>{roles.filter(r=>r.name!=='super_admin').map(r=><option key={r.id} value={r.name}>{r.name}</option>)}</select> :
+              <select value={aclSubjectID} onChange={e=>setAclSubjectID(e.target.value)} style={{padding:8,background:'#0f172a',color:'white',border:'1px solid #475569',borderRadius:6}}>{users.filter(u=>u.role!=='super_admin').map(u=><option key={u.id} value={String(u.id)}>{u.username} (ID {u.id})</option>)}</select>}
+            <input value={aclPath} onChange={e=>setAclPath(e.target.value)} placeholder="Vault path, e.g. Apple/MacBook" style={{padding:8,background:'#0f172a',color:'white',border:'1px solid #475569',borderRadius:6}} />
+            <select value={aclPermission} onChange={e=>setAclPermission(e.target.value)} style={{padding:8,background:'#0f172a',color:'white',border:'1px solid #475569',borderRadius:6}}>{['read','upload','download','modify','delete','manage'].map(x=><option key={x}>{x}</option>)}</select>
+            <select value={aclEffect} onChange={e=>setAclEffect(e.target.value)} style={{padding:8,background:'#0f172a',color:'white',border:'1px solid #475569',borderRadius:6}}><option value="allow">Allow</option><option value="deny">Deny</option></select>
+            <label style={{display:'flex',alignItems:'center',gap:7,fontSize:12}}><input type="checkbox" checked={aclInherit} onChange={e=>setAclInherit(e.target.checked)}/> Apply to child folders</label>
+            <button disabled={busy || !aclSubjectID || !aclPath.trim()} onClick={()=>void saveACLRule()}>Save ACL rule</button>
+          </div>
+          <div style={{overflowX:'auto'}}>
+            <table style={table}><thead><tr>{['Subject','Vault path','Permission','Effect','Inheritance','Action'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
+              <tbody>{aclRules.map(rule=><tr key={rule.id}><td style={cell}>{rule.subject_type}: {rule.subject_id}</td><td style={cell}>{rule.resource_path}</td><td style={cell}>{rule.permission}</td><td style={cell}>{rule.effect}</td><td style={cell}>{rule.inherit?'Yes':'No'}</td><td style={cell}><button disabled={busy} onClick={()=>void deleteACLRule(rule.id)}>Delete</button></td></tr>)}</tbody>
+            </table>
           </div>
         </section>
         <section style={{display:'grid',gap:9}}>
