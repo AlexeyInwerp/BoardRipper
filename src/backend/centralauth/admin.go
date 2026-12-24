@@ -230,6 +230,21 @@ func (h *Handler) serveAdmin(w http.ResponseWriter,r *http.Request) {
 	p,ok:=FromContext(r.Context())
 	if !ok || p.Role!=RoleSuperAdmin { http.Error(w,"forbidden",403); return }
 	switch {
+	case r.URL.Path=="/api/central/vault-acl" && r.Method==http.MethodGet:
+		rules,err:=h.Store.ListACLRules(r.Context()); if err!=nil { http.Error(w,"ACL list failed",500); return }
+		writeJSON(w,200,map[string]any{"rules":rules})
+	case r.URL.Path=="/api/central/vault-acl" && r.Method==http.MethodPost:
+		var req ACLRule
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,8192)).Decode(&req); err!=nil { http.Error(w,"invalid request",400); return }
+		id,err:=h.Store.SetACLRule(r.Context(),req); if err!=nil { http.Error(w,err.Error(),400); return }
+		h.Store.Audit(r.Context(),p,clientIP(r),"vault_acl_created",fmt.Sprintf("acl:%d %s:%s %s %s %s",id,req.SubjectType,req.SubjectID,req.ResourcePath,req.Permission,req.Effect),201)
+		writeJSON(w,201,map[string]any{"created":true,"id":id})
+	case strings.HasPrefix(r.URL.Path,"/api/central/vault-acl/") && r.Method==http.MethodDelete:
+		id,err:=strconv.ParseInt(strings.TrimPrefix(r.URL.Path,"/api/central/vault-acl/"),10,64)
+		if err!=nil || id<=0 { http.Error(w,"invalid ACL id",400); return }
+		if err:=h.Store.DeleteACLRule(r.Context(),id); err!=nil { http.Error(w,"ACL rule not found",404); return }
+		h.Store.Audit(r.Context(),p,clientIP(r),"vault_acl_deleted",fmt.Sprintf("acl:%d",id),200)
+		writeJSON(w,200,map[string]any{"deleted":true})
 	case r.URL.Path=="/api/central/users" && r.Method==http.MethodGet:
 		users,err:=h.Store.ListUsers(r.Context()); if err!=nil { http.Error(w,"user list failed",500); return }
 		writeJSON(w,200,map[string]any{"users":users})
