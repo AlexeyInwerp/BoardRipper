@@ -26,13 +26,13 @@ try {
     $wasRunning = Test-CentralHealth
     if ($wasRunning) {
         & $StopScript
-        $stopped = $true
         $stoppedConfirmed = $false
         for ($i=0; $i -lt 15; $i++) {
             Start-Sleep -Seconds 1
             if (-not (Test-CentralHealth)) { $stoppedConfirmed = $true; break }
         }
         if (-not $stoppedConfirmed) { throw 'Central Server did not stop cleanly. Backup aborted to avoid copying live SQLite data.' }
+        $stopped = $true
     }
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     $payload = Join-Path $work 'Central'
