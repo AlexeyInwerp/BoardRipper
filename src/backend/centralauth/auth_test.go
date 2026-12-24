@@ -244,7 +244,7 @@ func TestCustomFeaturePermissionsAreEnforcedByMiddleware(t *testing.T) {
 	s,accounts:=testStore(t)
 	ctx:=context.Background()
 	testBootstrap(t,s,accounts)
-	userID,err:=s.dbUserID(ctx,"repair1"); if err!=nil { t.Fatal(err) }
+	var userID int64; if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_users WHERE username=?", "repair1").Scan(&userID); err!=nil { t.Fatal(err) }
 	roleID,err:=s.CreateRole(ctx,"scan_operator","Can view and run scans only"); if err!=nil { t.Fatal(err) }
 	if err:=s.SetRolePermissions(ctx,roleID,[]string{"session.view","session.logout","databank.view","databank.use"}); err!=nil { t.Fatal(err) }
 	if err:=s.AssignUserRole(ctx,userID,roleID); err!=nil { t.Fatal(err) }
@@ -280,7 +280,7 @@ func TestVaultACLRoleAssignmentAndValidation(t *testing.T) {
 	s,accounts:=testStore(t)
 	ctx:=context.Background()
 	testBootstrap(t,s,accounts)
-	userID,err:=s.dbUserID(ctx,"repair2"); if err!=nil { t.Fatal(err) }
+	var userID int64; if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_users WHERE username=?", "repair2").Scan(&userID); err!=nil { t.Fatal(err) }
 	roleID,err:=s.CreateRole(ctx,"apple_team","Apple repair team"); if err!=nil { t.Fatal(err) }
 	if err:=s.AssignUserRole(ctx,userID,roleID); err!=nil { t.Fatal(err) }
 	if _,err:=s.SetACLRule(ctx,ACLRule{SubjectType:"role",SubjectID:"apple_team",ResourcePath:"Apple",Permission:"download",Effect:"allow",Inherit:true}); err!=nil { t.Fatal(err) }
