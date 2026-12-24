@@ -153,12 +153,18 @@ func (s *Store) CreateUser(ctx context.Context, username, password string) (int6
 	salt:=make([]byte,16)
 	if _,err:=rand.Read(salt); err!=nil { return 0,err }
 	hash:=append(salt,passwordHash(password,salt)...)
-	res,err:=s.db.ExecContext(ctx,"INSERT INTO central_users(username,role,password_hash,enabled,created_at) VALUES(?,?,?,?,?)",username,RoleUser,hash,1,time.Now().UTC().Format(time.RFC3339Nano))
+	tx,err:=s.db.BeginTx(ctx,nil); if err!=nil { return 0,err }; defer tx.Rollback()
+	res,err:=tx.ExecContext(ctx,"INSERT INTO central_users(username,role,password_hash,enabled,created_at) VALUES(?,?,?,?,?)",username,RoleUser,hash,1,time.Now().UTC().Format(time.RFC3339Nano))
 	if err!=nil {
 		if strings.Contains(strings.ToLower(err.Error()),"unique") { return 0,fmt.Errorf("username already exists") }
 		return 0,err
 	}
-	return res.LastInsertId()
+	id,err:=res.LastInsertId(); if err!=nil { return 0,err }
+	var roleID int64
+	if err:=tx.QueryRowContext(ctx,"SELECT id FROM central_roles WHERE name='user'").Scan(&roleID); err!=nil { return 0,err }
+	if _,err:=tx.ExecContext(ctx,"INSERT INTO central_user_roles(user_id,role_id) VALUES(?,?)",id,roleID); err!=nil { return 0,err }
+	if err:=tx.Commit(); err!=nil { return 0,err }
+	return id,nil
 }
 
 func (s *Store) ListUsers(ctx context.Context) ([]map[string]any,error) {
