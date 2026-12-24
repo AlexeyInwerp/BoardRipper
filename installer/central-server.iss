@@ -62,6 +62,8 @@ Name: "{group}\First Start Guide"; Filename: "{app}\README.txt"
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Install-Central-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Central Server private-LAN firewall..."
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Install-DTIT-License-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring License Server private-LAN firewall..."
+Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\scripts\Start-DTIT-Central-Server.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Starting DTIT Central Server..."
+Filename: "powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\license\Start-DTIT-License-Server-IfReady.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Starting an already-provisioned License Server..."
 
 [UninstallRun]
 ; Stop background processes before removing the installed binaries. ProgramData
