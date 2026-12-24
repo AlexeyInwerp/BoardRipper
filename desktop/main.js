@@ -7,7 +7,7 @@ const { createTrialEngine } = require('./trial-engine');
 const { createHardwareIdentity } = require('./hardware-identity');
 const { createInstallationIdentity } = require('./installation-identity');
 const { createLicenseTokenStore } = require('./license-token');
-const { loadLicenseConfig } = require('./license-config');
+const { loadLicenseConfig, validateServerUrl } = require('./license-config');
 const { importOfflineLicense } = require('./offline-license');
 const licenseConfig = loadLicenseConfig({ appPath: __dirname, isPackaged: app.isPackaged });
 const trialEngine = createTrialEngine({ app, safeStorage });
@@ -629,7 +629,7 @@ ipcMain.handle('licensing:get-feature-access', () => getFeatureAccess());
 ipcMain.handle('licensing:get-license-status', () => licenseTokenStore.getStatus());
 function getLicenseServerUrl() {
   const settings = loadSettings();
-  return licenseConfig.validateServerUrl ? licenseConfig.validateServerUrl(settings.licenseServerUrl) || licenseConfig.serverUrl : (settings.licenseServerUrl || licenseConfig.serverUrl);
+  return validateServerUrl(settings.licenseServerUrl) || licenseConfig.serverUrl;
 }
 ipcMain.handle('licensing:get-configuration', () => ({
   offlineAvailable: licenseConfig.offlineConfigured,
@@ -637,7 +637,6 @@ ipcMain.handle('licensing:get-configuration', () => ({
   serverUrl: getLicenseServerUrl(),
 }));
 ipcMain.handle('licensing:set-server-url', (_event, rawUrl) => {
-  const { validateServerUrl } = require('./license-config');
   const serverUrl = validateServerUrl(rawUrl);
   if (!serverUrl || new URL(serverUrl).protocol !== 'https:') throw new Error('Enter a valid HTTPS server URL, for example https://DTIT-SERVER:8788.');
   const settings = loadSettings();
@@ -646,7 +645,6 @@ ipcMain.handle('licensing:set-server-url', (_event, rawUrl) => {
   return { saved: true, serverUrl };
 });
 ipcMain.handle('licensing:test-server', async (_event, rawUrl) => {
-  const { validateServerUrl } = require('./license-config');
   const serverUrl = validateServerUrl(rawUrl);
   if (!serverUrl || new URL(serverUrl).protocol !== 'https:') return { ok: false, message: 'Enter a valid HTTPS URL.' };
   try {
