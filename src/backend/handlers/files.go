@@ -71,7 +71,7 @@ type FileHandler struct {
 	dedupFn    DedupFunc           // finds an existing byte-identical library file (may be nil)
 	pdfSubmit  func(fileID int64)  // hands a freshly ingested PDF to the text indexer (may be nil)
 	aclCheck func(context.Context, int64, string, string) bool
-	audit func(context.Context, string, string, int)
+	audit func(*http.Request, string, string, int)
 }
 
 type FileInfo struct {
@@ -92,7 +92,7 @@ func (h *FileHandler) SetDedupFunc(fn DedupFunc) { h.dedupFn = fn }
 func (h *FileHandler) SetACLChecker(fn func(context.Context, int64, string, string) bool) { h.aclCheck = fn }
 
 // SetAuditRecorder records file-operation decisions without logging file contents.
-func (h *FileHandler) SetAuditRecorder(fn func(context.Context, string, string, int)) { h.audit = fn }
+func (h *FileHandler) SetAuditRecorder(fn func(*http.Request, string, string, int)) { h.audit = fn }
 
 func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool {
 	p,ok:=centralauth.FromContext(r.Context())
@@ -104,7 +104,7 @@ func (h *FileHandler) allowed(r *http.Request, relPath, permission string) bool 
 		action:="file_"+permission
 		code:=http.StatusOK
 		if !allowed { action+="_denied"; code=http.StatusForbidden }
-		h.audit(r.Context(),action,filepath.ToSlash(relPath),code)
+		h.audit(r,action,filepath.ToSlash(relPath),code)
 	}
 	return allowed
 }
