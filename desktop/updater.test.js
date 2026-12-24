@@ -204,7 +204,12 @@ test('check → install → swap on quit installs the new app', onMac, async () 
   assert.strictEqual(t.updater.applyOnQuit({ relaunch: false }), true);
   // The helper is detached; wait for it.
   const plist = path.join(t.running, 'Contents', 'Info.plist');
-  for (let i = 0; i < 100 && !fs.readFileSync(plist, 'utf8').includes('0.60.0'); i++) {
+  // Between its two renames the app is not there at all (a miss means "not yet"),
+  // and the staging folder goes only after the new app is in place.
+  const swapped = () => {
+    try { return fs.readFileSync(plist, 'utf8').includes('0.60.0') && fs.readdirSync(t.installDir).length === 1; } catch { return false; }
+  };
+  for (let i = 0; i < 100 && !swapped(); i++) {
     await new Promise(r => setTimeout(r, 50));
   }
   assert.match(fs.readFileSync(plist, 'utf8'), /0\.60\.0/);
