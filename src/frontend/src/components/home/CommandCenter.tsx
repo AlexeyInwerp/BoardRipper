@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
-  IconBooks, IconCpu, IconFileTypePdf, IconCpu, IconPhoto,
+  IconBooks, IconCpu, IconFileTypePdf, IconPhoto,
   IconSearch, IconBrain, IconTool, IconFolderOpen, IconSettings,
   IconServer, IconActivity, IconChevronRight,
 } from '@tabler/icons-react';
