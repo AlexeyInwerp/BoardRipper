@@ -358,7 +358,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if entErr==nil && time.Now().UTC().Unix()>=expires { status="license_expired"; features=[]string{} }
 		writeJSON(w,200,map[string]any{"user":p,"session_hours":12,"features":features,"plan":plan,"license_expires_at":expires,"license_status":status})
 	default:
-		if r.URL.Path=="/api/central/audit" || strings.HasPrefix(r.URL.Path,"/api/central/users") { h.serveAdmin(w,r); return }
+		if r.URL.Path=="/api/central/audit" || strings.HasPrefix(r.URL.Path,"/api/central/users") || strings.HasPrefix(r.URL.Path,"/api/central/roles") || strings.HasPrefix(r.URL.Path,"/api/central/vault-acl") { h.serveAdmin(w,r); return }
 		http.NotFound(w,r)
 	}
 }
