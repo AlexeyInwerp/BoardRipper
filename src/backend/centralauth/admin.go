@@ -168,13 +168,13 @@ func (s *Store) CreateUser(ctx context.Context, username, password string) (int6
 }
 
 func (s *Store) ListUsers(ctx context.Context) ([]map[string]any,error) {
-	rows,err:=s.db.QueryContext(ctx,"SELECT id,username,role,enabled,created_at FROM central_users ORDER BY role DESC,username COLLATE NOCASE")
+	rows,err:=s.db.QueryContext(ctx,"SELECT u.id,u.username,r.name,u.enabled,u.created_at,ur.role_id FROM central_users u JOIN central_user_roles ur ON ur.user_id=u.id JOIN central_roles r ON r.id=ur.role_id ORDER BY r.name,u.username COLLATE NOCASE")
 	if err!=nil { return nil,err }; defer rows.Close()
 	out:=[]map[string]any{}
 	for rows.Next() {
-		var id int64; var username,role,created string; var enabled int
-		if err:=rows.Scan(&id,&username,&role,&enabled,&created); err!=nil { return nil,err }
-		out=append(out,map[string]any{"id":id,"username":username,"role":role,"enabled":enabled==1,"created_at":created})
+		var id,roleID int64; var username,role,created string; var enabled int
+		if err:=rows.Scan(&id,&username,&role,&enabled,&created,&roleID); err!=nil { return nil,err }
+		out=append(out,map[string]any{"id":id,"username":username,"role":role,"role_id":roleID,"enabled":enabled==1,"created_at":created})
 	}
 	return out,rows.Err()
 }
