@@ -26,6 +26,9 @@ const haveBvr = fs.existsSync(BVR_FILE);
 const havePdf = fs.existsSync(PDF_FILE);
 
 test('app loads and shows toolbar', async ({ page }) => {
+  // This is a frontend-only smoke test: force the Central LAN probe to report
+  // no configured API so the local application shell is exercised.
+  await page.route('**/api/central/setup/status', route => route.fulfill({ status: 404, body: 'Not found' }));
   await page.goto('/');
   await expect(page.getByTestId('toolbar')).toBeVisible({ timeout: 10000 });
   await expect(page.getByTestId('open-btn')).toBeVisible();
