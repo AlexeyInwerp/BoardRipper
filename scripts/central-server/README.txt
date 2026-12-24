@@ -16,3 +16,8 @@ DTIT CENTRAL SERVER — FIRST START
 
 The application does not expose SQLite files or the Vault as an SMB share. Do not place the database on a network share.
 The initial release runs the server as a managed background process for the signed-in Windows administrator. It is not yet registered as a Windows Service.
+
+10. To inspect current LAN interfaces, hostname resolution, listeners and certificate fingerprint, run "Central Server Network Status" from the Start Menu, or:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<install-folder>\scripts\Get-DTIT-Central-Network.ps1"
+11. The server binds to 0.0.0.0:8787. The License Server binds to 0.0.0.0:8788. DHCP changes do not require changing the bind address. Keep the Windows computer name unchanged and use it as the client endpoint.
+12. If clients cannot resolve the computer name, configure name resolution on the LAN/router or use a DNS name that resolves to the server. Do not disable TLS validation or trust an unverified certificate.
