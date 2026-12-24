@@ -91,6 +91,28 @@ func TestSessionExpiryIsServerEnforced(t *testing.T) {
 
 func sha256Bytes(v string) []byte { h:=sha256.Sum256([]byte(v)); return h[:] }
 
+func TestUserDisableRevokesAllActiveSessions(t *testing.T) {
+	s,accounts:=testStore(t); ctx:=context.Background(); testBootstrap(t,s,accounts)
+	tokens:=make([]string,0,3)
+	for i:=0;i<3;i++ { token,_,err:=s.Login(ctx,"repair1",accounts[1].Password); if err!=nil { t.Fatal(err) }; tokens=append(tokens,token) }
+	userID,err:=s.dbUserID(ctx,"repair1"); if err!=nil { t.Fatal(err) }
+	disabled:=false
+	if err:=s.UpdateUser(ctx,userID,"",&disabled); err!=nil { t.Fatal(err) }
+	for _,token:=range tokens { if _,err:=s.Authenticate(ctx,token); err==nil { t.Fatal("disabled account retained an active session") } }
+	if _,_,err:=s.Login(ctx,"repair1",accounts[1].Password); err==nil { t.Fatal("disabled account was allowed to login") }
+}
+
+func TestPasswordResetRevokesAllActiveSessions(t *testing.T) {
+	s,accounts:=testStore(t); ctx:=context.Background(); testBootstrap(t,s,accounts)
+	tokens:=make([]string,0,2)
+	for i:=0;i<2;i++ { token,_,err:=s.Login(ctx,"repair1",accounts[1].Password); if err!=nil { t.Fatal(err) }; tokens=append(tokens,token) }
+	userID,err:=s.dbUserID(ctx,"repair1"); if err!=nil { t.Fatal(err) }
+	if err:=s.UpdateUser(ctx,userID,"Replacement-Repair-Password-2026!",nil); err!=nil { t.Fatal(err) }
+	for _,token:=range tokens { if _,err:=s.Authenticate(ctx,token); err==nil { t.Fatal("password reset did not revoke every active session") } }
+	if _,_,err:=s.Login(ctx,"repair1","Replacement-Repair-Password-2026!"); err!=nil { t.Fatal("new password did not work after reset:",err) }
+	if _,_,err:=s.Login(ctx,"repair1",accounts[1].Password); err==nil { t.Fatal("old password still works after reset") }
+}
+
 func TestMiddlewareDefaultDenyAndUserReadOnly(t *testing.T) {
 	s,accounts:=testStore(t)
 	ctx:=context.Background()
