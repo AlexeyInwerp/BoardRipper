@@ -672,8 +672,15 @@ ipcMain.handle('licensing:test-server', async (_event, rawUrl) => {
     const response = await net.fetch(new URL('/health', serverUrl).toString(), { method: 'GET' });
     if (!response.ok) return { ok: false, message: 'Server responded with HTTP ' + response.status + '.' };
     return { ok: true, message: 'License Server is reachable.' };
-  } catch {
-    return { ok: false, message: 'Could not reach the server. Check the hostname, port, LAN and trusted certificate.' };
+  } catch (error) {
+    const detail = String(error?.message || error);
+    const certificateFailure = /CERT|certificate|trust|authority/i.test(detail);
+    return {
+      ok: false,
+      message: certificateFailure
+        ? 'TLS certificate is not trusted or does not match this hostname. Open Start Menu > DTIT AI REPAIR > Trust DTIT License Server Certificate, verify the SHA-256 fingerprint with the Server PC, then test again.'
+        : 'Could not reach the License Server. Check that it is running, the hostname resolves, and TCP port 8788 is allowed on the private LAN.',
+    };
   }
 });
 ipcMain.handle('licensing:import-offline-license', async () => {
