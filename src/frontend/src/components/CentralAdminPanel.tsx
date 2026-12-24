@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
-type AdminUser = { id: number; username: string; role: string; enabled: boolean; created_at: string };
+type AdminUser = { id: number; username: string; role: string; role_id: number; enabled: boolean; created_at: string };
+type AdminRole = { id:number; name:string; description:string; system:boolean; permissions:string[] };
+type PermissionCatalog = Record<string,string>;
 type AuditEvent = { id: number; occurred_at: string; username: string; role: string; source_ip: string; action: string; resource: string; result_code: number };
 
 const panel: CSSProperties = {
@@ -19,6 +21,11 @@ export function CentralAdminPanel({ role }: { role: string }) {
   const [open,setOpen]=useState(false);
   const [users,setUsers]=useState<AdminUser[]>([]);
   const [events,setEvents]=useState<AuditEvent[]>([]);
+  const [roles,setRoles]=useState<AdminRole[]>([]);
+  const [permissionCatalog,setPermissionCatalog]=useState<PermissionCatalog>({});
+  const [roleName,setRoleName]=useState('');
+  const [roleDescription,setRoleDescription]=useState('');
+  const [rolePermissions,setRolePermissions]=useState<string[]>([]);
   const [passwords,setPasswords]=useState<Record<number,string>>({});
   const [newUsername,setNewUsername]=useState('');
   const [newPassword,setNewPassword]=useState('');
@@ -32,14 +39,16 @@ export function CentralAdminPanel({ role }: { role: string }) {
   async function load() {
     setBusy(true); setError('');
     try {
-      const [ur,ar]=await Promise.all([
+      const [ur,ar,rr]=await Promise.all([
         fetch('/api/central/users',{cache:'no-store'}),
         fetch('/api/central/audit?limit=200',{cache:'no-store'}),
+        fetch('/api/central/roles',{cache:'no-store'}),
       ]);
-      if (!ur.ok || !ar.ok) throw new Error('Unable to load Central LAN administration data.');
+      if (!ur.ok || !ar.ok || !rr.ok) throw new Error('Unable to load Central LAN administration data.');
       const u=await ur.json() as {users:AdminUser[]};
       const a=await ar.json() as {events:AuditEvent[]};
-      setUsers(u.users); setEvents(a.events);
+      const r=await rr.json() as {roles:AdminRole[];available_permissions:PermissionCatalog};
+      setUsers(u.users); setEvents(a.events); setRoles(r.roles); setPermissionCatalog(r.available_permissions);
     } catch(e) { setError(e instanceof Error ? e.message : 'Administration request failed.'); }
     finally { setBusy(false); }
   }
@@ -54,6 +63,25 @@ export function CentralAdminPanel({ role }: { role: string }) {
       if(!response.ok) throw new Error(await response.text() || 'User creation failed.');
       setNewUsername(''); setNewPassword(''); await load();
     } catch(e) { setError(e instanceof Error ? e.message : 'User creation failed.'); setBusy(false); }
+  }
+
+  async function createRole() {
+    if(roleName.trim().length<2) { setError('Role name must contain at least 2 characters.'); return; }
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/roles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:roleName.trim(),description:roleDescription.trim(),permissions:rolePermissions})});
+      if(!response.ok) throw new Error(await response.text() || 'Role creation failed.');
+      setRoleName(''); setRoleDescription(''); setRolePermissions([]); await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Role creation failed.'); setBusy(false); }
+  }
+
+  async function assignRole(user:AdminUser,roleID:number) {
+    setBusy(true); setError('');
+    try {
+      const response=await fetch('/api/central/users/'+user.id+'/role',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({role_id:roleID})});
+      if(!response.ok) throw new Error(await response.text() || 'Role assignment failed.');
+      await load();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Role assignment failed.'); setBusy(false); }
   }
 
   async function setEnabled(user:AdminUser) {
@@ -116,6 +144,35 @@ export function CentralAdminPanel({ role }: { role: string }) {
                 <td style={cell}>{u.role==='user' ? <button disabled={busy} onClick={()=>void setEnabled(u)}>{u.enabled?'Disable':'Enable'}</button> : 'Protected'}</td>
               </tr>)}</tbody>
             </table>
+          </div>
+        </section>
+        <section style={{display:'grid',gap:10}}>
+          <h3 style={{margin:0,fontSize:14}}>Custom roles & permissions</h3>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <input value={roleName} onChange={e=>setRoleName(e.target.value)} placeholder="Role name (e.g. boardviewer)" style={{flex:'1 1 180px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <input value={roleDescription} onChange={e=>setRoleDescription(e.target.value)} placeholder="Description (optional)" style={{flex:'2 1 240px',minWidth:0,padding:8,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}} />
+            <button disabled={busy || roleName.trim().length<2} onClick={()=>void createRole()}>Create role</button>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:6}}>
+            {Object.entries(permissionCatalog).map(([key,description])=><label key={key} style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,padding:7,border:'1px solid #334155',borderRadius:6}}>
+              <input type="checkbox" checked={rolePermissions.includes(key)} onChange={e=>setRolePermissions(old=>e.target.checked?[...old,key]:old.filter(x=>x!==key))} />
+              <span><strong>{key}</strong><br/><span style={{color:'#9ca3af'}}>{description}</span></span>
+            </label>)}
+          </div>
+          <div style={{fontSize:12,color:'#9ca3af'}}>Choose permissions before creating a role. Built-in roles are protected.</div>
+          <div style={{overflowX:'auto'}}>
+            <table style={table}><thead><tr>{['Role','Description','Permissions','Assigned users'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
+              <tbody>{roles.map(r=><tr key={r.id}><td style={cell}>{r.name}{r.system?' (system)':''}</td><td style={cell}>{r.description}</td><td style={cell}>{r.permissions.join(', ')||'No permissions'}</td><td style={cell}>{users.filter(u=>u.role_id===r.id).length}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div style={{display:'grid',gap:6}}>
+            <strong style={{fontSize:12}}>Assign role to user</strong>
+            {users.filter(u=>u.role!=='super_admin').map(u=><div key={u.id} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+              <span style={{fontSize:12,minWidth:120}}>{u.username}</span>
+              <select aria-label={'Role for '+u.username} value={u.role_id} disabled={busy} onChange={e=>void assignRole(u,Number(e.target.value))} style={{padding:7,borderRadius:6,border:'1px solid #475569',background:'#0f172a',color:'white'}}>
+                {roles.filter(r=>r.name!=='super_admin').map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </div>)}
           </div>
         </section>
         <section style={{display:'grid',gap:9}}>
