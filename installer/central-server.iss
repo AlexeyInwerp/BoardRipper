@@ -39,7 +39,6 @@ Source: "..\desktop\bin\licensing-public-config.json"; DestDir: "{app}"; Flags: 
 Source: "..\desktop\webapp\*"; DestDir: "{app}\static"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\scripts\central-server\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\license-server\*.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
 Source: "..\scripts\license-server\README.txt"; DestDir: "{app}\license"; Flags: ignoreversion
@@ -65,6 +64,10 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Fil
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Install-DTIT-License-Firewall.ps1"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring License Server private-LAN firewall..."
 
 [UninstallRun]
+; Stop background processes before removing the installed binaries. ProgramData
+; databases, Vault files, certificates and signing keys are intentionally preserved.
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Stop-DTIT-Central-Server.ps1"""; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Stop-DTIT-License-Server.ps1"""; Flags: runhidden waituntilterminated
 Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-NetFirewallRule -DisplayName 'DTIT Central LAN TCP 8787' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; Get-NetFirewallRule -DisplayName 'DTIT License LAN TCP 8788' -ErrorAction SilentlyContinue | Remove-NetFirewallRule"""; Flags: runhidden waituntilterminated
 
 [Code]
