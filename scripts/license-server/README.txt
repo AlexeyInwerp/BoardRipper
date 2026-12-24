@@ -22,8 +22,8 @@ FIRST-TIME SETUP (MAIN SERVER PC)
    - A current preferred LAN IPv4 is also added to the SAN when available.
    The URL hostname or IP must exactly match a DNS/IP SAN in the certificate.
 8. Keep signing-private.key and license-server-tls.key on the Main Server PC only.
-9. Run "Start DTIT License Server" from Start Menu.
-10. Run "Start DTIT Central Server" from Start Menu.
+9. The graphical initialization wizard starts the License Server automatically after provisioning.
+10. The Central Server is started automatically by the Server Setup installer; use Start Menu controls only for manual restart.
 
 CLIENT PC CERTIFICATE TRUST
 1. Copy only license-server.crt from the Main Server PC using a trusted local method.
