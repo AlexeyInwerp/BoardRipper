@@ -13,12 +13,12 @@ $work = Join-Path $env:TEMP ("DTIT-Central-Restore-" + [guid]::NewGuid().ToStrin
 $stopped = $false
 $oldRoot = "$DataRoot.pre-restore.$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ'))"
 try {
+    if ((Get-Item -LiteralPath $archive).Length -gt 20GB) { throw 'Backup archive exceeds the 20 GB safety limit.' }
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     Expand-Archive -LiteralPath $archive -DestinationPath $work
     $payload = Join-Path $work 'Central'
     $manifestPath = Join-Path $payload 'backup-manifest.json'
     if (-not (Test-Path $manifestPath)) { throw 'Backup manifest is missing.' }
-    if ((Get-Item -LiteralPath $archive).Length -gt 20GB) { throw 'Backup archive exceeds the 20 GB safety limit.' }
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     if ($manifest.format -ne 'DTIT-CENTRAL-BACKUP' -or $manifest.version -ne 1) { throw 'Unsupported backup format.' }
     if (@($manifest.files).Count -gt 500000) { throw 'Backup contains too many file entries.' }
