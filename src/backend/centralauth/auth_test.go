@@ -222,7 +222,7 @@ func TestFeaturePermissionRouteMatrix(t *testing.T) {
 		{http.MethodGet,"/api/databank/tree","databank.view"},
 		{http.MethodPost,"/api/databank/scan","databank.use"},
 		{http.MethodPatch,"/api/databank/files/12","databank.edit"},
-		{http.MethodPost,"/api/databank/reset","databank.edit"},
+		{http.MethodPost,"/api/databank/reset","databank.manage"},
 		{http.MethodGet,"/api/boards/resolve","boardview.view"},
 		{http.MethodGet,"/api/worklists","worklists.view"},
 		{http.MethodPut,"/api/worklists/12","worklists.edit"},
