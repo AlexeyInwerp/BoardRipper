@@ -1385,6 +1385,12 @@
     "at": "2026-12-24",
     "by": "manual:unknown"
   },
+  "edit.copy.next": {
+    "state": "machine",
+    "src": "465484f2",
+    "at": "2026-12-24",
+    "by": "manual:unknown"
+  },
   "edit.copy.onDisk": {
     "state": "machine",
     "src": "92393044",
@@ -1501,13 +1507,13 @@
   },
   "edit.hint.disk": {
     "state": "machine",
-    "src": "42c09e81",
+    "src": "50806a92",
     "at": "2026-12-24",
     "by": "manual:unknown"
   },
   "edit.hint.incoming": {
     "state": "machine",
-    "src": "fb337456",
+    "src": "53ca0033",
     "at": "2026-12-24",
     "by": "manual:unknown"
   },

@@ -14,12 +14,14 @@
 import { Emitter } from './emitter';
 import { log } from './log-store';
 import { withIds, type LoggedOp } from '../editor/edit-log';
-import { editedName, trailStamp } from '../editor/edit-trail';
+import { editedTitle, readStamp, trailStamp, versionedTitle } from '../editor/edit-trail';
 
 /** A file this copy was written to, and the log entries it holds: the first
  *  `n` of the draft's own, the last of them `id`. */
 export interface SavedMark {
   id: string; n: number; at: number; file: string;
+  /** Version number the file has (none: written before there were numbers). */
+  v?: number;
   where: 'download' | 'library' | 'disk';
   /** Library file, and the version of it that was written — saving on goes
    *  into the same file only while it still is that version. */
@@ -41,7 +43,7 @@ export interface Draft {
   id: string;
   /** Identity the saved file carries, the same through every save. */
   copy: string;
-  /** "820-02652 (edited)" — the tab's name and, with its extension, the file's. */
+  /** "820-02652 (edited)" — the tab's and the file's name, without the version. */
   title: string;
   base: DraftBase;
   /** The file at the start of the trail: the base, or what the base was made from. */
@@ -59,7 +61,8 @@ export interface Draft {
 
 /** The mark of the file with this stamp among those a copy was saved to. */
 export function markWith(d: Pick<Draft, 'copy' | 'past' | 'ops' | 'saved' | 'downloaded'>, stamp: string): SavedMark | undefined {
-  return [d.saved, d.downloaded].find(m => m && m.n > 0 && trailStamp({ copy: d.copy, ops: [...d.past, ...d.ops.slice(0, m.n)] }) === stamp) ?? undefined;
+  const { key } = readStamp(stamp);
+  return [d.saved, d.downloaded].find(m => m && m.n > 0 && trailStamp({ copy: d.copy, ops: [...d.past, ...d.ops.slice(0, m.n)] }) === key) ?? undefined;
 }
 
 /** Changes that are not in the file `m` points to; all of them without one. */
@@ -67,6 +70,23 @@ export function unsavedSince(ops: readonly LoggedOp[], m: SavedMark | null): { n
   if (!m) return { n: ops.length, diverged: false };
   if (m.n === 0 || ops[m.n - 1]?.id === m.id) return { n: ops.length - m.n, diverged: false };
   return { n: Math.max(1, ops.length - m.n), diverged: true };
+}
+
+/** The number of the newest file written of a copy. */
+export const lastVersion = (d: Pick<Draft, 'saved' | 'downloaded'>): number | undefined => Math.max(d.saved?.v ?? 0, d.downloaded?.v ?? 0) || undefined;
+/** "820-02652 (edited) v3" — what the copy is called where people see it. */
+export const draftName = (d: Pick<Draft, 'title' | 'saved' | 'downloaded'>) => versionedTitle(d.title, lastVersion(d));
+
+/** The number the next file of a copy gets. What is in a file already keeps
+ *  that file's number; anything else gets one no version has had, `known`
+ *  being the highest seen elsewhere (the opened file, the library). */
+export function nextVersion(d: Pick<Draft, 'ops' | 'saved' | 'downloaded'>, known = 0): number {
+  for (const m of [d.saved, d.downloaded]) {
+    if (!m?.v) continue;
+    const u = unsavedSince(d.ops, m);
+    if (!u.n && !u.diverged) return m.v;
+  }
+  return Math.max(known, lastVersion(d) ?? 0) + 1;
 }
 
 const DB_NAME = 'boardripper-edited-boards';
@@ -152,8 +172,8 @@ class EditDrafts extends Emitter {
       if (!l.ops?.length) continue;
       const m = /:(\d+)(?:@r(\d+))?$/.exec(l.fileKey);
       const base: DraftBase = { name: l.fileName, size: Number(m?.[1]) || 0, lastModified: 0, ...(m?.[2] ? { rev: Number(m[2]) } : {}) };
-      const title = editedName(l.fileName, n => taken.has(n)).replace(/\.kicad_pcb$/, '');
-      taken.add(`${title}.kicad_pcb`);
+      const title = editedTitle(l.fileName, n => taken.has(n));
+      taken.add(title);
       // the same id from every window that gets here at once
       let h = 5381;
       for (const c of l.fileKey) h = (h * 33 + c.charCodeAt(0)) >>> 0;

@@ -25,16 +25,28 @@ or there was a substitute created?"). Three directions were mocked up in
 | First change | The tab becomes the copy, "820-02652 (edited)", with a pencil and a dot for unsaved changes. The copy is written to this browser (IndexedDB) with every change, and the original's bytes are kept beside it, so it opens again without the original. |
 | Undoing everything | A copy that was never saved is gone again, the tab shows the original. |
 | Closing the tab, reload, quitting | Nothing is lost. The session brings the copy back, and it is listed in Library ▸ *Edited boards* ("3 changes, only in this browser"). |
-| Save to Incoming | A new KiCad file `incoming/edited/<name> (edited).kicad_pcb`, read back and compared with the board before it counts as saved. |
-| Saving again (⌘S) | The same file, but only while it still is the version saved last. If somebody else changed or moved it, a new file is made beside it. |
+| Save to Incoming | A new KiCad file `incoming/edited/<name> (edited) v1.kicad_pcb`, read back and compared with the board before it counts as saved. |
+| Saving again (⌘S) | The same file, renamed to its next version (`v2`, `v3` …), but only while it still is the version saved last. If somebody else changed or moved it, a new file is made beside it. |
 | Download | The same file to the computer. It does not change where Save goes. |
 | Opening the saved file, same browser | The copy itself: every change can still be undone. |
 | … another browser or device | The file, with the full list of changes to read. They cannot be undone one by one there, new ones can. Save goes on into the same file. |
 | … after another device saved on into it | The newer file opens. A copy that has unsaved changes stays its own entry, and says that the file moved on. |
 | The same copy in two windows | Both hold all changes: a window that finds the other's entries merges them. |
 
+**Version numbers.** Every file written of a copy has one, in its name
+(`820-02652 (edited) v3.kicad_pcb`) and inside: `v3` at the end of the
+`BoardRipper.copy` property, and as the revision and date of KiCad's own title
+block. The rule is about content, not about saving: what is in a file already
+keeps that file's number (a download after a save is the same v3), anything
+else gets a number no version has had — also when another device saved the copy
+on. So two people who both have a "v3" have the same board. The library keeps
+one file per copy, the newest; its row, links and PDF bindings stay when the
+name moves on. Files saved before there were numbers have none, their next
+save is v1. Two copies of one board never share a name: the second person's is
+"(edited 2) v1".
+
 What is in the file: board properties `BoardRipper.copy` (id, number of
-changes, last change), `BoardRipper.original` (the file it was made from) and
+changes, last change, version), `BoardRipper.original` (the file it was made from) and
 `BoardRipper.log.1…` (the whole list, compressed). They are ordinary KiCad
 board properties. The library recognises an edited copy by them wherever the
 file is moved or renamed, and files it under the device of its original.

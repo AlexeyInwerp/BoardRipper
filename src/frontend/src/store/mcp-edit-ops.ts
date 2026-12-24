@@ -15,6 +15,7 @@ import { NO_REASON } from '../editor/suggested';
 import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
 import { checkSaveTarget, uploadEdited } from './board-edit-save';
 import { editedCopies } from './edited-copies';
+import { splitName } from '../editor/edit-trail';
 import { openLibraryFileById } from './file-actions';
 import { leaveEditMode, showSidebarTab } from '../components/Sidebar.utils';
 import type { Part } from '../parsers/types';
@@ -122,7 +123,7 @@ export async function editReadOp(op: string, p: P): Promise<unknown> {
       return {
         edit_mode: boardEditStore.active, tool: boardEditStore.tool,
         file: boardStore.fileName || null,
-        edited_copy: s.live || s.fromCopy ? { title: s.title, original: s.original } : null,
+        edited_copy: s.live || s.fromCopy ? { title: s.title, original: s.original, version: s.version ?? null, next_version: s.next } : null,
         edits: h.ops.length, edits_from_file: h.past.length, redo: h.redo.length,
         not_saved: s.unsaved, not_applied: s.held,
         last_file: s.saved?.file ?? s.downloaded?.file ?? null,
@@ -228,7 +229,7 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
         if (!(await boardEditStore.openOriginal(requireTab()))) throw new Error('the original is not in the library');
       } else {
         const want = String(p.copy ?? '').trim().replace(/\.kicad_pcb$/i, '').toLowerCase();
-        const e = editedCopies.list.find(x => x.title.toLowerCase() === want);
+        const e = editedCopies.list.find(x => x.title.toLowerCase() === want) ?? editedCopies.list.find(x => splitName(x.title).title.toLowerCase() === want);
         if (!e) throw new Error(`no edited copy "${p.copy ?? ''}" (edit_status lists them)`);
         const file = e.draft ? !e.unsaved && await boardEditStore.newerFile(e.draft) : e.row;
         if (file) await openLibraryFileById(file.id);
@@ -326,11 +327,11 @@ export async function editWriteOp(op: string, p: P, toast: (m: string) => void):
       if (p.save_to_library) {
         const { file, text, ok, note } = await uploadEdited();
         toast(`Agent saved ${file.name} to the library`);
-        return { ok, file_name: file.name, bytes: text.length, library: file, ...(note ? { note: note.trim() } : {}) };
+        return { ok, file_name: file.name, version: boardEditStore.saveState().version, bytes: text.length, library: file, ...(note ? { note: note.trim() } : {}) };
       }
       // Without a place to put it nothing is saved; this is a look at what would be.
-      const { fileName, text, check, left } = boardEditStore.exportKiCad();
-      return { ok: check.ok, saved: false, file_name: fileName, bytes: text.length, problems: check.problems, not_in_file: left, head: text.slice(0, 400) };
+      const { fileName, text, check, left, mark } = boardEditStore.exportKiCad();
+      return { ok: check.ok, saved: false, file_name: fileName, version: mark.v, bytes: text.length, problems: check.problems, not_in_file: left, head: text.slice(0, 400) };
     }
     default:
       return undefined;

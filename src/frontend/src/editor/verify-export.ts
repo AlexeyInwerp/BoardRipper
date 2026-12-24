@@ -47,6 +47,6 @@ export function verifyExport(board: BoardData, text: string, trail?: EditTrail):
   for (const [n, why] of board.suggestedNets ?? []) {
     if (board.nets.has(n) && back.suggestedNets?.get(n) !== why) { say(`net ${n}: the suggestion mark does not read back`); break; }
   }
-  if (trail && (!back.editTrail || trailStamp(back.editTrail) !== trailStamp(trail))) say('the edit log does not read back');
+  if (trail && (!back.editTrail || trailStamp(back.editTrail) !== trailStamp(trail) || back.editTrail.version !== trail.version)) say('the edit log does not read back');
   return { ok: problems.length === 0, pins, problems };
 }

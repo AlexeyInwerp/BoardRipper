@@ -40,6 +40,7 @@
   "drop.zone.libraryHint": "incoming/ is the library folder dropped files land in; keep it",
   "drop.zone.open": "drop target: open the dropped files in the viewer",
   "drop.zone.openHint": "drop target: open the dropped files in the viewer",
+  "edit.copy.next": "under the state of an edited board; v3 is the version number the file will get",
   "edit.history": "heading of the list of changes made to a board",
   "edit.suggested.why": "field under the tick box \"Suggestion, not certain\": the reason for the suggestion",
   "edit.tool.add": "narrow button, one of three in a row; \"Add\" alone is enough",

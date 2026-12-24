@@ -134,7 +134,7 @@ test.describe('desktop app', () => {
 
   test('an edited board is saved to a file the user picks, then into that same file', async () => {
     // the dialog itself is the system's: answer it from the main process
-    const target = path.join(userDataDir, 'my board (edited).kicad_pcb');
+    const target = path.join(userDataDir, 'my board (edited) v1.kicad_pcb'), next = path.join(userDataDir, 'my board (edited) v2.kicad_pcb');
     await app.evaluate(({ dialog }, file) => {
       const asked: string[] = (globalThis as any).__asked = [];
       dialog.showSaveDialog = (async (...a: any[]) => { asked.push((a[a.length - 1] ?? a[0]).defaultPath); return { canceled: false, filePath: file }; }) as any;
@@ -156,16 +156,18 @@ test.describe('desktop app', () => {
     await expect(page.getByTestId('edit-title')).toHaveText('test-board (edited)');
     await page.getByTestId('edit-save-disk').click();
     await expect(card).toHaveAttribute('data-state', 'saved');
-    expect((await asked()).map(p => path.basename(p))).toEqual(['test-board (edited).kicad_pcb']);
+    expect((await asked()).map(p => path.basename(p))).toEqual(['test-board (edited) v1.kicad_pcb']);
     expect(fs.readFileSync(target, 'utf8')).toContain('"IC900"');
 
     await rename('IC900 IC901', '2');
     await page.getByTestId('edit-save-disk').click();
     await expect(card).toHaveAttribute('data-state', 'saved');
     expect(await asked(), 'the second save does not ask').toHaveLength(1);
-    const text = fs.readFileSync(target, 'utf8');
+    // the file has the name of its new version now
+    expect(fs.existsSync(target)).toBe(false);
+    const text = fs.readFileSync(next, 'utf8');
     expect(text).toContain('"IC901"');
-    expect(text).toMatch(/BoardRipper\.copy" "\S+ 2 /);
+    expect(text).toMatch(/BoardRipper\.copy" "\S+ 2 \S+ v2"/);
     expect(errors).toEqual([]);
   });
 

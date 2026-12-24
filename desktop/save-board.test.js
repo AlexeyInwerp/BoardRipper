@@ -31,6 +31,32 @@ test('asks beside the original, then writes the same file without asking', async
   assert.deepStrictEqual(fs.readdirSync(path.dirname(a.path)), ['820-1 (edited).kicad_pcb']);
 });
 
+test('the next version renames the file, a name of the user\'s own stays', async () => {
+  const { dir, saver, asked, settings } = setup([]);
+  const a = await saver.save({ text: board(1), name: '820-1 (edited) v1.kicad_pcb' });
+  const again = (r, n, name) => saver.save({ text: board(n), name, path: r.path, size: r.size, modTime: r.modTime });
+  const b = await again(a, 22, '820-1 (edited) v2.kicad_pcb');
+  assert.strictEqual(b.name, '820-1 (edited) v2.kicad_pcb');
+  assert.deepStrictEqual(fs.readdirSync(dir).filter(f => f.endsWith('.kicad_pcb')), [b.name]);
+  assert.strictEqual(fs.readFileSync(b.path, 'utf8'), board(22));
+  assert.deepStrictEqual(settings().savedBoards, [b.path]);
+  // the name of the next one is taken: that file is left alone
+  fs.writeFileSync(path.join(dir, '820-1 (edited) v3.kicad_pcb'), 'mine');
+  const c = await again(b, 333, '820-1 (edited) v3.kicad_pcb');
+  assert.strictEqual(c.path, b.path);
+  assert.strictEqual(fs.readFileSync(path.join(dir, '820-1 (edited) v3.kicad_pcb'), 'utf8'), 'mine');
+  // another board's name is not a version of this one
+  assert.strictEqual((await again(c, 4444, 'other v4.kicad_pcb')).path, b.path);
+  assert.strictEqual(asked.length, 1);
+  // saved by an earlier version of the app, without a number
+  const s2 = setup([]), o = await s2.saver.save({ text: board(1), name: 'k (edited).kicad_pcb' });
+  assert.strictEqual((await s2.saver.save({ text: board(22), name: 'k (edited) v1.kicad_pcb', path: o.path, size: o.size, modTime: o.modTime })).name, 'k (edited) v1.kicad_pcb');
+  const s3 = setup([]);
+  s3.saver.env.ask = async () => path.join(s3.dir, 'for Sean.kicad_pcb');
+  const u = await s3.saver.save({ text: board(1), name: 'k (edited) v1.kicad_pcb' });
+  assert.strictEqual((await s3.saver.save({ text: board(22), name: 'for Sean v2.kicad_pcb', path: u.path, size: u.size, modTime: u.modTime })).name, 'for Sean.kicad_pcb');
+});
+
 test('asks again when the file changed, and for a path it never wrote', async () => {
   const { dir, saver, asked } = setup([]);
   const a = await saver.save({ text: board(1), name: 'a' });

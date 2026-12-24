@@ -6,6 +6,10 @@
  * (the list is kept in settings.json) and nobody changed it since. In every
  * other case the user is asked. The renderer can therefore never name a path
  * to write to: it can only ask for one the user chose.
+ *
+ * Each version of a copy has its number in the name ("… (edited) v3"), so that
+ * file is renamed when the next one is written into it. A name the user typed
+ * without a number stays as it is.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -41,6 +45,22 @@ function writeWhole(file, text) {
     try { fs.unlinkSync(tmp); } catch { /* never made */ }
     throw e;
   }
+}
+
+/** The name without version and ending — splitName in edit-trail.ts. */
+const titleOf = name => {
+  const stem = name.replace(/\.kicad_pcb$/i, ''), m = /^(.*\S) v\d{1,5}(?: ?\(\d+\))?$/.exec(stem);
+  return m ? m[1] : stem;
+};
+
+/** Give a file just written the name of its version. The old name stays when
+ *  it is the user's own, when the new one is taken, or when the rename fails
+ *  (on Windows, while another program has the file open). */
+function renameVersion(file, name) {
+  const old = path.basename(file), to = path.join(path.dirname(file), safeName(name));
+  const ours = titleOf(old) !== old.replace(/\.kicad_pcb$/i, '') || / \(edited(?: \d+)?\)\.kicad_pcb$/i.test(old);
+  if (!ours || to === file || titleOf(path.basename(to)) !== titleOf(old) || fs.existsSync(to)) return file;
+  try { fs.renameSync(file, to); return to; } catch { return file; }
 }
 
 const within = (dir, file) => {
@@ -81,15 +101,18 @@ class BoardSaver {
 
   async save(req) {
     if (!req || typeof req.text !== 'string' || !req.text.startsWith('(kicad_pcb')) throw new Error('not a board');
-    let file = this.mayWriteAgain(req) ? req.path : null;
+    const again = this.mayWriteAgain(req);
+    let file = again ? req.path : null;
     if (!file) {
       file = await this.env.ask(path.join(this.startFolder(req), safeName(req.name)));
       if (!file) return null;
       if (!file.toLowerCase().endsWith(EXT)) file += EXT;
     }
     writeWhole(file, req.text);
+    const was = file;
+    if (again) file = renameVersion(file, req.name);
     const st = fs.statSync(file), s = this.env.loadSettings();
-    this.env.saveSettings({ ...s, savedBoards: [file, ...(s.savedBoards || []).filter(p => p !== file)].slice(0, KEPT) });
+    this.env.saveSettings({ ...s, savedBoards: [file, ...(s.savedBoards || []).filter(p => p !== file && p !== was)].slice(0, KEPT) });
     return { path: file, name: path.basename(file), size: st.size, modTime: Math.floor(st.mtimeMs), inLibrary: !!s.libraryPath && within(s.libraryPath, file) };
   }
 }

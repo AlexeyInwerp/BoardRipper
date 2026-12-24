@@ -234,7 +234,7 @@ func main() {
 	// Drop-to-library dedup: a byte-identical file anywhere in the library
 	// is reused instead of copied into incoming/.
 	fileHandler.SetDedupFunc(scanner.FindIdenticalFile)
-	fileHandler.SetFileLookup(db.GetFileByID)
+	fileHandler.SetFileLookup(db.GetFileByID, db.RenameFile)
 	mux.HandleFunc("POST /api/upload", fileHandler.Upload)                  // streaming upload — no wrap
 	mux.HandleFunc("GET /api/incoming", read(fileHandler.Incoming))         // is incoming/ writable and kept?
 	mux.HandleFunc("GET /api/files", read(fileHandler.List))

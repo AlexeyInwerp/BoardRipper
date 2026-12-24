@@ -124,3 +124,17 @@ func TestEditedCopyTakesTheOriginalsDevice(t *testing.T) {
 		t.Fatalf("two different originals: must stay without a device: %+v", rec)
 	}
 }
+
+func TestEditedTitle(t *testing.T) {
+	for name, want := range map[string]string{
+		"820-02652 (edited) v3.kicad_pcb":      "820-02652 (edited)",
+		"820-02652 (edited) v12 (1).kicad_pcb": "820-02652 (edited)",
+		"820-02652 (edited 2).kicad_pcb":       "820-02652 (edited 2)",
+		"rebuilt v1.KICAD_PCB":                 "rebuilt",
+		"v2.kicad_pcb":                         "v2",
+	} {
+		if got := EditedTitle(name); got != want {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}

@@ -12,7 +12,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { IconArrowBackUp, IconArrowForwardUp, IconCheck, IconChevronDown, IconChevronRight, IconCpu2, IconDeviceFloppy, IconDownload, IconFileExport, IconFolderOpen, IconInbox, IconPencil, IconQuestionMark, IconRobot, IconUser } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
 import { boardEditStore } from '../store/board-edit-store';
-import { unsavedSince, type SavedMark } from '../store/edit-drafts';
+import { draftName, unsavedSince, type SavedMark } from '../store/edit-drafts';
+import { VersionedName } from '../components/VersionedName';
 import { checkSaveTarget, saveEdited, useSaveTarget, useSaving } from '../store/board-edit-save';
 import { fmtDateTime } from '../i18n';
 import { useLanguage, useT } from '../i18n/react';
@@ -60,9 +61,9 @@ export function EditCopyCard({ run }: { run: (f: () => void) => void }) {
               : t('edit.copy.never', '{n, plural, one {# change} other {# changes}} kept in this browser, not saved to a file yet.', { n: s.unsaved });
 
   const explain = target.main === 'disk'
-    ? t('edit.hint.disk', 'The first Save asks where, starting in the folder of the original. After that it updates the same file. The list of changes is saved inside the file.')
+    ? t('edit.hint.disk', 'The first Save asks where, starting in the folder of the original. After that it updates the same file and counts its version up (v2, v3 …). The list of changes is saved inside the file.')
     : target.incoming === 'ok'
-      ? t('edit.hint.incoming', 'Incoming is the one library folder BoardRipper writes to. Edited boards are kept there under "edited", and everyone who uses this library sees them. Saving again updates the same file. The list of changes is saved inside the file, in the download too.')
+      ? t('edit.hint.incoming', 'Incoming is the one library folder BoardRipper writes to. Edited boards are kept there under "edited", and everyone who uses this library sees them. Saving again updates the same file and counts its version up (v2, v3 …). The list of changes is saved inside the file, in the download too.')
       : target.incoming === 'temporary'
         ? t('edit.hint.temporary', 'Saving into the library is off: this server has no folder for Incoming, so a file saved there would be gone after the next update. To switch it on, start the container with')
         : target.incoming === 'readonly'
@@ -96,7 +97,7 @@ export function EditCopyCard({ run }: { run: (f: () => void) => void }) {
   const mark = (m: SavedMark, key: string) => rows.push({
     key, node: () => (
       <li key={key} className="ed-log-mark" data-testid="edit-log-mark" title={m.path ?? m.file}><IconCheck size={13} />
-        <span>{m.where === 'download' ? t('edit.log.markDownloaded', 'Downloaded') : m.where === 'library' ? t('edit.log.markLibrary', 'Saved in the library') : t('edit.log.markDisk', 'Saved')} · {when(m.at)}</span></li>
+        <span>{m.where === 'download' ? t('edit.log.markDownloaded', 'Downloaded') : m.where === 'library' ? t('edit.log.markLibrary', 'Saved in the library') : t('edit.log.markDisk', 'Saved')}{m.v ? ` · v${m.v}` : ''} · {when(m.at)}</span></li>
     ),
   });
   h.redo.forEach((op, i) => rows.push({
@@ -148,7 +149,7 @@ export function EditCopyCard({ run }: { run: (f: () => void) => void }) {
     <section className={`ed-card${copy ? ' copy' : ''}`} data-testid="edit-card" data-state={!copy ? 'file' : done ? 'saved' : 'unsaved'}>
       <div className="ed-card-name">
         {copy ? <IconPencil size={15} /> : <IconCpu2 size={15} />}
-        <span data-testid="edit-title" translate="no" title={copy ? s.title : tab.fileName}>{copy ? s.title : tab.fileName}</span>
+        {copy ? <VersionedName name={s.title} title={s.title} data-testid="edit-title" /> : <span data-testid="edit-title" translate="no" title={tab.fileName}>{tab.fileName}</span>}
         <button className="ed-icon-btn ed-q" data-testid="edit-hint" aria-expanded={showHint} title={t('edit.copy.how', 'How saving works')} onClick={() => setHint(!showHint)}><IconQuestionMark size={13} /></button>
       </div>
       {copy && (
@@ -157,13 +158,15 @@ export function EditCopyCard({ run }: { run: (f: () => void) => void }) {
           <button className="ed-link" data-testid="edit-open-original" onClick={() => void boardEditStore.openOriginal()}>{t('edit.copy.openOriginal', 'Open it')}</button>
         </div>
       )}
-      <div className={`ed-save-state${!s.kept && s.unsaved > 0 ? ' bad' : copy && done ? ' ok' : ''}`} data-testid="edit-save-state">{state}</div>
+      <div className={`ed-save-state${!s.kept && s.unsaved > 0 ? ' bad' : copy && done ? ' ok' : ''}`} data-testid="edit-save-state">{state}{copy && s.unsaved > 0 && (
+        <span data-testid="edit-next-version"> {/* i18n: under the state of an edited board; v3 is the version number the file will get */ t('edit.copy.next', 'The next file is v{v}.', { v: s.next })}</span>
+      )}</div>
       {s.held > 0 && <div className="ed-dim">{t('edit.save.held', '{n, plural, one {# edit does} other {# edits do}} not fit this board and are not in the file, see the list of changes.', { n: s.held })}</div>}
       {others.map(d => {
         const n = unsavedSince(d.ops, d.saved ?? d.downloaded).n;
         return (
           <button key={d.id} className="ed-card-other" data-testid="edit-open-copy" onClick={() => void boardEditStore.openDraft(d.id, tab.file)}>
-            <IconPencil size={13} /><span translate="no">{d.title}</span>
+            <IconPencil size={13} /><VersionedName name={draftName(d)} />
             <small>{n ? t('edit.copies.unsaved', '{n, plural, one {# change} other {# changes}}, not saved', { n }) : t('edit.copies.saved', 'saved')}</small>
           </button>
         );

@@ -26,12 +26,13 @@ import { Emitter } from './emitter';
 import { boardStore, type TabDraft } from './board-store';
 import { databankStore, type DatabankFile } from './databank-store';
 import { hasHttpBackend } from './build-mode';
-import { editDrafts, markWith, unsavedSince, type Draft, type DraftBase, type SavedMark } from './edit-drafts';
+import { draftName, editDrafts, lastVersion, markWith, nextVersion, unsavedSince, type Draft, type DraftBase, type SavedMark } from './edit-drafts';
+import { editedCopies } from './edited-copies';
 import { log } from './log-store';
 import { t } from '../i18n';
 import { applyEdits, assignEditKeys, ensureEditKeys, describeOp, EditError, META_FIELDS, findPinIndex, normDeg, padCorners, partAngle, type EditOp, type NewPin } from '../editor/board-edit';
 import { describeLog, mergeLogs, newOpId, refOf, replayLog, type LoggedOp } from '../editor/edit-log';
-import { editedName, newCopyId, sniffEdited, trailStamp, EDITED_HEAD_BYTES, type EditTrail } from '../editor/edit-trail';
+import { editedTitle, newCopyId, readStamp, sniffEdited, splitName, trailStamp, versionedTitle, EDITED_HEAD_BYTES, type EditTrail } from '../editor/edit-trail';
 import { writeKiCad, type ExportLeft } from '../editor/export-kicad';
 import { verifyExport, type ExportCheck } from '../editor/verify-export';
 import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
@@ -65,6 +66,7 @@ interface Session {
   /** The copy's record, reserved from the start; it exists while `live`. */
   id: string;
   copy: string;
+  /** Without the version number. */
   title: string;
   file: DraftBase;
   original: { name: string; size: number };
@@ -94,8 +96,12 @@ interface Session {
 export interface SaveState {
   /** The tab shows an edited copy (else: the file as it is). */
   live: boolean;
-  /** "820-02652 (edited)", also for a saved copy opened as a file. */
+  /** "820-02652 (edited) v3", also for a saved copy opened as a file. */
   title: string;
+  /** Number of the newest file of this copy; none before the first. */
+  version?: number;
+  /** The number a file written now gets: the same when it holds nothing new. */
+  next: number;
   /** The file at the start of the trail. */
   original: string;
   /** The opened file is itself an edited copy. */
@@ -289,18 +295,18 @@ class BoardEditStore extends Emitter {
     const row = databankStore.rowOf(tab.file);
     const id = newCopyId();
     return {
-      tabId, id, copy: trail?.copy ?? id, title: trail ? f.name.replace(/\.kicad_pcb$/i, '') : '',
+      tabId, id, copy: trail?.copy ?? id, title: trail ? splitName(f.name).title : '',
       file: { name: f.name, size: f.size, lastModified: f.lastModified, ...(rev !== undefined ? { rev } : {}), ...(row ? { fileId: row.id } : {}) },
       original: trail?.original ?? { name: f.name, size: f.size },
       base: board, shown: board, past: trail?.ops ?? [], ops: [], redo: [],
-      ...(trail ? this.cameFrom({ id: '', n: 0, at: trail.savedAt, file: f.name }, row) : { saved: null, downloaded: null }), live: false, ready: !tab.draft, store: 'ok', baseKept: false, rev: 0, synced: [], dirty: false, writing: false,
+      ...(trail ? this.cameFrom({ id: '', n: 0, at: trail.savedAt, file: f.name, v: trail.version ?? splitName(f.name).version }, row) : { saved: null, downloaded: null }), live: false, ready: !tab.draft, store: 'ok', baseKept: false, rev: 0, synced: [], dirty: false, writing: false,
     };
   }
 
   /** Where Save goes for a copy opened from its file: back into the library
    *  file or the file on this computer (the other side checks that it may), and
    *  a new download where neither can be written. */
-  private cameFrom(m: Pick<SavedMark, 'id' | 'n' | 'at' | 'file'>, row: DatabankFile | undefined): { saved: SavedMark | null; downloaded: SavedMark | null } {
+  private cameFrom(m: Pick<SavedMark, 'id' | 'n' | 'at' | 'file' | 'v'>, row: DatabankFile | undefined): { saved: SavedMark | null; downloaded: SavedMark | null } {
     if (row && hasHttpBackend()) return { saved: { ...m, where: 'library', fileId: row.id, size: row.size, modTime: row.mod_time }, downloaded: null };
     if (row?.fullPath) return { saved: { ...m, where: 'disk', path: row.fullPath, size: row.size }, downloaded: null };
     return { saved: null, downloaded: { ...m, where: 'download' } };
@@ -372,13 +378,13 @@ class BoardEditStore extends Emitter {
     const live = s.ops.length > 0 || (s.live && !!(s.saved?.n || s.downloaded?.n));
     if (live && !s.title) s.title = this.freeTitle(s.file.name);
     s.live = live;
-    const want: TabDraft | undefined = live ? { id: s.id, title: s.title, unsaved: this.unsavedOf(s).n } : undefined;
+    const want: TabDraft | undefined = live ? { id: s.id, title: draftName(s), unsaved: this.unsavedOf(s).n } : undefined;
     boardStore.setTabDraft(s.tabId, want);
   }
   private freeTitle(original: string): string {
-    const taken = new Set(editDrafts.list.map(d => `${d.title}.kicad_pcb`));
-    for (const s of this.sessions.values()) if (s.live) taken.add(`${s.title}.kicad_pcb`);
-    return editedName(original, n => taken.has(n) || !!databankStore.fileByFilename(n)).replace(/\.kicad_pcb$/, '');
+    const taken = new Set([...editDrafts.list.map(d => d.title), ...editedCopies.files.map(f => splitName(f.filename).title)]);
+    for (const s of this.sessions.values()) if (s.live) taken.add(s.title);
+    return editedTitle(original, n => taken.has(n) || !!databankStore.fileByFilename(`${n}.kicad_pcb`));
   }
 
   private draftOf(s: Session, rev: number): Draft {
@@ -446,7 +452,7 @@ class BoardEditStore extends Emitter {
     await editDrafts.ready;
     const d = editDrafts.get(id);
     if (!d) return false;
-    const tag: TabDraft = { id, title: d.title, unsaved: unsavedSince(d.ops, d.saved ?? d.downloaded).n };
+    const tag: TabDraft = { id, title: draftName(d), unsaved: unsavedSince(d.ops, d.saved ?? d.downloaded).n };
     const { name, size, lastModified } = d.base;
     const open = this.tabOfDraft(id) !== undefined;
     let f = open ? undefined : file ?? await editDrafts.getBase(d).catch(() => null) ?? undefined;
@@ -506,7 +512,7 @@ class BoardEditStore extends Emitter {
     const s = [...this.sessions.values()].find(x => x.id === d.id);
     if (row && s && !(s.saved && s.saved.at > m.at)) {
       const { saved } = this.cameFrom({ ...m, file: row.filename }, row);
-      if (saved) { s.saved = saved; this.persist(s); }
+      if (saved) { s.saved = saved; s.title = splitName(row.filename).title; this.persist(s); }
     }
     return true;
   }
@@ -709,12 +715,23 @@ class BoardEditStore extends Emitter {
 
   saveState(tabId?: number): SaveState {
     const s = this.sessionAt(tabId);
-    if (!s) return { live: false, title: '', original: '', fromCopy: false, unsaved: 0, diverged: false, saved: null, downloaded: null, kept: true, held: 0 };
+    if (!s) return { live: false, title: '', next: 1, original: '', fromCopy: false, unsaved: 0, diverged: false, saved: null, downloaded: null, kept: true, held: 0 };
     const u = this.unsavedOf(s);
     return {
-      live: s.live, title: s.title, original: s.original.name, fromCopy: !!s.base.editTrail, unsaved: u.n, diverged: u.diverged,
+      live: s.live, title: draftName(s), version: lastVersion(s), next: this.nextOf(s), original: s.original.name, fromCopy: !!s.base.editTrail, unsaved: u.n, diverged: u.diverged,
       saved: s.saved, downloaded: s.downloaded, kept: s.store === 'ok', held: s.ops.filter(o => o.held).length,
     };
+  }
+
+  /** The version number a file written now gets. */
+  private nextOf(s: Session): number {
+    let known = s.base.editTrail?.version ?? 0;
+    // another device may have saved this copy on
+    for (const f of editedCopies.files) {
+      const m = readStamp(f.edited_copy!);
+      if (m.copy === s.copy) known = Math.max(known, m.version ?? splitName(f.filename).version ?? 0);
+    }
+    return nextVersion(s, known);
   }
 
   /** Human line for an op, with part names as they are now. */
@@ -1009,19 +1026,20 @@ class BoardEditStore extends Emitter {
     const s = this.sessionOr(tabId);
     const board = boardStore.getTab(s.tabId)!.board!;
     const at = Date.now();
-    const trail: EditTrail = { copy: s.copy, original: s.original, savedAt: at, ops: [...s.past, ...s.ops] };
+    const version = this.nextOf(s);
+    const trail: EditTrail = { copy: s.copy, original: s.original, savedAt: at, version, ops: [...s.past, ...s.ops] };
     const { text, left } = writeKiCad(board, { title: s.original.name, trail });
     const check = verifyExport(board, text, trail);
     if (!check.ok) log.ui.warn(`saved file does not match the board (${s.title})`, check.problems);
     const title = s.title || this.freeTitle(s.file.name);
-    return { fileName: `${title}.kicad_pcb`, text, left, check, mark: { id: s.ops.at(-1)?.id ?? '', n: s.ops.length, at } };
+    return { fileName: `${versionedTitle(title, version)}.kicad_pcb`, text, left, check, mark: { id: s.ops.at(-1)?.id ?? '', n: s.ops.length, at, v: version } };
   }
   /** The file is out. A download is followed up by nothing, so it does not
    *  replace the library or disk file as the one Save goes into. */
   markSaved(mark: SavedMark, tabId?: number) {
     const s = this.sessionOr(tabId);
     if (mark.where === 'download') s.downloaded = mark;
-    else { s.saved = mark; s.title = mark.file.replace(/\.kicad_pcb$/i, ''); }
+    else { s.saved = mark; s.title = splitName(mark.file).title; }
     this.persist(s);
     this.bump();
   }
@@ -1029,7 +1047,7 @@ class BoardEditStore extends Emitter {
   ownRow(tabId?: number): DatabankFile | undefined {
     const s = this.sessionAt(tabId), trail = s?.base.editTrail, id = s && boardStore.getTab(s.tabId)?.fileId;
     const row = trail && id != null ? databankStore.fileById(id) : undefined;
-    return row?.edited_copy === (trail && trailStamp(trail)) ? row : undefined;
+    return row?.edited_copy && trail && readStamp(row.edited_copy).key === trailStamp(trail) ? row : undefined;
   }
   /** Library id of the file a tab was made from, for its PDF links. */
   baseFileId(tabId?: number): number | undefined {

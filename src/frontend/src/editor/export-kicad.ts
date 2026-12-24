@@ -42,6 +42,8 @@ const f = (v: number) => {
   const r = Math.round(v * MM * 10000) / 10000;
   return Object.is(r, -0) ? '0' : String(r);
 };
+/** `2026-12-24`, the day where the file was written. */
+const isoDay = (at: number) => { const d = new Date(at); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
 const q = (s: string) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`;
 const norm = (deg: number) => {
   const d = ((deg % 360) + 360) % 360;
@@ -126,7 +128,9 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   out.push(`(kicad_pcb (version 20240108) (generator "boardripper") (generator_version "1")`);
   out.push(`  (general (thickness 1.6) (legacy_teardrops no))`);
   out.push(`  (paper "A3")`);
-  if (opts.title) out.push(`  (title_block (title ${q(opts.title)}))`);
+  // The version as KiCad's own revision, shown in the corner of its drawing sheet.
+  const block = [opts.title && `(title ${q(opts.title)})`, opts.trail?.version && `(date "${isoDay(opts.trail.savedAt)}") (rev "v${opts.trail.version}")`].filter(Boolean);
+  if (block.length) out.push(`  (title_block ${block.join(' ')})`);
   out.push(`  (layers`);
   for (let i = 0; i < nL; i++) {
     const kn = kicadCopperName(i, nL);

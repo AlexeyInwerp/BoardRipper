@@ -3,10 +3,12 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,8 +19,48 @@ import (
 // FileByIDFunc returns the databank row of a file.
 type FileByIDFunc func(ctx context.Context, id int64) (*databank.FileRecord, error)
 
-// SetFileLookup lets an edited copy be saved over its earlier version.
-func (h *FileHandler) SetFileLookup(fn FileByIDFunc) { h.fileByID = fn }
+// RenameFileFunc gives a databank row the new path of its file.
+type RenameFileFunc func(id int64, relPath string) error
+
+// SetFileLookup lets an edited copy be saved over its earlier version, and
+// rename gives the row the name of the new one.
+func (h *FileHandler) SetFileLookup(fn FileByIDFunc, rename RenameFileFunc) {
+	h.fileByID, h.renameRow = fn, rename
+}
+
+// editedFileName keeps two copies of one board apart. Names carry a version
+// ("X (edited) v3"), so a second person's first "X (edited) v1" would be free
+// and stand in the folder as an older version of the first one's board. A
+// copy whose name belongs to another copy, whatever version, becomes
+// "X (edited 2) v1".
+func editedFileName(dir, name, copyStamp string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return name
+	}
+	mine, title := databank.EditedCopyID(copyStamp), databank.EditedTitle(name)
+	taken := func(t string) bool {
+		for _, e := range entries {
+			if e.IsDir() || strings.HasPrefix(e.Name(), ".") || !strings.EqualFold(databank.EditedTitle(e.Name()), t) {
+				continue
+			}
+			if stamp, _ := databank.SniffEdited(filepath.Join(dir, e.Name())); databank.EditedCopyID(stamp) != mine {
+				return true
+			}
+		}
+		return false
+	}
+	rest := strings.TrimPrefix(name, title)
+	base, numbered := strings.CutSuffix(title, " (edited)")
+	for n := 2; n < 1000 && taken(title); n++ {
+		if numbered {
+			title = fmt.Sprintf("%s (edited %d)", base, n)
+		} else {
+			title = fmt.Sprintf("%s (%d)", base, n)
+		}
+	}
+	return title + rest
+}
 
 // sniffUpload reads the edited-copy marks of an upload and rewinds it.
 func sniffUpload(file io.ReadSeeker, name string) (copyStamp, from string) {
@@ -38,7 +80,10 @@ func sniffUpload(file io.ReadSeeker, name string) (copyStamp, from string) {
 // must still be the version the client saved or opened (replace_size and
 // replace_mod_time). Anything else answers 409 and the client saves a new
 // file instead.
-func (h *FileHandler) replaceEdited(w http.ResponseWriter, r *http.Request, file io.Reader, idStr, copyStamp string) {
+//
+// A new version has another number in its name, so the file is renamed to
+// name; the row stays the same one.
+func (h *FileHandler) replaceEdited(w http.ResponseWriter, r *http.Request, file io.Reader, idStr, copyStamp, name string) {
 	conflict := func(why string) {
 		log.Printf("Upload: edited copy %s not replaced: %s", idStr, why)
 		w.Header().Set("Content-Type", "application/json")
@@ -75,6 +120,15 @@ func (h *FileHandler) replaceEdited(w http.ResponseWriter, r *http.Request, file
 		conflict("the file was changed since")
 		return
 	}
+	// The same file under another spelling (Unicode forms on macOS) is no clash.
+	target := filepath.Join(filepath.Dir(abs), name)
+	if there, err := os.Lstat(target); err == nil {
+		if !os.SameFile(there, st) {
+			conflict("a file named " + name + " is already there")
+			return
+		}
+		target = abs
+	}
 	tmpPath, _, err := receiveTemp(filepath.Dir(abs), filepath.Base(abs), file)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -85,11 +139,23 @@ func (h *FileHandler) replaceEdited(w http.ResponseWriter, r *http.Request, file
 		http.Error(w, "Failed to finalize file: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	now, err := h.indexFn(rec.Path, nil)
-	if err != nil {
-		log.Printf("Upload: replaced %s but indexing failed: %v", rec.Path, err)
+	// Written first, renamed second: at every moment there is one whole file.
+	relPath := rec.Path
+	if target != abs && h.renameRow != nil {
+		if err := os.Rename(abs, target); err != nil {
+			log.Printf("Upload: %s is saved, but could not be renamed to %s: %v", rec.Path, name, err)
+		} else {
+			relPath = path.Join(path.Dir(rec.Path), name)
+			if err := h.renameRow(id, relPath); err != nil {
+				log.Printf("Upload: row %d keeps the old name of %s until the next scan: %v", id, relPath, err)
+			}
+		}
 	}
-	h.writeUploadResponse(w, "replaced", now, rec.Path)
+	now, err := h.indexFn(relPath, nil)
+	if err != nil {
+		log.Printf("Upload: replaced %s but indexing failed: %v", relPath, err)
+	}
+	h.writeUploadResponse(w, "replaced", now, relPath)
 }
 
 const (

@@ -751,6 +751,11 @@ func (db *DB) filesRev() (n int64) {
 func (db *DB) bumpFilesRev() error {
 	db.mu.Lock()
 	defer db.mu.Unlock()
+	return db.bumpFilesRevLocked()
+}
+
+// bumpFilesRevLocked is bumpFilesRev for a caller that holds db.mu.
+func (db *DB) bumpFilesRevLocked() error {
 	_, err := db.writer.Exec(`INSERT INTO config (key, value) VALUES ('files_rev', '1')
 		ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`)
 	return err

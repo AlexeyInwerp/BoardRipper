@@ -3,6 +3,7 @@ package databank
 import (
 	"io"
 	"os"
+	"path"
 	"regexp"
 	"strings"
 )
@@ -10,7 +11,7 @@ import (
 // Boards saved by the board editor are KiCad files that say so near their top
 // (src/frontend/src/editor/edit-trail.ts):
 //
-//	(property "BoardRipper.copy" "<copy id> <edits> <last edit id>")
+//	(property "BoardRipper.copy" "<copy id> <edits> <last edit id> v<version>")
 //	(property "BoardRipper.original" "820-02652.cad")
 //
 // The library lists them as edited copies and marks the board they came from,
@@ -64,6 +65,32 @@ func SniffEdited(abs string) (copyStamp, from string) {
 func EditedCopyID(stamp string) string {
 	id, _, _ := strings.Cut(stamp, " ")
 	return id
+}
+
+var versionRe = regexp.MustCompile(`^(.*\S) v\d{1,5}(?: ?\(\d+\))?$`)
+
+// EditedTitle is the name of an edited copy without its version number and
+// ending: "820-02652 (edited) v3.kicad_pcb" is "820-02652 (edited)". The same
+// rule as splitName in edit-trail.ts.
+func EditedTitle(name string) string {
+	if strings.HasSuffix(strings.ToLower(name), ".kicad_pcb") {
+		name = name[:len(name)-len(".kicad_pcb")]
+	}
+	if m := versionRe.FindStringSubmatch(name); m != nil {
+		return m[1]
+	}
+	return name
+}
+
+// RenameFile gives a row the new path of its file, so that links, worklists
+// and PDF bindings made to the row keep pointing at the board.
+func (db *DB) RenameFile(id int64, relPath string) error {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	if _, err := db.writer.Exec(`UPDATE files SET path = ?, filename = ? WHERE id = ?`, relPath, path.Base(relPath), id); err != nil {
+		return err
+	}
+	return db.bumpFilesRevLocked()
 }
 
 // SetEdited stores what a changed file says about itself.

@@ -7,11 +7,12 @@
  */
 import { Emitter } from './emitter';
 import { databankStore, type DatabankFile } from './databank-store';
-import { editDrafts, markWith, unsavedSince, type Draft } from './edit-drafts';
+import { draftName, editDrafts, markWith, unsavedSince, type Draft } from './edit-drafts';
+import { readStamp, splitName, versionedTitle } from '../editor/edit-trail';
 
 export interface EditedBoard {
   key: string;
-  /** "820-02652 (edited)" */
+  /** "820-02652 (edited) v3" */
   title: string;
   /** Name of the file it was made from. */
   original: string;
@@ -23,6 +24,12 @@ export interface EditedBoard {
   unsaved: number;
   /** Last change or save, ms. */
   at: number;
+}
+
+/** A library file's name with its version — also when the file was renamed and the number went. */
+export function rowTitle(r: DatabankFile): string {
+  const { title, version } = splitName(r.filename), v = readStamp(r.edited_copy ?? '').version;
+  return versionedTitle(title, v ?? version);
 }
 
 export function mergeEdited(drafts: readonly Draft[], rows: readonly DatabankFile[]): EditedBoard[] {
@@ -38,9 +45,9 @@ export function mergeEdited(drafts: readonly Draft[], rows: readonly DatabankFil
     // another device saved on into the file: it has all this copy has, and more
     if (!row && own && !unsaved && !diverged) continue;
     if (row) left.delete(row.id);
-    out.push({ key: d.id, title: d.title, original: d.original.name, draft: d, row, unsaved, at: Math.max(d.updatedAt, d.saved?.at ?? 0) });
+    out.push({ key: d.id, title: draftName(d), original: d.original.name, draft: d, row, unsaved, at: Math.max(d.updatedAt, d.saved?.at ?? 0) });
   }
-  for (const r of left.values()) out.push({ key: `f${r.id}`, title: r.filename.replace(/\.kicad_pcb$/i, ''), original: r.edited_from ?? '', row: r, unsaved: 0, at: r.mod_time * 1000 });
+  for (const r of left.values()) out.push({ key: `f${r.id}`, title: rowTitle(r), original: r.edited_from ?? '', row: r, unsaved: 0, at: r.mod_time * 1000 });
   return out.sort((a, b) => b.at - a.at);
 }
 
@@ -69,6 +76,8 @@ class EditedCopies extends Emitter {
     }
     return this.built;
   }
+  /** The library's files that are edited copies. */
+  get files(): readonly DatabankFile[] { this.build(); return this.rows.list; }
   /** Newest first; the same array while nothing changed. */
   get list(): EditedBoard[] { return this.build().list; }
   /** The newest edited copy made from a file of this name. */

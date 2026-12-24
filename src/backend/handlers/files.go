@@ -70,6 +70,7 @@ type FileHandler struct {
 	dedupFn    DedupFunc           // finds an existing byte-identical library file (may be nil)
 	pdfSubmit  func(fileID int64)  // hands a freshly ingested PDF to the text indexer (may be nil)
 	fileByID   FileByIDFunc        // the row an edited copy may be saved over (may be nil → always a new file)
+	renameRow  RenameFileFunc      // follows an edited copy to its next version's name (may be nil)
 }
 
 type FileInfo struct {
@@ -252,9 +253,10 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	if copyStamp != "" {
 		subDir = databank.EditedSubdir
 		if id := r.FormValue("replace"); id != "" {
-			h.replaceEdited(w, r, file, id, copyStamp)
+			h.replaceEdited(w, r, file, id, copyStamp, safeName)
 			return
 		}
+		safeName = editedFileName(filepath.Join(h.scanRootFn(), incomingSubdir, subDir), safeName, copyStamp)
 	}
 
 	incomingDir := filepath.Join(h.scanRootFn(), incomingSubdir, filepath.FromSlash(subDir))

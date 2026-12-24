@@ -107,11 +107,12 @@ export function downloadEdited(tabId?: number): void {
 export interface UploadedFile { status: string; name: string; path: string; id?: number; size?: number; mod_time?: number; temporary?: boolean }
 
 /** Store the copy in the library: the first time as a new file in
- *  incoming/edited/, from then on into that same file. When that file is not
+ *  incoming/edited/, from then on into that same file, which is renamed to its
+ *  new version number (its library id and links stay). When that file is not
  *  what was saved last — changed by someone else, moved — a new one is made
  *  beside it. Throws when the server refuses. */
 export async function uploadEdited(tabId?: number): Promise<{ file: UploadedFile; text: string; note: string; ok: boolean }> {
-  const x = boardEditStore.exportKiCad(tabId);
+  let x = boardEditStore.exportKiCad(tabId);
   const baseId = boardEditStore.baseFileId(tabId);
   const state = boardEditStore.saveState(tabId);
   if (!state.live && !state.fromCopy) throw new Error(t('edit.err.nothing', 'nothing was changed yet'));
@@ -127,6 +128,9 @@ export async function uploadEdited(tabId?: number): Promise<{ file: UploadedFile
   let r = await send(!!into), note = '';
   if (into && r.status === 409) {
     note = ` ${t('edit.save.conflict', 'The file saved before is not the same any more, so this is a new one beside it.')}`;
+    // Someone saved on into it, and that took the next number: ours is the one after.
+    await databankStore.mergeFilesById([into.id]);
+    if (boardEditStore.saveState(tabId).next !== x.mark.v) x = boardEditStore.exportKiCad(tabId);
     r = await send(false);
   }
   const body = await r.text();

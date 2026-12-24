@@ -11,6 +11,7 @@ import { databankStore, type DatabankFile } from '../store/databank-store';
 import { editedCopies, type EditedBoard } from '../store/edited-copies';
 import { openBoundPdfs } from '../store/file-actions';
 import { useBoardStore } from '../hooks/useBoardStore';
+import { VersionedName } from '../components/VersionedName';
 import { looseMatcher } from '../store/loose-match';
 import { fmtRelative } from '../i18n';
 import { useLanguage, useT } from '../i18n/react';
@@ -73,7 +74,7 @@ export function EditedBoards({ filter, onOpenFile }: { filter: string; onOpenFil
                   title={[e.title, e.original && t('library.edited.from', 'Made from {file}', { file: e.original }), e.row?.path ?? e.draft?.saved?.path].filter(Boolean).join('\n')}
                   onClick={() => void openEdited(e, onOpenFile)} onKeyDown={k => { if (k.key === 'Enter' && k.target === k.currentTarget) void openEdited(e, onOpenFile); }}>
                   <IconPencil size={14} />
-                  <span className="lib-edited-text"><span translate="no">{e.title}</span><small className={e.unsaved ? 'new' : ''}>{where(e)}</small></span>
+                  <span className="lib-edited-text"><VersionedName name={e.title} /><small className={e.unsaved ? 'new' : ''}>{where(e)}</small></span>
                   <OriginalButton e={e} openFile={onOpenFile} />
                   {e.draft && (
                     <button className="lib-edited-act" data-testid="edited-board-delete" title={t('library.edited.delete', 'Delete the copy kept in this browser')} aria-label={t('library.edited.delete', 'Delete the copy kept in this browser')}

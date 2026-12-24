@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Edited boards have a version number**, in the file name
+  ("820-02652 (edited) v3.kicad_pcb") and in the file, where KiCad shows it as
+  the revision with its date. Every save or download with new changes counts it
+  up; the same content keeps its number, so two people with a "v3" have the
+  same board. The library keeps the newest version under its new name, with its
+  PDF links. Two people's copies of one board no longer share a name.
 - **Suggestions are marked as such.** In the board editor, a net or a part can
   be ticked *Suggestion, not certain*, with the reason. The mark shows in the
   tooltip and the Info panel, and the saved KiCad file carries it: suggested

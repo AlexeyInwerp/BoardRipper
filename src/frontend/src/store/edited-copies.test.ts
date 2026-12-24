@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mergeEdited } from './edited-copies';
-import { markWith, unsavedSince, type Draft, type SavedMark } from './edit-drafts';
+import { draftName, markWith, nextVersion, unsavedSince, type Draft, type SavedMark } from './edit-drafts';
 import type { DatabankFile } from './databank-store';
 import type { LoggedOp } from '../editor/edit-log';
 
@@ -27,6 +27,37 @@ describe('what is not in a file yet', () => {
     expect(markWith(d, 'cc 2 a')).toBe(d.saved);
     expect(markWith(d, 'cc 3 b')).toBe(d.downloaded);
     expect(markWith(d, 'cc 3 z')).toBeUndefined();
+  });
+});
+
+describe('the version number', () => {
+  it('starts at 1 and counts every other content', () => {
+    expect(nextVersion(draft())).toBe(1);
+    expect(nextVersion(draft({ saved: mark(1, 'a', { v: 1 }) }))).toBe(2);
+    // undone past the save, and something else since
+    expect(nextVersion(draft({ ops: ops('a', 'x'), saved: mark(2, 'b', { v: 4 }) }))).toBe(5);
+  });
+  it('stays with the same content, wherever it went first', () => {
+    expect(nextVersion(draft({ saved: mark(2, 'b', { v: 3 }) }), 9)).toBe(3);
+    expect(nextVersion(draft({ saved: mark(1, 'a', { v: 3 }), downloaded: mark(2, 'b', { v: 4, where: 'download' }) }))).toBe(4);
+  });
+  it('is never one that is out already', () => {
+    expect(nextVersion(draft({ saved: mark(1, 'a', { v: 3 }), downloaded: mark(1, 'a', { v: 5, where: 'download' }) }))).toBe(6);
+    expect(nextVersion(draft({ saved: mark(1, 'a', { v: 3 }) }), 7)).toBe(8);
+    // a file from before there were numbers
+    expect(nextVersion(draft({ saved: mark(2, 'b') }))).toBe(1);
+  });
+  it('is in the name people see', () => {
+    expect(draftName(draft())).toBe('b (edited)');
+    expect(draftName(draft({ saved: mark(1, 'a', { v: 3 }), downloaded: mark(2, 'b', { v: 4 }) }))).toBe('b (edited) v4');
+    expect(mergeEdited([], [row('zz 4 q v2', { filename: 'b (edited) v2.kicad_pcb' })])[0].title).toBe('b (edited) v2');
+    // renamed outside: the file still says which one it is
+    expect(mergeEdited([], [row('zz 4 q v2', { filename: 'for Sean.kicad_pcb' })])[0].title).toBe('for Sean v2');
+  });
+  it('does not matter for whose file it is', () => {
+    const d = draft({ saved: mark(2, 'b', { v: 3 }) });
+    expect(markWith(d, 'cc 2 b v3')).toBe(d.saved);
+    expect(mergeEdited([d], [row('cc 2 b v3', { filename: 'b (edited) v3.kicad_pcb' })])).toHaveLength(1);
   });
 });
 

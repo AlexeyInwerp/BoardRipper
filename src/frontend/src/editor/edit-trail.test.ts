@@ -6,7 +6,7 @@ import '../parsers';
 import { parseKiCadPCB } from '../parsers/kicad-parser';
 import { applyEdits, assignEditKeys } from './board-edit';
 import { describeLog, refOf, type LoggedOp } from './edit-log';
-import { decodeTrail, editedName, encodeTrail, sniffEdited, trailStamp, type EditTrail } from './edit-trail';
+import { decodeTrail, editedTitle, encodeTrail, readStamp, sniffEdited, splitName, trailStamp, versionedTitle, type EditTrail } from './edit-trail';
 import { writeKiCad } from './export-kicad';
 import { verifyExport } from './verify-export';
 
@@ -50,9 +50,31 @@ describe('the edit log in the file', () => {
   });
 
   it('names the copy after the original, once', () => {
-    expect(editedName('820-02652.cad')).toBe('820-02652 (edited).kicad_pcb');
-    expect(editedName('820-02652.cad', n => !/\d\)\./.test(n))).toBe('820-02652 (edited 2).kicad_pcb');
-    expect(editedName('820-02652 (edited 2).kicad_pcb')).toBe('820-02652 (edited).kicad_pcb');
+    expect(editedTitle('820-02652.cad')).toBe('820-02652 (edited)');
+    expect(editedTitle('820-02652.cad', n => !/\d\)$/.test(n))).toBe('820-02652 (edited 2)');
+    expect(editedTitle('820-02652 (edited 2).kicad_pcb')).toBe('820-02652 (edited)');
+    expect(editedTitle('820-02652 (edited) v4.kicad_pcb')).toBe('820-02652 (edited)');
+    // a version in the original's own name is part of that name
+    expect(editedTitle('GA503 v2.cad')).toBe('GA503 v2 (edited)');
+  });
+
+  it('puts the version into the file and into its name', () => {
+    const b = parse(readFileSync(SAMPLE, 'utf8')), t = { ...trail(3), version: 12, savedAt: new Date(2026, 11, 24, 0, 30).getTime() };
+    const text = writeKiCad(b, { title: 'x', trail: t }).text;
+    expect(text).toContain('(title_block (title "x") (date "2026-12-24") (rev "v12"))');
+    expect(parse(text).editTrail).toEqual(t);
+    expect(verifyExport(b, text, t).ok).toBe(true);
+    expect(verifyExport(b, text, { ...t, version: 13 }).ok).toBe(false);
+    const { stamp } = sniffEdited(text.slice(0, 4096))!;
+    // the number is not part of what identifies the content
+    expect(readStamp(stamp)).toEqual({ key: trailStamp(t), copy: t.copy, version: 12 });
+    expect(readStamp('cc 2 b')).toEqual({ key: 'cc 2 b', copy: 'cc' });
+    expect(writeKiCad(b, { title: 'x', trail: trail(3) }).text).toContain('(title_block (title "x"))');
+
+    expect(splitName(`${versionedTitle('820-02652 (edited)', 3)}.kicad_pcb`)).toEqual({ title: '820-02652 (edited)', version: 3 });
+    expect(splitName('820-02652 (edited) v3 (1).kicad_pcb')).toEqual({ title: '820-02652 (edited)', version: 3 });
+    expect(splitName('820-02652 (edited 2).kicad_pcb')).toEqual({ title: '820-02652 (edited 2)' });
+    expect(splitName('v2.kicad_pcb')).toEqual({ title: 'v2' });
   });
 
   it('describes entries with the names the parts had then', () => {

@@ -35,7 +35,9 @@ interface* on; the first one turns the page's board into an edited copy, each
 one lands in its list of changes and can be undone (`edit_undo`, or *Changes*
 in the Edit panel). Nothing is written to a file before `edit_export_kicad`;
 `edit_status` lists the edited copies and what is unsaved, `edit_open` opens
-one, or the untouched original.
+one, or the untouched original. Each file written has a version number in its
+name and inside it (`… (edited) v3.kicad_pcb`); saving on renames the library
+file to the next one.
 
 ## Name nets from a schematic
 

@@ -6,6 +6,7 @@ import { useBoardStore } from '../hooks/useBoardStore';
 import { boardStore } from '../store/board-store';
 import { databankStore } from '../store/databank-store';
 import { pdfStore } from '../store/pdf-store';
+import { splitName } from '../editor/edit-trail';
 import { BindLink } from './BindLink';
 
 /** Subscribes to dockview title changes via useSyncExternalStore — avoids the
@@ -49,6 +50,9 @@ export function BoardTab(props: IDockviewPanelHeaderProps<{ boardTabId?: number 
 
   const tabId = params.boardTabId;
   const tab = tabId != null ? tabs.find(tb => tb.id === tabId) : null;
+  // An edited copy's version stands beside the name: long names are cut off.
+  const named = tab && (tab.draft || tab.board?.editTrail) ? splitName(title) : undefined;
+  const version = named?.version ?? (tab?.draft ? undefined : tab?.board?.editTrail?.version);
   const linkedPdfs = tab?.pdfFileNames ?? [];
   const linkedCount = linkedPdfs.length;
 
@@ -125,7 +129,8 @@ export function BoardTab(props: IDockviewPanelHeaderProps<{ boardTabId?: number 
       {tab && (tab.draft || tab.board?.editTrail) && (
         <span className="board-tab-edited" data-testid="board-tab-edited" title={t('boardTab.edited', 'Edited copy of {file}', { file: tab.board?.editTrail?.original.name ?? tab.fileName })}><IconPencil size={13} /></span>
       )}
-      <span className="dv-default-tab-content" title={title}>{title}</span>
+      <span className="dv-default-tab-content" title={title}>{named?.version !== undefined ? named.title : title}</span>
+      {version !== undefined && <span className="board-tab-version" data-testid="board-tab-version" translate="no">{`v${version}`}</span>}
       {!!tab?.draft?.unsaved && (
         <span className="board-tab-unsaved" data-testid="board-tab-unsaved" role="img" title={t('boardTab.unsaved', '{n, plural, one {# change} other {# changes}} not in a file yet', { n: tab.draft.unsaved })}
           aria-label={t('boardTab.unsaved', '{n, plural, one {# change} other {# changes}} not in a file yet', { n: tab.draft.unsaved })} />

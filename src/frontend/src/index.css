@@ -11136,6 +11136,9 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .lib-edited-row > svg { flex: none; color: var(--accent-text, var(--accent)); }
 .lib-edited-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lib-edited-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vname { display: flex; min-width: 0; }
+.vname > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vname > b { flex: none; font-weight: 600; white-space: pre; }
 .lib-edited-text small { color: var(--text-secondary); font-size: 11px; }
 .lib-edited-text small.new { color: var(--accent-text, var(--accent)); }
 .lib-edited-act { flex: none; display: inline-flex; opacity: 0; background: none; border: none; padding: 3px; color: var(--text-secondary); cursor: pointer; border-radius: 3px; }
@@ -11149,6 +11152,7 @@ button.library-edited-mark:hover { background: var(--bg-tertiary); }
 
 /* Tab header of an edited copy */
 .board-tab-edited { display: inline-flex; align-items: center; margin-right: 4px; color: var(--accent-text, var(--accent)); }
+.board-tab-version { flex: none; margin-left: 4px; font-weight: 600; }
 .board-tab-unsaved { flex: none; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); }
 .ed-save-state { font-size: 11.5px; color: var(--text-secondary); }
 .ed-save-state.bad { color: var(--red, #e5484d); }

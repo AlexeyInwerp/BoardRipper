@@ -65,18 +65,18 @@ test('an edited copy goes round: library, second save, another browser, back', a
   await save(page);
   let [f, ...more] = await copies(request);
   expect(more).toEqual([]);
-  expect(f).toMatchObject({ path: `incoming/edited/${COPY}.kicad_pcb`, edited_from: ORIGINAL });
+  expect(f).toMatchObject({ path: `incoming/edited/${COPY} v1.kicad_pcb`, edited_from: ORIGINAL });
   expect((await rows(request)).find(x => x.id === original.id)!.size).toBe(original.size);
 
   // listed on top of the library, and the original is marked
   await library(page);
   const entry = page.getByTestId('edited-board');
   await expect(entry).toHaveCount(1);
-  await expect(entry).toContainText(COPY);
+  await expect(entry).toContainText(`${COPY} v1`);
   await expect(entry).toContainText('saved in the library');
   await page.screenshot({ path: test.info().outputPath('library.png') });
 
-  // saved on: the same file, still one entry
+  // saved on: the same file under its next number, still one entry
   await edit(page);
   await type(page, 'U9', 'SECOND');
   await save(page);
@@ -84,9 +84,11 @@ test('an edited copy goes round: library, second save, another browser, back', a
   [f, ...more] = await copies(request);
   expect(more).toEqual([]);
   expect(f.id).toBe(id);
-  expect(f.edited_copy!.split(' ')[1]).toBe('2');
+  expect(f.edited_copy).toMatch(/^\S+ 2 \S+ v2$/);
+  expect(f.path).toBe(`incoming/edited/${COPY} v2.kicad_pcb`);
   await library(page);
   await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText(`${COPY} v2`);
 
   // another browser finds it, reads what was done, and goes on in the same file
   const ctx = await browser.newContext(), far = await ctx.newPage();
@@ -104,7 +106,8 @@ test('an edited copy goes round: library, second save, another browser, back', a
   [f, ...more] = await copies(request);
   expect(more).toEqual([]);
   expect(f.id).toBe(id);
-  expect(f.edited_copy!.split(' ')[1]).toBe('3');
+  expect(f.edited_copy).toMatch(/^\S+ 3 \S+ v3$/);
+  expect(f.filename).toBe(`${COPY} v3.kicad_pcb`);
   await ctx.close();
 
   // the first browser: its copy has nothing of its own, so the entry is the file
@@ -123,4 +126,5 @@ test('an edited copy goes round: library, second save, another browser, back', a
   const all = await copies(request);
   expect(all).toHaveLength(2);
   expect(all.find(x => x.id === id)!.edited_copy).toBe(f.edited_copy);
+  expect(all.map(x => x.filename).sort()).toEqual([`${COPY} v3.kicad_pcb`, `${COPY} v4.kicad_pcb`]);
 });
