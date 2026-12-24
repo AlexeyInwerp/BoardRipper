@@ -39,6 +39,7 @@ Source: "..\desktop\bin\licensing-public-config.json"; DestDir: "{app}"; Flags: 
 Source: "..\desktop\webapp\*"; DestDir: "{app}\static"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\scripts\central-server\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\license-server\*.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
 Source: "..\scripts\license-server\README.txt"; DestDir: "{app}\license"; Flags: ignoreversion
