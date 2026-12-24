@@ -42,6 +42,7 @@ Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignorev
 Source: "..\scripts\central-server\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\install-central-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\license-server\*.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
+Source: "..\scripts\license-server\Export-DTIT-License-Certificate-UI.ps1"; DestDir: "{app}\license"; Flags: ignoreversion
 Source: "..\scripts\license-server\README.txt"; DestDir: "{app}\license"; Flags: ignoreversion
 
 [Icons]
@@ -50,6 +51,7 @@ Name: "{group}\Central Server Network Status"; Filename: "powershell.exe"; Param
 Name: "{group}\Stop DTIT Central Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Stop-DTIT-Central-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Initialize DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Initialize-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Start DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Start-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
+Name: "{group}\Export License Server Certificate"; Filename: "powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\license\Export-DTIT-License-Certificate-UI.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Stop DTIT License Server"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\license\Stop-DTIT-License-Server.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Central Server Data Folder"; Filename: "{commonappdata}\DTIT\Central"
 Name: "{group}\License Server Data Folder"; Filename: "{commonappdata}\DTIT\License"
