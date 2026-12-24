@@ -49,8 +49,13 @@ $run.Add_Click({
   try {
     $target = Join-Path $PSScriptRoot 'Initialize-DTIT-License-Server.ps1'
     $output = @(& $target *>&1 | ForEach-Object { $_.ToString() })
+    $start = Join-Path $PSScriptRoot 'Start-DTIT-License-Server.ps1'
+    $startOutput = @(& $start *>&1 | ForEach-Object { $_.ToString() })
+    $output += ''
+    $output += '--- License Server startup ---'
+    $output += $startOutput
     $log.Lines = $output
-    $log.AppendText([Environment]::NewLine + 'Setup completed. Record the public certificate fingerprint shown above.' )
+    $log.AppendText([Environment]::NewLine + 'License Server initialization and startup completed. Record the public certificate fingerprint shown above.' )
   } catch {
     $log.AppendText([Environment]::NewLine + 'SETUP FAILED: ' + $_.Exception.Message)
     [System.Windows.Forms.MessageBox]::Show($_.Exception.Message,'DTIT License Server Setup Failed','OK','Error') | Out-Null
