@@ -15,6 +15,11 @@ export interface BBox {
 
 export interface Pin {
   name: string;
+  /** `name` says what the pin does (SW, EN, VDD), not which pin it is: the
+   *  number stays its label on the board. Formats that keep a ball position in
+   *  `name` leave this unset. Set by the board editor and read back from its
+   *  files. */
+  nameIsFunction?: true;
   number: string;
   position: Point;
   radius: number;
@@ -516,8 +521,10 @@ export interface BoardRevision {
   layerNames?: string[];
 }
 
-/** Display ID for a pin: prefer name, then number, then 1-based index fallback. */
+/** Display ID for a pin: prefer name, then number, then 1-based index fallback.
+ *  A name that is the pin's function never replaces its number. */
 export function pinDisplayId(pin: Pin, index: number): string {
+  if (pin.nameIsFunction && pin.number) return pin.number;
   return pin.name || pin.number || String(index + 1);
 }
 

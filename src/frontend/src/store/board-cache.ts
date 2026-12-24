@@ -182,7 +182,8 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     files written by the editor carry diode readings, free copper, polygon
 //     pads and via sizes.
 // 123: KiCad files written by the editor carry their edit log.
-const PARSER_VERSION = 123;
+// 124: … and say which pin names are functions, so the pad keeps its number.
+const PARSER_VERSION = 124;
 
 interface CachedBoard {
   key: string;

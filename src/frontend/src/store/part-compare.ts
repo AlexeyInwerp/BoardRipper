@@ -207,7 +207,7 @@ export function normalizeNet(name: string | undefined | null): string {
 
 /** What to show in the `#` column: a real designator when the format has one. */
 export function pinLabel(pin: Pin): string {
-  return pin.name.trim() || pin.number.trim();
+  return (pin.nameIsFunction ? '' : pin.name.trim()) || pin.number.trim();
 }
 
 function dist2(a: Point, b: Point): number {
@@ -578,7 +578,7 @@ export function buildAlignment(partA: Part, partB: Part, mode: AlignMode): {
   alignment: Alignment;
   candidates: AlignCandidate[];
 } {
-  const byName = alignByKey('name', partA.pins, partB.pins, p => p.name.trim().toUpperCase());
+  const byName = alignByKey('name', partA.pins, partB.pins, p => (p.nameIsFunction ? '' : p.name.trim().toUpperCase()));
   const byNumber = alignByKey('number', partA.pins, partB.pins, p => p.number.trim().toUpperCase());
   const byGeometry = alignByGeometry(partA, partB);
   const byOrder = alignByOrder(partA.pins, partB.pins);

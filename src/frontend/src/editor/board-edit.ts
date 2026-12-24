@@ -25,6 +25,7 @@ export type PartKey = string;
 
 export interface NewPin {
   number: string;
+  /** What the pin does; its number stays the label. */
   name?: string;
   /** Offset from the part origin, raw frame, mils. */
   dx: number;
@@ -493,6 +494,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
         const k = findPinIndex(part, op.pin);
         if (k < 0) throw new EditError(`${part.name} has no pin ${op.pin}`);
         part.pins[k].name = String(op.name ?? '');
+        if (part.pins[k].name && part.pins[k].name !== part.pins[k].number) part.pins[k].nameIsFunction = true; else delete part.pins[k].nameIsFunction;
         break;
       }
       case 'setPartSide': {
@@ -520,7 +522,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
           const x = op.origin.x + np.dx, y = op.origin.y + np.dy;
           const net = np.net ? checkName('net', np.net) : '';
           return {
-            name: np.name ?? '', number, position: { x, y }, radius: Math.min(w, h) / 2,
+            name: np.name ?? '', ...(np.name && np.name !== number ? { nameIsFunction: true as const } : {}), number, position: { x, y }, radius: Math.min(w, h) / 2,
             side: op.side, net,
             padBounds: padBox({ x, y }, w, h, np.angle ?? 0, np.shape === 'round'),
             padShape: np.shape && np.shape !== 'poly' ? np.shape : 'rect', padWidth: w, padHeight: h,

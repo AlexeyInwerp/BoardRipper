@@ -902,12 +902,16 @@ class BoardEditStore extends Emitter {
     const { id, part, side, m, turn } = this.look(partIndex, tabId);
     const s = this.sense(id, side), angle = partAngle(part), r = -angle * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
     // raw offsets, turned back straight, then into the draft's own y-down frame
+    // a name that is not a function is the pin's own designator (a ball, on some
+    // formats) and becomes the copy's number, which is what the board shows
+    const ids = part.pins.map(p => (p.nameIsFunction ? '' : p.name));
+    const named = ids.every(Boolean) && new Set(ids).size === ids.length;
     const pins: NewPin[] = part.pins.map((p, i) => {
       const x = p.position.x - part.origin.x, y = p.position.y - part.origin.y;
       const b = p.padBounds;
       const w = p.padWidth || (b ? b.maxX - b.minX : p.radius * 2), h = p.padHeight || (b ? b.maxY - b.minY : p.radius * 2);
       return {
-        number: p.number || String(i + 1), ...(p.name ? { name: p.name } : {}), ...(p.net ? { net: p.net } : {}),
+        number: named ? p.name : p.number || String(i + 1), ...(p.nameIsFunction ? { name: p.name } : {}), ...(p.net ? { net: p.net } : {}),
         dx: (x * c - y * sn) * m.sx, dy: (x * sn + y * c) * m.sy * s, w, h,
         shape: p.padShape ?? (b ? 'rect' : 'round'), angle: normDeg(((p.padAngleDeg ?? 0) - angle) * turn),
       };

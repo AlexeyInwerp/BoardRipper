@@ -7839,7 +7839,7 @@ export class BoardRenderer {
         }
         this.hoverKey = key;
         this.setHoverPin(hit.partIndex, hit.pinIndex);
-        const pinId = pin.number || String(hit.pinIndex + 1);
+        const pinId = (pin.number || String(hit.pinIndex + 1)) + (pin.nameIsFunction && pin.name ? ` ${pin.name}` : '');
         const diodeStr = pin.diode && pin.diode.kind !== 'none'
           // i18n: hover tooltip — a diode-mode reading; {value} is the reading
           ? t('tooltip.diode', 'Diode {value}', { value: formatDiode(pin.diode) }) : undefined;

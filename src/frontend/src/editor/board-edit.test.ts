@@ -6,7 +6,7 @@ import { parseKiCadPCB } from '../parsers/kicad-parser';
 import { applyEdits, ensureEditKeys, partAngle, EditError, type EditOp } from './board-edit';
 import { exportToKiCad } from './export-kicad';
 import { footprintPins, PRESETS } from './part-presets';
-import type { BoardData } from '../parsers/types';
+import { pinDisplayId, type BoardData } from '../parsers/types';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE = path.join(here, '..', '..', 'public', 'samples', 'tomu-fpga.kicad_pcb');
@@ -220,7 +220,11 @@ describe('exportToKiCad', () => {
     const u = back.parts.find(p => p.name === 'U_EDITED')!;
     expect(u.meta?.value).toBe('CHIP-1');
     expect(u.meta?.note).toBe('checked');
-    expect(u.pins.find(p => p.number === big.pins[0].number)!.name).toBe('VDD');
+    const vdd = u.pins.find(p => p.number === big.pins[0].number)!;
+    expect(vdd.name).toBe('VDD');
+    // what the pin does is not which pin it is: the pad keeps its number
+    expect(pinDisplayId(edited.parts.find(p => p.name === 'U_EDITED')!.pins[0], 0)).toBe(big.pins[0].number);
+    expect(pinDisplayId(vdd, 0)).toBe(big.pins[0].number);
     // the leading slash is kept: the file is ours
     expect(back.nets.has('/ACTIVE_LOW')).toBe(true);
     // every pin where it was, every net the same

@@ -187,10 +187,10 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     const shape = pin.padShape ?? (b ? 'rect' : 'round');
     if (!(w && h)) w = h = Math.max(2, pin.radius * 2);
     return padText({ number: pin.number || pin.name || '', at: [lx, ly], c: pin.position, w, h, shape, corner: pin.padCornerRadius, angle: pin.padAngleDeg, polygon: pin.padPolygon,
-      drill: pin.drill ?? 0, bottom, net: pin.net, name: pin.name });
+      drill: pin.drill ?? 0, bottom, net: pin.net, name: pin.name, fn: pin.nameIsFunction });
   }
 
-  function padText(p: { number: string; at: [number, number]; c: Point; w: number; h: number; shape: string; corner?: number; angle?: number; polygon?: Point[]; drill: number; bottom: boolean; both?: boolean; net?: string; name?: string }): string {
+  function padText(p: { number: string; at: [number, number]; c: Point; w: number; h: number; shape: string; corner?: number; angle?: number; polygon?: Point[]; drill: number; bottom: boolean; both?: boolean; net?: string; name?: string; fn?: boolean }): string {
     let { w, h } = p, kshape = 'rect', extra = '', ang = kAngle(p.angle);
     if (p.shape === 'poly' && p.polygon && p.polygon.length > 2) {
       // Points from the pad centre, unturned: the outline is already in place.
@@ -206,7 +206,7 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     }
     const kind = p.drill > 0 ? 'thru_hole' : 'smd';
     const layers = p.drill > 0 || p.both ? '"*.Cu" "*.Mask"' : p.bottom ? '"B.Cu" "B.Paste" "B.Mask"' : '"F.Cu" "F.Paste" "F.Mask"';
-    return `    (pad ${q(p.number)} ${kind} ${kshape} (at ${f(p.at[0])} ${f(p.at[1])}${ang ? ' ' + ang : ''}) (size ${f(w)} ${f(h)})${p.drill > 0 ? ` (drill ${f(p.drill)})` : ''} (layers ${layers})${extra}${net(p.net)}${p.name ? ` (pinfunction ${q(p.name)})` : ''})`;
+    return `    (pad ${q(p.number)} ${kind} ${kshape} (at ${f(p.at[0])} ${f(p.at[1])}${ang ? ' ' + ang : ''}) (size ${f(w)} ${f(h)})${p.drill > 0 ? ` (drill ${f(p.drill)})` : ''} (layers ${layers})${extra}${net(p.net)}${p.name ? ` (pinfunction ${q(p.name)})${p.fn ? ' (pintype "unspecified")' : ''}` : ''})`;
   }
 
   /** Copper pads no pin sits on: stitching, tie pads, mounting holes. */

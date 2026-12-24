@@ -688,6 +688,8 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
 
       const pin: Pin = {
         name: ours ? atom(child(padNode, 'pinfunction'), 1) : number,
+        // our exporter writes a pin type only where the name is a function
+        ...(ours && child(padNode, 'pintype') ? { nameIsFunction: true as const } : {}),
         number,
         position: centre,
         // Pin sprite radius: the inscribed circle of the pad, so oblong and
