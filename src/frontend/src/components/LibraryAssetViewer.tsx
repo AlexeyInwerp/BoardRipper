@@ -37,6 +37,8 @@ export function LibraryAssetViewer({ file, kind, onClose }: Props) {
       return () => URL.revokeObjectURL(next);
     }
 
+    const downloadUrl = URL.createObjectURL(file);
+    setUrl(downloadUrl);
     let cancelled = false;
     file.slice(0, MAX_HEX_BYTES).arrayBuffer().then(buffer => {
       if (cancelled) return;
@@ -45,7 +47,7 @@ export function LibraryAssetViewer({ file, kind, onClose }: Props) {
     }).catch(() => {
       if (!cancelled) setError('Could not read this BIOS file.');
     });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; URL.revokeObjectURL(downloadUrl); };
   }, [file, kind]);
 
   useEffect(() => {
@@ -71,6 +73,7 @@ export function LibraryAssetViewer({ file, kind, onClose }: Props) {
         <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderBottom: '1px solid var(--border, #444)' }}>
           <strong style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</strong>
           <span style={{ opacity: .7, fontSize: 12 }}>{kind === 'bios' ? 'READ ONLY · HEX VIEW' : 'IMAGE VIEW'}</span>
+          {kind === 'bios' && url && <a href={url} download={file.name} style={{ color: 'inherit', border: '1px solid var(--border, #555)', borderRadius: 5, padding: '5px 10px', textDecoration: 'none', fontSize: 13 }}>Download BIOS</a>}
           <button type="button" onClick={onClose} aria-label="Close viewer">Close</button>
         </header>
         {error ? <p role="alert" style={{ padding: 20 }}>{error}</p> : kind === 'image' ? (
