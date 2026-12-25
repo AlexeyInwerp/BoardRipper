@@ -1,6 +1,6 @@
 # BoardRipper changelog
 
-## Unreleased
+## v0.58.1 — 2026-12-25
 
 ### Fixed
 
@@ -22,6 +22,8 @@
 - 3D view: Apple M1, M2, M1 Pro, M1 Max and M3 Pro look like the real chips. The
   lid and the memory were in the wrong place; M3 Pro was a plain black box. The
   processor's turn is read from its ball pattern more reliably.
+- A large net such as GND no longer slows the board down while it is lit:
+  turning, switching sides and clicking its pins are much faster.
 
 ## v0.58.0 — 2026-12-25
 
