@@ -399,13 +399,16 @@ class DatabankStore extends Emitter {
 
   private _files: DatabankFile[] = [];
   private _filesVersion = 0;
-  /** Transport for the full file list. 'stream' = progressive NDJSON (now
-   *  gzipped server-side); 'bulk' = one gzipped JSON GET — smaller/faster on
-   *  slow links but no progressive rows. Persisted; a change reloads via the
-   *  new transport. The `stream` path auto-falls-back to `bulk` on failure. */
+  /** Transport for the full file list. Browser builds use progressive
+   *  NDJSON. Electron uses one gzipped JSON response: the desktop Chromium
+   *  runtime has shown premature termination of long-lived NDJSON streams on
+   *  large libraries, while the same server data is available to browsers.
+   *  Keep this runtime-specific so browser streaming remains unchanged. */
   private _libraryLoadMode: 'stream' | 'bulk' =
-    (typeof localStorage !== 'undefined' && localStorage.getItem('br.libraryLoadMode') === 'bulk')
-      ? 'bulk' : 'stream';
+    (typeof window !== 'undefined' && 'electronAPI' in window)
+      ? 'bulk'
+      : (typeof localStorage !== 'undefined' && localStorage.getItem('br.libraryLoadMode') === 'bulk')
+        ? 'bulk' : 'stream';
   /** True once the full file list has been fetched. False while we're showing
    *  a partial subset (e.g. only the files referenced by the History tab). */
   private _filesComplete = false;
