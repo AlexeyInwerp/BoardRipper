@@ -86,6 +86,29 @@ export function LicenseDialog() {
     } finally { setServerBusy(false); }
   };
 
+  const useLicenseServerPort = () => {
+    try {
+      const url = new URL(serverUrl.trim().includes('://') ? serverUrl.trim() : `https://${serverUrl.trim()}`);
+      url.protocol = 'https:';
+      url.port = '8788';
+      url.pathname = '';
+      url.search = '';
+      url.hash = '';
+      setServerUrl(url.origin);
+      setError(null);
+      setNotice('Address corrected to the DTIT License Server HTTPS endpoint. Save it, then test the connection.');
+    } catch {
+      setError('Enter the License Server computer name first, for example https://MAX:8788.');
+    }
+  };
+
+  const isLicensePortMismatch = (() => {
+    try {
+      const url = new URL(serverUrl.trim());
+      return url.protocol === 'http:' || (url.port !== '8788' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1');
+    } catch { return false; }
+  })();
+
   const testServer = async () => {
     if (serverBusy) return;
     setServerBusy(true); setError(null); setNotice(null);
@@ -177,8 +200,10 @@ export function LicenseDialog() {
             {modes.onlineAvailable ? <div className="library-modal-field">
               <span>License Server Address</span>
               <input type="url" autoComplete="url" spellCheck={false} placeholder="https://DTIT-SERVER:8788" value={serverUrl} onChange={(event) => setServerUrl(event.target.value)} disabled={serverBusy || busy} />
-              <small>Use the Server PC Windows computer name (for this server: https://MAX:8788). On this PC, open Start Menu → DTIT AI REPAIR → Trust DTIT License Server Certificate and approve only after the SHA-256 fingerprint matches the Server PC. Never import a private key.</small>
+              <small>DTIT License Server uses HTTPS port 8788. Correct address for this server: https://MAX:8788. Health check: https://MAX:8788/health (not /api/health). The Central Library web server uses a different port (8787). On this PC, open Start Menu → DTIT AI REPAIR → Trust DTIT License Server Certificate and approve only after the SHA-256 fingerprint matches the Server PC. Never import a private key.</small>
+              {isLicensePortMismatch && <div className="library-modal-message-err" role="alert">This address does not look like the standard DTIT License Server HTTPS endpoint. Use HTTPS port 8788; do not use the Central Server port 8787.</div>}
               <div className="library-modal-actions">
+                {isLicensePortMismatch && <button type="button" onClick={useLicenseServerPort} disabled={serverBusy || busy}>Correct to HTTPS :8788</button>}
                 <button type="button" onClick={() => void testServer()} disabled={serverBusy || busy || !serverUrl.trim()}>{serverBusy ? 'Please wait…' : 'Test connection'}</button>
                 <button type="button" onClick={() => void saveServer()} disabled={serverBusy || busy || !serverUrl.trim()}>Save Server Address</button>
               </div>
