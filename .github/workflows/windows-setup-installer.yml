@@ -1,0 +1,100 @@
+name: Windows Setup Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/unified-settings-editor-backup]
+    paths:
+      - "src/frontend/**"
+      - "src/backend/**"
+      - "desktop/**"
+      - "installer/**"
+      - "Board Database/boards.db"
+      - "LICENSE"
+      - "NOTICE.md"
+      - "THIRD_PARTY.md"
+      - "CHANGES.md"
+      - ".github/workflows/windows-setup-installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: true
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+
+      - name: Run frontend unit tests
+        working-directory: src/frontend
+        run: npm run test:unit
+
+      - name: Run backend tests
+        working-directory: src/backend
+        run: go test ./...
+
+      - name: Install desktop packaging dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Run desktop packaging tests
+        working-directory: desktop
+        run: npm test
+
+      - name: Build Windows desktop application
+        working-directory: desktop
+        run: npm run build:win
+
+      - name: Verify packaged application files
+        shell: pwsh
+        run: |
+          $app = "desktop/out-win/BoardRipper-win32-x64"
+          if (!(Test-Path "$app/BoardRipper.exe")) { throw "Packaged desktop executable missing" }
+          if (!(Test-Path "$app/bin/win32/server.exe")) { throw "Bundled Go backend missing" }
+          if (!(Test-Path "$app/webapp/index.html")) { throw "Bundled frontend missing" }
+          if (!(Test-Path "$app/bin/boards.db")) { throw "Bundled board reference database missing" }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+
+      - name: Build Windows Setup Installer
+        shell: pwsh
+        run: |
+          $pkg = Get-Content "src/frontend/package.json" -Raw | ConvertFrom-Json
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "/DAppVersion=$($pkg.version)" "installer/DTIT-Repair-AI.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
+          if (!(Test-Path "dist-installer/DTIT-Repair-AI-Setup-x64.exe")) { throw "Installer output missing" }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v5
+        with:
+          name: DTIT-Repair-AI-Windows-Setup-x64
+          path: dist-installer/DTIT-Repair-AI-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 30

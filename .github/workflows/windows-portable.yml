@@ -1,0 +1,104 @@
+name: Windows Portable Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/unified-settings-editor-backup]
+    paths:
+      - "src/frontend/**"
+      - "src/backend/**"
+      - "Board Database/boards.db"
+      - ".github/workflows/windows-portable.yml"
+      - "Dockerfile"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-portable:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Build frontend
+        shell: pwsh
+        run: |
+          Set-Location src/frontend
+          npm ci
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw "Frontend build failed" }
+
+      - name: Build Windows server
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist-package" | Out-Null
+          Set-Location src/backend
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          go build -trimpath -ldflags="-s -w" -o ../../dist-package/BoardRipper.exe .
+          if ($LASTEXITCODE -ne 0) { throw "Windows server build failed" }
+
+      - name: Assemble portable package
+        shell: pwsh
+        run: |
+          $root = Join-Path $PWD "dist-package"
+          New-Item -ItemType Directory -Force -Path "$root\static", "$root\data", "$root\library" | Out-Null
+          Copy-Item "src/frontend/dist/*" "$root\static" -Recurse -Force
+          Copy-Item "Board Database/boards.db" "$root\boards.db" -Force
+          Copy-Item "LICENSE" "$root\LICENSE" -Force
+          @'
+          @echo off
+          setlocal
+          cd /d "%~dp0"
+          if not exist "data" mkdir "data"
+          if not exist "library" mkdir "library"
+          set STATIC_DIR=%~dp0static
+          set DATA_DIR=%~dp0data
+          set LIBRARY_DIR=%~dp0library
+          set BOARDDB_PATH=%~dp0boards.db
+          set PORT=8080
+          echo BoardRipper is starting...
+          echo Open http://localhost:8080 in your browser.
+          start "" http://localhost:8080
+          BoardRipper.exe
+          pause
+          '@ | Set-Content -Encoding ASCII "$root\Start-BoardRipper.bat"
+          @'
+          BoardRipper — Windows Portable
+          ==============================
+
+          1. Extract this ZIP to a folder you can write to.
+          2. Run Start-BoardRipper.bat.
+          3. Open http://localhost:8080 if the browser does not open.
+          4. Keep the data and library folders beside BoardRipper.exe.
+
+          This package runs the local Go server and serves the bundled frontend.
+          It does not install a Windows service and does not include boardview
+          files or schematic PDFs. Add only files you are authorised to use.
+
+          To stop the app, close the server console window.
+          '@ | Set-Content -Encoding UTF8 "$root\README-WINDOWS.txt"
+          Compress-Archive -Path "$root\*" -DestinationPath "BoardRipper-Windows-Portable-x64.zip" -Force
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v5
+        with:
+          name: BoardRipper-Windows-Portable-x64
+          path: BoardRipper-Windows-Portable-x64.zip
+          if-no-files-found: error
+          retention-days: 14
