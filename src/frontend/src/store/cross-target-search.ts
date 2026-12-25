@@ -66,7 +66,15 @@ export function findInBoardTab(term: string, tabId: number): void {
   // The global field is its own search surface; focusPart then completes
   // this query entry with the part it lands on.
   navHistoryStore.record({ cause: 'search', place: null, query: { surface: 'global', text: t } });
-  boardStore.focusPart(t);
+  // Only auto-focus when the reference is unique. Duplicate reference
+  // designators can occur in imported/merged board data; silently choosing
+  // the first one would navigate to an arbitrary component. Keep the query
+  // in the Board Search panel so the user can inspect all matching entries.
+  const board = boardStore.getTab(tabId)?.board;
+  const exactMatches = board?.parts.filter(
+    p => p.name.trim().toUpperCase() === t.toUpperCase(),
+  ) ?? [];
+  if (exactMatches.length === 1) boardStore.focusPart(exactMatches[0].name);
   openBoardSearch(t, tabId);
 }
 
