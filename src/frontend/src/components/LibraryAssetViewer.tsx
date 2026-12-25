@@ -16,7 +16,7 @@ function hexDump(bytes: Uint8Array): string {
     const ascii = Array.from(chunk, b => b >= 32 && b <= 126 ? String.fromCharCode(b) : '.').join('');
     lines.push(`${offset.toString(16).padStart(8, '0')}  ${hex}  ${ascii}`);
   }
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 /** Read-only viewer for Library image and BIOS assets. Firmware is never executed or modified. */
