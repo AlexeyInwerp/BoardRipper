@@ -304,6 +304,32 @@ function handlePopoutWillClose(): void {
   }, 0);
 }
 
+export function schematicIntelligencePanelId(): string { return 'schematic-intelligence-panel'; }
+
+export function ensureSchematicIntelligencePanel(): void {
+  try {
+    const api = getDockviewApi();
+    if (!api) return;
+    const id = schematicIntelligencePanelId();
+    const existing = api.getPanel(id);
+    if (existing) {
+      existing.api.setActive();
+      return;
+    }
+    const anchorPanel = api.panels.find(p => p.id.startsWith('board-'))
+      ?? api.panels.find(p => p.id.startsWith('pdf-'))
+      ?? api.panels[0];
+    api.addPanel({
+      id,
+      component: 'schematicIntelligence',
+      title: 'AI Schematic Analyzer',
+      ...(anchorPanel ? { position: { referencePanel: anchorPanel.id, direction: 'right' as const } } : {}),
+    });
+  } catch (err) {
+    log.ui.error('Failed to open AI Schematic Analyzer panel:', err);
+  }
+}
+
 export function worklistPanelId(): string { return 'worklist-panel'; }
 
 export function ensureWorklistPanel(): void {

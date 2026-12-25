@@ -1,0 +1,157 @@
+import { useMemo, useSyncExternalStore } from 'react';
+import { boardStore } from '../store/board-store';
+import { pdfStore } from '../store/pdf-store';
+import { extractSchematicFromPdfStore } from '../schematic/extractor';
+import { buildCircuitGraph } from '../schematic/graph-engine';
+import { linkBoardToSchematic } from '../schematic/board-linker';
+import { analyzePowerRails } from '../schematic/power-analysis';
+
+/** Read-only schematic intelligence view over the active BoardView and the
+ * already-cached PDF text. Navigation uses PdfStore's existing page API. */
+export function SchematicIntelligencePanel() {
+  const boardVersion = useSyncExternalStore(
+    (notify) => boardStore.subscribe(notify),
+    () => boardStore.activeTabId + ':' + boardStore.fileName + ':' + boardStore.selection.partIndex + ':' + boardStore.selection.pinIndex,
+  );
+  const pdfVersion = useSyncExternalStore(
+    (notify) => pdfStore.subscribe(notify),
+    () => pdfStore.fileName + ':' + pdfStore.currentPage + ':' + pdfStore.pageCount + ':' + pdfStore.textExtractProgress,
+  );
+  void boardVersion;
+  void pdfVersion;
+
+  const board = boardStore.board;
+  const selectedPart = boardStore.selectedPart;
+  const pdfName = pdfStore.fileName;
+  const extraction = useMemo(() => {
+    if (!pdfName || !pdfStore.documentByName(pdfName)) return null;
+    return extractSchematicFromPdfStore(pdfStore, pdfName);
+  }, [pdfName, pdfStore.pageCount, pdfStore.textExtractProgress]);
+  const graph = useMemo(() => extraction ? buildCircuitGraph(extraction) : null, [extraction]);
+  const linked = useMemo(() => board && graph ? linkBoardToSchematic(board, graph) : null, [board, graph]);
+  const powerAnalysis = useMemo(() => graph ? analyzePowerRails(graph) : null, [graph]);
+
+  const selectedMatch = selectedPart && linked
+    ? linked.matches.find(match => match.entityKind === 'component' && match.boardEntityId === selectedPart.name)
+    : undefined;
+  const pagesFor = (match: typeof selectedMatch) => [...new Set(
+    (match?.evidence ?? []).filter(item => item.source === 'schematic').flatMap(item => item.pageIndexes),
+  )].sort((a, b) => a - b);
+
+  const openPage = (pageIndex: number) => {
+    // Schematic evidence stores zero-based page indexes; PdfStore navigation is 1-based.
+    if (pdfName && pdfStore.fileName !== pdfName) pdfStore.switchTo(pdfName);
+    pdfStore.goToPage(pageIndex + 1);
+  };
+
+  const highlightComponent = (componentName: string, pageIndex: number) => {
+    if (!pdfName) return;
+    if (pdfStore.fileName !== pdfName) pdfStore.switchTo(pdfName);
+    // Reuse the PDF viewer's native text-search overlay. This highlights all
+    // exact text occurrences; the selected evidence page is then brought into view.
+    pdfStore.searchText(componentName, 'lookup');
+    pdfStore.goToPage(pageIndex + 1);
+  };
+
+  if (!board) {
+    return <section style={{ padding: 16, color: 'var(--dv-color)' }}>
+      <h2>AI Schematic Analyzer</h2>
+      <p>Open a BoardView file to begin component and net matching.</p>
+    </section>;
+  }
+
+  return (
+    <section style={{ height: '100%', overflow: 'auto', padding: 16, color: 'var(--dv-color)', fontSize: 13 }}>
+      <h2 style={{ marginTop: 0 }}>AI Schematic Analyzer</h2>
+      <p><strong>Board:</strong> {boardStore.fileName}</p>
+      <p><strong>Active schematic PDF:</strong> {pdfName || 'No active PDF'}</p>
+      {!pdfName && <p>Open a schematic PDF and wait for its native text extraction to populate the existing PDF cache.</p>}
+      {pdfName && !extraction && <p>PDF text cache is not available yet. No duplicate extraction was started.</p>}
+      {extraction && <>
+        <p><strong>PDF pages:</strong> {extraction.extractedPageCount} / {extraction.pageCount}</p>
+        <p><strong>Graph:</strong> {graph?.nodes.length ?? 0} nodes · {graph?.edges.length ?? 0} mention edges</p>
+        {extraction.warnings.length > 0 && <details>
+          <summary>Extraction warnings ({extraction.warnings.length})</summary>
+          <ul>{extraction.warnings.slice(0, 20).map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+        </details>}
+      </>}
+      {selectedPart && <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+        <h3 style={{ marginTop: 0 }}>Selected BoardView component: {selectedPart.name}</h3>
+        {!selectedMatch || pagesFor(selectedMatch).length === 0
+          ? <p>No exact schematic page match is currently available for this component.</p>
+          : <>
+            <p>Match status: <strong>{selectedMatch.status}</strong>. Matching is lexical evidence, not proof of electrical connectivity.</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {pagesFor(selectedMatch).map(pageIndex => <button key={pageIndex} type="button" onClick={() => openPage(pageIndex)}
+                style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                Open page {pageIndex + 1}
+              </button>)}
+              {pagesFor(selectedMatch).map(pageIndex => <button key={'hl-' + pageIndex} type="button" onClick={() => highlightComponent(selectedPart.name, pageIndex)}
+                style={{ padding: '6px 9px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                Highlight {selectedPart.name} · page {pageIndex + 1}
+              </button>)}
+            </div>
+          </>}
+      </section>}
+      {powerAnalysis && <>
+        <section style={{ margin: '14px 0', padding: 10, border: '1px solid var(--dv-separator-color)', borderRadius: 5 }}>
+          <h3 style={{ marginTop: 0 }}>Electrical connectivity audit</h3>
+          <p>Verified: {powerAnalysis.connectivity.verifiedEdges} · Manual-confirmed: {powerAnalysis.connectivity.manualConfirmedEdges} · Candidate mentions excluded: {powerAnalysis.connectivity.candidateEdges} · Rejected malformed: {powerAnalysis.connectivity.rejectedEdges}</p>
+          <p>Only explicit verified or manually confirmed pin/net and wire edges are counted as component connections. Text matches and page co-occurrence are not electrical proof.</p>
+          <h3>Power rail candidates</h3>
+          {powerAnalysis.rails.length === 0
+            ? <p>No net-label candidates were extracted from the active schematic.</p>
+            : <div style={{ display: 'grid', gap: 6 }}>
+              {powerAnalysis.rails.map(rail => <div key={rail.netNodeId} style={{ padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)' }}>
+                <strong>{rail.label}</strong> — {rail.kind}
+                <div>Page(s): {rail.pageIndexes.map(page => page + 1).join(', ') || 'Unknown'}</div>
+                <div>Explicit component connections: {rail.connections.length}</div>
+                {rail.connections.length > 0 && <div>{rail.connections.map(item => item.component + ' [' + item.status + ']').join(', ')}</div>}
+                {rail.warnings.map((warning, index) => <small key={index} style={{ display: 'block', opacity: 0.75 }}>{warning}</small>)}
+              </div>)}
+            </div>}
+          {powerAnalysis.warnings.length > 0 && <details>
+            <summary>Analysis warnings ({powerAnalysis.warnings.length})</summary>
+            <ul>{powerAnalysis.warnings.slice(0, 20).map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+          </details>}
+        </section>
+      </>}
+      {linked && <>
+        <h3>Matching summary</h3>
+        <p>Components: {linked.summary.components.matched} matched · {linked.summary.components.ambiguous} ambiguous · {linked.summary.components.unmatched} unmatched</p>
+        <p>Nets: {linked.summary.nets.matched} matched · {linked.summary.nets.ambiguous} ambiguous · {linked.summary.nets.unmatched} unmatched</p>
+        <p>Pins: {linked.summary.pins.matched} candidate · {linked.summary.pins.ambiguous} ambiguous · {linked.summary.pins.unmatched} unmatched</p>
+        <p>All matches are lexical evidence only. They do not prove pin-to-net or electrical connectivity.</p>
+        <h3>Component matches</h3>
+        <div style={{ display: 'grid', gap: 6 }}>
+          {linked.matches.filter(match => match.entityKind === 'component').map(match => {
+            const partIndex = board.parts.findIndex(part => part.name === match.boardEntityId);
+            const pageIndexes = pagesFor(match);
+            return <div key={match.id} style={{ display: 'grid', gap: 5, padding: '8px 10px', border: '1px solid var(--dv-separator-color)', borderRadius: 4, background: 'var(--dv-group-view-background-color)' }}>
+              <button type="button" disabled={partIndex < 0}
+                onClick={() => { if (partIndex >= 0) boardStore.selectPart(partIndex, { cause: 'search' }); }}
+                style={{ textAlign: 'left', padding: 0, border: 0, background: 'transparent', color: 'var(--dv-color)', cursor: partIndex < 0 ? 'default' : 'pointer' }}>
+                <strong>{match.boardLabel}</strong> — {match.status} · {pageIndexes.length} page occurrence(s)
+              </button>
+              {pageIndexes.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {pageIndexes.map(pageIndex => <button key={pageIndex} type="button" onClick={() => openPage(pageIndex)}
+                  style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Page {pageIndex + 1}
+                </button>)}
+                {pageIndexes.map(pageIndex => <button key={'hl-' + pageIndex} type="button" onClick={() => highlightComponent(match.boardLabel, pageIndex)}
+                  style={{ padding: '4px 7px', border: '1px solid var(--dv-separator-color)', borderRadius: 3, background: 'transparent', color: 'var(--dv-color)', cursor: 'pointer' }}>
+                  Highlight on page {pageIndex + 1}
+                </button>)}
+              </div>}
+              {match.warnings.length > 0 && <small style={{ opacity: 0.75 }}>{match.warnings[0]}</small>}
+            </div>;
+          })}
+        </div>
+      </>}
+      {linked && linked.warnings.length > 0 && <details>
+        <summary>Linker warnings ({linked.warnings.length})</summary>
+        <ul>{linked.warnings.slice(0, 20).map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+      </details>}
+    </section>
+  );
+}
