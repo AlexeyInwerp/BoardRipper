@@ -35,6 +35,7 @@ import type { BoardData, Pad, Part, Pin, Point } from '../parsers/types';
 import { getFormat } from '../parsers/registry';
 import { isCopperLayerName, isPrintedArt } from '../store/copper-layers';
 import { encodeTrail, type EditTrail } from './edit-trail';
+import { READINGS_FIELD, writeReadings } from './diode-readings';
 import { encodeSuggested, suggestedClass, SUGGESTED_FIELD } from './suggested';
 
 const MM = 0.0254;
@@ -181,9 +182,10 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     if (note) lines.push(prop('Note', note, true));
     if (part.meta?.suggested) lines.push(prop(SUGGESTED_FIELD, part.meta.suggested, true));
     if (part.meta?.partType) lines.push(prop('PartType', part.meta.partType, true));
-    // Pin position in the part → reading, in pad order.
-    const readings = part.pins.flatMap((p, i) => (p.diode && p.diode.kind !== 'none' ? [`${i}=${p.diode.raw}`] : []));
-    if (readings.length) lines.push(prop('Diode', readings.join(' '), true));
+    const readings = writeReadings(
+      part.pins.map(p => { const [x, y] = local(p, ox, oy, c, s); return { number: padNumber(p), x: Number(f(x)), y: Number(f(y)) }; }),
+      part.pins.map(p => (p.diode && p.diode.kind !== 'none' ? p.diode.raw.trim() : undefined)));
+    if (readings) lines.push(prop(READINGS_FIELD, readings, true));
     const th = part.type === 'throughhole' || part.pins.some(p => (p.drill ?? 0) > 0);
     // No attribute when the source never said how the part is mounted.
     if (th || part.type === 'smd') lines.push(`    (attr ${th ? 'through_hole' : 'smd'})`);
@@ -192,19 +194,23 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     return lines.join('\n');
   }
 
-  function pad(pin: Pin, ox: number, oy: number, c: number, s: number, bottom: boolean): string {
+  function padNumber(pin: Pin): string { return pin.number || pin.name || ''; }
+
+  /** Where a pin sits inside its footprint: the inverse of the parser's applyXf, world = o + [c s; -s c]·local. */
+  function local(pin: Pin, ox: number, oy: number, c: number, s: number): [number, number] {
     const wx = pin.position.x - ox;
     const wy = (flip ? -pin.position.y : pin.position.y) - oy;
-    // Inverse of the parser's applyXf: world = o + [c s; -s c]·local.
-    const lx = c * wx - s * wy;
-    const ly = s * wx + c * wy;
+    return [c * wx - s * wy, s * wx + c * wy];
+  }
+
+  function pad(pin: Pin, ox: number, oy: number, c: number, s: number, bottom: boolean): string {
     const b = pin.padBounds;
     let w = pin.padWidth, h = pin.padHeight;
     if (!(w && h) && b && !pin.padAngleDeg) { w = b.maxX - b.minX; h = b.maxY - b.minY; }
     // A pin with a pad box is a rectangle unless told otherwise — that is how it is drawn; one with a radius only is round.
     const shape = pin.padShape ?? (b ? 'rect' : 'round');
     if (!(w && h)) w = h = Math.max(2, pin.radius * 2);
-    return padText({ number: pin.number || pin.name || '', at: [lx, ly], c: pin.position, w, h, shape, corner: pin.padCornerRadius, angle: pin.padAngleDeg, polygon: pin.padPolygon,
+    return padText({ number: padNumber(pin), at: local(pin, ox, oy, c, s), c: pin.position, w, h, shape, corner: pin.padCornerRadius, angle: pin.padAngleDeg, polygon: pin.padPolygon,
       drill: pin.drill ?? 0, bottom, net: pin.net, name: pin.name, fn: pin.nameIsFunction });
   }
 

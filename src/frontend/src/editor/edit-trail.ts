@@ -85,12 +85,19 @@ export function decodeTrail(props: ReadonlyMap<string, string>): EditTrail | nul
 /** How much of a file's start is enough to recognise an edited copy. */
 export const EDITED_HEAD_BYTES = 65536;
 
+/** Put after the last edit id of a stamp read from a file another program wrote
+ *  since: KiCad keeps our properties, so the stamp alone would still name the
+ *  content we saved, and a browser that keeps that copy would show it in place
+ *  of what KiCad changed. Same rule in `databank/edited.go` and `desktop/save-board.js`. */
+export const RESAVED = '~';
+
 /** Recognise an edited copy from the first bytes of a `.kicad_pcb`. */
 export function sniffEdited(head: string): { stamp: string; from: string } | null {
   const c = /\(property\s+"BoardRipper\.copy"\s+"([^"\\]+)"/.exec(head);
   if (!c) return null;
   const o = /\(property\s+"BoardRipper\.original"\s+"((?:[^"\\]|\\.)*)"/.exec(head);
-  return { stamp: c[1], from: (o?.[1] ?? '').replace(/\\(.)/g, '$1') };
+  const stamp = /\(generator\s+"boardripper"\)/.test(head) ? c[1] : c[1].replace(/( v\d+)?$/, `${RESAVED}$1`);
+  return { stamp, from: (o?.[1] ?? '').replace(/\\(.)/g, '$1') };
 }
 
 /** Name of an edited copy: `820-02652 (edited)`, and `(edited 2)` when that is taken. */

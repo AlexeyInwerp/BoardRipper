@@ -43,6 +43,7 @@ export function verifyExport(board: BoardData, text: string, trail?: EditTrail):
       pins++;
       if (Math.abs(p.position.x - q.position.x) > 0.1 || Math.abs(p.position.y * ys - q.position.y * yb) > 0.1) { say(`${a.name}.${p.number} is elsewhere`); break; }
       if ((p.net || '') !== (q.net || '')) { say(`${a.name}.${p.number}: net ${q.net || '∅'} instead of ${p.net || '∅'}`); break; }
+      if (p.diode && p.diode.kind !== 'none' && p.diode.raw.trim() !== q.diode?.raw) { say(`${a.name}.${p.number}: the diode reading does not read back`); break; }
     }
   }
   if ((back.vias?.length ?? 0) !== (board.vias?.length ?? 0)) say(`${back.vias?.length ?? 0} vias instead of ${board.vias?.length ?? 0}`);

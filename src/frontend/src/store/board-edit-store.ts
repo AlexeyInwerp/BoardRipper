@@ -32,7 +32,7 @@ import { log } from './log-store';
 import { t } from '../i18n';
 import { applyEdits, assignEditKeys, ensureEditKeys, describeOp, EditError, META_FIELDS, findPinIndex, normDeg, padCorners, partAngle, type EditOp, type NewPin } from '../editor/board-edit';
 import { describeLog, mergeLogs, newOpId, refOf, replayLog, type LoggedOp } from '../editor/edit-log';
-import { editedTitle, newCopyId, readStamp, sniffEdited, splitName, trailStamp, versionedTitle, EDITED_HEAD_BYTES, type EditTrail } from '../editor/edit-trail';
+import { editedTitle, newCopyId, readStamp, sniffEdited, splitName, trailStamp, versionedTitle, EDITED_HEAD_BYTES, RESAVED, type EditTrail } from '../editor/edit-trail';
 import { writeKiCad, type ExportLeft } from '../editor/export-kicad';
 import { verifyExport, type ExportCheck } from '../editor/verify-export';
 import { footprintPins, presetById, type FootprintSpec } from '../editor/part-presets';
@@ -1047,7 +1047,8 @@ class BoardEditStore extends Emitter {
   ownRow(tabId?: number): DatabankFile | undefined {
     const s = this.sessionAt(tabId), trail = s?.base.editTrail, id = s && boardStore.getTab(s.tabId)?.fileId;
     const row = trail && id != null ? databankStore.fileById(id) : undefined;
-    return row?.edited_copy && trail && readStamp(row.edited_copy).key === trailStamp(trail) ? row : undefined;
+    const key = row?.edited_copy && readStamp(row.edited_copy).key;
+    return key && trail && (key === trailStamp(trail) || key === trailStamp(trail) + RESAVED) ? row : undefined;
   }
   /** Library id of the file a tab was made from, for its PDF links. */
   baseFileId(tabId?: number): number | undefined {

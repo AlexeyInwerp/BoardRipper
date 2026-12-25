@@ -35,6 +35,7 @@
 
 import { classifyXzzDiode } from './diode-token';
 import { decodeTrail } from '../editor/edit-trail';
+import { readReadings, readReadingsByPlace, READINGS_BY_PLACE_FIELD, READINGS_FIELD, type PadRef } from '../editor/diode-readings';
 import { decodeSuggested, SUGGESTED_FIELD } from '../editor/suggested';
 import type { BoardData, BBox, Nail, Pad, PadShape, Part, PartMeta, Pin, Point, SilkscreenPath, Surface, Trace, Via } from './types';
 import {
@@ -549,7 +550,8 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   // Written by BoardRipper's own editor (`editor/export-kicad.ts`): layer user
   // names are the board's real layer names, `pinfunction` is the pin name,
   // net names are verbatim and silkscreen lines are part of the board.
-  const ours = generator === 'boardripper';
+  // KiCad keeps all of that, and our marks, when it saves such a file again.
+  const ours = generator === 'boardripper' || childrenOf(root, 'property').some(p => atom(p, 1) === 'BoardRipper.copy');
 
   // --- copper stack-up ----------------------------------------------------
   // The (layers …) block lists every layer in stacking order; the copper ones
@@ -579,17 +581,24 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     netById.set(id, atom(netNode, 2));
   }
 
+  // KiCad 10 has no net numbers: no table, and `(net "GND")` on every item.
+  // Older files always list at least `(net 0 "")`, so the table decides; a lone
+  // word could be either (a net may be called `1`).
+  const byNameOnly = netById.size === 0;
+
   // Pads may name a net the top-level table doesn't (hand-edited files), so
   // the renamer is built over the union of both sources.
   const rawNetNames = new Set<string>(netById.values());
-  for (const fp of childrenOf(root, 'footprint')) collectPadNetNames(fp, rawNetNames);
-  for (const fp of childrenOf(root, 'module')) collectPadNetNames(fp, rawNetNames);
+  for (const fp of childrenOf(root, 'footprint')) collectPadNetNames(fp, rawNetNames, byNameOnly);
+  for (const fp of childrenOf(root, 'module')) collectPadNetNames(fp, rawNetNames, byNameOnly);
+  if (byNameOnly) for (const kind of ['segment', 'arc', 'via', 'zone']) for (const n of childrenOf(root, kind)) { const w = atom(child(n, 'net'), 1); if (w) rawNetNames.add(w); }
   const { rename, collided } = ours ? { rename: (s: string) => s, collided: false } : buildNetRenamer(rawNetNames);
 
   const netName = (n: SNode[] | undefined): string => {
     if (!n) return '';
     const byName = atom(n, 2);
     if (byName) return rename(byName);
+    if (byNameOnly) return rename(atom(n, 1));
     const id = num(n, 1, -1);
     const looked = id >= 0 ? netById.get(id) : undefined;
     return looked ? rename(looked) : '';
@@ -600,6 +609,11 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   const pads: Pad[] = [];
   const outlinePolys: Point[][] = [];
   const diodes = { value: 0, open: 0, none: 0 };
+  let readingsLost = 0;
+  const setReadings = (pins: Pin[], raw: (string | undefined)[]) => pins.forEach((p, i) => {
+    const reading = raw[i] === undefined ? null : classifyXzzDiode(raw[i]);
+    if (reading) { p.diode = reading; diodes[reading.kind]++; }
+  });
   let droppedNoPad = 0;
   let droppedNoCopper = 0;
 
@@ -619,6 +633,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     // Copper of no part, written by our own export as one footprint a side.
     const free = ours && libId === 'BoardRipper:FreePads';
     const pins: Pin[] = [];
+    const refs: PadRef[] = []; // the pins' pads as the file has them
     let anyThruHole = false;
     let anySmd = false;
 
@@ -711,6 +726,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
       if (drill > 0) pin.drill = drill;
       if (cornerRadius !== undefined && cornerRadius > 0) pin.padCornerRadius = cornerRadius;
       pins.push(pin);
+      refs.push({ number, x: num(padAt, 1), y: num(padAt, 2) });
     }
 
     // Board edges are sometimes drawn inside a footprint (edge-connector
@@ -749,10 +765,11 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
         if (k === 'Note') part.meta!.note = v;
         else if (k === SUGGESTED_FIELD) part.meta!.suggested = v;
         else if (k === 'PartType') part.meta!.partType = v;
-        else if (k === 'Diode') for (const r of v.split(' ')) {
-          const [i, raw] = r.split('=');
-          const reading = classifyXzzDiode(raw ?? '');
-          if (reading && pins[Number(i)]) { pins[Number(i)].diode = reading; diodes[reading.kind]++; }
+        else if (k === READINGS_FIELD) setReadings(pins, readReadings(refs, v));
+        else if (k === READINGS_BY_PLACE_FIELD) {
+          // Saved by KiCad since: the pads are in another order, and a reading on the wrong pin is worse than none.
+          if (generator === 'boardripper') setReadings(pins, readReadingsByPlace(pins.length, v));
+          else readingsLost++;
         }
       }
       if (part.meta!.package === 'Unknown') delete part.meta!.package;
@@ -927,6 +944,12 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   const parserNotes: string[] = [
     `KiCad board file (version ${version || 'unknown'}${generator ? `, generator ${generator}` : ''})`,
   ];
+  if (readingsLost > 0) {
+    parserNotes.push(
+      `Diode readings of ${readingsLost} part${readingsLost === 1 ? '' : 's'} left out: BoardRipper 0.58 or older wrote them by pad order, ` +
+      'and another program has saved the file since. Save the board once in this version before opening it elsewhere.',
+    );
+  }
   if (outline.length === 0) {
     parserNotes.push('No Edge.Cuts geometry found — board outline is a synthetic bounding rectangle.');
   }
@@ -996,7 +1019,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     // a line onto the previous path when it starts where that one ended.
     // Until 0.58 body outlines were written as silkscreen, whatever file the
     // board came from; only a KiCad or EAGLE original has printed art.
-    const outlinesAsSilk = !!trail && !/\.(kicad_pcb|brd)$/i.test(trail.original.name);
+    const outlinesAsSilk = generator === 'boardripper' && !!trail && !/\.(kicad_pcb|brd)$/i.test(trail.original.name);
     const silk: SilkscreenPath[] = [];
     let last: SilkscreenPath | null = null;
     for (const gl of childrenOf(root, 'gr_line')) {
@@ -1092,11 +1115,11 @@ function footprintBomFields(fp: SNode[], value: string): PartMeta {
 }
 
 /** Union every pad net name of a footprint into `out`. */
-function collectPadNetNames(fp: SNode[], out: Set<string>): void {
+function collectPadNetNames(fp: SNode[], out: Set<string>, byNameOnly: boolean): void {
   for (const padNode of childrenOf(fp, 'pad')) {
     const n = child(padNode, 'net');
     if (!n) continue;
-    const name = atom(n, 2);
+    const name = atom(n, 2) || (byNameOnly ? atom(n, 1) : '');
     if (name) out.add(name);
   }
 }

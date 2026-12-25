@@ -31,7 +31,7 @@ copper, connectivity, board outline — is in the clear.
 | Origin          | Absolute page coordinates; no offset record to apply             |
 | Format ID       | `KICAD`                                                          |
 
-Written by KiCad 4 through 9. The `(version YYYYMMDD)` token records the
+Written by KiCad 4 through 10. The `(version YYYYMMDD)` token records the
 schema date and is surfaced as `BoardData.formatVersion`. The spellings the
 parser accepts, by era:
 
@@ -40,8 +40,13 @@ parser accepts, by era:
 | 4–5   | `3`, `4`, `20171130` | `(module …)` | `(fp_text reference "R1" …)`   | `(start CX CY) (end X Y) (angle A)` | often bare |
 | 6–7   | `2021…`, `2022…` | `(footprint …)` | `(fp_text reference "R1" …)`   | `(start) (mid) (end)`               | quoted     |
 | 8–9   | `2024…`, `2025…` | `(footprint …)` | `(property "Reference" "R1" …)` | `(start) (mid) (end)`               | quoted     |
+| 10    | `2026…`          | `(footprint …)` | `(property "Reference" "R1" …)` | `(start) (mid) (end)`               | quoted     |
 
-All three rows are read by the same code; only the KiCad 4/5 arc form is
+KiCad 10 has **no net numbers**: no `(net N "name")` table, and `(net "GND")` on
+pads, tracks, vias and zones. A file without the table is read that way (every
+older file lists at least net 0), so a net that is called `1` stays that net.
+
+All rows are read by the same code; only the KiCad 4/5 arc form is
 unexercised by a fixture (see *Phase 2 candidates*).
 
 ---
@@ -596,4 +601,24 @@ the whole board does not open:
 
 `kicadProblems(text)` checks these forms and runs at every save through
 `verifyExport`. KiCanvas (KiCad 6 and later, in the browser) opened the exported
-`tomu-fpga` and `starfish` samples (2026-12-25); KiCad itself has not been run.
+`tomu-fpga` and `starfish` samples (2026-12-25). KiCad 10.0.9 itself
+(`kicad-cli pcb upgrade --force`, Docker image `kicad/kicad:10.0`) opened and saved
+all 22 exported boards of that day; of the same boards written by v0.57 / v0.58
+it refused every one with a track. KiCad 8 and 9 have not been run.
+
+## A board of ours that KiCad has saved again
+
+KiCad keeps our board properties, layer names, footprint fields and pin
+functions, so the file is still read as ours (by `BoardRipper.copy`, no longer
+by the generator). What changes, measured on those 22 boards:
+
+- The net table goes (see above) and the **pads are sorted**. Nothing in a file
+  may refer to a pad by its place: diode readings are the field `Diode readings`,
+  keyed by pad number (`editor/diode-readings.ts`). Until v0.58 it was `Diode`,
+  keyed by place; in a file KiCad saved since, those are left out and a parser
+  note says so, because a reading on the wrong pin is worse than none.
+- The stamp in `BoardRipper.copy` still names the content *we* wrote. When the
+  generator is not `boardripper`, the stamp is read with `~` after the last edit
+  id, so the browser that holds that copy opens the file and not its own copy.
+  One rule in three places: `sniffEdited` (`editor/edit-trail.ts`),
+  `databank/edited.go`, `desktop/save-board.js`.

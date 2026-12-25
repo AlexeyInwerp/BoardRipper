@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -24,6 +25,14 @@ func TestSniffEdited(t *testing.T) {
 	}
 	if s, f := SniffEditedHead([]byte(`(kicad_pcb (generator "pcbnew") (property "Rev" "A"))`)); s != "" || f != "" {
 		t.Fatalf("a plain KiCad board is not an edited copy: %q %q", s, f)
+	}
+	// KiCad saved it since: still that copy, no longer the content the stamp names
+	kicad := strings.Replace(editedHead, `(generator "boardripper")`, `(generator "pcbnew") (generator_version "10.0")`, 1)
+	for from, want := range map[string]string{"abc123 4 op4": "abc123 4 op4~", "abc123 4 op4 v3": "abc123 4 op4~ v3"} {
+		s, _ := SniffEditedHead([]byte(strings.Replace(kicad, "abc123 4 op4", from, 1)))
+		if s != want || EditedCopyID(s) != "abc123" {
+			t.Fatalf("saved by KiCad: %q instead of %q", s, want)
+		}
 	}
 }
 
@@ -98,7 +107,7 @@ func TestEditedCopyTakesTheOriginalsDevice(t *testing.T) {
 		}
 	}
 	copyOf := func(id, name string) string {
-		return `(kicad_pcb (property "BoardRipper.copy" "` + id + ` 1 a") (property "BoardRipper.original" "` + name + `"))`
+		return `(kicad_pcb (generator "boardripper") (property "BoardRipper.copy" "` + id + ` 1 a") (property "BoardRipper.original" "` + name + `"))`
 	}
 	write("Consoles/main layer.kicad_pcb", "(kicad_pcb)")
 	write("A/same.kicad_pcb", "(kicad_pcb )")

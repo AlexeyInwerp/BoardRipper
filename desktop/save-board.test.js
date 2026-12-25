@@ -16,7 +16,7 @@ function setup(answers) {
   });
   return { dir, saver, asked, settings: () => settings };
 }
-const board = n => `(kicad_pcb (version 1)\n(property "BoardRipper.copy" "abc ${n} e${n}")\n(property "BoardRipper.original" "820 \\"x\\".cad"))`;
+const board = n => `(kicad_pcb (version 1) (generator "boardripper")\n(property "BoardRipper.copy" "abc ${n} e${n}")\n(property "BoardRipper.original" "820 \\"x\\".cad"))`;
 
 test('asks beside the original, then writes the same file without asking', async () => {
   const { dir, saver, asked, settings } = setup([]);
@@ -86,6 +86,12 @@ test('recognises an edited copy', () => {
   const f = path.join(dir, 'c.kicad_pcb');
   fs.writeFileSync(f, board(3));
   assert.deepStrictEqual(sniffEdited(f), { edited_copy: 'abc 3 e3', edited_from: '820 "x".cad' });
+  // saved by KiCad since: still that copy, no longer the content the stamp names
+  const kicad = s => s.replace('"boardripper"', '"pcbnew"');
+  fs.writeFileSync(f, kicad(board(3)));
+  assert.strictEqual(sniffEdited(f).edited_copy, 'abc 3 e3~');
+  fs.writeFileSync(f, kicad(board('3 e3 v2" "')));
+  assert.strictEqual(sniffEdited(f).edited_copy, 'abc 3 e3~ v2');
   fs.writeFileSync(f, '(kicad_pcb (version 1))');
   assert.deepStrictEqual(sniffEdited(f), {});
   assert.deepStrictEqual(sniffEdited(path.join(dir, 'none.kicad_pcb')), {});

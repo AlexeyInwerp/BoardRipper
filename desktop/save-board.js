@@ -31,7 +31,9 @@ function sniffEdited(file) {
     const c = /\(property\s+"BoardRipper\.copy"\s+"([^"\\]+)"/.exec(head);
     if (!c) return {};
     const o = /\(property\s+"BoardRipper\.original"\s+"((?:[^"\\]|\\.)*)"/.exec(head);
-    return { edited_copy: c[1], edited_from: (o ? o[1] : '').replace(/\\(.)/g, '$1') };
+    // another program saved it since: not the content the stamp names (RESAVED in edit-trail.ts)
+    const stamp = /\(generator\s+"boardripper"\)/.test(head) ? c[1] : c[1].replace(/( v\d+)?$/, '~$1');
+    return { edited_copy: stamp, edited_from: (o ? o[1] : '').replace(/\\(.)/g, '$1') };
   } catch { return {}; } finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 

@@ -26,6 +26,8 @@ const EditedSubdir = "edited"
 var (
 	editedCopyRe = regexp.MustCompile(`\(property\s+"BoardRipper\.copy"\s+"([^"\\]+)"`)
 	editedFromRe = regexp.MustCompile(`\(property\s+"BoardRipper\.original"\s+"((?:[^"\\]|\\.)*)"`)
+	editedByUsRe = regexp.MustCompile(`\(generator\s+"boardripper"\)`)
+	stampEndRe   = regexp.MustCompile(`( v\d+)?$`)
 	unescapeRe   = regexp.MustCompile(`\\(.)`)
 )
 
@@ -39,7 +41,15 @@ func SniffEditedHead(head []byte) (copyStamp, from string) {
 	if o := editedFromRe.FindSubmatch(head); o != nil {
 		from = unescapeRe.ReplaceAllString(string(o[1]), "$1")
 	}
-	return string(c[1]), from
+	copyStamp = string(c[1])
+	if !editedByUsRe.Match(head) {
+		// KiCad keeps our properties when it saves the file, but the content is
+		// no longer what the stamp names: "~" after the last edit id says so
+		// (RESAVED in edit-trail.ts).
+		at := stampEndRe.FindStringIndex(copyStamp)
+		copyStamp = copyStamp[:at[0]] + "~" + copyStamp[at[0]:]
+	}
+	return copyStamp, from
 }
 
 // SniffEdited is SniffEditedHead for a file on disk. Only .kicad_pcb files are
