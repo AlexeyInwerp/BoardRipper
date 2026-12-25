@@ -17,6 +17,11 @@
 - 3D view: connectors named in words (HDMI, USB-C, antenna, speaker) get the
   right body; connector contacts no longer stand out past the board edge;
   crystals and chip-scale packages have their real height.
+- 3D view: an XZZ file that draws both sides next to each other shows as one
+  folded board, not as a board twice as long with an empty half.
+- 3D view: Apple M1, M2, M1 Pro, M1 Max and M3 Pro look like the real chips. The
+  lid and the memory were in the wrong place; M3 Pro was a plain black box. The
+  processor's turn is read from its ball pattern more reliably.
 
 ## v0.58.0 — 2026-12-25
 

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import type { Pin } from '../parsers/types';
 import { estimatePart } from '../store/package-estimate';
-import { buildPartModel } from './part-models';
+import { PACKAGES } from '../store/cpu-packages';
+import { buildPackage, buildPartModel } from './part-models';
 
 const MM = 1 / 0.0254;
 const pin = (n: number, x: number, y: number, w: number, h: number): Pin =>
@@ -28,5 +29,13 @@ describe('connector contacts', () => {
     const m = size('J_SPK_L', pins);
     expect(m.est.size).toBe('wire 0.8'); expect(m.est.p.n).toBe(2);
     expect(m.x).toBeLessThan(3.6);
+  });
+});
+
+describe('packages with a lid', () => {
+  for (const s of PACKAGES.filter(p => p.lid)) it(`${s.id} is drawn no larger than its body`, () => {
+    const g = new THREE.Group(); buildPackage(g, s);
+    const v = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+    expect(v.x).toBeLessThanOrEqual(s.body.L + 0.01); expect(v.z).toBeLessThanOrEqual(s.body.W + 0.01);
   });
 });

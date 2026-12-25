@@ -41,7 +41,7 @@ export default function Board3DView({ tabId }: { tabId: number }) {
   const [failed, setFailed] = useState<string | null>(null);
   const { tabs } = useBoardStore();
   const tab = tabs.find(tb => tb.id === tabId);
-  const board = tab?.board ? boardStore.viewBoardFor(tabId) : null;
+  const board = tab?.board ? boardStore.solidBoardFor(tabId) : null;
   const overrides = tab?.partOverrides; // a new Map on every hide / unhide
   // what the 2D view leaves out, the 3D view leaves out too: parts hidden by hand (right-click) and every part of a
   // type hidden in Settings ▸ Theme ▸ Colours & filters. Keyed by the names, so a settings change that hides nothing

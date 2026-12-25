@@ -25,6 +25,8 @@ async function open3D(page: Page) {
   page.on('console', m => { const t = m.text(); if (/Shader Error|WebGLProgram|ERROR: 0:/.test(t)) errs.push(t.slice(0, 300)); });
   await page.goto('/'); await page.waitForLoadState('networkidle');
   await page.evaluate(() => localStorage.removeItem('boardripper-view3d'));
+  // every layer visible: since 2026-12-03 a board like this opens with its inner copper hidden, and these tests are about the whole stack
+  await page.evaluate(() => { const rs = (window as unknown as { __renderSettings: { globalSnapshot(): object; applyGlobal(s: object): void } }).__renderSettings; rs.applyGlobal({ ...rs.globalSnapshot(), layersOnOpen: 'all' }); });
   await page.setInputFiles('[data-testid="file-input"]', FIXTURE);
   await page.waitForFunction(() => (window as unknown as W).__boardStore?.board, null, { timeout: 180000 }); // the first load after an edit pays Vite's re-transform of the three.js chunk
   await page.getByTestId('view3d-btn').click();
@@ -144,7 +146,7 @@ test('a click on an inner layer\'s trace lights its net, and the lit trace is th
   expect(await page.evaluate(() => (window as unknown as W).__board3d!.renderer.partsMode())).toBe('solid'); // the setting stays solid…
   const ghosted = await page.evaluate(() => { const R = (window as unknown as { __board3d: { renderer: { partsRoot?: unknown } } }).__board3d.renderer as unknown as { partsRoot: { children: { material?: { opacity?: number; transparent?: boolean } }[] } }; return R.partsRoot.children.some(c => c.material?.transparent && (c.material.opacity ?? 1) < 0.3); });
   expect(ghosted).toBe(true); // …but the bodies draw ghosted
-  await page.evaluate(() => (window as unknown as W).__boardStore.highlightNet(null)); await page.waitForTimeout(200);
-  const solid = await page.evaluate(() => { const R = (window as unknown as { __board3d: { renderer: unknown } }).__board3d.renderer as unknown as { partsRoot: { children: { material?: { opacity?: number; transparent?: boolean } }[] } }; return R.partsRoot.children.every(c => !c.material?.transparent || (c.material.opacity ?? 1) >= 0.9); });
-  expect(solid).toBe(true);
+  await page.evaluate(() => (window as unknown as W).__boardStore.highlightNet(null));
+  // the bodies fade back; polled, a software renderer needs longer than the fade itself
+  await expect.poll(() => page.evaluate(() => { const R = (window as unknown as { __board3d: { renderer: unknown } }).__board3d.renderer as unknown as { partsRoot: { children: { material?: { opacity?: number; transparent?: boolean } }[] } }; return R.partsRoot.children.every(c => !c.material?.transparent || (c.material.opacity ?? 1) >= 0.9); }), { timeout: 15000 }).toBe(true);
 });

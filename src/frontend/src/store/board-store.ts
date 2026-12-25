@@ -171,6 +171,8 @@ export interface BoardTab {
    *  returns this) rather than `tab.board` directly. */
   _derivedBoard?: BoardData;
   _derivedBoardKey?: string;
+  /** The folded view the 3D model is built from while `foldMode` is 'all-sides' (`solidBoardFor`). */
+  _solidBoard?: { of: BoardData; key: string; board: BoardData };
   /** Bumped by `replaceTabBoard` — the board changed by an edit, not by
    *  opening another file, so the renderer keeps the camera. */
   editGen?: number;
@@ -771,6 +773,17 @@ class BoardStore extends Emitter {
   viewBoardFor(tabId: number): BoardData | null {
     const tab = this.getTab(tabId);
     return tab ? ensureDerivedBoard(tab) : null;
+  }
+
+  /** The board as one solid thing, for the 3D view: a layout that draws the two halves side by side (every pack's
+   *  default) is folded, or the model is twice as long with an empty half. Part indices are those of `viewBoardFor`. */
+  solidBoardFor(tabId: number): BoardData | null {
+    const tab = this.getTab(tabId);
+    if (!tab?.board || tab.foldMode !== 'all-sides') return this.viewBoardFor(tabId);
+    const key = `${tab.selectedBoardIndex ?? 'all'}|${[...tab.swappedBoards].sort().join(',')}`;
+    if (tab._solidBoard?.of !== tab.board || tab._solidBoard.key !== key)
+      tab._solidBoard = { of: tab.board, key, board: deriveBoardView(tab.board, 'suggested', tab.selectedBoardIndex, tab.swappedBoards) };
+    return tab._solidBoard.board;
   }
 
   get activeTab(): BoardTab | null {

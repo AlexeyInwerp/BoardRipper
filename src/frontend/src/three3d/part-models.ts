@@ -91,17 +91,32 @@ function gull(g: THREE.Group, x: number, side: number, half: number, out: number
     g.add(axis === 'z' ? box(c, b, a, MAT.tin, x, y, side * off) : box(a, b, c, MAT.tin, side * off, y, x));
 }
 
+/** A lid with rectangular openings, lying on the substrate at height `y0`. */
+function lidPlate(l: NonNullable<PackageSpec['lid']>, y0: number): THREE.Mesh {
+  const key = 'lid' + [l.w, l.d, l.h, ...(l.openings ?? []).flatMap(o => [o.x, o.y, o.w, o.d])].join('_');
+  const m = new THREE.Mesh(geo(key, () => {
+    const rect = (P: THREE.Path, x: number, y: number, w: number, d: number) => { P.moveTo(x - w / 2, y - d / 2); P.lineTo(x + w / 2, y - d / 2); P.lineTo(x + w / 2, y + d / 2); P.lineTo(x - w / 2, y + d / 2); P.closePath(); return P; };
+    const sh = rect(new THREE.Shape(), 0, 0, l.w, l.d) as THREE.Shape;
+    for (const o of l.openings ?? []) sh.holes.push(rect(new THREE.Path(), o.x - (l.x ?? 0), o.y - (l.y ?? 0), o.w, o.d));
+    return new THREE.ExtrudeGeometry(sh, { depth: l.h, bevelEnabled: false }).rotateX(-Math.PI / 2); // package +y → scene −z
+  }), MAT.lid);
+  m.position.set(l.x ?? 0, y0, -(l.y ?? 0));
+  return m;
+}
+
 /** A known CPU / GPU / SoC package: its substrate, bare dies with underfill, lid or stiffener ring, die-side caps.
  *  Record frame: x along L, y along W toward A1's edge; the model's local −z is that +y. Balls collapsed to 0.36 mm. */
 export function buildPackage(g: THREE.Group, spec: PackageSpec): void {
   const { L, W } = spec.body, sub = spec.body.sub ?? 1.0, ballH = Math.min(0.36, spec.pitch * 0.5);
-  const substMat = { intel: MAT.substIntel, nvidia: MAT.substNv, amd: MAT.substAmd, apple: MAT.epoxy, memory: MAT.substIntel }[spec.vendor];
+  const substMat = { intel: MAT.substIntel, nvidia: MAT.substNv, amd: MAT.substAmd, apple: spec.lid ? MAT.substIntel : MAT.epoxy, memory: MAT.substIntel }[spec.vendor]; // the M-series rim is green
   if (sub > 0) g.add(box(L, sub, W, substMat, 0, ballH + sub / 2)); // a socket record has no substrate of its own
   const top = ballH + sub; let baseTop = top;
   if (spec.interposer) { const ip = spec.interposer; g.add(box(ip.w, ip.h, ip.d, MAT.interposer, ip.x ?? 0, top + ip.h / 2, -(ip.y ?? 0))); baseTop = top + ip.h; }
   for (const d of spec.dies ?? []) {
     // a tile on a base die has no underfill fillet and a visible seam to its neighbours
     const h = d.h ?? 0.75, y0 = d.onInterposer ? baseTop : top, gap = d.onInterposer ? 0.15 : 0, w = d.w - gap, dd = d.d - gap;
+    // Apple's memory is a moulded LPDDR package, not a bare die
+    if (spec.vendor === 'apple' && d.kind === 'mem') { g.add(rbox(d.w, h, d.d, 0.08, MAT.epoxy, d.x, top + h / 2, -d.y)); continue; }
     if (!d.onInterposer) g.add(box(d.w + 0.5, 0.12, d.d + 0.5, MAT.underfill, d.x, y0 + 0.06, -d.y));
     const silver = spec.vendor === 'intel' && d.kind !== 'mem' && d.kind !== 'base';
     g.add(box(w, h, dd, d.kind === 'mem' ? MAT.hbm : silver ? MAT.siliconIntel : MAT.silicon, d.x, y0 + h / 2, -d.y));
@@ -114,7 +129,17 @@ export function buildPackage(g: THREE.Group, spec: PackageSpec): void {
     for (const sx of [-1, 1]) g.add(box(q.t, q.h, id, MAT.epoxy, sx * (q.w / 2 - q.t / 2), q.h / 2, 0));
     g.add(box(iw, 0.6, id, MAT.dark, 0, 0.3));
   }
-  if (spec.lid) { const l = spec.lid; g.add(box(l.w + 0.6, 0.08, l.d + 0.6, MAT.epoxy, l.x ?? 0, top + 0.04, -(l.y ?? 0))); g.add(rbox(l.w, l.h, l.d, 0.35, MAT.lid, l.x ?? 0, top + l.h / 2, -(l.y ?? 0))); }
+  if (spec.lid) {
+    const l = spec.lid, lx = l.x ?? 0, ly = l.y ?? 0;
+    if (l.openings) g.add(lidPlate(l, top));
+    else {
+      g.add(box(Math.min(l.w + 0.6, L - 2 * Math.abs(lx)), 0.08, Math.min(l.d + 0.6, W - 2 * Math.abs(ly)), MAT.epoxy, lx, top + 0.04, -ly)); // glue line, never past the substrate
+      g.add(rbox(l.w, l.h, l.d, 0.35, MAT.lid, lx, top + l.h / 2, -ly));
+    }
+    // the plateau starts inside the plate, so only its upper edge shows
+    if (l.step) { const q = l.step, h = l.h * 0.6 + q.h; g.add(rbox(q.w, h, q.d, 0.3, MAT.lid, q.x ?? 0, top + l.h + q.h - h / 2, -(q.y ?? 0))); }
+    if (l.dot) g.add(cyl(0.4, 0.02, MAT.slot, l.dot.x, top + l.h + (l.step?.h ?? 0) + 0.01, -l.dot.y, 16));
+  }
   if (spec.ring) {
     const q = spec.ring, t = q.t ?? 2.4, h = q.h ?? 0.6, id = q.d - 2 * t;
     for (const sz of [-1, 1]) g.add(box(q.w, h, t, MAT.lid, 0, top + h / 2, sz * (q.d / 2 - t / 2)));

@@ -168,10 +168,39 @@ GA104/GA106/AD103/AD104 (2,714 balls, 40 mm), GA107 (1,358, 29 mm), GP104
 (2,150, 37.5 mm), GB203 (3,064), TU117 (960 at 29 mm and 603 at 23 mm), GP108
 (595, 23 mm). A board with one of them would give the pitch in a minute.
 
-**Apple.** M1, M2, M1 Pro, M1 Max and T2 are measured on the corpus; lid and
-memory placement from photos. The old heuristic (≥ 2,000 balls at ≤ 0.55 mm
-and ≥ 400 mm² ⇒ lid + two dies) stays as the fallback for an unmatched
-Apple-sized field.
+**Apple (redrawn 2026-12-25).** The first records guessed a square lid on the
+left and stacked memory on the right; no M-series package looks like that. The
+layouts are now measured on top-down pictures, scaled by the mounting holes and
+the ball field of the boardview. M1 and M2: a stepped lid over two thirds of
+the package and two memory packages side by side along one long edge. M1 Pro
+and M1 Max: one flat lid over everything with an opening at each end, one
+(Pro) or two (Max) memory packages in each. M3 Pro: a closed lid, memory not
+visible. The memory supply pins (VDDQL, VDD1, ZQ) of the board files lie under
+the drawn memory. Heights are estimates. Pictures: a scan of an 820-02016
+board and iFixit's chip ID pages (links in the records). The old heuristic
+(≥ 2,000 balls at ≤ 0.55 mm and ≥ 400 mm² ⇒ lid + two dies) stays as the
+fallback for an unmatched Apple-sized field.
+
+**Turning by the pattern (2026-12-25).** The signature shares each ball between
+the four cells around it. With hard cells a ball on a cell edge fell either way
+on a rounding error: the same M2 field in two files differed by 0.043, against
+0.073 for the field turned half round, and 820-03160 got its memory on the
+wrong side. Now the right turn fits at 0.00–0.04 and the wrong one of an Intel
+mobile package at 0.18–0.36. Checked ball by ball on 289 sample files that hold
+a known package: all M1, M1 Max and M2 fields take the same turn against their
+sample, and 127 of 177 fields of 1,000 or more balls lie on their sample's map
+with at least 95 % of the balls. The other 50 are not a matter of the turn:
+symmetric sockets, the A9 / A10 of the iPhone 6s and 7 taken for a T2 (same
+size and pitch; open), sample maps that were read slightly turned, and the
+boards below.
+
+**Open: boards read mirrored.** A few boards fit their package only when the
+field is mirrored (0.02 against 0.16): Allegro and
+BDV boards whose processor is on the file's bottom side (LA-P161P, ZAAA,
+DA0ZAAMB8C0, 16924-2), and three files as a whole (LA-L663P `.fz`, 820-00034
+`.brd`, 820-3476 `.pcb`). For the first group the 3D view swaps the side names
+but does not mirror the board. Not changed yet; the ball pattern is a way to
+detect it.
 
 **Sockets.** The iMacs' LGA1151 / LGA2066 pad fields draw a socket frame with a
 lidded CPU in it.

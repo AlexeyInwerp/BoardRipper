@@ -45,8 +45,35 @@ describe('orientToSignature', () => {
   it('recovers the turn of a bottom-side field, which is seen mirrored', () => {
     for (const t of [0, 90, 180, 270]) expect(orientToSignature(sig, base.map(p => rot({ x: p.x, y: -p.y }, t)), true).turn).toBe(t);
   });
+  it('tells a field from itself turned half round when balls lie on cell edges and the file rounds them', () => {
+    // a 60 × 48 grid puts whole columns on the borders of the 12 × 12 cells; one missing corner is the only asymmetry
+    // (the M2's field is like this: two files of it took opposite turns, with the memory on the wrong side in one)
+    const f: { x: number; y: number }[] = []; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 48; j++) if (i > 5 || j > 5) f.push({ x: i, y: j });
+    const s = ballSignature(f); const wobble = (p: { x: number; y: number }, k: number) => ({ x: p.x + (k % 3 - 1) * 0.004, y: p.y + (k % 5 - 2) * 0.002 });
+    for (const t of [0, 180] as const) {
+      const o = orientToSignature(s, f.map((p, k) => rot(wobble(p, k), t)), false, [0, 180]);
+      expect(o.turn).toBe(t); expect(o.fit).toBeLessThan(o.worst / 5);
+    }
+  });
   it('reports a tie on a symmetric field as turn 0', () => {
     const sq: { x: number; y: number }[] = []; for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) sq.push({ x: i, y: j });
     const o = orientToSignature(ballSignature(sq), sq.map(p => rot(p, 90)), false); expect(o.turn).toBe(0); expect(o.fit).toBeCloseTo(o.worst, 6);
+  });
+});
+
+describe('Apple packages', () => {
+  type R = { x: number; y: number; w: number; d: number };
+  const box = (r: { x?: number; y?: number; w: number; d: number }) => ({ x0: (r.x ?? 0) - r.w / 2, x1: (r.x ?? 0) + r.w / 2, y0: (r.y ?? 0) - r.d / 2, y1: (r.y ?? 0) + r.d / 2 });
+  const inside = (a: R, b: { x?: number; y?: number; w: number; d: number }) => { const p = box(a), q = box(b); return p.x0 >= q.x0 - 1e-6 && p.x1 <= q.x1 + 1e-6 && p.y0 >= q.y0 - 1e-6 && p.y1 <= q.y1 + 1e-6; };
+  const apart = (a: R, b: { x?: number; y?: number; w: number; d: number }) => { const p = box(a), q = box(b); return p.x1 <= q.x0 + 1e-6 || q.x1 <= p.x0 + 1e-6 || p.y1 <= q.y0 + 1e-6 || q.y1 <= p.y0 + 1e-6; };
+  for (const s of PACKAGES.filter(p => /^apple-m\d/.test(p.id))) it(`${s.id}: lid and memory lie on the package and do not cut into each other`, () => {
+    const body = { w: s.body.L, d: s.body.W }, lid = s.lid!;
+    expect(inside({ x: 0, y: 0, ...lid }, body)).toBe(true);
+    if (lid.step) expect(inside({ x: 0, y: 0, ...lid.step }, lid)).toBe(true);
+    for (const o of lid.openings ?? []) expect(inside(o, lid)).toBe(true);
+    for (const d of s.dies ?? []) {
+      expect(inside(d, body)).toBe(true);
+      expect(apart(d, lid) || (lid.openings ?? []).some(o => inside(d, o))).toBe(true);
+    }
   });
 });

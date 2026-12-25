@@ -35,7 +35,9 @@ export interface PackageSpec {
   span: [number, number];
   style: string;
   dies?: PackageDie[];
-  lid?: { w: number; d: number; h: number; x?: number; y?: number };
+  /** The metal lid: a plate `h` thick on the substrate; `step` = a raised plateau on it (`h` above the plate), `openings`
+   *  = cut-outs the memory shows through, `dot` = the printed orientation dot. */
+  lid?: { w: number; d: number; h: number; x?: number; y?: number; step?: { w: number; d: number; h: number; x?: number; y?: number }; openings?: { x: number; y: number; w: number; d: number }[]; dot?: { x: number; y: number } };
   ring?: { w: number; d: number; t?: number; h?: number };
   /** A moulded FBGA (memory, NAND): the mould compound covers the whole body to this height above the substrate; `finish` 'silver' for the metallic-looking Apple NAND packages. */
   mold?: { h: number; finish?: 'black' | 'silver' };
@@ -54,14 +56,21 @@ export interface PackageSpec {
 }
 
 export const SIG_N = 12;
-/** Ball-occupancy signature: the fraction of balls in each cell of a SIG_N × SIG_N grid over the field's own bounding
- *  box, rows from +y (top) to −y, columns from −x to +x. Scale-free, so mils and mm compare. */
+/** Ball-occupancy signature: the share of balls in each cell of a SIG_N × SIG_N grid over the field's own bounding
+ *  box, rows from +y (top) to −y, columns from −x to +x. Scale-free, so mils and mm compare. Each ball is shared
+ *  between the four cells around it by distance: with hard cells a ball on a cell edge fell either way on a rounding
+ *  error, and the same M2 field in two files differed by more than it did from itself turned half round. */
 export function ballSignature(pts: readonly { x: number; y: number }[], n = SIG_N): number[] {
   const out = new Array<number>(n * n).fill(0); if (!pts.length) return out;
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of pts) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
   const w = Math.max(x1 - x0, 1e-9), h = Math.max(y1 - y0, 1e-9);
-  for (const p of pts) { const i = Math.min(n - 1, Math.floor((p.x - x0) / w * n)), j = Math.min(n - 1, Math.floor((y1 - p.y) / h * n)); out[j * n + i] += 1 / pts.length; }
+  const at = (v: number) => Math.max(0, Math.min(n - 1, v));
+  for (const p of pts) {
+    const u = (p.x - x0) / w * n - 0.5, v = (y1 - p.y) / h * n - 0.5, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, k = 1 / pts.length;
+    out[at(j) * n + at(i)] += k * (1 - fu) * (1 - fv); out[at(j) * n + at(i + 1)] += k * fu * (1 - fv);
+    out[at(j + 1) * n + at(i)] += k * (1 - fu) * fv; out[at(j + 1) * n + at(i + 1)] += k * fu * fv;
+  }
   return out;
 }
 export type Turn = 0 | 90 | 180 | 270;
@@ -337,19 +346,26 @@ export const PACKAGES: PackageSpec[] = [
   { id: 'intel-pch-h-874', vendor: 'intel', name: 'Intel 300-series PCH-H (Cannon Point-H)', balls: 874, pitch: 0.535, body: { L: 24.8, W: 23.8, H: 1.3, sub: 0.8 }, span: [23.6, 22.6], style: 'bare die',
     dies: [{ kind: 'pch', label: 'PCH', x: 0, y: 0, w: 9, d: 9, h: 0.6 }], used: 'HM370/QM370/CM246 on Coffee Lake-H boards', mapId: 'pch-cnp-h', confidence: 'ball field measured (Allegro CNP-H_BGA_874P); die size guessed' },
 
-  // ── Apple silicon — SoC under a nickel lid, LPDDR packages beside it on the substrate. Measured on the XZZ boardviews.
-  { id: 'apple-m1', vendor: 'apple', name: 'Apple M1 (A2337 / A2338 / A2348)', balls: 2502, pitch: 0.5, body: { L: 28.5, W: 24, H: 2.4, sub: 0.9 }, span: [27.0, 22.5], style: 'lidded SoC + 2 LPDDR4X packages',
-    lid: { w: 15.5, d: 15.5, h: 1.1, x: -5.5, y: 0 }, dies: [{ kind: 'mem', label: 'LPDDR4X', x: 8.0, y: 5.5, w: 9, d: 10, h: 0.9 }, { kind: 'mem', label: 'LPDDR4X', x: 8.0, y: -5.5, w: 9, d: 10, h: 0.9 }],
-    used: 'MacBook Air/Pro M1, Mac mini M1', mapId: 'm1', confidence: 'ball field measured; lid and memory placement from photos of the package' },
-  { id: 'apple-m2', vendor: 'apple', name: 'Apple M2 (A2681 / A2338 2022 / A2941)', balls: 2565, pitch: 0.483, body: { L: 28.5, W: 24.5, H: 2.4, sub: 0.9 }, span: [27.0, 23.0], style: 'lidded SoC + 2 LPDDR5 packages',
-    lid: { w: 16, d: 16, h: 1.1, x: -5.5, y: 0 }, dies: [{ kind: 'mem', label: 'LPDDR5', x: 8.0, y: 5.7, w: 9, d: 10.5, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 8.0, y: -5.7, w: 9, d: 10.5, h: 0.9 }],
-    used: 'MacBook Air M2 13/15, MacBook Pro 13 M2', confidence: 'ball field measured; layout from photos' },
-  { id: 'apple-m1pro', vendor: 'apple', name: 'Apple M1 Pro (A2442 / A2485)', balls: 2971, pitch: 0.635, body: { L: 57, W: 25, H: 2.6, sub: 1.0 }, span: [55.2, 23.4], style: 'lidded SoC + 2 LPDDR5 packages',
-    lid: { w: 24, d: 22, h: 1.2, x: 0, y: 0 }, dies: [{ kind: 'mem', label: 'LPDDR5', x: -20.5, y: 0, w: 11, d: 20, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 20.5, y: 0, w: 11, d: 20, h: 0.9 }],
-    used: 'MacBook Pro 14/16 2021 M1 Pro', confidence: 'ball field measured; layout from photos' },
-  { id: 'apple-m1max', vendor: 'apple', name: 'Apple M1 Max (A2442 / A2485)', balls: 4183, pitch: 0.635, body: { L: 57, W: 36, H: 2.6, sub: 1.0 }, span: [55.2, 34.4], style: 'lidded SoC + 4 LPDDR5 packages',
-    lid: { w: 24, d: 22, h: 1.2, x: 0, y: 0 }, dies: [{ kind: 'mem', label: 'LPDDR5', x: -20.5, y: 8, w: 11, d: 14, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: -20.5, y: -8, w: 11, d: 14, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 20.5, y: 8, w: 11, d: 14, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 20.5, y: -8, w: 11, d: 14, h: 0.9 }],
-    used: 'MacBook Pro 14/16 2021 M1 Max', mapId: 'm1max', confidence: 'ball field measured; layout from photos' },
+  // ── Apple silicon — SoC under a metal lid with moulded LPDDR packages on the same substrate. Ball fields measured on
+  // the XZZ boardviews; lid, memory and body measured on top-down board pictures (a scan, iFixit photos; 2026-12-25) scaled by mounting
+  // holes and gold pads whose distance the boardview gives. Heights are estimates: no photo shows them from the side.
+  // M1 / M2: a stepped lid over two thirds of the package, both memories side by side along the free long edge.
+  { id: 'apple-m1', vendor: 'apple', name: 'Apple M1 (A2337 / A2338 / A2348)', balls: 2502, pitch: 0.5, body: { L: 28.1, W: 23.6, H: 2.4, sub: 0.9 }, span: [27.0, 22.5], style: 'stepped lid + 2 LPDDR4X packages along one long edge',
+    lid: { w: 27.8, d: 15.6, h: 0.7, x: 0, y: 3.7, step: { w: 23.7, d: 13.6, h: 0.5, x: 0, y: 2.7 }, dot: { x: 9.9, y: -2.6 } }, dies: [{ kind: 'mem', label: 'LPDDR4X', x: -6.95, y: -8.0, w: 13.7, d: 7.0, h: 0.65 }, { kind: 'mem', label: 'LPDDR4X', x: 6.95, y: -8.0, w: 13.7, d: 7.0, h: 0.65 }],
+    used: 'MacBook Air/Pro M1, Mac mini M1', mapId: 'm1', sources: ['https://www.ifixit.com/News/46884/m1-macbook-teardowns-something-old-something-new'], confidence: 'ball field measured; body, lid and memory measured on a scan of an 820-02016 board (± 0.2 mm); heights estimated' },
+  { id: 'apple-m2', vendor: 'apple', name: 'Apple M2 (A2681 / A2338 2022 / A2941)', balls: 2565, pitch: 0.483, body: { L: 28.2, W: 24.1, H: 2.4, sub: 0.9 }, span: [27.0, 23.0], style: 'stepped lid + 2 LPDDR5 packages along one long edge',
+    lid: { w: 27.8, d: 16.7, h: 0.7, x: 0, y: -3.55, step: { w: 23.8, d: 14.7, h: 0.5, x: 0, y: -2.55 }, dot: { x: -9.3, y: 2.8 } }, dies: [{ kind: 'mem', label: 'LPDDR5', x: -6.95, y: 8.5, w: 13.4, d: 6.7, h: 0.65 }, { kind: 'mem', label: 'LPDDR5', x: 6.95, y: 8.5, w: 13.4, d: 6.7, h: 0.65 }],
+    used: 'MacBook Air M2 13/15, MacBook Pro 13 M2', mapId: 'm2', sources: ['https://www.ifixit.com/Guide/Macbook+Air+(M2+2022)+Logic+Board+and+Chip+Identification/151816'], confidence: 'ball field measured; body, lid and memory measured on a board photo (± 0.3 mm, the lid edge at the memory is hidden there); heights estimated' },
+  // M1 Pro / M1 Max: one flat lid over the whole package, an opening at each end with the memory in it.
+  { id: 'apple-m1pro', vendor: 'apple', name: 'Apple M1 Pro (A2442 / A2485)', balls: 2971, pitch: 0.635, body: { L: 56.6, W: 24.9, H: 2.6, sub: 1.0 }, span: [55.2, 23.4], style: 'full lid with 2 openings, 1 LPDDR5 package in each',
+    lid: { w: 56.2, d: 24.5, h: 1.1, x: 0, y: 0, openings: [{ x: -19.1, y: 0, w: 15.3, d: 15.2 }, { x: 19.1, y: 0, w: 15.3, d: 15.2 }] }, dies: [{ kind: 'mem', label: 'LPDDR5', x: -19.1, y: 0, w: 14.9, d: 14.7, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 19.1, y: 0, w: 14.9, d: 14.7, h: 0.9 }],
+    used: 'MacBook Pro 14/16 2021 M1 Pro', sources: ['https://www.ifixit.com/Guide/MacBook+Pro+14-Inch+2021+Chip+ID/145718'], confidence: 'ball field measured; body, lid and memory measured on a board photo (± 0.3 mm); heights estimated' },
+  { id: 'apple-m1max', vendor: 'apple', name: 'Apple M1 Max (A2442 / A2485)', balls: 4183, pitch: 0.635, body: { L: 56.6, W: 35.9, H: 2.6, sub: 1.0 }, span: [55.2, 34.4], style: 'full lid with 2 openings, 2 LPDDR5 packages in each',
+    lid: { w: 56.2, d: 35.5, h: 1.1, x: 0, y: 0, openings: [{ x: -19.0, y: 0, w: 15.3, d: 31.0 }, { x: 19.0, y: 0, w: 15.3, d: 31.0 }] }, dies: [{ kind: 'mem', label: 'LPDDR5', x: -19.0, y: 8.1, w: 14.9, d: 14.6, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: -19.0, y: -8.1, w: 14.9, d: 14.6, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 19.0, y: 8.1, w: 14.9, d: 14.6, h: 0.9 }, { kind: 'mem', label: 'LPDDR5', x: 19.0, y: -8.1, w: 14.9, d: 14.6, h: 0.9 }],
+    used: 'MacBook Pro 14/16 2021 M1 Max', mapId: 'm1max', sources: ['https://www.ifixit.com/products/macbook-pro-16-2021-a2485-m1-max-10-core-cpu-32-core-gpu-logic-board-with-paired-touch-id-sensor'], confidence: 'ball field measured; body, lid and memory measured on a board photo (± 0.4 mm); heights estimated' },
+  // M3 Pro: a closed lid over everything; the memory is under it and not seen.
+  { id: 'apple-m3pro', vendor: 'apple', name: 'Apple M3 Pro (A2992 / A2991)', balls: 2647, pitch: 0.65, body: { L: 37.6, W: 32.3, H: 2.6, sub: 1.0 }, span: [36.45, 31.2], style: 'closed lid over the whole package',
+    lid: { w: 37.2, d: 31.9, h: 1.2, x: 0, y: 0 }, used: 'MacBook Pro 14/16 late 2023 M3 Pro', sources: ['https://www.ifixit.com/Guide/MacBook+Pro+14-Inch+Late+2023+M3+Pro+Chip+ID/167049'], confidence: 'ball field measured (820-02918); lid measured on a board photo; heights estimated' },
   { id: 'apple-t2', vendor: 'apple', name: 'Apple T2 (2018–2020 Intel Macs)', balls: 1406, pitch: 0.381, body: { L: 16.2, W: 15.8, H: 1.2, sub: 0.7 }, span: [14.8, 14.4], style: 'bare die',
     dies: [{ kind: 'cpu', label: 'T2', x: 0, y: 0, w: 9, d: 9.5, h: 0.5 }], used: 'MacBook Air/Pro 2018–2020, iMac Pro, Mac mini 2018', mapId: 't2', confidence: 'ball field measured on seven boards; die size guessed' },
 ];
