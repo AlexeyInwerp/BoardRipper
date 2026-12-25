@@ -946,7 +946,7 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
   ];
   if (readingsLost > 0) {
     parserNotes.push(
-      `Diode readings of ${readingsLost} part${readingsLost === 1 ? '' : 's'} left out: BoardRipper 0.58 or older wrote them by pad order, ` +
+      `Diode readings of ${readingsLost} part${readingsLost === 1 ? '' : 's'} left out: BoardRipper 0.58.1 or older wrote them by pad order, ` +
       'and another program has saved the file since. Save the board once in this version before opening it elsewhere.',
     );
   }

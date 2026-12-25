@@ -1,5 +1,17 @@
 # BoardRipper changelog
 
+## Unreleased
+
+### Fixed
+
+- **A board saved in KiCad 10 opens with its nets.** KiCad 10 writes net names
+  without numbers, and every pin came back unconnected.
+- An edited board that was changed in KiCad opens as KiCad left it. The browser
+  it was edited in used to show its own copy instead.
+- Diode readings stay on their pins when KiCad saves the board. In a file from
+  v0.58.1 or older that KiCad has saved since, they are left out, because they
+  can no longer be placed.
+
 ## v0.58.1 — 2026-12-25
 
 ### Fixed

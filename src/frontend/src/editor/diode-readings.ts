@@ -5,7 +5,7 @@
  *  read the same, else they are told apart (`5#1`, `5#2`) by where they sit in the
  *  footprint, which a sort does not change either. */
 export const READINGS_FIELD = 'Diode readings';
-/** Until 0.58: the same list keyed by the pad's place in the file. Right only in a file we wrote last. */
+/** Until 0.58.1: the same list keyed by the pad's place in the file. Right only in a file we wrote last. */
 export const READINGS_BY_PLACE_FIELD = 'Diode';
 
 /** A pad as the file has it: its number, and its position inside the footprint. */

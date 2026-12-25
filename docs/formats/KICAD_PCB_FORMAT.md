@@ -614,7 +614,7 @@ by the generator). What changes, measured on those 22 boards:
 
 - The net table goes (see above) and the **pads are sorted**. Nothing in a file
   may refer to a pad by its place: diode readings are the field `Diode readings`,
-  keyed by pad number (`editor/diode-readings.ts`). Until v0.58 it was `Diode`,
+  keyed by pad number (`editor/diode-readings.ts`). Until v0.58.1 it was `Diode`,
   keyed by place; in a file KiCad saved since, those are left out and a parser
   note says so, because a reading on the wrong pin is worse than none.
 - The stamp in `BoardRipper.copy` still names the content *we* wrote. When the

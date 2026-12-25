@@ -373,3 +373,20 @@ test('a downloaded copy brings its history along', async ({ page, browser }, inf
   expect(again).toBe('tomu-fpga (edited) v2.kicad_pcb');
   await ctx.close();
 });
+
+test('a copy KiCad has saved since opens as KiCad left it', async ({ page }) => {
+  await open(page);
+  await select(page, 'R9');
+  await page.getByTestId('edit-part-name').fill('R900');
+  await page.keyboard.press('Enter');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('edit-export').click()]);
+  const text = readFileSync((await dl.path())!, 'utf8');
+  await page.evaluate(() => { const b = (window as any).__boardStore; b.closeTab(b.activeTabId); });
+  // KiCad keeps our properties, the stamp among them, and signs the file itself
+  const kicad = text.replace('(generator "boardripper")', '(generator "pcbnew")').replace('"R900"', '"R777"');
+  await page.evaluate(async t => { await (window as any).__boardStore.loadFile(new File([t], 'tomu-fpga (edited) v1.kicad_pcb', { lastModified: 9 })); }, kicad);
+  await expect.poll(async () => !!(await part(page, 'R777'))).toBe(true);
+  expect(await part(page, 'R900')).toBeUndefined();
+  expect(await draftId(page)).toBeFalsy();
+  await expect(page.getByTestId('edit-card').getByTestId('edit-log')).toContainText('R9 → R900');
+});
