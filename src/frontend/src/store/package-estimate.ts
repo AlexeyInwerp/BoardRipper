@@ -227,6 +227,7 @@ export function parsePackageName(name: string, ref: string): PkgHint | null {
   if (m) return { family: 'son', dims: { L: +m[2], W: +m[3], H: 0.55 }, label: `SON-${m[1]} ${m[2]}×${m[3]}` };
   m = n.match(/CRYSTAL[_-]?(\d+(?:\.\d+)?)X(\d+(?:\.\d+)?)/);
   if (m) return { family: 'crystal', dims: { L: +m[1], W: +m[2], H: 0.8 }, label: `crystal ${m[1]}×${m[2]}` };
+  if (/(?:^|[^A-Z])(?:WLP|WLB|DSBGA|(?:WL|FC|D)?CSP)/.test(n)) return { family: 'bga', dims: { H: 0.55 }, label: 'chip-scale BGA' };
   if (/(?:^|[^A-Z])(?:FC|F|W|U|T)?BGA/.test(n)) return { family: 'bga', label: 'BGA' };
   if (/TACTILE.*RA|RA.*TACT|_RA_|RIGHT.?ANGLE/.test(n) && /BTN|SW|TACT|SPST/.test(n)) return { family: 'button-ra', label: 'right-angle tact switch' };
   if (/BTN|TACT|KMR|SPST|SWITCH/.test(n)) return { family: 'button', label: 'tact switch' };
@@ -263,7 +264,7 @@ function knownPackage(e: PartEstimate, side: Part['side'], f: Frame, field: numb
 
 /** Geometry summary + kind for a part the designator calls a connector. The frame runs along the longest row; the
  *  body is centred on the field across the row and pushed toward the mating face by the kind's `offsetW`. */
-function connectorEstimate(pins: Pin[], ref: string, drilledCount: number): { family: Family; size: string; L: number; W: number; H: number; cx: number; cy: number; rotDeg: number; p: Record<string, number>; why: string; evidence: 'name' | 'pattern' | 'fallback' } {
+function connectorEstimate(pins: Pin[], ref: string, drilledCount: number, text: string): { family: Family; size: string; L: number; W: number; H: number; cx: number; cy: number; rotDeg: number; p: Record<string, number>; why: string; evidence: 'name' | 'pattern' | 'fallback' } {
   const medA = median(pins.map(q => (q.padWidth && q.padHeight ? q.padWidth * q.padHeight : 4 * q.radius * q.radius)));
   const big = pins.map((_, i) => i).filter(i => { const q = pins[i]; return (q.padWidth && q.padHeight ? q.padWidth * q.padHeight : 4 * q.radius * q.radius) > medA * 3; });
   const sig = big.length < pins.length ? pins.map((_, i) => i).filter(i => !big.includes(i)) : pins.map((_, i) => i);
@@ -281,14 +282,35 @@ function connectorEstimate(pins: Pin[], ref: string, drilledCount: number): { fa
   // unique positions: a two-sided edge connector lists both sides' contacts on the same spot, and a zero gap would read as the pitch
   const row = [...new Set(sl.filter(v => Math.abs(v.y - pick.ys.reduce((m, c) => c.n > m.n ? c : m, pick.ys[0]).c) <= 8).map(v => Math.round(v.x * 10) / 10))].sort((x, y) => x - y);
   const pitch = row.length > 1 ? mm(pitchOf(row)) : 0; const B = bboxOf(sl);
-  const g: ConnectorGeometry = { n: pins.length, rows: pick.ys.length, perRow: row.length, pitch, spanL: mm(B.x1 - B.x0), spanW: mm(B.y1 - B.y0), bigPads: big.length, drilled: drilledCount };
-  const k = classifyConnector(ref, g);
+  const g: ConnectorGeometry = { n: pins.length, rows: pick.ys.length, perRow: row.length, pitch, spanL: mm(B.x1 - B.x0), spanW: mm(B.y1 - B.y0), bigPads: big.length, drilled: drilledCount, near: mm(nearest(pins)) };
+  const k = classifyConnector(ref, g, text);
   // mating face: away from the shell tabs / big pads when there are any, else toward +y of the frame
   const tabY = big.length ? big.reduce((s2, i) => s2 + f.loc[i].y, 0) / big.length : Infinity, rowY = (B.y0 + B.y1) / 2;
   const dir = big.length && tabY > rowY ? -1 : 1;
   const c = toBoard(f, (B.x0 + B.x1) / 2, rowY + dir * k.offsetW * (k.W - mm(B.y1 - B.y0)) / 2 * MIL_PER_MM);
   const fam: Family = k.kind === 'edge' ? 'none' : k.kind === 'usb-c' ? 'usb-c' : k.kind === 'b2b' ? 'b2b' : k.kind === 'header' ? 'header' : k.kind === 'coax' ? 'coax' : 'conn';
   return { family: fam, size: k.label, L: k.L, W: k.W, H: k.H, cx: c.x, cy: c.y, rotDeg: wrap(f.deg + (dir > 0 ? 0 : 180)), p: { n: pins.length, pitch, rows: g.rows, perSide: g.perRow, cols: g.perRow }, why: `${k.why} (${k.evidence})`, evidence: k.evidence };
+}
+
+/** The smallest distance between two different pin positions, in mils. */
+function nearest(pins: Pin[]): number {
+  let d = Infinity;
+  if (pins.length <= 40) for (let i = 1; i < pins.length; i++) for (let j = 0; j < i; j++) { const v = Math.hypot(pins[i].position.x - pins[j].position.x, pins[i].position.y - pins[j].position.y); if (v > 1 && v < d) d = v; }
+  return Number.isFinite(d) ? d : 0;
+}
+
+/** Nets a mounting hole's ring sits on. */
+const GROUND = /GND|GROUND|VSS|CHASSIS|EARTH|SHIELD|SHLD/i;
+
+/** Parts called X or Y with up to four pins are crystals when their value or description says so, or when an X's
+ *  four pins sit at the corners of a small rectangle: Sony and Compal call crystals X, others their connectors. */
+function isCrystal(part: Part, text: string): boolean {
+  const n = part.pins.length; if (n < 2 || n > 4 || !/^[XY]/i.test(part.name)) return false;
+  if (/QUARTZ|CRYSTAL|XTAL|RESONATOR|\d ?[MK]HZ/.test(text)) return true;
+  if (n !== 4 || !/^X\d/i.test(part.name)) return false;
+  const P = part.pins.map(q => q.position), cx = P.reduce((a, q) => a + q.x, 0) / 4, cy = P.reduce((a, q) => a + q.y, 0) / 4;
+  const r = P.map(q => Math.hypot(q.x - cx, q.y - cy)), hi = Math.max(...r);
+  return mm(hi) <= 4 && Math.min(...r) > hi * 0.85;
 }
 
 // ── main ───────────────────────────────────────────────────────────────────
@@ -308,21 +330,68 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
     const p = pins[0]; const d = mm(p.drill ?? 0), pad = mm(pinSize(p));
     const pw = mm(p.padWidth ?? pinSize(p)), ph = mm(p.padHeight ?? pinSize(p));
     // A pad of ≥ 3.8 mm is a plated mounting hole even when the file gives no drill
-    // (Apple SH04xx: oval and round screw rings, listed on one side only). A 2.3–3.8 mm
-    // pad named like a standoff (SH/ST/ZS/SP) is an SMD spacer nut.
+    // (Apple SH04xx: oval and round screw rings, listed on one side only) — if it is a ring
+    // on ground or on no net. A shield frame's solder strip (34 × 0.5 mm), a button's or a
+    // test pad's land on a signal is not: those cut 17 mm holes into the Switch boards
+    // (2026-12-25). `buildBoard3DModel` takes the guess back where the board says otherwise.
+    // A 2.3–3.8 mm pad named like a standoff (SH/ST/ZS/SP) is an SMD spacer nut.
+    const ring = pad >= 3.8 && Math.max(pw, ph) <= 2 * Math.min(pw, ph) && (!p.net || GROUND.test(p.net));
     const fam: Family = hint?.family === 'hole' || hint?.family === 'fiducial' || hint?.family === 'testpoint' ? hint.family
-      : d >= 2 || pad >= 3.8 ? 'hole' : pad >= 2.3 && /^(SH|ST|ZS|SP|SO)/i.test(ref) ? 'standoff' : !p.net ? 'fiducial' : 'testpoint';
+      : d >= 2 || ring ? 'hole' : pad >= 2.3 && /^(SH|ST|ZS|SP|SO)/i.test(ref) ? 'standoff' : !p.net ? 'fiducial' : 'testpoint';
     if (fam === 'standoff') return out({ family: fam, L: pw, W: ph, H: 1.6, cx: p.position.x, cy: p.position.y, rotDeg: 0 }, `1 pin, ${pw.toFixed(1)}×${ph.toFixed(1)} mm pad, refdes ${ref} → SMD standoff`);
     return out({ family: fam, L: pw, W: ph, H: 0, cx: p.position.x, cy: p.position.y, rotDeg: 0, p: { drill: d || pad * 0.5 } },
       fam === 'hole' ? (d ? `1 pin, ${d.toFixed(1)} mm drill → mounting hole` : `1 pin, ${pw.toFixed(1)}×${ph.toFixed(1)} mm pad → plated mounting hole (both sides)`) : fam === 'fiducial' ? '1 pin, no net → fiducial' : '1 pin on a net → test point');
   }
 
+  // What the file says the part is ("QUARTZ CRYSTAL UNIT", "CONNECTOR, FFC/FPC 40P").
+  const text = `${part.meta?.value ?? ''} ${part.meta?.description ?? ''}`.toUpperCase(), xtal = !hint && isCrystal(part, text);
+  if (xtal && n === 3) {
+    const B = bboxOf(pins.map(p => p.position)), c = center(), w = mm(B.x1 - B.x0) + 0.7, h = mm(B.y1 - B.y0) + 0.7, turned = h > w;
+    return out({ family: 'crystal', L: Math.max(w, h), W: Math.max(Math.min(w, h), Math.max(w, h) * 0.4), H: 0.9, cx: c.x, cy: c.y, rotDeg: turned ? 90 : 0 }, `${n} pins, ${ref} is a crystal by its description`);
+  }
+
+  const sizes = pins.map(pinSize);
+  const tol = Math.max(4, median(sizes) * 0.35);
+  const shapeKey = (p: Pin) => { const w = p.padWidth ?? p.radius * 2, h = p.padHeight ?? p.radius * 2; return `${Math.round(Math.min(w, h) / 3)}:${Math.round(Math.max(w, h) / 3)}`; };
+  const groups = new Map<string, number[]>(); pins.forEach((p, i) => (groups.get(shapeKey(p)) ?? groups.set(shapeKey(p), []).get(shapeKey(p))!).push(i));
+  // Row connector: one row of identical signal pads at 0.3–2.6 mm + 2–4 pads of
+  // another shape outside the row's ends (JST SH/PH, FPC, PicoBlade). Grouped
+  // by pad shape, not size: a JST PH's signal pads are longer than its tabs.
+  const connTry = (sig: number[], tabs: number[]): PartEstimate | null => {
+    const fs = frame(pins, gridAngle(sig.map(i => pins[i].position)), sig);
+    for (const extra of [0, 90]) {
+      const f = frame(pins, fs.deg + extra, sig); const sl = sig.map(i => f.loc[i]);
+      const ys = clusters(sl.map(v => v.y), tol); if (ys.length !== 1) continue;
+      const xsS = sl.map(v => v.x).sort((a, b) => a - b); const p = mm(sig.length > 1 ? pitchOf(xsS) : 0);
+      if (!hint && (p < 0.25 || p > 2.6)) continue;
+      if (!tabs.every(i => f.loc[i].x < xsS[0] - 2 || f.loc[i].x > xsS[xsS.length - 1] + 2)) continue;
+      const series = hint?.size ?? (p < 0.6 ? 'FPC' : p < 0.9 ? 'wire 0.8' : p < 1.1 ? 'JST SH' : p < 1.4 ? 'PicoBlade' : p < 2.2 ? 'JST PH' : 'JST XH');
+      const dims: Record<string, [number, number, number]> = { FPC: [3.6, 1.0, 1.6], 'wire 0.8': [3.4, 1.5, 2.4], 'JST SH': [4.25, 2.9, 3.0], PicoBlade: [5.5, 3.2, 3.2], 'JST PH': [6.0, 4.8, 3.9], 'JST XH': [7.0, 5.75, 4.9] };
+      const [D, H, extraL] = dims[series] ?? [5, 4, 3];
+          const tabY = tabs.reduce((a, i) => a + f.loc[i].y, 0) / tabs.length, rowY = ys[0].c; const dir = tabY > rowY ? 1 : -1;
+      const L = (sig.length - 1) * p + extraL;
+      const c = toBoard(f, (xsS[0] + xsS[xsS.length - 1]) / 2, rowY + dir * (D / 2 + 0.2) * MIL_PER_MM);
+      // model convention: signal row at body -y, mating face +y
+      return out({ family: 'conn', size: series, L, W: D, H, cx: c.x, cy: c.y, rotDeg: wrap(f.deg + (dir > 0 ? 0 : 180)), p: { n: sig.length, pitch: p } },
+        `${sig.length} pins in one row @ ${p.toFixed(2)} + ${tabs.length} tabs outside its ends → ${series}`);
+    }
+    return null;
+  };
+  const rowConn = (): PartEstimate | null => {
+    if (groups.size !== 2 || (hint && hint.family !== 'conn')) return null;
+    const [g1, g2] = [...groups.values()];
+    for (const [sig, tabs] of [[g1, g2], [g2, g1]]) if (tabs.length >= 2 && tabs.length <= 4 && sig.length >= 2) { const r = connTry(sig, tabs); if (r) return r; }
+    return null;
+  };
+
   // ── connectors by designator: J…, CN…, P<digit>… never reach the IC rules ──
   const drilled = pins.filter(p => (p.drill ?? 0) > 0);
   // A keyword decides at once; a pattern-only wire / FPC reading lets the series rules below (JST SH/PH by pitch,
   // FPC, board-to-board) name it better; and whatever is left is still a connector, never an IC (`connFallback`).
-  const connFallback = isConnectorRef(ref) && !(hint && !['conn', 'usb-c', 'header', 'b2b'].includes(hint.family)) ? connectorEstimate(pins, ref, drilled.length) : null;
+  const connFallback = isConnectorRef(ref) && !xtal && !(hint && !['conn', 'usb-c', 'header', 'b2b'].includes(hint.family)) ? connectorEstimate(pins, ref, drilled.length, text) : null;
   const asConn = (c: NonNullable<typeof connFallback>) => out({ family: c.family, size: c.size, L: c.L, W: c.W, H: c.H, cx: c.cx, cy: c.cy, rotDeg: c.rotDeg, p: c.p }, c.why, hint ? 'package' : 'geometry');
+  // a named wire connector whose pads are one contact row and two tabs: the pattern gives the truer body and mating side
+  if (connFallback?.evidence === 'name' && ['wire-to-board', 'battery', 'fan'].includes(connFallback.size)) { const r = rowConn(); if (r) return { ...r, why: `${connFallback.why}; ${r.why}` }; }
   if (connFallback && !(hint?.family === 'conn' && hint.size) && (connFallback.evidence === 'name' || !['wire-to-board', 'FPC', 'connector'].some(k => connFallback.size.startsWith(k)))) return asConn(connFallback);
 
   // ── power inductor listed with its tiny sense / shape pads (Compal PLV: two 3 mm pads + two 0.5 mm pads in a line) ──
@@ -335,6 +404,12 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
       return out({ family: 'inductor', kind: 'L', L, W, H, cx: (pa.x + pb.x) / 2, cy: (pa.y + pb.y) / 2, rotDeg: wrap(Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI) },
         `${n} pins, two ${(2 * rp).toFixed(1)} mm pads ${span.toFixed(1)} mm apart + ${rest.length} sense pads → power inductor ${L.toFixed(1)}×${W.toFixed(1)}`);
     }
+  }
+
+  // ── drilled pins all on one net: a shield frame's or a bracket's posts, not a pin header ──
+  const nets = new Set(pins.map(q => q.net).filter(Boolean));
+  if (!hint && n >= 4 && nets.size === 1 && (drilled.length === n || (drilled.length && /SHIELD/.test(text)))) {
+    const c = center(); return out({ family: 'none', L: 0, W: 0, H: 0, cx: c.x, cy: c.y, rotDeg: 0 }, `${n} pins with holes, all on ${[...nets][0]} → shield frame or bracket posts, no body`);
   }
 
   // ── headers: every pin drilled ──
@@ -383,7 +458,6 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
   }
 
   // ── split pins into signal pins and large ones (tabs, thermal pads) ──
-  const sizes = pins.map(pinSize);
   const area = (p: Pin) => (p.padWidth && p.padHeight ? p.padWidth * p.padHeight : 4 * p.radius * p.radius);
   const medA = median(pins.map(area));
   const big = pins.map((_, i) => i).filter(i => area(pins[i]) > medA * 3 || ((pins[i].drill ?? 0) > 0 && drilled.length < n));
@@ -398,10 +472,6 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
     const xs = [...new Set(f.loc.map(v => Math.round(v.x * 10) / 10))].sort((a, b) => a - b), p = mm(pitchOf(xs));
     if (xs.length >= 30 && p >= 0.9 && p <= 1.1) { const c = center(); return out({ family: 'none', size: 'edge fingers', L: 0, W: 0, H: 0, cx: c.x, cy: c.y, rotDeg: wrap(f.deg) }, `${n} contacts in one line @ ${p.toFixed(2)} → card-edge fingers, no body`); }
   }
-  const tol = Math.max(4, median(sizes) * 0.35);
-
-  const shapeKey = (p: Pin) => { const w = p.padWidth ?? p.radius * 2, h = p.padHeight ?? p.radius * 2; return `${Math.round(Math.min(w, h) / 3)}:${Math.round(Math.max(w, h) / 3)}`; };
-  const groups = new Map<string, number[]>(); pins.forEach((p, i) => (groups.get(shapeKey(p)) ?? groups.set(shapeKey(p), []).get(shapeKey(p))!).push(i));
   // Four pins in a plus: two pairs on perpendicular axes through the centre.
   // Unequal arms → 3-terminal capacitor (end terminals + side ground pads);
   // equal arms → RF coax receptacle (U.FL / MHF4).
@@ -416,16 +486,18 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
     if (pa && opposite && Math.abs(pa.x * pb.x + pa.y * pb.y) < 0.15 * ax * ay) {
       const lo = Math.min(ax, ay), hi = Math.max(ax, ay), long = ax >= ay ? pa : pb;
       const deg = Math.atan2(long.y, long.x) * 180 / Math.PI; const f = { cx: c.x, cy: c.y };
-      if (hi / lo < 1.3 && mm(hi) > 1.5) { const s = Math.max(2, mm(hi) + 0.6); return out({ family: 'coax', L: s, W: s, H: 1.2, cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a plus, equal arms ${mm(lo).toFixed(1)} mm → RF coax receptacle`); }
-      if (hi / lo < 1.3) return out({ family: 'led3535', L: mm(hi) + 0.4, W: mm(hi) + 0.4, H: 0.6, cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a small plus (${mm(hi).toFixed(1)} mm) → small 4-pin package (LED, sensor)`, 'fallback');
+      const pre = (ref.match(/^[A-Za-z]+/)?.[0] ?? '').toUpperCase(); // a switch, a filter or a passive with that land pattern is not a receptacle
+      if (hi / lo < 1.3 && mm(hi) > 1.5 && !/^(SW|S|BTN|KEY|K|FL|FB|C|L|Q|U|IC)$/.test(pre)) { const s = Math.max(2, mm(hi) + 0.6); return out({ family: 'coax', L: s, W: s, H: 1.2, cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a plus, equal arms ${mm(lo).toFixed(1)} mm → RF coax receptacle`); }
+      if (hi / lo < 1.3 && mm(hi) <= 1.5) return out({ family: 'led3535', L: mm(hi) + 0.4, W: mm(hi) + 0.4, H: 0.6, cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a small plus (${mm(hi).toFixed(1)} mm) → small 4-pin package (LED, sensor)`, 'fallback');
+      if (/^(SW|S|BTN|KEY|K)$/.test(pre)) { const s = mm(hi) + 0.8; return out({ family: 'button', L: s, W: s, H: 0.9, cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a plus, refdes ${ref} → tact switch`); }
       const L = mm(hi) * 1.25 + 0.15, W = Math.max(mm(lo) * 1.4, L * 0.5);
-      return out({ family: 'chip3t', kind: 'C', L, W, H: W * 0.9, cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a plus, arms ${hi.toFixed(0)}/${lo.toFixed(0)} mil → 3-terminal capacitor`);
+      if (hi / lo >= 1.3 || mm(hi) <= 2.5) return out({ family: 'chip3t', kind: 'C', L, W, H: Math.min(W * 0.9, L * 0.55), cx: f.cx, cy: f.cy, rotDeg: deg }, `4 pins in a plus, arms ${hi.toFixed(0)}/${lo.toFixed(0)} mil → 3-terminal capacitor`);
     }
   }
 
   // Board-to-board receptacle: the most common pad shape forms two equal rows at
   // 0.3–0.5 mm, a few mm apart; other pads (tabs, ground) around them.
-  if (n >= 16 && !hint) {
+  if (n >= 16 && !hint && !/^P?(U|IC|Q)[\d_]/i.test(ref)) { // a 3 × 6 mm QFN has two long rows too
     const sig = [...groups.values()].sort((a, b) => b.length - a.length)[0];
     if (sig.length >= 12) {
       for (const extra of [0, 90]) {
@@ -459,33 +531,7 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
     }
   }
 
-  // Row connector: one row of identical signal pads at 0.3–2.6 mm + 2–4 pads of
-  // another shape outside the row's ends (JST SH/PH, FPC, PicoBlade). Grouped
-  // by pad shape, not size: a JST PH's signal pads are longer than its tabs.
-  const connTry = (sig: number[], tabs: number[]): PartEstimate | null => {
-    const fs = frame(pins, gridAngle(sig.map(i => pins[i].position)), sig);
-    for (const extra of [0, 90]) {
-      const f = frame(pins, fs.deg + extra, sig); const sl = sig.map(i => f.loc[i]);
-      const ys = clusters(sl.map(v => v.y), tol); if (ys.length !== 1) continue;
-      const xsS = sl.map(v => v.x).sort((a, b) => a - b); const p = mm(sig.length > 1 ? pitchOf(xsS) : 0);
-      if (!hint && (p < 0.25 || p > 2.6)) continue;
-      if (!tabs.every(i => f.loc[i].x < xsS[0] - 2 || f.loc[i].x > xsS[xsS.length - 1] + 2)) continue;
-      const series = hint?.size ?? (p < 0.6 ? 'FPC' : p < 1.1 ? 'JST SH' : p < 1.4 ? 'PicoBlade' : p < 2.2 ? 'JST PH' : 'JST XH');
-      const dims: Record<string, [number, number, number]> = { FPC: [3.6, 1.0, 1.6], 'JST SH': [4.25, 2.9, 3.0], PicoBlade: [5.5, 3.2, 3.2], 'JST PH': [6.0, 4.8, 3.9], 'JST XH': [7.0, 5.75, 4.9] };
-      const [D, H, extraL] = dims[series] ?? [5, 4, 3];
-          const tabY = tabs.reduce((a, i) => a + f.loc[i].y, 0) / tabs.length, rowY = ys[0].c; const dir = tabY > rowY ? 1 : -1;
-      const L = (sig.length - 1) * p + extraL;
-      const c = toBoard(f, (xsS[0] + xsS[xsS.length - 1]) / 2, rowY + dir * (D / 2 + 0.2) * MIL_PER_MM);
-      // model convention: signal row at body -y, mating face +y
-      return out({ family: 'conn', size: series, L, W: D, H, cx: c.x, cy: c.y, rotDeg: wrap(f.deg + (dir > 0 ? 0 : 180)), p: { n: sig.length, pitch: p } },
-        `${sig.length} pins in one row @ ${p.toFixed(2)} + ${tabs.length} tabs outside its ends → ${series}`);
-    }
-    return null;
-  };
-  if (groups.size === 2 && (hint?.family === 'conn' || !hint)) {
-    const [g1, g2] = [...groups.values()];
-    for (const [sig, tabs] of [[g1, g2], [g2, g1]]) if (tabs.length >= 2 && tabs.length <= 4 && sig.length >= 2) { const r = connTry(sig, tabs); if (r) return r; }
-  }
+  { const r = rowConn(); if (r) return r; }
 
   // Contacts with no body over them — PCB-edge USB fingers, touch pads, battery
   // contacts: every pad ≥ 1.5 mm, or ≥ 40 % of them long fingers. After the connector
@@ -577,7 +623,7 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
         // the body sits over the field's box, not its centroid: a depopulated field is lopsided (the A1989's
         // Coffee Lake-U centroid is 0.9 mm off its middle, which put a column of balls outside the package)
         const bc = toBoard(f, (B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2);
-        return knownPackage(out({ family: 'bga', L: mm(B.x1 - B.x0) + margin, W: mm(B.y1 - B.y0) + margin, H: 1.2, cx: bc.x, cy: bc.y, rotDeg: wrap(f.deg), p: { cols: gx.length, rows: gy.length, pitch: p, balls: small.length } },
+        return knownPackage(out({ family: 'bga', L: mm(B.x1 - B.x0) + margin, W: mm(B.y1 - B.y0) + margin, H: hint?.dims?.H ?? 1.2, cx: bc.x, cy: bc.y, rotDeg: wrap(f.deg), p: { cols: gx.length, rows: gy.length, pitch: p, balls: small.length } },
           `${small.length} balls on a ${gx.length}×${gy.length} grid @ ${p.toFixed(2)} → BGA`), part.side, f, small, mm(B.x1 - B.x0), mm(B.y1 - B.y0), p);
       }
     }
@@ -596,7 +642,7 @@ export function estimatePart(part: Part, opts: EstimateOptions): PartEstimate {
         const bestDeg = cands.reduce((b, d) => (boxArea(d) < boxArea(b) * 0.995 ? d : b), cands[0]);
         const f0 = frame(pins, squared(bestDeg), small), B = bboxOf(small.map(i => f0.loc[i]));
         const pm = mm(pitch), margin = Math.max(Math.min(1.6, Math.max(0.4, pm * 1.5)), padOut), bc = toBoard(f0, (B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2);
-        return knownPackage(out({ family: 'bga', L: mm(B.x1 - B.x0) + margin, W: mm(B.y1 - B.y0) + margin, H: 1.2, cx: bc.x, cy: bc.y, rotDeg: wrap(f0.deg), p: { pitch: pm, balls: small.length } },
+        return knownPackage(out({ family: 'bga', L: mm(B.x1 - B.x0) + margin, W: mm(B.y1 - B.y0) + margin, H: hint?.dims?.H ?? 1.2, cx: bc.x, cy: bc.y, rotDeg: wrap(f0.deg), p: { pitch: pm, balls: small.length } },
           `${small.length} balls in a dense field @ ~${pm.toFixed(2)} → BGA`), part.side, f0, small, mm(B.x1 - B.x0), mm(B.y1 - B.y0), pm);
       }
     }

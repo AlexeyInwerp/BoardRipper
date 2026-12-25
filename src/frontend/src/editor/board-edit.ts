@@ -370,7 +370,7 @@ export function applyEdits(board: BoardData, ops: readonly EditOp[], onError?: (
   const transform = (part: Part, pt: (p: Point) => Point, ang: (a: number) => number, side?: 'top' | 'bottom') => {
     const turned = ang(0) !== 0 || ang(1) !== 1;
     const art = silkOf(part);
-    if (art.size) silk = silk!.map(s => (art.has(s) ? { points: s.points.map(q => (Number.isNaN(q.x) ? q : pt(q))), side: side ?? s.side } : s));
+    if (art.size) silk = silk!.map(s => (art.has(s) ? { ...s, points: s.points.map(q => (Number.isNaN(q.x) ? q : pt(q))), side: side ?? s.side } : s));
     const under = part.pins.map(pin => padsAt(pin.position.x, pin.position.y, pin.side));
     const box = (b: BBox, c: Point, nc: Point, dims: { w: number; h: number } | null, a: number, round: boolean, poly?: Point[]): BBox => {
       if (!turned) return shiftBox(b, nc.x - c.x, nc.y - c.y);

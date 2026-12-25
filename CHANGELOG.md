@@ -1,5 +1,23 @@
 # BoardRipper changelog
 
+## Unreleased
+
+### Fixed
+
+- **Saved KiCad files open in KiCad.** A board with traces, saved by v0.57 or
+  v0.58, was refused by KiCad: a track carried its net's name after the number,
+  and a board with an odd number of copper layers had no partner layer. Such
+  a file still opens here, and the next save after a change repairs it. Every
+  save now also checks the file against KiCad's own rules.
+- Part body outlines are saved on KiCad's Fab layers, not as silkscreen.
+- **3D view: no more huge holes.** Large round pads and shield pads were drawn
+  as drilled holes, up to 17 mm wide, on boards that give no drill sizes. Shield
+  frames show as solder strips, body outlines are no longer printed on the
+  board.
+- 3D view: connectors named in words (HDMI, USB-C, antenna, speaker) get the
+  right body; connector contacts no longer stand out past the board edge;
+  crystals and chip-scale packages have their real height.
+
 ## v0.58.0 — 2026-12-25
 
 ### Added

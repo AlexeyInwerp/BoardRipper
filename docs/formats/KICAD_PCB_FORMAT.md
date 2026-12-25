@@ -575,3 +575,25 @@ present; `Rating` (`16V`, `Red`) appended to the value; `Description` →
 `meta.description`; `Sheetname` → `meta.sheet`. starfish: 206 part numbers,
 225 sheets of 229 parts. The footprint library's `(descr …)` is not used — it
 describes the footprint, not the part.
+
+
+## What our exporter has to respect (`editor/kicad-rules.ts`)
+
+Read from KiCad's own reader (`pcb_io_kicad_sexpr_parser.cpp`, 8.0 / 9.0 /
+master). It stops at the first word it does not expect, so one wrong form means
+the whole board does not open:
+
+- `(net N "name")` belongs to pads and the net table. A `(segment)` and a
+  `(via)` take the **number only**. v0.57 and v0.58 wrote the name there.
+- The number of copper layers is even and at least two. For an odd stack the
+  exporter adds a layer called `Not used` before `B.Cu`; our parser leaves it
+  out again.
+- A via that stops inside the board says so: `(via blind …`.
+- No line reaches 1,000,000 characters. A pour's ring is broken every 100
+  points.
+- Body outlines of formats that only draw those go to `F.Fab` / `B.Fab`, not to
+  silkscreen (`SilkscreenPath.assembly`).
+
+`kicadProblems(text)` checks these forms and runs at every save through
+`verifyExport`. KiCanvas (KiCad 6 and later, in the browser) opened the exported
+`tomu-fpga` and `starfish` samples (2026-12-25); KiCad itself has not been run.

@@ -30,6 +30,19 @@ describe('connector semantics', () => {
     const r = classifyConnector('J9', g({ n: 79, rows: 4, perRow: 20, pitch: 0.65, spanL: 44, spanW: 3 }));
     expect(r.kind).toBe('generic'); expect(r.L).toBeGreaterThan(44);
   });
+  it('reads the kind from a separator after the prefix or from the description', () => {
+    expect(kindFromName('J_LCD')).toBe('fpc');
+    expect(classifyConnector('CN5402', g({ n: 29, rows: 1, perRow: 25, pitch: 0.5, spanL: 12 }), 'CONNECTOR, FFC/FPC (LIF) 25P').kind).toBe('fpc');
+    expect(classifyConnector('J5203', g({ n: 3, rows: 2, perRow: 2, pitch: 2, spanL: 2.2 }), 'COAXIAL CONNECTOR (SMT TYPE)').kind).toBe('coax');
+  });
+  it('a console\'s 0.8 mm wire connector is flat, a 2 mm one is not', () => {
+    expect(classifyConnector('J_SPK', g({ n: 4, rows: 3, perRow: 2, pitch: 3.4, spanL: 3.4, spanW: 1.9, near: 0.86 })).H).toBeLessThan(2);
+    expect(classifyConnector('JSPK1', g({ n: 4, rows: 1, perRow: 4, pitch: 2, spanL: 6, near: 2 })).H).toBeGreaterThan(3);
+  });
+  it('a word that does not fit the pads gives a plain body, not that kind\'s', () => {
+    const fan = classifyConnector('J_FAN', g({ n: 11, rows: 2, perRow: 6, pitch: 0.6, spanL: 3, spanW: 2.6 }));
+    expect(fan.kind).toBe('generic'); expect(fan.H).toBeLessThan(2);
+  });
   it('card-edge fingers (one line at 1 mm) draw no body, a two-row slot stays a slot', () => {
     const e = classifyConnector('CN1', g({ n: 164, rows: 1, perRow: 82, pitch: 1.0, spanL: 83, spanW: 0 }));
     expect(e.kind).toBe('edge'); expect(e.L).toBe(0);

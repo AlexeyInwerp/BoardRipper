@@ -228,6 +228,10 @@ export interface Via {
 export interface SilkscreenPath {
   points: Point[];
   side: 'top' | 'bottom';
+  /** A drawn body outline, not art printed on the board — set where a format
+   *  carries both (KiCad's Fab layers). Formats that only have outlines are
+   *  told apart by `isPrintedArt`. */
+  assembly?: boolean;
 }
 
 /** A free text record the file draws on the board. Coordinates and `size`

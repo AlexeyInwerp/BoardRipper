@@ -3,11 +3,13 @@
  * from: every part, pin, net and side, and each pin where the viewer draws it.
  * A saved file nobody can trust is worse than none, and the exporter was once
  * mirrored for seven formats with every unit test green — so the check runs on
- * the real board, at every save, not only on a sample.
+ * the real board, at every save, not only on a sample. Our reader forgives
+ * what KiCad does not, so KiCad's own rules are checked beside it.
  */
 import type { BoardData } from '../parsers/types';
 import { parseKiCadPCB } from '../parsers/kicad-parser';
 import { trailStamp, type EditTrail } from './edit-trail';
+import { kicadProblems } from './kicad-rules';
 import { drawsYUp } from './export-kicad';
 
 export interface ExportCheck {
@@ -22,7 +24,7 @@ export function verifyExport(board: BoardData, text: string, trail?: EditTrail):
   let back: BoardData;
   try { back = parseKiCadPCB(new TextEncoder().encode(text).buffer as ArrayBuffer); }
   catch (e) { return { ok: false, pins: 0, problems: [`does not open: ${(e as Error).message}`] }; }
-  const problems: string[] = [];
+  const problems: string[] = kicadProblems(text).map(p => `KiCad would not open it: ${p}`);
   const say = (s: string) => { if (problems.length < 12) problems.push(s); };
   const want = board.parts.filter(p => p.pins.length > 0);
   if (back.parts.length !== want.length) say(`${back.parts.length} parts instead of ${want.length}`);

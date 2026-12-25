@@ -191,7 +191,9 @@ export function buildPartModel(e: PartEstimate): THREE.Group | null {
     case 'standoff': { const r = Math.min(L, W) * 0.42; g.add(cyl(r, H, MAT.lid, 0, H / 2, 0, 6)); g.add(cyl(r * 0.45, 0.02, MAT.slot, 0, H + 0.01, 0, 16)); break; }
     case 'b2b': g.add(rbox(L, H, W, 0.08, MAT.epoxy, 0, H / 2)); g.add(box(L - 1.2, 0.02, W * 0.45, MAT.slot, 0, H + 0.005)); for (const s of [-1, 1]) g.add(box(0.3, H * 0.9, W * 0.9, MAT.lid, s * (L / 2 - 0.1), H * 0.45)); break;
     case 'conn': {
-      const kind = e.size ?? '', n = Math.min(p.n || 2, 80), pitch = p.pitch || 1;
+      const kind = e.size ?? '', pitch = p.pitch || 1;
+      // contacts per side: pads in two rows are two rows of contacts, and none stands past the end of the body
+      const two = (p.rows ?? 1) >= 2 && !!p.cols, n = Math.max(1, Math.min(two ? p.cols : p.n || 2, 80, Math.floor((L - 0.4) / pitch) + 1));
       if (/^(USB-A|HDMI|DisplayPort|RJ45)$/.test(kind)) { // shielded port: steel shell, dark opening on the mating face
         g.add(rbox(L, H, W, 0.3, MAT.steel, 0, H / 2)); g.add(box(L - 1.2, H - 1.2, 0.1, MAT.slot, 0, H / 2, -W / 2 - 0.02));
         if (kind === 'RJ45') g.add(box(L * 0.4, 1.2, 0.1, MAT.slot, 0, H - 1.0, -W / 2 - 0.03));
@@ -209,7 +211,7 @@ export function buildPartModel(e: PartEstimate): THREE.Group | null {
       if (kind === 'card slot') { g.add(box(L, H, W, MAT.steel, 0, H / 2)); g.add(box(L - 2, H * 0.5, 0.1, MAT.slot, 0, H / 2, -W / 2 - 0.02)); break; }
       const housing = /JST|battery|fan|wire/.test(kind) ? MAT.nylon : MAT.epoxy;
       g.add(rbox(L, H, W, 0.12, housing, 0, H / 2)); g.add(box(L - 1.4, Math.max(0.2, H - 0.8), 0.05, MAT.slot, 0, H / 2 + 0.1, -W / 2 - 0.01));
-      for (let i = 0; i < n; i++) g.add(box(pitch * 0.32, 0.1, 0.9, MAT.tin, -(n - 1) * pitch / 2 + i * pitch, 0.05, W / 2 + 0.35));
+      for (const side of two ? [1, -1] : [1]) for (let i = 0; i < n; i++) g.add(box(pitch * 0.32, 0.1, 0.9, MAT.tin, -(n - 1) * pitch / 2 + i * pitch, 0.05, side * (W / 2 + 0.35)));
       break;
     }
     case 'usb-c': {

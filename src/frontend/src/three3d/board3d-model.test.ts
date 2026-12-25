@@ -65,3 +65,24 @@ describe('layer stack', () => {
     expect(flipped.copper[0].layer).toBe(0);
   });
 });
+
+describe('what is cut into and printed on the board', () => {
+  const ring = (extra: Partial<Pin> = {}): Pin => ({ ...pin('1', 500, 250, 'GND'), padWidth: 200, padHeight: 200, radius: 100, ...extra });
+  const holes = (over: Partial<BoardData>, extra: Partial<Pin> = {}) => {
+    const b = board('XZZ', true); return buildBoard3DModel({ ...b, parts: [...b.parts, part('H1', [ring(extra)])], ...over }).holes.filter(h => h.rx > 0.5).length;
+  };
+  it('cuts a guessed mounting hole only where nothing contradicts it', () => {
+    expect(holes({})).toBe(1);
+    // another net's trace runs under the pad
+    expect(holes({ traces: [{ start: { x: 0, y: 250 }, end: { x: 1000, y: 250 }, width: 5, net: 'SDA', layer: 1 }] })).toBe(0);
+    expect(holes({ traces: [{ start: { x: 0, y: 250 }, end: { x: 1000, y: 250 }, width: 5, net: 'GND', layer: 1 }] })).toBe(1);
+    // the file does give drills, and none for this pad
+    expect(holes({ pads: [{ bounds: { minX: 0, minY: 0, maxX: 20, maxY: 20 }, side: 'both', drill: 10 } as NonNullable<BoardData['pads']>[number]] })).toBe(0);
+    expect(holes({}, { drill: 100 })).toBeGreaterThan(0);
+  });
+  it('prints silkscreen, not body outlines drawn for assembly', () => {
+    const line = { points: [{ x: 0, y: 0 }, { x: 9, y: 9 }], side: 'top' as const };
+    expect(buildBoard3DModel({ ...board('KICAD', false), silkscreen: [line, { ...line, assembly: true }] }).silk).toHaveLength(1);
+    expect(buildBoard3DModel({ ...board('XZZ', true), silkscreen: [line] }).silk).toHaveLength(0);
+  });
+});

@@ -564,8 +564,9 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
       if (!isList(l)) continue;
       const name = atom(l, 1);
       if (!name || !COPPER_LAYER_RE.test(name)) continue;
-      copperIndex.set(name, layerNames.length);
       const userName = ours ? atom(l, 3) : '';
+      if (ours && userName === 'Not used') continue; // `FILLER_LAYER`: an odd count is padded for KiCad
+      copperIndex.set(name, layerNames.length);
       layerNames.push(userName || name);
     }
   }
@@ -993,17 +994,21 @@ export function parseKiCadPCB(buffer: ArrayBuffer): BoardData {
     if (read) board.diodeReference = { source: 'xzz-pcb', units: 'mV', counts: diodes, matched: read, unmatched: 0 };
     // The editor writes each silkscreen path as consecutive gr_lines; join
     // a line onto the previous path when it starts where that one ended.
+    // Until 0.58 body outlines were written as silkscreen, whatever file the
+    // board came from; only a KiCad or EAGLE original has printed art.
+    const outlinesAsSilk = !!trail && !/\.(kicad_pcb|brd)$/i.test(trail.original.name);
     const silk: SilkscreenPath[] = [];
     let last: SilkscreenPath | null = null;
     for (const gl of childrenOf(root, 'gr_line')) {
       const layer = graphicLayer(gl);
-      if (layer !== 'F.SilkS' && layer !== 'B.SilkS') continue;
-      const side = layer === 'B.SilkS' ? 'bottom' : 'top';
+      const m = /^([FB])\.(SilkS|Fab)$/.exec(layer ?? '');
+      if (!m) continue;
+      const side = m[1] === 'B' ? 'bottom' : 'top', assembly = m[2] === 'Fab' || outlinesAsSilk;
       const a = toMils(num(child(gl, 'start'), 1), num(child(gl, 'start'), 2));
       const e = toMils(num(child(gl, 'end'), 1), num(child(gl, 'end'), 2));
       const tail = last?.points[last.points.length - 1];
-      if (last && last.side === side && tail && Math.abs(tail.x - a.x) < 0.01 && Math.abs(tail.y - a.y) < 0.01) last.points.push(e);
-      else { last = { side, points: [a, e] }; silk.push(last); }
+      if (last && last.side === side && !!last.assembly === assembly && tail && Math.abs(tail.x - a.x) < 0.01 && Math.abs(tail.y - a.y) < 0.01) last.points.push(e);
+      else { last = { side, points: [a, e], ...(assembly && { assembly }) }; silk.push(last); }
     }
     if (silk.length) board.silkscreen = silk;
   }

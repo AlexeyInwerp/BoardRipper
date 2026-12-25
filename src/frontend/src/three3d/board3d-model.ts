@@ -8,7 +8,7 @@
  * scene is mm, centred on the board, with scene z = −y (Y-up board seen from
  * above, +x right, +z towards the viewer).
  */
-import { isCopperLayerName } from '../store/copper-layers';
+import { isCopperLayerName, isPrintedArt } from '../store/copper-layers';
 import type { BoardData, BBox, Part, Pin, Point } from '../parsers/types';
 import { getFormat } from '../parsers/registry';
 import { estimatePart, type PartEstimate } from '../store/package-estimate';
@@ -62,8 +62,6 @@ export interface Board3DModel {
   pinPads(index: number): (Board3DPad | null)[];
 }
 
-/** Formats whose silkscreen paths are printed art, not assembly outlines. */
-const PRINTED_SILK = new Set(['EAGLE_BRD', 'KICAD']);
 
 export interface Board3DModelOptions {
   /** Reference designators left out like `part.hidden`: hidden by hand (the tab's part overrides) or by their part
@@ -97,6 +95,23 @@ function yUpPartOf(pt: Part, yUp: boolean, swap: boolean): Part {
 }
 
 export { isCopperLayerName };
+
+/** May a mounting hole the file gives no drill for be cut into the board? The estimator takes one from the size of a
+ *  single pad. Not where the file does carry drills — on 35 boards with such pads every guess of that kind was wrong,
+ *  up to 114 mm across — and not where a trace, a via or a pin of another net lies inside it. */
+function holeCheck(board: BoardData): (pt: Part) => boolean {
+  let drills: boolean | null = null;
+  return pt => {
+    const q = pt.pins[0]; if ((q.drill ?? 0) > 0 || /HOLE|MTG/i.test(pt.meta?.package ?? '')) return true;
+    drills ??= board.parts.some(p => p.pins.some(r => (r.drill ?? 0) > 0)) || !!board.pads?.some(p => (p.drill ?? 0) > 0);
+    if (drills) return false;
+    const c = q.position, r = Math.min(q.padWidth ?? q.radius * 2, q.padHeight ?? q.radius * 2) / 4, other = (n: string | undefined) => !!n && n !== q.net;
+    const near = (p: Point) => Math.hypot(p.x - c.x, p.y - c.y) < r;
+    const crosses = (a: Point, b: Point) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / l)) : 0; return near({ x: a.x + t * dx, y: a.y + t * dy }); };
+    return !(board.traces ?? []).some(t => other(t.net) && crosses(t.start, t.end)) && !(board.vias ?? []).some(v => other(v.net) && near(v.position))
+      && !board.parts.some(p => p !== pt && p.pins.some(s => other(s.net) && near(s.position)));
+  };
+}
 
 export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = {}): Board3DModel {
   const yUp = board.flipY ?? getFormat(board.format)?.flipY ?? false;
@@ -137,9 +152,11 @@ export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = 
   };
   const parts: Board3DPart[] = [];
   const holes: Board3DModel['holes'] = [];
+  const guessStands = holeCheck(board);
   board.parts.forEach((pt, index) => {
     if (pt.hidden || !pt.pins.length || opts.hidden?.has(pt.name)) return;
-    const est = opts.estimates?.get(index) ?? estimatePart(yUpPart(pt), { usePackage: true });
+    let est = opts.estimates?.get(index) ?? estimatePart(yUpPart(pt), { usePackage: true });
+    if (est.family === 'hole' && !guessStands(pt)) est = { ...est, family: pt.pins[0].net ? 'testpoint' : 'fiducial', why: 'large pad without a hole: the file gives other drills, or copper of another net crosses it' };
     const side = S(pt.side) === 'bottom' ? 'bottom' : 'top';
     parts.push({ index, name: pt.name, side, est });
     if (est.family === 'hole') { const [x, z] = toScene({ x: est.cx, y: est.cy }); holes.push({ x, z, rx: (est.p.drill || est.L * 0.5) / 2, rz: (est.p.drill || est.W * 0.5) / 2 }); }
@@ -200,7 +217,7 @@ export function buildBoard3DModel(board: BoardData, opts: Board3DModelOptions = 
     const L = t.layer ?? 0; const side = S(L === 0 ? 'top' : nLayers > 1 && L === nLayers - 1 ? 'bottom' : undefined); if (!side) continue;
     const [x1, z1] = toScene(P(t.start)), [x2, z2] = toScene(P(t.end)); traces.push({ side, x1, z1, x2, z2, w: t.width * MM, net: t.net });
   }
-  const silk = PRINTED_SILK.has(board.format) ? (board.silkscreen ?? []).map(s => ({ side: S(s.side), pts: s.points.map(p => toScene(P(p))) })) : [];
+  const silk = (board.silkscreen ?? []).filter(s => isPrintedArt(board, s)).map(s => ({ side: S(s.side), pts: s.points.map(p => toScene(P(p))) }));
 
   // the layer stack: names from the file, else as many layers as the traces use; a primary-bottom board reads
   // its stack upside down (layer 0 is the user's Top face), like every other side label here. Only copper layers

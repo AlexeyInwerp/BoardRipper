@@ -33,7 +33,7 @@
  */
 import type { BoardData, Pad, Part, Pin, Point } from '../parsers/types';
 import { getFormat } from '../parsers/registry';
-import { isCopperLayerName } from '../store/copper-layers';
+import { isCopperLayerName, isPrintedArt } from '../store/copper-layers';
 import { encodeTrail, type EditTrail } from './edit-trail';
 import { encodeSuggested, suggestedClass, SUGGESTED_FIELD } from './suggested';
 
@@ -44,11 +44,15 @@ const f = (v: number) => {
 };
 /** `2026-12-24`, the day where the file was written. */
 const isoDay = (at: number) => { const d = new Date(at); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
-const q = (s: string) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`;
+const q = (s: string) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`;
 const norm = (deg: number) => {
   const d = ((deg % 360) + 360) % 360;
   return Math.round(d * 1000) / 1000;
 };
+
+/** Stands in for the missing layer of a board with an odd number of copper
+ *  layers, which KiCad refuses to open. Left out again when read back. */
+export const FILLER_LAYER = 'Not used';
 
 /** KiCad copper layer name for layer `i` of `n`. */
 export function kicadCopperName(i: number, n: number): string {
@@ -60,7 +64,7 @@ export function kicadCopperName(i: number, n: number): string {
 export interface KiCadExportOptions {
   /** Free text written as the board's title. */
   title?: string;
-  /** Write silkscreen lines (default true). */
+  /** Write silkscreen and body outlines (default true). */
   silkscreen?: boolean;
   /** The edit log to carry in the file (`edit-trail.ts`). */
   trail?: EditTrail;
@@ -103,11 +107,12 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   if (swap) copper.reverse();
   const nL = copper.length;
   const names = copper.map((fi, k) => fileLayers[fi] || (k === 0 ? 'Top' : k === nL - 1 ? 'Bottom' : `Inner ${k}`));
+  const kn = (k: number) => (k === nL - 1 ? 'B.Cu' : kicadCopperName(k, nL + 1));
   const rank = new Map(copper.map((fi, k) => [fi, k]));
   /** KiCad copper layer of a file layer, null when that layer is not copper. */
   const cu = (i: number | undefined): string | null => {
     const k = rank.get(i ?? 0);
-    return k === undefined ? null : kicadCopperName(k, nL);
+    return k === undefined ? null : kn(k);
   };
   // What is drawn on a layer that is not copper goes to KiCad's user layers.
   const userLayer = new Map<number, string>();
@@ -122,7 +127,10 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   for (const t of board.traces ?? []) addNet(t.net);
   for (const v of board.vias ?? []) addNet(v.net);
   for (const sf of board.surfaces ?? []) addNet(sf.net);
+  // A pad names its net by number and name, a track and a via by number only:
+  // KiCad stops at anything after it.
   const net = (n: string | undefined) => (n && netIds.has(n) ? ` (net ${netIds.get(n)} ${q(n)})` : '');
+  const netNo = (n: string | undefined) => (n && netIds.has(n) ? ` (net ${netIds.get(n)})` : '');
 
   const out: string[] = [];
   out.push(`(kicad_pcb (version 20240108) (generator "boardripper") (generator_version "1")`);
@@ -133,12 +141,11 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   if (block.length) out.push(`  (title_block ${block.join(' ')})`);
   out.push(`  (layers`);
   for (let i = 0; i < nL; i++) {
-    const kn = kicadCopperName(i, nL);
-    const num = kn === 'F.Cu' ? 0 : kn === 'B.Cu' ? 31 : i;
-    out.push(`    (${num} ${q(kn)} signal ${q(names[i])})`);
+    if (nL % 2 && i === nL - 1) out.push(`    (${i} "In${i}.Cu" signal ${q(FILLER_LAYER)})`);
+    out.push(`    (${i === nL - 1 ? 31 : i} ${q(kn(i))} signal ${q(names[i])})`);
   }
   out.push(`    (34 "B.Paste" user) (35 "F.Paste" user) (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen")`);
-  out.push(`    (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard")`);
+  out.push(`    (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard") (48 "B.Fab" user) (49 "F.Fab" user)`);
   [...userLayer].forEach(([i, kn], k) => out.push(`    (${50 + k} ${q(kn)} user ${q(fileLayers[i] || kn)})`));
   out.push(`  )`);
   out.push(`  (setup (pad_to_mask_clearance 0))`);
@@ -261,7 +268,8 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
   poly(board.outline, 'Edge.Cuts', 4);
 
   if (opts.silkscreen !== false) {
-    for (const s of board.silkscreen ?? []) poly(s.points, isBottom(s.side) ? 'B.SilkS' : 'F.SilkS', 4);
+    // A body outline drawn for assembly is not printed on the board: KiCad keeps those on its Fab layers.
+    for (const s of board.silkscreen ?? []) poly(s.points, `${isBottom(s.side) ? 'B' : 'F'}.${isPrintedArt(board, s) ? 'SilkS' : 'Fab'}`, 4);
   }
 
   // --- copper ------------------------------------------------------------
@@ -269,15 +277,18 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     if (!isFinite(t.start.x) || !isFinite(t.end.x)) continue;
     const layer = cu(t.layer);
     if (!layer) { const u = userLayer.get(t.layer ?? 0); if (u) out.push(line(t.start, t.end, u, Math.max(0.5, t.width))); continue; }
-    out.push(`  (segment (start ${X(t.start.x)} ${Y(t.start.y)}) (end ${X(t.end.x)} ${Y(t.end.y)}) (width ${f(Math.max(0.5, t.width))}) (layer ${q(layer)})${net(t.net)})`);
+    out.push(`  (segment (start ${X(t.start.x)} ${Y(t.start.y)}) (end ${X(t.end.x)} ${Y(t.end.y)}) (width ${f(Math.max(0.5, t.width))}) (layer ${q(layer)})${netNo(t.net)})`);
   }
   for (const v of board.vias ?? []) {
     const ls = (v.layers ?? []).map(i => rank.get(i)).filter((k): k is number => k !== undefined);
-    const [l0, l1] = ls.length >= 2 ? [Math.min(...ls), Math.max(...ls)] : [0, nL - 1];
+    let [l0, l1] = ls.length >= 2 ? [Math.min(...ls), Math.max(...ls)] : [0, nL - 1];
+    if (l0 === l1) [l0, l1] = l0 > 0 ? [l0 - 1, l0] : [0, 1];
+    // Without the word KiCad takes a via that stops inside the board for one that goes through it.
+    const blind = l0 > 0 || l1 < nL - 1 ? ' blind' : '';
     // The board knows one diameter per via. It is written as the size, and our own files are read back from the
     // size — the drill (which KiCad wants smaller) halved the via with every save.
     const size = Math.max(1, v.diameter);
-    out.push(`  (via (at ${X(v.position.x)} ${Y(v.position.y)}) (size ${f(size)}) (drill ${f(size * 0.5)}) (layers ${q(kicadCopperName(l0, nL))} ${q(kicadCopperName(l1, nL))})${net(v.net)})`);
+    out.push(`  (via${blind} (at ${X(v.position.x)} ${Y(v.position.y)}) (size ${f(size)}) (drill ${f(size * 0.5)}) (layers ${q(kn(l0))} ${q(kn(l1))})${netNo(v.net)})`);
   }
   // Copper pours as zones with their computed fill (one island each). Holes
   // are stitched into the ring the way KiCad stores a fill (`fracture`).
@@ -287,7 +298,8 @@ export function writeKiCad(board: BoardData, opts: KiCadExportOptions = {}): { t
     const cl = cu(sf.layer);
     if (pts.length < 3 || !cl) continue;
     const layer = q(cl);
-    const ring = (r: Point[]) => r.map(p => `(xy ${X(p.x)} ${Y(p.y)})`).join(' ');
+    // KiCad reads no line of a million characters or more.
+    const ring = (r: Point[]) => r.map((p, i) => `(xy ${X(p.x)} ${Y(p.y)})${i % 100 === 99 ? '\n' : ''}`).join(' ');
     const xy = ring(pts), fill = sf.voids?.length ? ring(fracture(pts, sf.voids.map(ok).filter(v => v.length > 2))) : xy;
     const nid = sf.net && netIds.has(sf.net) ? netIds.get(sf.net)! : 0;
     out.push(`  (zone (net ${nid}) (net_name ${q(sf.net ?? '')}) (layer ${layer}) (hatch edge 0.5) (connect_pads (clearance 0)) (min_thickness 0.1) (fill yes) (polygon (pts ${xy})) (filled_polygon (layer ${layer}) (pts ${fill})))`);

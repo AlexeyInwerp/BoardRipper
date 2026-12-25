@@ -67,3 +67,36 @@ describe('patterns from pins alone', () => {
     expect(e.evidence).toBe('fallback');
   });
 });
+
+describe('single pads', () => {
+  const one = (w: number, h: number, net: string, extra: Partial<Pin> = {}) => estimatePart(part('N1', [pin('1', 0, 0, w, h, { net, ...extra })]), pinsOnly).family;
+  it('takes a big ring on ground for a mounting hole, not a shield strip or a signal land', () => {
+    expect(one(6.3, 3.9, 'GND')).toBe('hole'); expect(one(6, 6, '')).toBe('hole');
+    expect(one(34.5, 0.5, 'GND')).not.toBe('hole'); expect(one(4.75, 4.75, 'PP5V0')).not.toBe('hole');
+    expect(one(6.7, 6.7, 'KEY_COL', { drill: 3 / 0.0254 })).toBe('hole');
+  });
+});
+
+describe('parts whose name says more than their pads', () => {
+  const four = (w: number, h: number) => [pin('1', 0, 0), pin('2', w, 0), pin('3', w, h), pin('4', 0, h)];
+  const plus = (d: number) => [pin('1', -d / 2, 0, 0.8, 0.8, { net: 'GND' }), pin('2', 0, d / 2), pin('3', d / 2, 0, 0.8, 0.8, { net: 'GND' }), pin('4', 0, -d / 2)];
+  it('X with four corner pins is a crystal, with a description also on three', () => {
+    expect(estimatePart(part('X5001', four(2.2, 1.6)), pinsOnly).family).toBe('crystal');
+    const p = part('X5002', [pin('1', 0, 0), pin('2', 2.5, 0), pin('3', 5, 0)]); p.meta = { description: 'QUARTZ CRYSTAL UNITS' };
+    expect(estimatePart(p, pinsOnly).family).toBe('crystal');
+  });
+  it('a switch with four pins in a plus is a switch, a connector with them a coax receptacle', () => {
+    expect(estimatePart(part('SW_HOME', plus(4)), pinsOnly).family).toBe('button');
+    expect(estimatePart(part('ANT1', plus(2)), pinsOnly).family).toBe('coax');
+  });
+  it('drilled posts all on ground are a shield frame, not a pin header', () => {
+    const posts = Array.from({ length: 10 }, (_, i) => pin(String(i + 1), (i % 2) * 2.54, Math.floor(i / 2) * 2.54, 1.5, 1.5, { net: 'GND', drill: 1 / 0.0254 }));
+    expect(estimatePart(part('SH_1', posts), pinsOnly).family).toBe('none');
+    expect(estimatePart(part('J1', posts.map((q, i) => ({ ...q, net: 'N' + i }))), pinsOnly).family).toBe('header');
+  });
+  it('a chip-scale package is a low BGA', () => {
+    const balls: Pin[] = []; for (let i = 0; i < 9; i++) balls.push(pin(String(i + 1), (i % 3) * 0.4, Math.floor(i / 3) * 0.4, 0.25, 0.25));
+    const e = estimatePart(part('U1', balls, 'WLP-9'), { usePackage: true });
+    expect(e.family).toBe('bga'); expect(e.H).toBeLessThan(0.8);
+  });
+});

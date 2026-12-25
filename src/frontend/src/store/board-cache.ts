@@ -185,7 +185,9 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 // 124: … and say which pin names are functions, so the pad keeps its number.
 // 125: … and which names are only suggestions.
 // 126: XZZ — layer id 16 is the bottom copper, not solder mask.
-const PARSER_VERSION = 126;
+// 127: KiCad files written by the editor say which outlines are drawn for
+//     assembly and which are printed.
+const PARSER_VERSION = 127;
 
 interface CachedBoard {
   key: string;
