@@ -1,0 +1,122 @@
+name: Windows Desktop Build
+
+on:
+  push:
+    branches:
+      - feature/schematic-intelligence-panel
+    paths:
+      - "desktop/**"
+      - "src/frontend/**"
+      - "src/backend/**"
+      - ".github/workflows/windows-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Windows x64 portable application
+        working-directory: desktop
+        run: npm run build:win
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Create Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pkg = Get-Content "src/frontend/package.json" -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          $appDir = Get-ChildItem "desktop/out-win" -Directory | Where-Object { $_.Name -like "BoardRipper-win32-x64" } | Select-Object -First 1
+          if (-not $appDir) {
+            $appDir = Get-ChildItem "desktop/out-win" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "BoardRipper.exe") } | Select-Object -First 1
+          }
+          if (-not $appDir) { throw "Packaged BoardRipper application directory was not found." }
+          $iss = @"
+          #define MyAppName "BoardRipper"
+          #define MyAppVersion "$version"
+          #define MyAppPublisher "digitaltestkolkata"
+          #define MyAppExeName "BoardRipper.exe"
+          [Setup]
+          AppId={{A5B0A2E8-0E31-4A67-8B1C-6D5F8D9A2C71}
+          AppName={#MyAppName}
+          AppVersion={#MyAppVersion}
+          AppPublisher={#MyAppPublisher}
+          DefaultDirName={autopf}\BoardRipper
+          DefaultGroupName=BoardRipper
+          OutputDir=out-win
+          OutputBaseFilename=BoardRipper-Setup-x64-v{#MyAppVersion}
+          ArchitecturesInstallIn64BitMode=x64
+          ArchitecturesAllowed=x64
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          UninstallDisplayIcon={app}\{#MyAppExeName}
+          [Tasks]
+          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
+          [Files]
+          Source: "$($appDir.FullName)\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          [Icons]
+          Name: "{group}\BoardRipper"; Filename: "{app}\{#MyAppExeName}"
+          Name: "{autodesktop}\BoardRipper"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+          [Run]
+          Filename: "{app}\{#MyAppExeName}"; Description: "Launch BoardRipper"; Flags: postinstall nowait skipifsilent
+          "@
+          Set-Content -Path "desktop\windows-installer.iss" -Value $iss -Encoding UTF8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "desktop\windows-installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Verify build outputs
+        shell: pwsh
+        run: |
+          $portable = Get-ChildItem "desktop/out-win" -Filter "BoardRipper-Windows-x64-v*.zip" -File
+          $installer = Get-ChildItem "desktop/out-win" -Filter "BoardRipper-Setup-x64-v*.exe" -File
+          if (-not $portable) { throw "Portable ZIP missing." }
+          if (-not $installer) { throw "Windows installer missing." }
+          Get-Item $portable.FullName, $installer.FullName | Format-Table Name, Length
+
+      - name: Upload Windows downloads
+        uses: actions/upload-artifact@v5
+        with:
+          name: DTIT-BoardRipper-Windows-x64
+          path: |
+            desktop/out-win/BoardRipper-Windows-x64-v*.zip
+            desktop/out-win/BoardRipper-Setup-x64-v*.exe
+          if-no-files-found: error
+          retention-days: 30
