@@ -257,6 +257,7 @@ export function LibraryPanel() {
     [viewMode, filesVersion],
   );
   const [localSearch, setLocalSearch] = useState('');
+  const [assetPreview, setAssetPreview] = useState<{ file: File; kind: 'bios' | 'image' } | null>(null);
   const [failedList, setFailedList] = useState<PdfIndexFailedEntry[] | null>(null);
   const [failedListLoading, setFailedListLoading] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -576,10 +577,12 @@ export function LibraryPanel() {
     databankStore.addToHistory(file);
     let pdfFailed: ((err: unknown) => void) | null = null;
     try {
-      // BIOS files are intentionally metadata/download-only in the Library UI.
-      // Never route them into the BoardView or PDF viewer.
-      if (file.file_type === 'bios') {
-        log.ui.log('BIOS image selected; viewer is disabled for this read-only file type.');
+      // BIOS and image assets use a dedicated read-only viewer; never route
+      // firmware bytes into the board or PDF parser.
+      if (file.file_type === 'bios' || file.file_type === 'image') {
+        const asset = await databankStore.fetchFileBuffer(file);
+        setAssetPreview({ file: asset, kind: file.file_type });
+        log.ui.log(`Opened ${file.file_type} in the read-only Library viewer: ${file.filename}`);
         return;
       }
       // A board or PDF that is already cached opens without the folder —
@@ -1155,6 +1158,7 @@ export function LibraryPanel() {
   return (
     <div className="library-panel">
       {failedModal}
+      {assetPreview && <LibraryAssetViewer file={assetPreview.file} kind={assetPreview.kind} onClose={() => setAssetPreview(null)} />}
       {/* Tab strip (row 1) — the shared `icon-tab` cell also used by Settings:
           fixed-width cells, icon at a fixed spot, the open tab's name centred
           underneath. Tests locate tabs by data-library-tab, never by text. */}
