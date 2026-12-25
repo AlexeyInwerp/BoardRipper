@@ -18,6 +18,7 @@ import { IconStack2, IconHistory, IconFolder, IconHash, IconPin, IconPinFilled, 
 import { log } from '../store/log-store';
 import { fetchWithCloudRetry, readCloudError, formatCloudErrorToast } from '../store/fetch-with-cloud-retry';
 import { ObdSection } from '../components/ObdSection';
+import { LibraryAssetViewer } from '../components/LibraryAssetViewer';
 import { showSidebarTab } from '../components/Sidebar.utils';
 import { FolderLibraryChip, FolderLibraryEmptyState } from '../components/FolderLibraryControls';
 import { useT, useLanguage } from '../i18n/react';
@@ -3401,8 +3402,8 @@ function FileRow({ file, selected, indent, showPreview, hit = false, neighbour =
 }) {
   const t = useT();
   const lang = useLanguage();
-  const icon = file.file_type === 'board' ? 'B' : 'P';
-  const iconClass = file.file_type === 'board' ? 'library-icon-board' : 'library-icon-pdf';
+  const icon = file.file_type === 'board' ? 'B' : file.file_type === 'pdf' ? 'P' : file.file_type === 'bios' ? 'BIOS' : 'IMG';
+  const iconClass = file.file_type === 'board' ? 'library-icon-board' : file.file_type === 'pdf' ? 'library-icon-pdf' : file.file_type === 'bios' ? 'library-icon-bios' : 'library-icon-image';
   const previewEnabled = showPreview && databankStore.showPreviews;
 
   return (
