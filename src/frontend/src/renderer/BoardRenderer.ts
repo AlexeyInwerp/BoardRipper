@@ -14,7 +14,7 @@
 import { Application, Graphics, Container, BitmapText, Text, RenderLayer, extensions, CullerPlugin, Sprite, Texture } from 'pixi.js';
 import { reasonMessage } from '../store/part-compare';
 import { Viewport } from 'pixi-viewport';
-import type { BoardData, Point, Part } from '../parsers';
+import type { BoardData, Point, Part, Net } from '../parsers';
 import { pinDisplayId } from '../parsers/types';
 import { boardStore } from '../store/board-store';
 import type { SelectionState, NetLineMode } from '../store/board-store';
@@ -78,9 +78,12 @@ import { obdNetIndex, obdBoardNumberFor, obdStore } from '../store/obd-store';
 import { primaryDiodeReading, boardHasDiodeData, formatDiode } from '../store/diode-readings';
 import { stepExpApproach, ZOOM_TWEEN_RATE } from './smooth-zoom';
 import { boardEditStore } from '../store/board-edit-store';
+import { NetGeomCache, objectId } from './net-geom-cache';
 
 // Alias for local use — all colour references go through board-scene.ts
 const COLORS = BOARD_COLORS;
+/** See BoardRenderer.memberGfx. */
+const MEMBER_BUCKETS = 16;
 
 /** How long a board tab may stay hidden before its GPU context + scene graph
  *  are released (deep-pause). Long enough that flipping between a couple of
@@ -424,6 +427,36 @@ export class BoardRenderer {
   private soloDrawn: RouteCopper | null = null;
   private lastSoloPaintScale = 0;
   private butterflyPrimarySelGfx!: Graphics;
+  /** The lit nets' geometry — member part outlines (`memberGfx`) and the
+   *  pins, glows, traces and vias (`netGeomGfx`), each with a butterfly-bottom
+   *  twin. Children of selectionGfx / butterflySelectionGfx, under the
+   *  primary outline. Their contexts are kept while the key of what they
+   *  depend on holds, and the last few are cached: a lit GND on a big board
+   *  is 35 000–200 000 shapes, and PixiJS re-triangulates a Graphics every
+   *  time it is redrawn — 0.2 s on a desktop and seconds on a tablet for each
+   *  rotate, side switch or pin click while the net stayed lit (2026-12-25).
+   *  See `NetGeomCache` below. */
+  /** Member outlines are split into MEMBER_BUCKETS layers by part index:
+   *  a click on another part of the lit net redraws only the buckets of the
+   *  part that was selected and the one that is now (each leaves its own
+   *  selected part out of the outlines). */
+  private memberGfx: Graphics[] = [];
+  private memberBotGfx: Graphics[] = [];
+  private memberCache: NetGeomCache[] = [];
+  private netGeomGfx!: Graphics;
+  private netGeomBotGfx!: Graphics;
+  /** The primary net's traces and vias: they do not depend on which side
+   *  is shown, so a Top/Bottom switch keeps them. Top root only (copper is
+   *  hidden in Butterfly); `routeBotGfx` exists to satisfy the cache's pair. */
+  private routeGfx!: Graphics;
+  private routeBotGfx!: Graphics;
+  /** The primary net's vias, apart from its traces: their colour follows the
+   *  selected part's layer, so a click redraws these and not the traces. */
+  private viaGfx!: Graphics;
+  private viaBotGfx!: Graphics;
+  private viaCache = new NetGeomCache(3);
+  private netGeomCache = new NetGeomCache(3);
+  private routeCache = new NetGeomCache(3);
   private netDimGfx!: Graphics;
   /** Container for part-name labels drawn above the net-dim overlay */
   private netLabelLayer!: Container;
@@ -1762,6 +1795,7 @@ export class BoardRenderer {
     this.soloGfx = new Graphics();
     this.soloGfx.eventMode = 'none';
     this.selectionGfx.addChildAt(this.soloGfx, 0);
+    this.createNetGeomLayers();
     this.netDimGfx = new Graphics();
     this.netDimGfx.zIndex = 10;
     this.netDimGfx.eventMode = 'none';
@@ -1773,6 +1807,7 @@ export class BoardRenderer {
     this.butterflyPrimarySelGfx = new Graphics();
     this.butterflyPrimarySelGfx.eventMode = 'none';
     this.butterflySelectionGfx.addChild(this.butterflyPrimarySelGfx);
+    this.attachNetGeomBotLayers();
     this.butterflyDimGfx = new Graphics();
     this.butterflyDimGfx.eventMode = 'none';
     this.netLinesGfx = new Graphics();
@@ -1964,6 +1999,7 @@ export class BoardRenderer {
     this.soloGfx = new Graphics();
     this.soloGfx.eventMode = 'none';
     this.selectionGfx.addChildAt(this.soloGfx, 0);
+    this.createNetGeomLayers();
     this.netDimGfx = new Graphics();
     this.netDimGfx.zIndex = 10;
     this.netDimGfx.eventMode = 'none';
@@ -1975,6 +2011,7 @@ export class BoardRenderer {
     this.butterflyPrimarySelGfx = new Graphics();
     this.butterflyPrimarySelGfx.eventMode = 'none';
     this.butterflySelectionGfx.addChild(this.butterflyPrimarySelGfx);
+    this.attachNetGeomBotLayers();
     this.butterflyDimGfx = new Graphics();
     this.butterflyDimGfx.eventMode = 'none';
     this.netLinesGfx = new Graphics();
@@ -3797,6 +3834,7 @@ export class BoardRenderer {
     this.discoHaloDirty = false;
     this.netLabelLayer.removeChildren();
     this.selectionGfx.clear();
+    this.resetNetGeom();
   }
 
   private invalidateAllScenes() {
@@ -3835,6 +3873,8 @@ export class BoardRenderer {
       this.butterflySelectionGfx.clear();
       this.butterflyDimGfx.clear();
     }
+    // The kept lit-net drawings were built from this scene's pad shapes.
+    this.clearNetGeom();
 
     for (const [, scene] of this.sceneCache) {
       if (scene.butterflyRoot) {
@@ -5782,6 +5822,56 @@ export class BoardRenderer {
     this.netLabelPoolIdx++;
   }
 
+  /** Make the four lit-net layers (see `memberGfx`) and hang the top pair
+   *  in selectionGfx between the route view and the primary outline. Run
+   *  wherever selectionGfx is made; any drawings kept for the old ones are
+   *  dropped. */
+  private createNetGeomLayers(): void {
+    this.memberGfx = Array.from({ length: MEMBER_BUCKETS }, () => new Graphics());
+    this.memberBotGfx = Array.from({ length: MEMBER_BUCKETS }, () => new Graphics());
+    this.netGeomGfx = new Graphics();
+    this.netGeomBotGfx = new Graphics();
+    this.routeGfx = new Graphics();
+    this.routeBotGfx = new Graphics();
+    this.viaGfx = new Graphics();
+    this.viaBotGfx = new Graphics();
+    for (const g of [...this.memberGfx, ...this.memberBotGfx, this.netGeomGfx, this.netGeomBotGfx, this.routeGfx, this.routeBotGfx, this.viaGfx, this.viaBotGfx]) g.eventMode = 'none';
+    // Order inside selectionGfx: soloGfx, memberGfx[…], netGeomGfx, routeGfx, viaGfx, primarySelGfx.
+    let at = 1;
+    for (const g of this.memberGfx) this.selectionGfx.addChildAt(g, at++);
+    this.selectionGfx.addChildAt(this.netGeomGfx, at++);
+    this.selectionGfx.addChildAt(this.routeGfx, at++);
+    this.selectionGfx.addChildAt(this.viaGfx, at++);
+    this.memberCache = Array.from({ length: MEMBER_BUCKETS }, () => new NetGeomCache(3));
+    this.netGeomCache = new NetGeomCache(3);
+    this.routeCache = new NetGeomCache(3);
+    this.viaCache = new NetGeomCache(3);
+  }
+
+  /** The bottom pair goes into butterflySelectionGfx under its primary outline. */
+  private attachNetGeomBotLayers(): void {
+    let at = 0;
+    for (const g of this.memberBotGfx) this.butterflySelectionGfx.addChildAt(g, at++);
+    this.butterflySelectionGfx.addChildAt(this.netGeomBotGfx, at++);
+  }
+
+  /** Stop showing the lit-net drawings (they stay cached). For the sites that
+   *  clear selectionGfx outside renderSelection. */
+  private resetNetGeom(): void {
+    this.memberCache.forEach((c, b) => c.reset(this.memberGfx[b], this.memberBotGfx[b]));
+    this.netGeomCache.reset(this.netGeomGfx, this.netGeomBotGfx);
+    this.routeCache.reset(this.routeGfx, this.routeBotGfx);
+    this.viaCache.reset(this.viaGfx, this.viaBotGfx);
+  }
+
+  /** Free every kept lit-net drawing: the scene they were built against is gone. */
+  private clearNetGeom(): void {
+    this.memberCache.forEach((c, b) => c.clear(this.memberGfx[b], this.memberBotGfx[b]));
+    this.netGeomCache.clear(this.netGeomGfx, this.netGeomBotGfx);
+    this.routeCache.clear(this.routeGfx, this.routeBotGfx);
+    this.viaCache.clear(this.viaGfx, this.viaBotGfx);
+  }
+
   /** Draw (only) the primary selection outline into its child Graphics. One
    *  polygon — cheap enough to redraw on every frame whose zoom changed (the
    *  outline's padding and stroke are zoom-dependent, selectionOutlineWorld)
@@ -5906,7 +5996,7 @@ export class BoardRenderer {
     this.discoHaloGfx.clear();
     this.discoHaloParts = new Set();
     this.discoHaloDirty = false;
-    if (!this.board) return;
+    if (!this.board) { this.resetNetGeom(); return; }
 
     const s = renderSettingsStore.settings;
     const sel = boardStore.selection;
@@ -6131,8 +6221,8 @@ export class BoardRenderer {
     const seenParts = new Set<number>();
     const ghostPartIndices: number[] = [];
     const seenGhosts = new Set<number>();
-    const topPartOutlines: (() => void)[] = [];
-    const botPartOutlines: (() => void)[] = [];
+    const topPartOutlines: (() => void)[][] = Array.from({ length: MEMBER_BUCKETS }, () => []);
+    const botPartOutlines: (() => void)[][] = Array.from({ length: MEMBER_BUCKETS }, () => []);
     const topByColor = new Map<number, (() => void)[]>();
     const botByColor = new Map<number, (() => void)[]>();
     // Highlight glow draw fns, grouped by glow color so adjacent nets render
@@ -6157,6 +6247,49 @@ export class BoardRenderer {
     // Dim/spotlight machinery, however, stays tied to a real selection — a
     // bare multi-select shouldn't dim the whole board.
     const dimForHighlight = showDim && !!primaryNet;
+
+    // ── Lit-net drawings: kept while nothing they depend on changes ──────
+    // Member outlines depend on the selected part (it is left out of them);
+    // pins, glows, traces and vias do not, except through the via colour
+    // (the selected part's layer) and, without halos, the clicked pin. Not in
+    // either key, on purpose: rotation, mirror, the flip axis — the drawings
+    // live in board space under scene.root and turn with it.
+    const drawMember: boolean[] = new Array(MEMBER_BUCKETS).fill(false);
+    let drawGeom = false;
+    let drawRoute = false;
+    let drawVias = false;
+    if (activeNets.length === 0) {
+      this.resetNetGeom();
+    } else {
+      const traceLit = !solo && !!this.board.traces && this.board.traces.length > 0 && boardStore.showTraces && !this.copperHidden;
+      const selPartForKey = sel.partIndex !== null ? this.board.parts[sel.partIndex] : null;
+      const base = [
+        objectId(this.board), objectId(this.activeScene), objectId(s), themeStore.activeTheme().id,
+        activeNets.map((n) => `${n.name}=${n.glowColor}`).join(','),
+        dimForHighlight ? 1 : 0, butterfly ? 1 : 0, this.isTopVisible ? 1 : 0, this.isBottomVisible ? 1 : 0,
+        boardStore.showPads ? 1 : 0, COLORS.netHighlight, BOARD_COLORS.labelPin, COLORS.pin1,
+      ].join('|');
+      const geomKey = `${base}|${s.showSelectionHalo ? 'h' : `s${sel.partIndex ?? -1}:${sel.pinIndex ?? -1}`}`;
+      // Traces and vias: the primary net only, whichever side is shown.
+      const copperKey = [
+        objectId(this.board), objectId(this.activeScene), primaryNet ?? '', solo ? 'solo' : '',
+        this.copperHidden ? 'x' : '', COLORS.netHighlight, boardStore.layerStates.map((l) => l.color).join(','),
+      ].join('|');
+      const routeKey = `${copperKey}|${traceLit ? 't' : '-'}`;
+      const viaKey = `${copperKey}|v${selPartForKey?.layer ?? -1}`;
+      const selBucket = sel.partIndex !== null ? sel.partIndex % MEMBER_BUCKETS : -1;
+      for (let b = 0; b < MEMBER_BUCKETS; b++) {
+        const memberKey = `${base}|p${b === selBucket ? sel.partIndex : -1}`;
+        drawMember[b] = this.memberCache[b].acquire(memberKey, this.memberGfx[b], this.memberBotGfx[b]);
+      }
+      drawGeom = this.netGeomCache.acquire(geomKey, this.netGeomGfx, this.netGeomBotGfx);
+      drawRoute = this.routeCache.acquire(routeKey, this.routeGfx, this.routeBotGfx);
+      drawVias = this.viaCache.acquire(viaKey, this.viaGfx, this.viaBotGfx);
+    }
+    const memberFor = (part: { side: string }, b: number) =>
+      butterfly && part.side === 'bottom' ? this.memberBotGfx[b] : this.memberGfx[b];
+    const geomFor = (part: { side: string }) =>
+      butterfly && part.side === 'bottom' ? this.netGeomBotGfx : this.netGeomGfx;
     if (activeNets.length > 0) {
       // ── Dim overlay (once per frame, not per-net) ─────────────────────
       if (dimForHighlight) {
@@ -6176,7 +6309,7 @@ export class BoardRenderer {
 
       // ── Per-net highlight loop ───────────────────────────────────────
       for (const { name: netName, glowColor } of activeNets) {
-        const net = this.board.nets.get(netName);
+        const net: Net | undefined = this.board.nets.get(netName);
         if (!net) continue;
 
         const netUpper = netName.toUpperCase();
@@ -6204,9 +6337,11 @@ export class BoardRenderer {
             // white accent (see the `sel.partIndex` block), so keep it OUT of the
             // muted net-member batch — otherwise it gets both treatments. (#23)
             if (ref.partIndex === sel.partIndex) continue;
-            const gfx = gfxFor(part);
-            const isBot = gfx === this.butterflySelectionGfx;
-            const outlines = isBot ? botPartOutlines : topPartOutlines;
+            const bucket = ref.partIndex % MEMBER_BUCKETS;
+            if (!drawMember[bucket]) continue;
+            const gfx = memberFor(part, bucket);
+            const isBot = gfx === this.memberBotGfx[bucket];
+            const outlines = (isBot ? botPartOutlines : topPartOutlines)[bucket];
             outlines.push(() => emitPartOutlineShape(gfx, part, s, s.selectionPadding));
           }
         }
@@ -6228,8 +6363,8 @@ export class BoardRenderer {
           const pin = part?.pins[ref.pinIndex];
           if (!pin || !part || !this.isPartVisible(part)) continue;
 
-          const gfx = gfxFor(part);
-          const isBotGfx = gfx === this.butterflySelectionGfx;
+          const gfx = geomFor(part);
+          const isBotGfx = gfx === this.netGeomBotGfx;
 
           const isPin1 = ref.pinIndex === 0 && part.pins.length > 2;
           const pinColor = (isPin1 && s.showPin1Marker) ? COLORS.pin1 : pinColorFor(pin.net, pin.side);
@@ -6334,15 +6469,19 @@ export class BoardRenderer {
       // above), not from dimming the members. (#23)
       const memberWidth = s.selectionWidth;
       const memberStrokeAlpha = 0.85;
-      for (const fn of topPartOutlines) fn();
-      if (topPartOutlines.length > 0) {
-        this.selectionGfx.fill({ color: BOARD_COLORS.labelPin, alpha: s.selectionFillAlpha });
-        this.selectionGfx.stroke({ width: memberWidth, color: COLORS.netHighlight, alpha: memberStrokeAlpha });
-      }
-      for (const fn of botPartOutlines) fn();
-      if (botPartOutlines.length > 0) {
-        this.butterflySelectionGfx.fill({ color: BOARD_COLORS.labelPin, alpha: s.selectionFillAlpha });
-        this.butterflySelectionGfx.stroke({ width: memberWidth, color: COLORS.netHighlight, alpha: memberStrokeAlpha });
+      for (let b = 0; b < MEMBER_BUCKETS; b++) {
+        if (!drawMember[b]) continue;
+        const top = topPartOutlines[b], bot = botPartOutlines[b];
+        for (const fn of top) fn();
+        if (top.length > 0) {
+          this.memberGfx[b].fill({ color: BOARD_COLORS.labelPin, alpha: s.selectionFillAlpha });
+          this.memberGfx[b].stroke({ width: memberWidth, color: COLORS.netHighlight, alpha: memberStrokeAlpha });
+        }
+        for (const fn of bot) fn();
+        if (bot.length > 0) {
+          this.memberBotGfx[b].fill({ color: BOARD_COLORS.labelPin, alpha: s.selectionFillAlpha });
+          this.memberBotGfx[b].stroke({ width: memberWidth, color: COLORS.netHighlight, alpha: memberStrokeAlpha });
+        }
       }
 
       // Re-clone affected labels above the dim overlay.
@@ -6406,8 +6545,10 @@ export class BoardRenderer {
             gfx.fill({ color: ink, alpha: 1 });
           }
         };
-        pass(this.selectionGfx, litTop);
-        pass(this.butterflySelectionGfx, litBot);
+        if (drawGeom) {
+          pass(this.netGeomGfx, litTop);
+          pass(this.netGeomBotGfx, litBot);
+        }
         // Ink-filled pins: their labels must read against the ink, not the pin
         // colour they were built against. The overlay reads `inkedPins`; on the
         // BitmapText path only the selected part's raised labels sit above the
@@ -6434,13 +6575,15 @@ export class BoardRenderer {
       }
 
       // Pin redraws above dim, grouped by pin color (full alpha).
-      for (const [color, fns] of topByColor) {
-        for (const fn of fns) fn();
-        this.selectionGfx.fill({ color, alpha: 1.0 });
-      }
-      for (const [color, fns] of botByColor) {
-        for (const fn of fns) fn();
-        this.butterflySelectionGfx.fill({ color, alpha: 1.0 });
+      if (drawGeom) {
+        for (const [color, fns] of topByColor) {
+          for (const fn of fns) fn();
+          this.netGeomGfx.fill({ color, alpha: 1.0 });
+        }
+        for (const [color, fns] of botByColor) {
+          for (const fn of fns) fn();
+          this.netGeomBotGfx.fill({ color, alpha: 1.0 });
+        }
       }
 
       // Highlight glow on top, per glow color (yellow for primary, bluish
@@ -6450,19 +6593,21 @@ export class BoardRenderer {
       // top of selectionGfx, so it carries the "highlighted" cue past the
       // label coverage on dense BGA rails.
       const ringW = s.selectionWidth * 0.6;
-      for (const [glowColor, fns] of topHighlightsByColor) {
-        for (const fn of fns) fn();
-        this.selectionGfx.fill({ color: glowColor, alpha: s.netHighlightAlpha });
-        this.selectionGfx.stroke({ width: ringW, color: glowColor, alpha: 0.95 });
-      }
-      for (const [glowColor, fns] of botHighlightsByColor) {
-        for (const fn of fns) fn();
-        this.butterflySelectionGfx.fill({ color: glowColor, alpha: s.netHighlightAlpha });
-        this.butterflySelectionGfx.stroke({ width: ringW, color: glowColor, alpha: 0.95 });
+      if (drawGeom) {
+        for (const [glowColor, fns] of topHighlightsByColor) {
+          for (const fn of fns) fn();
+          this.netGeomGfx.fill({ color: glowColor, alpha: s.netHighlightAlpha });
+          this.netGeomGfx.stroke({ width: ringW, color: glowColor, alpha: 0.95 });
+        }
+        for (const [glowColor, fns] of botHighlightsByColor) {
+          for (const fn of fns) fn();
+          this.netGeomBotGfx.fill({ color: glowColor, alpha: s.netHighlightAlpha });
+          this.netGeomBotGfx.stroke({ width: ringW, color: glowColor, alpha: 0.95 });
+        }
       }
 
       // ── Trace highlight (PRIMARY net only) ───────────────────────────
-      if (!solo && primaryNet && this.board.traces && this.board.traces.length > 0 && boardStore.showTraces && !this.copperHidden) {
+      if (drawRoute && !solo && primaryNet && this.board.traces && this.board.traces.length > 0 && boardStore.showTraces && !this.copperHidden) {
         const netName = primaryNet;
         const { layerStates } = boardStore;
         const traceByColor = new Map<number, { sx: number; sy: number; ex: number; ey: number }[]>();
@@ -6477,11 +6622,18 @@ export class BoardRenderer {
           arr.push({ sx: t.start.x, sy: t.start.y, ex: t.end.x, ey: t.end.y });
         }
         for (const [c, segs] of traceByColor) {
+          // A segment that starts where the last one ended continues its
+          // polyline: one round join there instead of two round caps — half
+          // the triangles PixiJS builds for a routed net, and no doubled
+          // alpha where two caps used to overlap. Files list a route's
+          // segments in order, so most of a net chains.
+          let lx = NaN, ly = NaN;
           for (const s2 of segs) {
-            this.selectionGfx.moveTo(s2.sx, s2.sy);
-            this.selectionGfx.lineTo(s2.ex, s2.ey);
+            if (s2.sx !== lx || s2.sy !== ly) this.routeGfx.moveTo(s2.sx, s2.sy);
+            this.routeGfx.lineTo(s2.ex, s2.ey);
+            lx = s2.ex; ly = s2.ey;
           }
-          this.selectionGfx.stroke({ width: 3, color: c as number & 0xffffff, alpha: 0.9, join: 'round', cap: 'round' });
+          this.routeGfx.stroke({ width: 3, color: c as number & 0xffffff, alpha: 0.9, join: 'round', cap: 'round' });
         }
       }
 
@@ -6489,7 +6641,7 @@ export class BoardRenderer {
       // Marked whether or not the via layer is shown: they are where the lit
       // route changes layer, and without them a multi-layer net reads as
       // disconnected pieces (2026-12-12, 820-02098 Net1357).
-      if (!solo && primaryNet && this.board.vias && this.board.vias.length > 0 && !this.copperHidden && this.activeScene) {
+      if (drawVias && !solo && primaryNet && this.board.vias && this.board.vias.length > 0 && !this.copperHidden && this.activeScene) {
         const netName = primaryNet;
         const { layerStates } = boardStore;
         const connMap = this.activeScene.viaConnectedLayers;
@@ -6524,11 +6676,11 @@ export class BoardRenderer {
         }
         for (const [c, positions] of byColor) {
           for (const { x, y } of positions) {
-            this.selectionGfx.moveTo(x - 12, y).lineTo(x + 12, y);
-            this.selectionGfx.moveTo(x, y - 12).lineTo(x, y + 12);
-            this.selectionGfx.circle(x, y, 10);
+            this.viaGfx.moveTo(x - 12, y).lineTo(x + 12, y);
+            this.viaGfx.moveTo(x, y - 12).lineTo(x, y + 12);
+            this.viaGfx.circle(x, y, 10);
           }
-          this.selectionGfx.stroke({ width: 2.5, color: c as number & 0xffffff, alpha: 0.95 });
+          this.viaGfx.stroke({ width: 2.5, color: c as number & 0xffffff, alpha: 0.95 });
         }
       }
 
@@ -9152,6 +9304,7 @@ export class BoardRenderer {
       try { this.netDimGfx?.clear(); } catch { /* ignore */ }
       try { this.netLabelLayer?.removeChildren(); } catch { /* ignore */ }
       try { this.selectionGfx?.clear(); } catch { /* ignore */ }
+      try { if (this.netGeomGfx) this.clearNetGeom(); } catch { /* ignore */ }
       try { this.netLinesGfx?.clear(); } catch { /* ignore */ }
       this.stopTicker();
     }
