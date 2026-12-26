@@ -10895,3 +10895,14 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .library-workspace-tree-label:focus-visible, .library-workspace-tree-toggle:focus-visible {
   outline: 1px solid var(--accent); outline-offset: -1px;
 }
+
+
+.library-workspace-type-summary {
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 8px;
+  border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 10px;
+}
+.library-workspace-type-summary span {
+  padding: 3px 6px; border: 1px solid var(--border); border-radius: 10px;
+  white-space: nowrap;
+}
+.library-workspace-match-reason { color: var(--accent-text); font-size: 9px; }
