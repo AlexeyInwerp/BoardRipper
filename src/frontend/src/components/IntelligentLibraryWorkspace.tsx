@@ -1,0 +1,149 @@
+import { useMemo, useState } from 'react';
+import { useDatabank } from '../hooks/useDatabank';
+import { databankStore, type DatabankFile, type FolderNode } from '../store/databank-store';
+import { findExactPartWorkspaceMatches } from '../store/part-workspace';
+import { openLibraryFileById } from '../store/file-actions';
+import { LibraryAssetViewer } from './LibraryAssetViewer';
+
+type Props = { searchFilter?: string };
+
+function FolderBranch({ node, selectedPath, onSelect, depth = 0 }: {
+  node: FolderNode; selectedPath: string; onSelect: (path: string) => void; depth?: number;
+}) {
+  return (
+    <>
+      <button type="button" className={`library-workspace-tree-row${selectedPath === node.path ? ' selected' : ''}`}
+        style={{ paddingLeft: 10 + depth * 14 }} onClick={() => onSelect(node.path)}
+        title={node.path}>
+        <span aria-hidden="true">{node.children?.length ? '▸' : '📁'}</span>
+        <span>{node.name || 'Library root'}</span>
+      </button>
+      {(node.children ?? []).map(child => <FolderBranch key={child.path} node={child}
+        selectedPath={selectedPath} onSelect={onSelect} depth={depth + 1} />)}
+    </>
+  );
+}
+
+function fileKindLabel(file: DatabankFile): string {
+  if (file.file_type === 'board') return 'BoardView';
+  if (file.file_type === 'pdf') return 'Schematic / PDF';
+  if (file.file_type === 'bios') return 'BIOS';
+  if (file.file_type === 'image') return 'Reference Image';
+  return file.file_type;
+}
+
+/** Three-pane Explorer built on the existing authorized databank store. */
+export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
+  const { files, folderTree, filesVersion, selectedFileId, selectedFileDetail } = useDatabank();
+  const [folderPath, setFolderPath] = useState('');
+  const [partQuery, setPartQuery] = useState('');
+  const [selectedType, setSelectedType] = useState('all');
+  const [asset, setAsset] = useState<{ file: File; kind: 'bios' | 'image' } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const matches = useMemo(() => findExactPartWorkspaceMatches(partQuery, files), [partQuery, filesVersion]);
+  const matchedIds = useMemo(() => new Set(matches.map(match => match.file.id)), [matches]);
+  const visibleFiles = useMemo(() => {
+    const q = searchFilter.trim().toLowerCase();
+    return files.filter(file => {
+      const inFolder = !folderPath || file.path === folderPath || file.path.startsWith(folderPath + '/');
+      const inPart = !partQuery.trim() || matchedIds.has(file.id);
+      const inType = selectedType === 'all' || file.file_type === selectedType;
+      const inText = !q || file.filename.toLowerCase().includes(q) || file.path.toLowerCase().includes(q);
+      return inFolder && inPart && inType && inText;
+    }).sort((a, b) => a.filename.localeCompare(b.filename) || a.id - b.id);
+  }, [files, filesVersion, folderPath, partQuery, matchedIds, selectedType, searchFilter]);
+
+  const selected = selectedFileDetail ?? files.find(file => file.id === selectedFileId) ?? null;
+
+  const selectFile = async (file: DatabankFile) => {
+    databankStore.selectFile(file.id);
+    setError('');
+    await databankStore.fetchFileDetail(file.id).catch(err => setError(err instanceof Error ? err.message : String(err)));
+  };
+
+  const previewAsset = async () => {
+    if (!selected || (selected.file_type !== 'bios' && selected.file_type !== 'image')) return;
+    setBusy(true); setError('');
+    try {
+      const file = await databankStore.fetchFileBuffer(selected);
+      setAsset({ file, kind: selected.file_type });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally { setBusy(false); }
+  };
+
+  const openSelected = async () => {
+    if (!selected) return;
+    setBusy(true); setError('');
+    try {
+      await openLibraryFileById(selected.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="library-workspace" data-testid="intelligent-library-workspace">
+      {asset && <LibraryAssetViewer file={asset.file} kind={asset.kind} onClose={() => setAsset(null)} />}
+      <aside className="library-workspace-pane library-workspace-folders" aria-label="Folder Tree">
+        <header className="library-workspace-pane-head"><strong>Folder Tree</strong><span>{folderTree ? 'Indexed folders' : 'Library'}</span></header>
+        <button type="button" className={`library-workspace-tree-row${folderPath === '' ? ' selected' : ''}`} onClick={() => setFolderPath('')}>▣ All folders</button>
+        {folderTree && <FolderBranch node={folderTree} selectedPath={folderPath} onSelect={setFolderPath} />}
+        {!folderTree && <p className="library-workspace-muted">Folder tree is not available in this storage mode.</p>}
+      </aside>
+
+      <section className="library-workspace-pane library-workspace-files" aria-label="File List">
+        <header className="library-workspace-pane-head"><strong>File List</strong><span>{visibleFiles.length} files</span></header>
+        <div className="library-workspace-controls">
+          <input aria-label="Match Part Number" placeholder="Enter Part Number (e.g. 48.4WQ02.001)"
+            value={partQuery} onChange={e => setPartQuery(e.target.value)} />
+          <select aria-label="File type filter" value={selectedType} onChange={e => setSelectedType(e.target.value)}>
+            <option value="all">All types</option><option value="board">BoardView</option>
+            <option value="pdf">Schematic / PDF</option><option value="bios">BIOS</option><option value="image">Reference Image</option>
+          </select>
+        </div>
+        {partQuery.trim() && <div className="library-workspace-match-note">{matches.length} exact matches · fuzzy matches are not auto-selected</div>}
+        <div className="library-workspace-file-list">
+          {visibleFiles.map(file => (
+            <button type="button" key={file.id} className={`library-workspace-file-row${selectedFileId === file.id ? ' selected' : ''}`}
+              onClick={() => void selectFile(file)} onDoubleClick={() => void openLibraryFileById(file.id)}
+              title={file.path}>
+              <span className="library-workspace-file-type">{file.file_type === 'board' ? 'B' : file.file_type === 'pdf' ? 'PDF' : file.file_type === 'bios' ? 'BIOS' : 'IMG'}</span>
+              <span className="library-workspace-file-name">{file.filename}<small>{fileKindLabel(file)} · {file.path}</small></span>
+              <span className="library-workspace-file-size">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+            </button>
+          ))}
+          {visibleFiles.length === 0 && <p className="library-workspace-muted">No files match this selection.</p>}
+        </div>
+      </section>
+
+      <aside className="library-workspace-pane library-workspace-preview" aria-label="Preview and Details">
+        <header className="library-workspace-pane-head"><strong>Preview / Details</strong><span>Read-only</span></header>
+        {!selected ? <p className="library-workspace-muted">Select a file to inspect its details.</p> : (
+          <div className="library-workspace-detail">
+            <strong className="library-workspace-selected-name">{selected.filename}</strong>
+            <dl>
+              <dt>Type</dt><dd>{fileKindLabel(selected)}</dd>
+              <dt>Part / Board No.</dt><dd>{selected.board_number || '—'}</dd>
+              <dt>Manufacturer</dt><dd>{selected.manufacturer || selected.board_manufacturer || '—'}</dd>
+              <dt>Model</dt><dd>{selected.model || '—'}</dd>
+              <dt>Format</dt><dd>{selected.format_id || selected.extension || '—'}</dd>
+              <dt>Size</dt><dd>{(selected.size / 1024 / 1024).toFixed(2)} MB</dd>
+              <dt>Path</dt><dd className="library-workspace-path">{selected.path}</dd>
+              {selectedFileDetail?.bindings?.length ? <><dt>Linked files</dt><dd>{selectedFileDetail.bindings.length}</dd></> : null}
+            </dl>
+            <div className="library-workspace-actions">
+              {(selected.file_type === 'board' || selected.file_type === 'pdf') &&
+                <button type="button" onClick={() => void openSelected()} disabled={busy}>Open in Viewer</button>}
+              {(selected.file_type === 'bios' || selected.file_type === 'image') &&
+                <button type="button" onClick={() => void previewAsset()} disabled={busy}>{busy ? 'Loading…' : selected.file_type === 'bios' ? 'Preview BIOS (read-only)' : 'Preview Image'}</button>}
+            </div>
+            {error && <p role="alert" className="library-workspace-error">{error}</p>}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
