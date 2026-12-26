@@ -14,13 +14,9 @@ export function normalizePartNumber(value: string): string {
   return value.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-function filenameTokens(filename: string): Set<string> {
+function filenameMatchesPartNumber(filename: string, key: string): boolean {
   const base = filename.replace(/\\.[^.]+$/, '');
-  return new Set(
-    base.split(/[^A-Z0-9]+/i)
-      .map(normalizePartNumber)
-      .filter(token => token.length >= 4),
-  );
+  return normalizePartNumber(base) === key;
 }
 
 /**
@@ -39,12 +35,12 @@ export function findExactPartWorkspaceMatches(
   for (const file of files) {
     const boardNumber = normalizePartNumber(file.board_number || '');
     const model = normalizePartNumber(file.model || '');
-    const tokens = filenameTokens(file.filename);
+
     let reason: PartMatchReason | null = null;
 
     if (boardNumber && boardNumber === key) reason = 'exact_board_number';
     else if (model && model === key) reason = 'exact_model';
-    else if (tokens.has(key)) reason = 'exact_filename_token';
+    else if (filenameMatchesPartNumber(file.filename, key)) reason = 'exact_filename_token';
 
     if (reason) matches.push({ file, reason });
   }
