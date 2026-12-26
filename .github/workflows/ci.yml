@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feature/dtit-central-lan-p0', 'feature/dtit-lan-only-50plus', 'feature/dtit-lan6-health-dashboard']
+    branches: [main, 'feature/dtit-central-lan-p0', 'feature/dtit-lan-only-50plus', 'feature/dtit-lan6-health-dashboard', 'feature/intelligent-library-workspace-v1']
   pull_request:
     branches: [main, 'feature/dtit-lan-only-50plus']
 
