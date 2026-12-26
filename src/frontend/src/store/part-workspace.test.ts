@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import type { DatabankFile } from './databank-store';
+import { findExactPartWorkspaceMatches, normalizePartNumber } from './part-workspace';
+
+function file(overrides: Partial<DatabankFile>): DatabankFile {
+  return {
+    id: 1, path: 'Lenovo/48.4WQ02.001/board.brd', filename: 'board.brd',
+    extension: '.brd', file_type: 'board', size: 10, mod_time: 1, scan_time: 1,
+    board_number: '', manufacturer: '', model: '', format_id: '', part_count: null,
+    net_count: null, donor_pool: false, has_preview: false, board_manufacturer: '',
+    resolution_status: '', ...overrides,
+  };
+}
+
+describe('Part Number workspace matching', () => {
+  it('normalizes punctuation and case without changing the source value', () => {
+    expect(normalizePartNumber('48.4WQ02-001')).toBe('484WQ02001');
+  });
+
+  it('matches exact board metadata and reports the reason', () => {
+    const row = file({ id: 2, board_number: '48.4WQ02.001' });
+    expect(findExactPartWorkspaceMatches('48.4WQ02.001', [row])).toEqual([
+      { file: row, reason: 'exact_board_number' },
+    ]);
+  });
+
+  it('matches an exact filename token, not a substring', () => {
+    const exact = file({ id: 3, filename: '48.4WQ02.001.pdf', path: 'a/48.4WQ02.001.pdf', file_type: 'pdf' });
+    const partial = file({ id: 4, filename: '48.4WQ02.001-revB.pdf', path: 'b/48.4WQ02.001-revB.pdf', file_type: 'pdf' });
+    expect(findExactPartWorkspaceMatches('48.4WQ02.001', [exact, partial]).map(x => x.file.id)).toEqual([3]);
+  });
+
+  it('does not match on manufacturer alone or silently include fuzzy candidates', () => {
+    const unrelated = file({ id: 5, manufacturer: 'Lenovo', filename: 'G480-schematic.pdf' });
+    expect(findExactPartWorkspaceMatches('48.4WQ02.001', [unrelated])).toEqual([]);
+  });
+
+  it('returns deterministic path order', () => {
+    const z = file({ id: 9, path: 'z/48.4WQ02.001.pdf', filename: '48.4WQ02.001.pdf' });
+    const a = file({ id: 8, path: 'a/48.4WQ02.001.brd', filename: '48.4WQ02.001.brd' });
+    expect(findExactPartWorkspaceMatches('48.4WQ02.001', [z, a]).map(x => x.file.id)).toEqual([8, 9]);
+  });
+});
