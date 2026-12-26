@@ -15,8 +15,11 @@ export function normalizePartNumber(value: string): string {
 }
 
 function filenameMatchesPartNumber(filename: string, key: string): boolean {
-  const base = filename.replace(/\.[^.]+$/, '');
-  return normalizePartNumber(base) === key;
+  const base = filename.replace(/\.[^.]+$/, '').normalize('NFKC').toUpperCase();
+  // Permit punctuation inside the identifier (48.4WQ02.001) and separators
+  // around it (Dell_48.4WQ02.001_schematic), but never substring matches.
+  const identifier = key.split('').join('[^A-Z0-9]*');
+  return new RegExp(`(?:^|[^A-Z0-9])${identifier}(?:[^A-Z0-9]|$)`).test(base);
 }
 
 /**
