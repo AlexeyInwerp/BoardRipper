@@ -30,6 +30,12 @@ describe('Part Number workspace matching', () => {
     expect(findExactPartWorkspaceMatches('48.4WQ02.001', [exact, partial]).map(x => x.file.id)).toEqual([3]);
   });
 
+  it('matches an identifier embedded as a delimited filename token', () => {
+    const schematic = file({ id: 6, filename: 'Dell_48.4WQ02.001_schematic.pdf', path: 'Lenovo/48.4WQ02.001/Dell_48.4WQ02.001_schematic.pdf', file_type: 'pdf' });
+    const embedded = file({ id: 7, filename: 'DellX48.4WQ02.001.pdf', path: 'x/DellX48.4WQ02.001.pdf', file_type: 'pdf' });
+    expect(findExactPartWorkspaceMatches('48.4WQ02.001', [schematic, embedded]).map(x => x.file.id)).toEqual([6]);
+  });
+
   it('does not match on manufacturer alone or silently include fuzzy candidates', () => {
     const unrelated = file({ id: 5, manufacturer: 'Lenovo', filename: 'G480-schematic.pdf' });
     expect(findExactPartWorkspaceMatches('48.4WQ02.001', [unrelated])).toEqual([]);
