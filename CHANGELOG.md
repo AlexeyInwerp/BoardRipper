@@ -1,9 +1,19 @@
 # BoardRipper changelog
 
-## Unreleased
+## v0.58.2 — 2026-12-26
 
 ### Fixed
 
+- **GenCAD boards show their copper pours.** Exporters write each pour as its
+  outline, and those outlines were read as hundreds of thousands of thin
+  traces: no fill showed, and lighting a big net such as FBVDDQ on an RTX 4090
+  board froze the app for seconds. They are now real pours with their
+  clearance holes (*Copper fills* in the Layers tab, and in 3D with *Copper
+  layers*). The RTX 4090 board goes from 515,390 traces to 24,901 plus 6,906
+  pours, and lighting FBVDDQ takes a fraction of a second.
+- **3D view: vias show by default**, with a *Vias* switch in the 3D settings.
+  Before, they showed only with *Copper layers* on. A lit net's vias always
+  show, in 2D and in 3D.
 - **A board saved in KiCad 10 opens with its nets.** KiCad 10 writes net names
   without numbers, and every pin came back unconnected.
 - An edited board that was changed in KiCad opens as KiCad left it. The browser
