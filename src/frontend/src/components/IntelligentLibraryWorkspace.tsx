@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useDatabank } from '../hooks/useDatabank';
 import { databankStore, type DatabankFile, type FolderNode } from '../store/databank-store';
-import { findExactPartWorkspaceMatches } from '../store/part-workspace';
+import { findExactPartWorkspaceMatches, type PartMatchReason } from '../store/part-workspace';
 import { openLibraryFileById } from '../store/file-actions';
 import { LibraryAssetViewer } from './LibraryAssetViewer';
 
@@ -28,6 +28,13 @@ function FolderBranch({ node, selectedPath, onSelect, depth = 0, expandedPaths, 
     </>
   );
 }
+function matchReasonLabel(reason: PartMatchReason | undefined): string {
+  if (reason === 'exact_board_number') return 'Board number';
+  if (reason === 'exact_model') return 'Model';
+  if (reason === 'exact_filename_token') return 'Filename token';
+  return '';
+}
+
 function fileKindLabel(file: DatabankFile): string {
   if (file.file_type === 'board') return 'BoardView';
   if (file.file_type === 'pdf') return 'Schematic / PDF';
@@ -54,6 +61,11 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
 
   const matches = useMemo(() => findExactPartWorkspaceMatches(partQuery, files), [partQuery, filesVersion]);
   const matchedIds = useMemo(() => new Set(matches.map(match => match.file.id)), [matches]);
+  const matchReasons = useMemo(() => new Map(matches.map(match => [match.file.id, match.reason])), [matches]);
+  const typeCounts = useMemo(() => files.reduce((counts, file) => {
+    counts[file.file_type] = (counts[file.file_type] ?? 0) + 1;
+    return counts;
+  }, {} as Record<string, number>), [files, filesVersion]);
   const visibleFiles = useMemo(() => {
     const q = searchFilter.trim().toLowerCase();
     return files.filter(file => {
@@ -105,7 +117,7 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
       </aside>
 
       <section className="library-workspace-pane library-workspace-files" aria-label="File List">
-        <header className="library-workspace-pane-head"><strong>File List</strong><span>{visibleFiles.length} files</span></header>
+        <header className="library-workspace-pane-head"><strong>File List</strong><span>{visibleFiles.length} shown · {files.length} indexed</span></header>
         <div className="library-workspace-controls">
           <input aria-label="Match Part Number" placeholder="Enter Part Number (e.g. 48.4WQ02.001)"
             value={partQuery} onChange={e => setPartQuery(e.target.value)} />
@@ -114,14 +126,18 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
             <option value="pdf">Schematic / PDF</option><option value="bios">BIOS</option><option value="image">Reference Image</option>
           </select>
         </div>
-        {partQuery.trim() && <div className="library-workspace-match-note">{matches.length} exact matches · fuzzy matches are not auto-selected</div>}
+        <div className="library-workspace-type-summary" aria-label="Indexed file totals">
+          <span>BoardView {typeCounts.board ?? 0}</span><span>Schematic {typeCounts.pdf ?? 0}</span>
+          <span>BIOS {typeCounts.bios ?? 0}</span><span>Images {typeCounts.image ?? 0}</span>
+        </div>
+        {partQuery.trim() && <div className="library-workspace-match-note" role="status">{matches.length} exact matches · fuzzy matches are not auto-selected</div>}
         <div className="library-workspace-file-list">
           {visibleFiles.map(file => (
             <button type="button" key={file.id} className={`library-workspace-file-row${selectedFileId === file.id ? ' selected' : ''}`}
               onClick={() => void selectFile(file)} onDoubleClick={() => void openLibraryFileById(file.id)}
               title={file.path}>
               <span className="library-workspace-file-type">{file.file_type === 'board' ? 'B' : file.file_type === 'pdf' ? 'PDF' : file.file_type === 'bios' ? 'BIOS' : 'IMG'}</span>
-              <span className="library-workspace-file-name">{file.filename}<small>{fileKindLabel(file)} · {file.path}</small></span>
+              <span className="library-workspace-file-name">{file.filename}<small>{fileKindLabel(file)} · {file.path}</small>{partQuery.trim() && matchReasons.has(file.id) && <small className="library-workspace-match-reason">Matched by {matchReasonLabel(matchReasons.get(file.id))}</small>}</span>
               <span className="library-workspace-file-size">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
             </button>
           ))}
