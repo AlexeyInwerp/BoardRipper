@@ -10873,3 +10873,25 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
   .library-workspace-folders, .library-workspace-file-list, .library-workspace-preview { overflow: auto; }
   .library-workspace-controls { flex-wrap: wrap; }
 }
+
+
+.library-workspace-tree-row-wrap {
+  display: flex; align-items: center; min-width: 0; padding: 2px 7px;
+  border-bottom: 1px solid var(--border);
+}
+.library-workspace-tree-row-wrap:hover { background: var(--bg-secondary); }
+.library-workspace-tree-row-wrap.selected { background: var(--bg-tertiary); box-shadow: inset 2px 0 var(--accent); }
+.library-workspace-tree-toggle, .library-workspace-tree-toggle-placeholder {
+  flex: 0 0 20px; width: 20px; padding: 3px 0; border: 0;
+  background: transparent; color: var(--text-secondary); text-align: center;
+  font-size: 11px;
+}
+.library-workspace-tree-toggle { cursor: pointer; }
+.library-workspace-tree-label {
+  flex: 1; min-width: 0; overflow: hidden; padding: 4px 2px;
+  border: 0; background: transparent; color: inherit; text-align: left;
+  text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font: inherit; font-size: 11px;
+}
+.library-workspace-tree-label:focus-visible, .library-workspace-tree-toggle:focus-visible {
+  outline: 1px solid var(--accent); outline-offset: -1px;
+}
