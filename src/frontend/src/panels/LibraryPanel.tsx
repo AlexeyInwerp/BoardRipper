@@ -19,6 +19,7 @@ import { log } from '../store/log-store';
 import { fetchWithCloudRetry, readCloudError, formatCloudErrorToast } from '../store/fetch-with-cloud-retry';
 import { ObdSection } from '../components/ObdSection';
 import { LibraryAssetViewer } from '../components/LibraryAssetViewer';
+import { IntelligentLibraryWorkspace } from '../components/IntelligentLibraryWorkspace';
 import { showSidebarTab } from '../components/Sidebar.utils';
 import { FolderLibraryChip, FolderLibraryEmptyState } from '../components/FolderLibraryControls';
 import { useT, useLanguage } from '../i18n/react';
@@ -258,6 +259,7 @@ export function LibraryPanel() {
     [viewMode, filesVersion],
   );
   const [localSearch, setLocalSearch] = useState('');
+  const [workspaceMode, setWorkspaceMode] = useState(false);
   const [assetPreview, setAssetPreview] = useState<{ file: File; kind: 'bios' | 'image' } | null>(null);
   const [failedList, setFailedList] = useState<PdfIndexFailedEntry[] | null>(null);
   const [failedListLoading, setFailedListLoading] = useState(false);
@@ -1165,6 +1167,11 @@ export function LibraryPanel() {
           underneath. Tests locate tabs by data-library-tab, never by text. */}
       <div className="library-tabs-row">
         <div className="library-tabs">
+          <button type="button" className={`library-tab icon-tab ${workspaceMode ? 'active' : ''}`} data-library-tab="workspace"
+            onClick={() => setWorkspaceMode(value => !value)} data-title="Intelligent Library Workspace" aria-label="Intelligent Library Workspace">
+            <IconFolderOpen size={14} />
+            {workspaceMode && <span className="icon-tab-caption">Explorer</span>}
+          </button>
           <button
             className={`library-tab icon-tab ${viewMode === 'history' ? 'active' : ''}`}
             data-library-tab="history"
@@ -1290,8 +1297,8 @@ export function LibraryPanel() {
       )}
 
       {/* Content */}
-      <div className="library-content">
-        {viewMode === 'bench' ? (
+      <div className={`library-content${workspaceMode ? ' library-content-workspace' : ''}`}>
+        {workspaceMode ? <IntelligentLibraryWorkspace searchFilter={localSearch} /> : viewMode === 'bench' ? (
           <div className="library-bench">
             <div className="library-bench-header">{t('library.donors.header', 'Donor boards ({n})', { n: donorList.length })}</div>
             <div className="library-donor-list">
