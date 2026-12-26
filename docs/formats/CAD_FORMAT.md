@@ -232,6 +232,35 @@ The unit test is `src/frontend/tests/arc-sweep.spec.ts`; the rule lives in
 `gencadArcSweepRad`. Arcs are tessellated into straight `Trace` segments at 10° steps
 before they leave the parser, with fresh endpoint objects per segment.
 
+### Copper pours: outlines drawn with a zero-width pen
+
+GenCAD has no pour record. Allegro2CAD-style exporters write every copper pour as its
+**outline** inside the net's `ROUTE`, under a track whose `$TRACKS` width is ≤ 1 mil
+(`TRACK 0 1.000`, and 0.984 / 0.315 / 0.039 variants), as `LINE`/`ARC` pieces in no
+particular order and with many arcs written end-first. A clearance around a foreign pad
+or via is a small loop inside the pour; an island inside a clearance is a loop inside that.
+
+| file | outline segments | pours | clearance holes |
+|------|-----------------|-------|-----------------|
+| NVIDIA4090.cad (RTX 4090) | 492,419 of 515,390 drawn segments | 6,906 | 3,874 |
+| MSI MS-V385 Rev 1.0 | 179,764 | 3,687 | 1,332 |
+| MSI_RX_580_V341-1.3 | 24,709 | 165 | 365 |
+
+Read as traces, these were stroked one by one and nothing looked like copper; lighting
+the 4090's FBVDDQ (203,707 outline segments, 795 real traces) took seconds.
+`parseRoutes` marks every segment drawn with a pen ≤ `POUR_PEN_MAX_MILS` (1.05), leaves
+it in `traces` through the X-mirror and the butterfly fold, and when the board is built
+`joinOutlineLoops` (`parsers/gencad-pours.ts`) joins the marked segments per net and
+layer by endpoint, nests the closed loops by containment (depth even = copper, odd = a
+hole of its container; the measured winding — outer CW, clearances CCW — is not relied
+on) and emits `Surface { polygon, voids, net, layer }`. Every endpoint in the file has
+even degree, so every loop closes — provided the outline segments are **not deduplicated**:
+an outline can draw a piece twice, and the multi-revision dedupe used to drop one copy and
+leave 16,832 segments open on the 4090. Unclosed segments stay traces. Multi-pass files
+keep the outlines as traces (revision assignment knows nothing of surfaces). 2D draws the
+pours under *Copper fills* (off by default) without punching the holes, as for every format;
+3D draws them with their holes.
+
 ---
 
 ## Coordinate System

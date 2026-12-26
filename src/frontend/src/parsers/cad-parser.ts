@@ -23,6 +23,7 @@ import type { BoardData, BoardRevision, Part, Pin, Nail, Point, Trace, Via } fro
 import { computeBBox, buildNets, computePartGeometry, generateSyntheticOutline, detectGhostComponents, detectBomAlternateClusters, chainPolylines } from './types';
 import { detectXMirrorByPinDirection, applyXMirrorInPlace } from './mirror-detect';
 import { log } from '../store/log-store';
+import { joinOutlineLoops } from './gencad-pours';
 
 const decoder = new TextDecoder('utf-8');
 
@@ -745,7 +746,15 @@ interface RoutesResult {
   traces: Trace[];
   vias: Via[];
   layerNames: string[];
+  /** Segments drawn with a pen of ≤ POUR_PEN_MAX_MILS: copper-pour outlines
+   *  (see gencad-pours.ts). They stay in `traces` through mirroring and the
+   *  butterfly fold and are turned into surfaces when the board is built. */
+  outlineSegs: Set<Trace>;
 }
+
+/** Widest pen that draws a pour outline rather than copper. Exporters write
+ *  `TRACK 0 1.000` (and 0.984, 0.315, 0.039 …) for it; no real trace is that thin. */
+const POUR_PEN_MAX_MILS = 1.05;
 
 function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: number, factor: number): RoutesResult {
   // Multi-revision CAD files (e.g. V382_20) concatenate each revision's
@@ -771,6 +780,7 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
   if (routeBlocks.length > 0) routeBlocks[routeBlocks.length - 1].end = lines.length;
 
   const allTraces: Trace[] = [];
+  const outlineSegs = new Set<Trace>();
   const allVias: Via[] = [];
   const layerNameOrder: string[] = [];
   const layerIndexOf = new Map<string, number>();
@@ -871,6 +881,10 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
     // Parse only from lastPassStart onward
     let currentLayerIdx = 0;
     let currentWidth = 5;
+    const markOutline = (from: number) => {
+      if (currentWidth > POUR_PEN_MAX_MILS) return;
+      for (let k = from; k < allTraces.length; k++) outlineSegs.add(allTraces[k]);
+    };
     for (let i = lastPassStart; i < block.end; i++) {
       const line = lines[i].trim();
       if (!line) continue;
@@ -886,6 +900,7 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
           const x1 = parseFloat(p[1]) * factor, y1 = parseFloat(p[2]) * factor;
           const x2 = parseFloat(p[3]) * factor, y2 = parseFloat(p[4]) * factor;
           if (!isNaN(x1) && !isNaN(y1) && !isNaN(x2) && !isNaN(y2)) {
+            const from = allTraces.length;
             allTraces.push({
               start: { x: x1, y: y1 },
               end: { x: x2, y: y2 },
@@ -893,6 +908,7 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
               net: block.net,
               layer: currentLayerIdx,
             });
+            markOutline(from);
           }
         }
       } else if (line.startsWith('ARC ')) {
@@ -902,7 +918,9 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
           const x2 = parseFloat(p[3]) * factor, y2 = parseFloat(p[4]) * factor;
           const cx = parseFloat(p[5]) * factor, cy = parseFloat(p[6]) * factor;
           if (!isNaN(x1) && !isNaN(cx)) {
+            const from = allTraces.length;
             tessellateArc(x1, y1, x2, y2, cx, cy, currentWidth, block.net, currentLayerIdx, allTraces);
+            markOutline(from);
           }
         }
       } else if (line.startsWith('VIA ')) {
@@ -929,6 +947,10 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
   const seen = new Set<string>();
   const dedupedTraces: Trace[] = [];
   for (const t of allTraces) {
+    // Pour outlines are kept whole: an outline can draw one piece twice, and
+    // dropping a copy leaves its loop open (gencad-pours.ts joins by endpoint
+    // parity; a doubled piece only closes into a two-point sliver it discards).
+    if (outlineSegs.has(t)) { dedupedTraces.push(t); continue; }
     const key = `${t.net},${t.layer},${t.start.x},${t.start.y},${t.end.x},${t.end.y}`;
     if (!seen.has(key)) {
       seen.add(key);
@@ -936,7 +958,7 @@ function parseRoutes(lines: string[], tracks: Map<string, number>, passCount: nu
     }
   }
 
-  return { traces: dedupedTraces, vias: allVias, layerNames: layerNameOrder };
+  return { traces: dedupedTraces, vias: allVias, layerNames: layerNameOrder, outlineSegs };
 }
 
 function drillFromPadstack(name: string): number {
@@ -1520,7 +1542,19 @@ export function parseCAD(buffer: ArrayBuffer): BoardData {
   }
 
   // Multilayer fields on top-level board (from active revision or global)
-  const activeTraces = active.traces ?? routes.traces;
+  let activeTraces = active.traces ?? routes.traces;
+  // Copper pours: their outlines become filled surfaces (gencad-pours.ts).
+  // Single-pass files only — revision assignment splits traces per pass and
+  // knows nothing of surfaces, so a multi-pass file keeps the outlines as traces.
+  if (!hasMultiplePasses && routes.outlineSegs.size > 0) {
+    const outlines = activeTraces.filter(t => routes.outlineSegs.has(t));
+    const { surfaces, open } = joinOutlineLoops(outlines);
+    if (surfaces.length > 0) {
+      activeTraces = activeTraces.filter(t => !routes.outlineSegs.has(t)).concat(open);
+      board.surfaces = surfaces;
+      log.parser.log(`[cad pours] ${outlines.length} outline segments → ${surfaces.length} pours with ${surfaces.reduce((n, q) => n + (q.voids?.length ?? 0), 0)} clearance holes; ${open.length} segments did not close and stay traces`);
+    }
+  }
   if (activeTraces.length > 0) {
     board.traces = activeTraces;
     const allVias = active.vias ?? [...routes.vias, ...mechHoles];

@@ -187,7 +187,10 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 // 126: XZZ — layer id 16 is the bottom copper, not solder mask.
 // 127: KiCad files written by the editor say which outlines are drawn for
 //     assembly and which are printed.
-const PARSER_VERSION = 127;
+// 128: GenCAD — copper pours drawn as ≤ 1-mil outlines in $ROUTES become
+//     surfaces with clearance holes instead of hundreds of thousands of
+//     traces (RTX 4090: 515,390 → 24,901 traces + 6,906 pours).
+const PARSER_VERSION = 128;
 
 interface CachedBoard {
   key: string;
