@@ -15,7 +15,7 @@ export function normalizePartNumber(value: string): string {
 }
 
 function filenameMatchesPartNumber(filename: string, key: string): boolean {
-  const base = filename.replace(/\\.[^.]+$/, '');
+  const base = filename.replace(/\.[^.]+$/, '');
   return normalizePartNumber(base) === key;
 }
 
