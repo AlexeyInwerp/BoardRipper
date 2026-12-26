@@ -39,7 +39,13 @@ function fileKindLabel(file: DatabankFile): string {
 /** Three-pane Explorer built on the existing authorized databank store. */
 export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
   const { files, folderTree, filesVersion, selectedFileId, selectedFileDetail } = useDatabank();
-  const [folderPath, setFolderPath] = useState('');\n  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());\n  const toggleFolder = (path: string) => setExpandedPaths(previous => { const next = new Set(previous); if (next.has(path)) next.delete(path); else next.add(path); return next; });
+  const [folderPath, setFolderPath] = useState('');
+  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());
+  const toggleFolder = (path: string) => setExpandedPaths(previous => {
+    const next = new Set(previous);
+    if (next.has(path)) next.delete(path); else next.add(path);
+    return next;
+  });
   const [partQuery, setPartQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [asset, setAsset] = useState<{ file: File; kind: 'bios' | 'image' } | null>(null);
