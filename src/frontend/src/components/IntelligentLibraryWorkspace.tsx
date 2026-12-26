@@ -7,23 +7,27 @@ import { LibraryAssetViewer } from './LibraryAssetViewer';
 
 type Props = { searchFilter?: string };
 
-function FolderBranch({ node, selectedPath, onSelect, depth = 0 }: {
+function FolderBranch({ node, selectedPath, onSelect, depth = 0, expandedPaths, onToggle }: {
   node: FolderNode; selectedPath: string; onSelect: (path: string) => void; depth?: number;
+  expandedPaths: Set<string>; onToggle: (path: string) => void;
 }) {
+  const hasChildren = (node.children?.length ?? 0) > 0;
+  const expanded = expandedPaths.has(node.path);
   return (
     <>
-      <button type="button" className={`library-workspace-tree-row${selectedPath === node.path ? ' selected' : ''}`}
-        style={{ paddingLeft: 10 + depth * 14 }} onClick={() => onSelect(node.path)}
-        title={node.path}>
-        <span aria-hidden="true">{node.children?.length ? '▸' : '📁'}</span>
-        <span>{node.name || 'Library root'}</span>
-      </button>
-      {(node.children ?? []).map(child => <FolderBranch key={child.path} node={child}
-        selectedPath={selectedPath} onSelect={onSelect} depth={depth + 1} />)}
+      <div className={`library-workspace-tree-row-wrap${selectedPath === node.path ? ' selected' : ''}`} style={{ paddingLeft: 10 + depth * 14 }}>
+        {hasChildren
+          ? <button type="button" className="library-workspace-tree-toggle" aria-label={expanded ? `Collapse ${node.name}` : `Expand ${node.name}`} aria-expanded={expanded} onClick={() => onToggle(node.path)}>{expanded ? '▾' : '▸'}</button>
+          : <span className="library-workspace-tree-toggle-placeholder">•</span>}
+        <button type="button" className="library-workspace-tree-label" onClick={() => onSelect(node.path)} title={node.path}>{node.name || 'Library root'}</button>
+      </div>
+      {hasChildren && expanded && (node.children ?? []).map(child => (
+        <FolderBranch key={child.path} node={child} selectedPath={selectedPath} onSelect={onSelect}
+          depth={depth + 1} expandedPaths={expandedPaths} onToggle={onToggle} />
+      ))}
     </>
   );
 }
-
 function fileKindLabel(file: DatabankFile): string {
   if (file.file_type === 'board') return 'BoardView';
   if (file.file_type === 'pdf') return 'Schematic / PDF';
