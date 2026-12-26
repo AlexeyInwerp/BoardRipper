@@ -35,7 +35,7 @@ function fileKindLabel(file: DatabankFile): string {
 /** Three-pane Explorer built on the existing authorized databank store. */
 export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
   const { files, folderTree, filesVersion, selectedFileId, selectedFileDetail } = useDatabank();
-  const [folderPath, setFolderPath] = useState('');
+  const [folderPath, setFolderPath] = useState('');\n  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());\n  const toggleFolder = (path: string) => setExpandedPaths(previous => { const next = new Set(previous); if (next.has(path)) next.delete(path); else next.add(path); return next; });
   const [partQuery, setPartQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [asset, setAsset] = useState<{ file: File; kind: 'bios' | 'image' } | null>(null);
@@ -90,7 +90,7 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
       <aside className="library-workspace-pane library-workspace-folders" aria-label="Folder Tree">
         <header className="library-workspace-pane-head"><strong>Folder Tree</strong><span>{folderTree ? 'Indexed folders' : 'Library'}</span></header>
         <button type="button" className={`library-workspace-tree-row${folderPath === '' ? ' selected' : ''}`} onClick={() => setFolderPath('')}>▣ All folders</button>
-        {folderTree && <FolderBranch node={folderTree} selectedPath={folderPath} onSelect={setFolderPath} />}
+        {folderTree && <FolderBranch node={folderTree} selectedPath={folderPath} onSelect={setFolderPath} expandedPaths={expandedPaths} onToggle={toggleFolder} />}
         {!folderTree && <p className="library-workspace-muted">Folder tree is not available in this storage mode.</p>}
       </aside>
 
