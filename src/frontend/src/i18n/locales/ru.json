@@ -1366,6 +1366,8 @@
   "ribbon.view3d.show": "Показывать",
   "ribbon.view3d.viaOpacity": "Непрозрачность переходных отверстий",
   "ribbon.view3d.viaSize": "Размер переходных отверстий",
+  "ribbon.view3d.vias": "Переходные отверстия",
+  "ribbon.view3d.viasHint": "отверстия выбранной цепи видны всегда",
   "ribbon.view3d.xray": "Рентген (прозрачная плата)",
   "ribbon.view3d.xrayHint": "всегда включён, пока показаны медные слои",
   "ribbon.view3d.zoomIn": "Приблизить · +",

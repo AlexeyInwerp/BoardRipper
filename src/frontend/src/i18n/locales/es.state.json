@@ -8201,6 +8201,18 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "ribbon.view3d.vias": {
+    "state": "machine",
+    "src": "562b760f",
+    "at": "2026-12-26",
+    "by": "manual:unknown"
+  },
+  "ribbon.view3d.viasHint": {
+    "state": "machine",
+    "src": "cdba9879",
+    "at": "2026-12-26",
+    "by": "manual:unknown"
+  },
   "ribbon.view3d.xray": {
     "state": "machine",
     "src": "d02bb2b2",

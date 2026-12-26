@@ -70,6 +70,9 @@ export interface View3DSettings {
   pourOpacity: number;
   /** While a net is lit, only its vias show. */
   litViasOnly: boolean;
+  /** The vias of the nets that are not lit, with or without the copper layers (on by default). A lit
+   *  net's vias always show — they are where its route changes layer. */
+  vias: boolean;
 }
 
 /** What each quality preset sets. `settledPr` caps the full-resolution frame's pixel ratio;
@@ -83,7 +86,7 @@ export const QUALITY_PRESETS: Record<View3DQuality, { settledPr: number; settled
 };
 
 export const DEFAULT_VIEW3D_SETTINGS: View3DSettings = {
-  copperLayers: false, xray: false, explode: 0, parts: 'solid', viaScale: 1, viaOpacity: 0.25, boardLook: 'smoke', layerDim: 0.2, pourOpacity: 0.35, litViasOnly: false,
+  copperLayers: false, xray: false, explode: 0, parts: 'solid', viaScale: 1, viaOpacity: 0.25, boardLook: 'smoke', layerDim: 0.2, pourOpacity: 0.35, litViasOnly: false, vias: true,
   quality: 'quality',
   netColour: 'cyan', pinColour: 'lime', partColour: 'violet',
   partNames: true, netNames: true, seeThrough: true, shadows: true,
@@ -139,7 +142,7 @@ function loadSettings(): View3DSettings {
     if (!(s.quality in QUALITY_PRESETS)) s.quality = DEFAULT_VIEW3D_SETTINGS.quality;
     s.markerPx = clamp(s.markerPx, 6, 40, DEFAULT_VIEW3D_SETTINGS.markerPx); s.outlinePx = clamp(s.outlinePx, 1, 8, DEFAULT_VIEW3D_SETTINGS.outlinePx);
     s.explode = clamp(s.explode, 0, 1, 0); s.copperLayers = s.copperLayers === true; s.xray = s.xray === true; if (!['solid', 'ghost', 'off'].includes(s.parts)) s.parts = 'solid'; s.viaScale = clamp(s.viaScale, 0.25, 3, 1); s.viaOpacity = clamp(s.viaOpacity, 0.05, 1, 0.25); if (!(s.boardLook in BOARD_LOOKS)) s.boardLook = 'smoke';
-    s.layerDim = clamp(s.layerDim, 0.02, 1, 0.2); s.pourOpacity = clamp(s.pourOpacity, 0, 1, 0.35); s.litViasOnly = s.litViasOnly === true;
+    s.layerDim = clamp(s.layerDim, 0.02, 1, 0.2); s.pourOpacity = clamp(s.pourOpacity, 0, 1, 0.35); s.litViasOnly = s.litViasOnly === true; s.vias = s.vias !== false;
     return s;
   } catch { return DEFAULT_VIEW3D_SETTINGS; }
 }

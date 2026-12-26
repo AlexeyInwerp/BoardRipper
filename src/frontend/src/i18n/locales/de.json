@@ -1366,6 +1366,8 @@
   "ribbon.view3d.show": "Anzeigen",
   "ribbon.view3d.viaOpacity": "Via-Deckkraft",
   "ribbon.view3d.viaSize": "Via-Größe",
+  "ribbon.view3d.vias": "Vias",
+  "ribbon.view3d.viasHint": "die Vias des markierten Netzes sind immer sichtbar",
   "ribbon.view3d.xray": "Röntgen (durchsichtige Platine)",
   "ribbon.view3d.xrayHint": "immer an, solange die Kupferlagen gezeigt werden",
   "ribbon.view3d.zoomIn": "Vergrößern · +",

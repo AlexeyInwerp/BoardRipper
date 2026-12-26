@@ -1366,6 +1366,8 @@
   "ribbon.view3d.show": "Mostrar",
   "ribbon.view3d.viaOpacity": "Opacidad de las vías",
   "ribbon.view3d.viaSize": "Tamaño de las vías",
+  "ribbon.view3d.vias": "Vías",
+  "ribbon.view3d.viasHint": "las vías de la red resaltada siempre se ven",
   "ribbon.view3d.xray": "Rayos X (placa transparente)",
   "ribbon.view3d.xrayHint": "siempre activo mientras se muestran las capas de cobre",
   "ribbon.view3d.zoomIn": "Acercar · +",

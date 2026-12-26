@@ -1366,6 +1366,8 @@
   "ribbon.view3d.show": "Show",
   "ribbon.view3d.viaOpacity": "Via opacity",
   "ribbon.view3d.viaSize": "Via size",
+  "ribbon.view3d.vias": "Vias",
+  "ribbon.view3d.viasHint": "the lit net's vias always show",
   "ribbon.view3d.xray": "X-ray (see-through board)",
   "ribbon.view3d.xrayHint": "always on while the copper layers show",
   "ribbon.view3d.zoomIn": "Zoom in · +",

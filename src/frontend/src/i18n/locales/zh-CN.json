@@ -1366,6 +1366,8 @@
   "ribbon.view3d.show": "显示",
   "ribbon.view3d.viaOpacity": "过孔透明度",
   "ribbon.view3d.viaSize": "过孔大小",
+  "ribbon.view3d.vias": "过孔",
+  "ribbon.view3d.viasHint": "高亮网络的过孔始终显示",
   "ribbon.view3d.xray": "X 光（透视电路板）",
   "ribbon.view3d.xrayHint": "显示铜层时始终开启",
   "ribbon.view3d.zoomIn": "放大 · +",

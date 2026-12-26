@@ -158,7 +158,7 @@ export class Board3DRenderer {
       this.boardRoot.traverse(o => { if (o instanceof THREE.Mesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true; });
     }
     if (prev.parts !== s.parts) this.applyPartsMode();
-    if (prev.copperLayers !== s.copperLayers || prev.xray !== s.xray || prev.explode !== s.explode || prev.viaScale !== s.viaScale || prev.viaOpacity !== s.viaOpacity || prev.boardLook !== s.boardLook || prev.layerDim !== s.layerDim || prev.pourOpacity !== s.pourOpacity || prev.litViasOnly !== s.litViasOnly) { this.applyStack(); if (this.stack && (prev.explode === 0) !== (s.explode === 0)) this.fit(); } // the stack is eight times taller exploded: refit when it opens or closes
+    if (prev.copperLayers !== s.copperLayers || prev.xray !== s.xray || prev.explode !== s.explode || prev.viaScale !== s.viaScale || prev.viaOpacity !== s.viaOpacity || prev.boardLook !== s.boardLook || prev.layerDim !== s.layerDim || prev.pourOpacity !== s.pourOpacity || prev.litViasOnly !== s.litViasOnly || prev.vias !== s.vias) { this.applyStack(); if (this.stack && (prev.explode === 0) !== (s.explode === 0)) this.fit(); } // the stack is eight times taller exploded: refit when it opens or closes
     this.dirty = true; // updateXray runs before the next render and resets any fade when see-through is off
     this.setSelection(this.sel.part, this.sel.net, this.sel.pin);
   }
@@ -514,7 +514,9 @@ export class Board3DRenderer {
         mtx.makeScale(lr, Math.max(0.05, y0 - y1 + 0.06), lr); mtx.setPosition(q.x, (y0 + y1) / 2, q.z); st.litVias.setMatrixAt(k2++, mtx);
       }
     }
-    st.vias.visible = (s.copperLayers || this.routeMode() === 'dim') && this.routeMode() !== 'only' && !(s.litViasOnly && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
+    // The vias of unlit nets follow the Vias setting (on by default), not the copper layers: on a plain board they
+    // show as the drill dots they are. The lit net's vias (litVias, below) always show.
+    st.vias.visible = (s.vias || this.routeMode() === 'dim') && this.routeMode() !== 'only' && !(s.litViasOnly && litId); (st.vias.material as THREE.MeshBasicMaterial).opacity = s.viaOpacity * (litId ? 0.3 : 1);
     if (st.litVias) { st.litVias.count = k2; st.litVias.instanceMatrix.needsUpdate = true; st.litVias.visible = k2 > 0; ((st.litVias.material as THREE.MeshBasicMaterial).color).set(this.colour('netColour')); }
     this.dirty = true;
   }

@@ -347,6 +347,8 @@
   "ribbon.view3d.px": "{v} is a number of pixels; keep the unit",
   "ribbon.view3d.quality": "render-quality preset chooser (Quality / Balanced / Fast)",
   "ribbon.view3d.show": "header of a list of check boxes: Show … part names, net names, shadows",
+  "ribbon.view3d.vias": "3D menu check box: show the board's vias",
+  "ribbon.view3d.viasHint": "3D menu check box: show the board's vias",
   "scroll.action.page": "what a mouse-wheel notch does: zooms",
   "scroll.action.pan": "what a mouse-wheel notch does: zooms",
   "scroll.action.zoom": "what a mouse-wheel notch does: zooms",
