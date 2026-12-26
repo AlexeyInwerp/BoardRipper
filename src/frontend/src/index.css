@@ -10804,3 +10804,72 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .dtit-license-device button{align-self:flex-start;padding:4px 9px;border:1px solid var(--border);border-radius:4px;background:var(--bg-secondary);color:var(--text-primary);font-size:11px;cursor:pointer}
 .dtit-license-footnote{margin-top:10px;font-size:10px;line-height:1.5;color:var(--text-secondary)}
 @media(max-width:600px){.dtit-license-summary{grid-template-columns:1fr}.license-status-trigger{top:auto;bottom:38px}}
+
+
+/* DTIT Intelligent Library Workspace — three independent, bounded panes. */
+.library-content-workspace { display: flex; min-height: 0; overflow: hidden; }
+.library-workspace {
+  display: grid; grid-template-columns: minmax(150px, 0.85fr) minmax(260px, 1.45fr) minmax(210px, 1fr);
+  gap: 1px; width: 100%; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--border); color: var(--text-primary);
+}
+.library-workspace-pane {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  overflow: hidden; background: var(--panel-bg, var(--bg-primary));
+}
+.library-workspace-pane-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 36px; padding: 7px 10px; border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.library-workspace-pane-head span { color: var(--text-secondary); font-size: 10px; }
+.library-workspace-tree-row, .library-workspace-file-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
+  padding: 6px 9px; border: 0; border-bottom: 1px solid var(--border);
+  background: transparent; color: inherit; text-align: left; cursor: pointer;
+  font: inherit; font-size: 11px;
+}
+.library-workspace-tree-row:hover, .library-workspace-file-row:hover { background: var(--bg-secondary); }
+.library-workspace-tree-row.selected, .library-workspace-file-row.selected {
+  background: var(--bg-tertiary); box-shadow: inset 2px 0 var(--accent);
+}
+.library-workspace-folders { overflow-y: auto; }
+.library-workspace-files { overflow: hidden; }
+.library-workspace-controls { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid var(--border); }
+.library-workspace-controls input, .library-workspace-controls select {
+  min-width: 0; width: 100%; padding: 6px; border: 1px solid var(--border);
+  border-radius: 4px; background: var(--bg-primary); color: inherit; font-size: 11px;
+}
+.library-workspace-match-note { padding: 5px 9px; color: var(--text-secondary); font-size: 10px; }
+.library-workspace-file-list { min-height: 0; overflow: auto; }
+.library-workspace-file-type {
+  flex: 0 0 auto; min-width: 30px; padding: 3px 4px; border-radius: 3px;
+  background: var(--bg-secondary); color: var(--accent-text); text-align: center; font-size: 9px;
+}
+.library-workspace-file-name { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.library-workspace-file-name small {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-secondary); font-size: 9px;
+}
+.library-workspace-file-size { flex: 0 0 auto; color: var(--text-secondary); font-size: 9px; }
+.library-workspace-preview { overflow-y: auto; padding-bottom: 10px; }
+.library-workspace-muted { padding: 12px; color: var(--text-secondary); font-size: 11px; }
+.library-workspace-detail { padding: 12px; font-size: 11px; }
+.library-workspace-selected-name { display: block; overflow-wrap: anywhere; margin-bottom: 12px; }
+.library-workspace-detail dl { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 8px; margin: 0; }
+.library-workspace-detail dt { color: var(--text-secondary); }
+.library-workspace-detail dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.library-workspace-path { font-size: 10px; }
+.library-workspace-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.library-workspace-actions button {
+  padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--bg-secondary); color: inherit; cursor: pointer; font-size: 11px;
+}
+.library-workspace-actions button:disabled { opacity: .55; cursor: wait; }
+.library-workspace-error { color: var(--status-error, #e66); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .library-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(110px, 0.7fr) minmax(180px, 1.2fr) minmax(140px, 0.9fr); overflow-y: auto; }
+  .library-workspace-pane { min-height: 0; }
+  .library-workspace-folders, .library-workspace-file-list, .library-workspace-preview { overflow: auto; }
+  .library-workspace-controls { flex-wrap: wrap; }
+}
