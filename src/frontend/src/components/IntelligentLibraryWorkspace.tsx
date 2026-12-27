@@ -57,6 +57,7 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
   const [selectedType, setSelectedType] = useState('all');
   const [asset, setAsset] = useState<{ file: File; kind: 'bios' | 'image'; fileId: number } | null>(null);
   const previewRequest = useRef(0);
+  const detailRequest = useRef(0);
   const [pdfPreviewFailed, setPdfPreviewFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -79,12 +80,16 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
     }).sort((a, b) => a.filename.localeCompare(b.filename) || a.id - b.id);
   }, [files, filesVersion, folderPath, partQuery, matchedIds, selectedType, searchFilter]);
 
-  const selected = selectedFileDetail ?? files.find(file => file.id === selectedFileId) ?? null;
+  // Store notifications can arrive before the next detail request resolves.
+  // Never render the previous file's detail under the newly selected row.
+  const selected = (selectedFileDetail?.id === selectedFileId ? selectedFileDetail : null)
+    ?? files.find(file => file.id === selectedFileId) ?? null;
 
   // A preview belongs to one exact file selection. Invalidate pending reads and
   // revoke the previous viewer when selection changes so stale content cannot
   // appear under a different file's metadata.
   useEffect(() => {
+    detailRequest.current += 1;
     previewRequest.current += 1;
     setAsset(null);
     setBusy(false);
@@ -93,13 +98,16 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
   }, [selectedFileId]);
 
   const selectFile = async (file: DatabankFile) => {
+    const request = ++detailRequest.current;
     previewRequest.current += 1;
     setAsset(null);
     setBusy(false);
     setError('');
     setPdfPreviewFailed(false);
     databankStore.selectFile(file.id);
-    await databankStore.fetchFileDetail(file.id).catch(err => setError(err instanceof Error ? err.message : String(err)));
+    await databankStore.fetchFileDetail(file.id).catch(err => {
+      if (detailRequest.current === request) setError(err instanceof Error ? err.message : String(err));
+    });
   };
 
   const previewAsset = async () => {
