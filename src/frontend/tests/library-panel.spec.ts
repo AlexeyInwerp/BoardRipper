@@ -51,3 +51,39 @@ test.describe('Library panel header', () => {
     await expect(input).toHaveValue('hello');
   });
 });
+
+
+test.describe('Intelligent Library Workspace', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('.library-tabs-row');
+  });
+
+  test('Explorer tab opens the three workspace regions and hides the legacy filter', async ({ page }) => {
+    const tab = page.locator('[data-library-tab="workspace"]');
+    await expect(tab).toBeVisible();
+    await tab.click();
+    const workspace = page.getByTestId('intelligent-library-workspace');
+    await expect(workspace).toBeVisible();
+    await expect(workspace.getByLabel('Folder Tree')).toBeVisible();
+    await expect(workspace.getByLabel('File List')).toBeVisible();
+    await expect(workspace.getByLabel('Preview and Details')).toBeVisible();
+    await expect(page.locator('.library-search-input')).toHaveCount(0);
+    await expect(workspace.getByPlaceholder('Exact Part Number')).toBeVisible();
+  });
+
+  test('Explorer tab is keyboard operable and responsive at a narrow viewport', async ({ page }) => {
+    const tab = page.locator('[data-library-tab="workspace"]');
+    await tab.focus();
+    await page.keyboard.press('Enter');
+    const workspace = page.getByTestId('intelligent-library-workspace');
+    await expect(workspace).toBeVisible();
+    await page.setViewportSize({ width: 540, height: 850 });
+    const columns = await workspace.evaluate(el => getComputedStyle(el).gridTemplateColumns);
+    // Single-column layout at the mobile breakpoint.
+    expect(columns.trim().split(/\\s+/)).toHaveLength(1);
+    await expect(workspace.getByLabel('Folder Tree')).toBeVisible();
+    await expect(workspace.getByLabel('File List')).toBeVisible();
+    await expect(workspace.getByLabel('Preview and Details')).toBeVisible();
+  });
+});
