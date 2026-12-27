@@ -28,7 +28,7 @@ function reasonLabel(reason: PartMatchReason): string {
   return reason === 'exact_board_number' ? 'Board number' : reason === 'exact_model' ? 'Model' : 'Filename token';
 }
 
-/** Opt-in Explorer view. It deliberately supports the currently authorized board/PDF model only. */
+/** Opt-in Explorer view for BoardView, schematic/PDF, BIOS and reference-image assets. */
 export function IntelligentLibraryWorkspace() {
   const { files, filesVersion, folderTree, selectedFileId, selectedFileDetail } = useDatabank();
   const [folderPath, setFolderPath] = useState('');
@@ -111,7 +111,7 @@ export function IntelligentLibraryWorkspace() {
     <section aria-label="File List" onKeyDown={handleFileListKeyDown} style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
       <strong>File List ({visible.length})</strong>
       <label>Part Number <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Exact Part Number" /></label>
-      <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option><option value="bios">BIOS (read-only)</option><option value="image">Reference Image</option></select></label>
+      <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf' | 'bios' | 'image')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option><option value="bios">BIOS (read-only)</option><option value="image">Reference Image</option></select></label>
       {query.trim() && <p role="status">{matches.length} exact matches; fuzzy matches are excluded.</p>}
       {visible.map(file => <button type="button" key={file.id} onClick={() => databankStore.selectFile(file.id)} onDoubleClick={() => void open(file)} aria-pressed={selectedFileId === file.id} disabled={busy}
         className={`intelligent-library-file${selectedFileId === file.id ? ' selected' : ''}`}>
