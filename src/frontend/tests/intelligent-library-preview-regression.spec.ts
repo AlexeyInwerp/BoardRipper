@@ -6,6 +6,7 @@ const files = [
   { id: 103, path: 'parts/TEST/firmware-b.bin', filename: 'firmware-b.bin', extension: '.bin', file_type: 'bios', size: 4, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BIN', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 104, path: 'parts/TEST/schematic-a.pdf', filename: 'schematic-a.pdf', extension: '.pdf', file_type: 'pdf', size: 2048, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: true, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 105, path: 'parts/TEST/schematic-open.pdf', filename: 'schematic-open.pdf', extension: '.pdf', file_type: 'pdf', size: 500, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
+  { id: 106, path: 'parts/TEST/test-board.bvr', filename: 'test-board.bvr', extension: '.bvr', file_type: 'board', size: 4096, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BVR', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
 ];
 
 const imageBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>');
@@ -61,6 +62,10 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
       if (filePath.endsWith('.svg')) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: imageBytes });
       if (filePath.endsWith('.bin')) return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: biosBytes });
       if (filePath.endsWith('.pdf')) return route.fulfill({ status: 200, contentType: 'application/pdf', body: minimalPdf() });
+      if (filePath.endsWith('.bvr')) {
+        const sample = await route.fetch({ url: new URL('/samples/test-board.bvr', route.request().url()).toString() });
+        return route.fulfill({ response: sample, contentType: 'application/octet-stream' });
+      }
     }
     return json({});
   });
@@ -90,6 +95,19 @@ test.describe('Intelligent Library preview regression', () => {
     viewer = page.getByRole('dialog', { name: 'BIOS read-only viewer' });
     await expect(viewer.locator('header')).toContainText('firmware-b.bin');
     await expect(viewer.getByLabel('BIOS hexadecimal data')).toContainText('41 42 43 44');
+  });
+
+  test('opening a selected BoardView uses the public parser fixture', async ({ page }) => {
+    await installLibraryApi(page);
+    await openWorkspace(page);
+
+    const fileRequest = page.waitForRequest(request =>
+      request.url().includes('/api/files/path/') && decodeURIComponent(new URL(request.url()).pathname).endsWith('parts/TEST/test-board.bvr')
+    );
+    await page.getByRole('button', { name: /test-board\.bvr/ }).click();
+    await page.getByTestId('intelligent-library-workspace').getByRole('button', { name: 'Open in Viewer' }).click();
+    await fileRequest;
+    await expect(page.locator('.dv-tab', { hasText: 'test-board.bvr' })).toBeVisible({ timeout: 15000 });
   });
 
   test('opening a selected PDF uses its exact library file path', async ({ page }) => {
