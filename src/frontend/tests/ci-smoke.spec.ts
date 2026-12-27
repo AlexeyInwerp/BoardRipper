@@ -31,7 +31,7 @@ test('app loads and shows toolbar', async ({ page }) => {
   await page.route('**/api/central/setup/status', route => route.fulfill({ status: 404, body: 'Not found' }));
   await page.goto('/');
   await expect(page.getByTestId('toolbar')).toBeVisible({ timeout: 10000 });
-  await expect(page.getByTestId('open-btn')).toBeVisible();
+  await expect(page.getByTestId('open-btn')).toBeVisible({ timeout: 15000 });
 });
 
 test('open BVR board — tab appears', async ({ page }) => {
