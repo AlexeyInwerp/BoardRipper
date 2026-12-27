@@ -84,3 +84,18 @@ Reviewed the corresponding files on both refs. The backend work cannot be safely
 **Do not transfer backend files yet.** The safe next unit is a minimal patch set consisting of the new extension registry module plus narrowly scoped scanner/file-handler wiring and route registration. Before applying it, inspect the exact main-branch handler constructor, route middleware, DB config semantics, and existing scanner tests. Then add focused tests on the integration branch and run Go backend tests before any frontend work is copied.
 
 No ACL middleware, TLS, authentication, licensing, or account-policy changes are approved as part of this Library integration.
+
+## Follow-up backend contract audit
+
+Audited the exact `main` implementation and compared it with the source feature branch:
+
+- `databank.DB.GetConfig` returns an empty string for a missing key; `SetConfig` performs an upsert and deletes on an empty value. The proposed registry can therefore persist under the existing config table without a schema migration.
+- Main already registers `GET /api/files/path/{path...}` directly to `FileHandler.GetByPath`. The route itself does not add a new wrapper in the inspected registration block. Preserve this route and its current path-resolution / symlink containment logic.
+- Main's `FileHandler` does not currently contain an extension-policy callback. The feature branch's handler has additional ACL/audit fields and behavior, so copying that whole file would risk overwriting main's existing handler contract and security work. Any transfer must be a narrowly scoped addition to the existing main handler.
+- Main's scanner currently uses the static `IsSupportedFile` / `FileTypeFromExt` classification in `IndexFile`, scan-worker classification, file-type breakdown, and `BrowseDir`. A registry integration must update all these operation boundaries consistently, not only the UI-serving endpoint.
+- The feature scanner keeps a mutex-protected registry snapshot, refreshes it at startup and before scan/index/browse operations, and uses the registry to gate indexing. The snapshot approach is suitable, but the complete feature scanner must not be copied because it includes unrelated scanner evolution.
+- The existing DB config store and route are compatible foundations. Remaining implementation work is a surgical patch: add the registry model/persistence module and its tests; add snapshot support and replace the scanner's extension decisions in the relevant paths; add handler classification/read-only policy without replacing main's ACL or path-serving behavior; wire registry administration only through routes whose authorization is explicitly preserved.
+
+## Security and implementation gate
+
+No production code was copied in this follow-up. The registry is not yet exposed through an API, and the current main file handler does not yet enforce the feature branch's BIOS/image read-only policy. Do not mark backend compatibility complete until the registry API is mounted behind the existing administrator authorization, all file-serving and mutation paths are checked against the registry, and Central ACL tests prove no access widening. In particular, do not infer that an unwrapped streaming route is public: verify the outer server middleware and Central ACL path before changing it.
