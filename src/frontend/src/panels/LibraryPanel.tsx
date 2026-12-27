@@ -18,6 +18,7 @@ import { IconStack2, IconHistory, IconFolder, IconHash, IconPin, IconPinFilled, 
 import { log } from '../store/log-store';
 import { fetchWithCloudRetry, readCloudError, formatCloudErrorToast } from '../store/fetch-with-cloud-retry';
 import { ObdSection } from '../components/ObdSection';
+import { IntelligentLibraryWorkspace } from '../components/IntelligentLibraryWorkspace';
 import { showSidebarTab } from '../components/Sidebar.utils';
 import { FolderLibraryChip, FolderLibraryEmptyState } from '../components/FolderLibraryControls';
 import { useT, useLanguage } from '../i18n/react';
@@ -1174,6 +1175,16 @@ export function LibraryPanel() {
             <IconHash size={14} />
             {viewMode === 'metadata' && <span className="icon-tab-caption">{/* i18n: library tab caption: files grouped by board number */ t('library.tab.boards', 'Board #')}</span>}
           </button>
+          <button
+            className={`library-tab icon-tab ${viewMode === 'workspace' ? 'active' : ''}`}
+            data-library-tab="workspace"
+            onClick={() => handleSetViewMode('workspace')}
+            data-title="Intelligent Library Workspace"
+            aria-label="Intelligent Library Workspace"
+          >
+            <IconDatabase size={14} />
+            {viewMode === 'workspace' && <span className="icon-tab-caption">Explorer</span>}
+          </button>
           <div className="library-tab-folder-wrap" ref={sourceMenuWrapRef}>
             <button
               className={`library-tab icon-tab ${viewMode === 'folders' ? 'active' : ''}`}
@@ -1219,7 +1230,7 @@ export function LibraryPanel() {
       </div>
 
       {/* Filter (all tabs except PDF and Bench, which have their own content) */}
-      {viewMode !== 'search' && viewMode !== 'bench' && (
+      {viewMode !== 'search' && viewMode !== 'bench' && viewMode !== 'workspace' && (
         <div className="library-search">
           <input
             ref={filterInputRef}
@@ -1280,7 +1291,9 @@ export function LibraryPanel() {
 
       {/* Content */}
       <div className="library-content">
-        {viewMode === 'bench' ? (
+        {viewMode === 'workspace' ? (
+          <IntelligentLibraryWorkspace />
+        ) : viewMode === 'bench' ? (
           <div className="library-bench">
             <div className="library-bench-header">{t('library.donors.header', 'Donor boards ({n})', { n: donorList.length })}</div>
             <div className="library-donor-list">
