@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabankFile } from './databank-store';
-import { findExactPartWorkspaceMatches, normalizePartNumber } from './part-workspace';
+import { findExactPartWorkspaceMatches, groupFilesByPartNumber, normalizePartNumber } from './part-workspace';
 
 function file(overrides: Partial<DatabankFile>): DatabankFile {
   return {
