@@ -53,7 +53,9 @@ export function IntelligentLibraryWorkspace() {
       if (cancelled) return;
       if (selected.file_type === 'image') {
         const allowed = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/gif']);
-        const mime = file.type.toLowerCase();
+        const ext = selected.extension.toLowerCase();
+        const extensionMime: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.bmp': 'image/bmp', '.gif': 'image/gif' };
+        const mime = (file.type.toLowerCase().startsWith('image/') ? file.type.toLowerCase() : extensionMime[ext] || '');
         if (!allowed.has(mime)) throw new Error('Unsupported or unverified image MIME type; preview blocked.');
         objectUrl = URL.createObjectURL(new Blob([file], { type: mime }));
         if (!cancelled) { setAssetPreviewUrl(objectUrl); setAssetPreviewStatus(''); }
