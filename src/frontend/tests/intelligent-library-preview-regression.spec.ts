@@ -5,10 +5,27 @@ const files = [
   { id: 102, path: 'parts/TEST/reference-a.svg', filename: 'reference-a.svg', extension: '.svg', file_type: 'image', size: 120, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'SVG', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 103, path: 'parts/TEST/firmware-b.bin', filename: 'firmware-b.bin', extension: '.bin', file_type: 'bios', size: 4, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BIN', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 104, path: 'parts/TEST/schematic-a.pdf', filename: 'schematic-a.pdf', extension: '.pdf', file_type: 'pdf', size: 2048, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: true, board_manufacturer: 'Test', resolution_status: 'resolved' },
+  { id: 105, path: 'parts/TEST/schematic-open.pdf', filename: 'schematic-open.pdf', extension: '.pdf', file_type: 'pdf', size: 500, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
 ];
 
 const imageBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>');
 const biosBytes = Buffer.from([0x41, 0x42, 0x43, 0x44]);
+
+function minimalPdf(): Buffer {
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << >> >>\nendobj\n',
+    '4 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n',
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const object of objects) { offsets.push(Buffer.byteLength(body, 'binary')); body += object; }
+  const xref = Buffer.byteLength(body, 'binary');
+  body += `xref\n0 5\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, 'binary');
+}
+
 
 async function installLibraryApi(page: Page, delayFirstBios = false) {
   await page.route('**/api/**', async route => {
@@ -43,6 +60,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
       if (delayFirstBios && filePath.endsWith('firmware-a.bin')) await new Promise(resolve => setTimeout(resolve, 350));
       if (filePath.endsWith('.svg')) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: imageBytes });
       if (filePath.endsWith('.bin')) return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: biosBytes });
+      if (filePath.endsWith('.pdf')) return route.fulfill({ status: 200, contentType: 'application/pdf', body: minimalPdf() });
     }
     return json({});
   });
@@ -72,6 +90,19 @@ test.describe('Intelligent Library preview regression', () => {
     viewer = page.getByRole('dialog', { name: 'BIOS read-only viewer' });
     await expect(viewer.locator('header')).toContainText('firmware-b.bin');
     await expect(viewer.getByLabel('BIOS hexadecimal data')).toContainText('41 42 43 44');
+  });
+
+  test('opening a selected PDF uses its exact library file path', async ({ page }) => {
+    await installLibraryApi(page);
+    await openWorkspace(page);
+
+    const fileRequest = page.waitForRequest(request =>
+      request.url().includes('/api/files/path/') && decodeURIComponent(new URL(request.url()).pathname).endsWith('parts/TEST/schematic-open.pdf')
+    );
+    await page.getByRole('button', { name: /schematic-open\.pdf/ }).click();
+    await page.getByTestId('intelligent-library-workspace').getByRole('button', { name: 'Open in Viewer' }).click();
+    await fileRequest;
+    await expect(page.locator('.dv-tab', { hasText: 'schematic-open.pdf' })).toBeVisible({ timeout: 10000 });
   });
 
   test('a failed PDF thumbnail is hidden without breaking selected-file details', async ({ page }) => {
