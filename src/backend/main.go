@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 
 	"boardripper/boarddb"
+	"boardripper/centralauth"
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
@@ -311,6 +312,20 @@ func main() {
 		log.Fatal("update secret:", err)
 	}
 	log.Printf("update auth: per-install secret loaded from %s", filepath.Join(dataDir, ".update-secret"))
+
+	// Optional Central LAN authentication. Local desktop deployments retain
+	// their existing behaviour unless CENTRAL_AUTH_ENABLED=true is set.
+	var centralAuth *centralauth.Handler
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("CENTRAL_AUTH_ENABLED")), "true") {
+		centralStore, openErr := centralauth.Open(filepath.Join(dataDir, "central"))
+		if openErr != nil {
+			log.Fatalf("central authentication: %v", openErr)
+		}
+		defer centralStore.Close()
+		centralAuth = centralauth.NewHandler(centralStore, secret, os.Getenv("DTIT_LICENSE_PUBLIC_KEY"))
+		mux.Handle("/api/central/", centralAuth)
+		log.Printf("Central LAN authentication enabled; session lifetime=%s", centralauth.SessionLifetime)
+	}
 
 	bootstrap := handlers.NewBootstrapHandler(secret)
 	mux.HandleFunc("GET /api/update/bootstrap", bootstrap.Serve)
@@ -663,6 +678,9 @@ func main() {
 	// CSRF check has to see the request before mux dispatches; gzip wraps
 	// only the inner handler so headers go on the un-compressed response.
 	handler := withSecurityHeaders(withCSRFCheck(gzipMiddleware(mux)))
+	if centralAuth != nil {
+		handler = centralAuth.Middleware(handler)
+	}
 	// Protocol-level timeouts (slowloris defence). ReadHeaderTimeout caps
 	// how long a client can drip-feed headers; ReadTimeout caps the whole
 	// request including body (file uploads up to ~5 min); WriteTimeout
