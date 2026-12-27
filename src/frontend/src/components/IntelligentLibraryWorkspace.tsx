@@ -38,7 +38,7 @@ export function IntelligentLibraryWorkspace() {
   const matches = useMemo(() => findExactPartWorkspaceMatches(query, files), [query, filesVersion, files]);
   const matched = useMemo(() => new Map(matches.map(x => [x.file.id, x.reason])), [matches]);
   const partGroups = useMemo(() => groupFilesByPartNumber(visibleFiles(files, folderPath)), [files, folderPath]);
-  const groupedFileIds = useMemo(() => new Map(partGroups.flatMap(group => group.files.map(file => [file.id, group.partNumber] as const)), [partGroups]);
+  const groupedFileIds = useMemo(() => new Map(partGroups.flatMap(group => group.files.map(file => [file.id, group.partNumber] as const))), [partGroups]);
   const visible = useMemo(() => files.filter(file =>
     (!folderPath || file.path === folderPath || file.path.startsWith(folderPath + '/')) &&
     (type === 'all' || file.file_type === type) &&
