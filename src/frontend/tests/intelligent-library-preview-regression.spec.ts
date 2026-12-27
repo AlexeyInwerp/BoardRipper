@@ -4,6 +4,7 @@ const files = [
   { id: 101, path: 'parts/TEST/firmware-a.bin', filename: 'firmware-a.bin', extension: '.bin', file_type: 'bios', size: 4, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BIN', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 102, path: 'parts/TEST/reference-a.svg', filename: 'reference-a.svg', extension: '.svg', file_type: 'image', size: 120, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'SVG', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 103, path: 'parts/TEST/firmware-b.bin', filename: 'firmware-b.bin', extension: '.bin', file_type: 'bios', size: 4, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BIN', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
+  { id: 104, path: 'parts/TEST/schematic-a.pdf', filename: 'schematic-a.pdf', extension: '.pdf', file_type: 'pdf', size: 2048, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: true, board_manufacturer: 'Test', resolution_status: 'resolved' },
 ];
 
 const imageBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>');
@@ -18,7 +19,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
     if (path === '/api/health') return json({});
     if (path === '/api/databank/files/stream') {
       const body = [
-        JSON.stringify({ type: 'begin', total: files.length, signature: 'preview-fixture-v1' }),
+        JSON.stringify({ type: 'begin', total: files.length, signature: 'preview-fixture-v2' }),
         ...files.map(file => JSON.stringify({ type: 'file', ...file })),
         JSON.stringify({ type: 'done' }),
         '',
@@ -26,7 +27,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
       return route.fulfill({ status: 200, contentType: 'application/x-ndjson', body });
     }
     if (path === '/api/databank/stats') return json({ boards: 0, pdfs: 0, bindings: 0, db_size_bytes: 0, last_file_scan_at: 1 });
-    if (path === '/api/databank/scan/status') return json({ running: false, scanned: 3, total: 3, added: 3, updated: 0, deleted: 0, errors: 0, duration_ms: 1 });
+    if (path === '/api/databank/scan/status') return json({ running: false, scanned: files.length, total: files.length, added: files.length, updated: 0, deleted: 0, errors: 0, duration_ms: 1 });
     if (path === '/api/databank/tree') return json({ name: '/', path: '', children: [{ name: 'parts', path: 'parts', children: [] }] });
     if (path === '/api/databank/donors') return json([]);
     if (path === '/api/config') return json({});
@@ -36,6 +37,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
       const file = files.find(item => item.id === detailId);
       return route.fulfill({ status: file ? 200 : 404, contentType: 'application/json', body: JSON.stringify(file ? { ...file, bindings: [] } : {}) });
     }
+    if (path === '/api/databank/preview/104') return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Preview unavailable' });
     if (path.startsWith('/api/files/path/')) {
       const filePath = decodeURIComponent(path.slice('/api/files/path/'.length));
       if (delayFirstBios && filePath.endsWith('firmware-a.bin')) await new Promise(resolve => setTimeout(resolve, 350));
@@ -70,6 +72,18 @@ test.describe('Intelligent Library preview regression', () => {
     viewer = page.getByRole('dialog', { name: 'BIOS read-only viewer' });
     await expect(viewer.locator('header')).toContainText('firmware-b.bin');
     await expect(viewer.getByLabel('BIOS hexadecimal data')).toContainText('41 42 43 44');
+  });
+
+  test('a failed PDF thumbnail is hidden without breaking selected-file details', async ({ page }) => {
+    await installLibraryApi(page);
+    await openWorkspace(page);
+
+    await page.getByRole('button', { name: /schematic-a\.pdf/ }).click();
+    await expect(page.getByText('schematic-a.pdf', { exact: true })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Preview of schematic-a.pdf' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Preview of schematic-a.pdf' })).toHaveCount(0);
+    await expect(page.getByText('Part / Board No.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open in Viewer' })).toBeVisible();
   });
 
   test('a delayed BIOS response cannot replace a newly selected image preview', async ({ page }) => {
