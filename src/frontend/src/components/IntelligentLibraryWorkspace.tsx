@@ -41,6 +41,9 @@ export function IntelligentLibraryWorkspace() {
   const [biosHex, setBiosHex] = useState<string>('');
   const [assetPreviewStatus, setAssetPreviewStatus] = useState<string>('');
 
+  const selected: DatabankFile | null = (selectedFileDetail?.id === selectedFileId ? selectedFileDetail : null)
+    ?? files.find(file => file.id === selectedFileId) ?? null;
+
   // A preview belongs to the currently selected file only. Clear its failure
   // state immediately when selection changes so a previous broken thumbnail
   // cannot suppress the next file's preview.
@@ -80,8 +83,6 @@ export function IntelligentLibraryWorkspace() {
     (type === 'all' || file.file_type === type) &&
     (!query.trim() || matched.has(file.id))
   ).sort((a, b) => a.path.localeCompare(b.path) || a.id - b.id), [files, folderPath, type, query, matched]);
-  const selected: DatabankFile | null = (selectedFileDetail?.id === selectedFileId ? selectedFileDetail : null)
-    ?? files.find(file => file.id === selectedFileId) ?? null;
 
   const open = async (file: DatabankFile) => {
     setBusy(true); setError('');
