@@ -174,7 +174,7 @@ function fileExt(name: string): string {
   return i > 0 ? name.slice(i).toLowerCase() : '';
 }
 
-function classify(name: string, boardExts: Set<string>): 'board' | 'pdf' | 'bios' | 'image' | null {
+export function classifyFolderAsset(name: string, boardExts: Set<string>): 'board' | 'pdf' | 'bios' | 'image' | null {
   const ext = fileExt(name);
   if (ext === PDF_EXT) return 'pdf';
   if (['.bin', '.rom', '.fd', '.cap', '.bios'].includes(ext)) return 'bios';
@@ -476,7 +476,7 @@ class FolderLibrary {
         ? file.webkitRelativePath.split('/').slice(1).join('/')
         : file.name;
       if (!rel || rel.split('/').some(seg => seg.startsWith('.'))) continue;
-      const type = classify(file.name, boardExts);
+      const type = classifyFolderAsset(file.name, boardExts);
       if (type) {
         const id = allocId(rel, used);
         const fmt = type === 'board' ? await resolveFormatId(file, ambiguous) : '';
@@ -647,7 +647,7 @@ class FolderLibrary {
           continue;
         }
         scanned++;
-        const type = classify(child.name, boardExts);
+        const type = classifyFolderAsset(child.name, boardExts);
         if (type) {
           let meta: File;
           try {
