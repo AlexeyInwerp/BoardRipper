@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabankFile } from './databank-store';
 import { findExactPartWorkspaceMatches, groupFilesByPartNumber, normalizePartNumber } from './part-workspace';
+import { classifyFolderAsset } from './folder-library';
 
 function file(overrides: Partial<DatabankFile>): DatabankFile {
   return {
@@ -64,4 +65,28 @@ describe('Part Number workspace matching', () => {
     }))).toEqual([{ partNumber: '48.4WQ02.001', ids: [23, 24] }]);
   });
 
+});
+
+describe('local folder asset indexing', () => {
+  const boardExtensions = new Set(['.brd', '.bdv', '.pcb']);
+  it.each([
+    ['board.brd', 'board'],
+    ['schematic.PDF', 'pdf'],
+    ['bios.bin', 'bios'],
+    ['backup.rom', 'bios'],
+    ['firmware.fd', 'bios'],
+    ['bios.cap', 'bios'],
+    ['bios.bios', 'bios'],
+    ['reference.png', 'image'],
+    ['photo.JPG', 'image'],
+    ['diagram.jpeg', 'image'],
+    ['reference.webp', 'image'],
+    ['photo.bmp', 'image'],
+    ['animation.gif', 'image'],
+    ['unsafe.svg', null],
+    ['installer.exe', null],
+    ['notes.txt', null],
+  ] as const)('classifies %s as %s', (name, expected) => {
+    expect(classifyFolderAsset(name, boardExtensions)).toBe(expected);
+  });
 });
