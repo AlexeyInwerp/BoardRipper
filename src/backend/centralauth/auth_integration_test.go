@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestCentralMiddlewareRequiresSessionAndProtectsDelete(t *testing.T) {
@@ -20,6 +21,11 @@ func TestCentralMiddlewareRequiresSessionAndProtectsDelete(t *testing.T) {
 	}
 	if err := store.bootstrap(ctx, "bootstrap-secret", "bootstrap-secret", accounts, nil); err != nil {
 		t.Fatalf("bootstrap: %v", err)
+	}
+	// Library file APIs are gated by the databank product entitlement. Keep this
+	// middleware test representative of an activated Central Server deployment.
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO central_entitlement(id,license_id,plan,device_fingerprint,features,expires_at,verified_at) VALUES(1,?,?,?,?,?,?)`, "test-license", "enterprise", "test-device", `["databank"]`, time.Now().UTC().Add(24*time.Hour).Unix(), time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+		t.Fatalf("seed test entitlement: %v", err)
 	}
 	userToken, _, err := store.Login(ctx, "repairuser", accounts[1].Password)
 	if err != nil { t.Fatalf("user login: %v", err) }
