@@ -132,6 +132,30 @@ test.describe('Intelligent Library preview regression', () => {
     await expect(page.locator('.dv-tab', { hasText: 'schematic-open.pdf' })).toBeVisible({ timeout: 10000 });
   });
 
+  test('file rows can be selected with keyboard Enter', async ({ page }) => {
+    await installLibraryApi(page);
+    await openWorkspace(page);
+
+    const fileRow = page.getByRole('button', { name: /firmware-a\.bin/ });
+    await fileRow.focus();
+    await expect(fileRow).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.library-workspace-selected-name')).toHaveText('firmware-a.bin');
+  });
+
+  test('three workspace panes stack vertically on a narrow viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installLibraryApi(page);
+    await openWorkspace(page);
+
+    const workspace = page.getByTestId('intelligent-library-workspace');
+    await expect(workspace.getByRole('complementary', { name: 'Folder Tree' })).toBeVisible();
+    await expect(workspace.getByRole('region', { name: 'File List' })).toBeVisible();
+    await expect(workspace.getByRole('complementary', { name: 'Preview and Details' })).toBeVisible();
+    const columnCount = await workspace.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+    expect(columnCount).toBe(1);
+  });
+
   test('a server-denied BIOS read does not open a local preview', async ({ page }) => {
     await installLibraryApi(page);
     await openWorkspace(page);
