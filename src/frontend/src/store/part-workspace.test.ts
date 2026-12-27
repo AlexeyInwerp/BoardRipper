@@ -57,7 +57,7 @@ describe('Part Number workspace matching', () => {
 
   it('uses an exact containing folder identifier when explicit board metadata is absent', () => {
     const board = file({ id: 23, filename: 'board.brd', path: '48.4WQ02.001/board.brd' });
-    const image = file({ id: 24, filename: 'reference.png', path: '48.4WQ02.001/reference.png', file_type: 'image' });
+    const image = file({ id: 24, filename: 'reference.pdf', path: '48.4WQ02.001/reference.pdf', file_type: 'pdf' });
     expect(groupFilesByPartNumber([image, board]).map(group => ({
       partNumber: group.partNumber,
       ids: group.files.map(item => item.id),
