@@ -48,8 +48,15 @@ jobs:
           cache-dependency-path: src/frontend/package-lock.json
       - run: cd src/frontend && npm ci
       - run: cd src/frontend && npx playwright install --with-deps chromium
-      - name: Smoke test — open board + PDF
-        run: cd src/frontend && npx playwright test ci-smoke.spec.ts intelligent-library-preview-regression.spec.ts folder-library-handle.spec.ts cloud-storage-retry.spec.ts
+      - name: Smoke test — open board + PDF and central preview regressions
+        run: cd src/frontend && npx playwright test ci-smoke.spec.ts intelligent-library-preview-regression.spec.ts cloud-storage-retry.spec.ts
+        env:
+          CI: true
+      # Local folder access is only enabled in backend-free lite builds.
+      # Run its browser-handle and IndexedDB lifecycle tests against both
+      # lite-dev and the production-like lite bundle, not the backend app.
+      - name: Local folder library — lite browser regression
+        run: cd src/frontend && npx playwright test --config playwright.lite.config.ts tests/folder-library-handle.spec.ts
         env:
           CI: true
       - uses: actions/upload-artifact@v5
