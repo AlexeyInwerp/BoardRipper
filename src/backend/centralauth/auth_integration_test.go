@@ -63,9 +63,12 @@ func TestCentralMiddlewareFailsClosedForUnmappedAPI(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	defer store.Close()
 	ctx := context.Background()
-	accounts := []AccountInput{{Username: "rootadmin", Password: "a-very-long-test-password-1", Role: RoleSuperAdmin}}
+	accounts := []AccountInput{
+		{Username: "rootadmin", Password: "a-very-long-test-password-1", Role: RoleSuperAdmin},
+		{Username: "repairuser", Password: "a-very-long-test-password-2", Role: RoleUser},
+	}
 	if err := store.bootstrap(ctx, "bootstrap-secret", "bootstrap-secret", accounts, nil); err != nil { t.Fatal(err) }
-	token, _, err := store.Login(ctx, "rootadmin", accounts[0].Password)
+	token, _, err := store.Login(ctx, "repairuser", accounts[1].Password)
 	if err != nil { t.Fatal(err) }
 	handler := NewHandler(store, "bootstrap-secret").Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
