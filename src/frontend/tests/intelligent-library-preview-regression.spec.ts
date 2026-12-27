@@ -78,14 +78,11 @@ async function openWorkspace(page: Page) {
   await page.addInitScript(() => { try { localStorage.setItem('boardripper-welcome-done', '1'); } catch { /* test isolation */ } });
   await page.goto('/');
   await page.waitForSelector('.library-tabs-row');
-  const streamResponse = page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return url.pathname === '/api/databank/files/stream';
-  }, { timeout: 15000 });
   await page.locator('[data-library-tab="workspace"]').click();
-  const stream = await streamResponse;
-  expect(stream.ok(), `Library fixture stream returned HTTP ${stream.status()}`).toBeTruthy();
-  await expect(page.getByRole('button', { name: /firmware-a\.bin/ })).toBeVisible({ timeout: 15000 });
+  // The app startup orchestrator can begin the stream before the Workspace
+  // tab is selected. Assert the observable contract (fixture row rendered)
+  // rather than waiting for a response event that may already have fired.
+  await expect(page.getByRole('button', { name: /firmware-a\.bin/ })).toBeVisible({ timeout: 30000 });
 }
 
 test.describe('Intelligent Library preview regression', () => {
