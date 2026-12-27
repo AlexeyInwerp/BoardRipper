@@ -214,3 +214,25 @@ Tests must prove inherited allow, explicit deny precedence, no matching rule def
 ### Gate decision
 
 **Folder path ACL is BLOCKED and must be fixed before ordinary users receive folder mutation permissions.** Probe remains policy-unresolved, not patched. No runtime authorization code was changed in this audit.
+
+
+## Integration branch CI and acceptance checkpoint — 2026-12-27
+
+The current integration branch head is `51cb472c8e023bec04ad78d830c62e6f60bf2a44`. GitHub Actions CI run #175 (`52087790859`) completed successfully for this exact head. All four jobs passed: backend-tests, frontend-tests, lint-and-typecheck, and docker-build. This is a verified CI PASS for the current integration branch, not a release or production acceptance sign-off.
+
+The integration branch is 42 commits ahead of `main`, 0 behind, and the compare API reports 17 changed paths. The changes remain limited to the Explorer, extension registry, associated tests, CI trigger, and this audit report. The original source feature branch remains untouched. The existing PR #54 is associated with the upstream repository's `main` base, not a validated DTIT production release target; do not merge it as a substitute for the DTIT Central Server integration.
+
+### Direct file-serving regression tests
+
+The current integration branch contains direct `GetByPath` tests for inline-vs-download disposition, hidden/unsupported file rejection, and symlink escape rejection. CI passing confirms these tests execute successfully in the backend test job. This validates path confinement and extension filtering only. It does **not** validate Central session authentication, per-user ACL allow/deny, download permission, or audit attribution because the integration branch does not contain the `centralauth` or `centralvault` packages and the file route is not wrapped by Central middleware.
+
+### Phase gate summary
+
+- Explorer core (exact Part Number matching, part grouping, three-pane layout, keyboard navigation, preview selection reset): implemented; branch CI green.
+- Extension registry and backend file-serving allowlist: implemented; branch CI green.
+- Central Auth / path ACL / folder mutation ACL: not integrated into this branch; BLOCKED.
+- Central ACL regression acceptance: BLOCKED; no unauthenticated/user/admin matrix can be truthfully passed here.
+- BIOS and reference-image preview/open: intentionally read-only/inactive in the Explorer until the authenticated, ACL-backed serving route is integrated and tested.
+- Windows EXE / installer packaging: intentionally deferred until Central security and the remaining acceptance gates pass.
+
+No merge to `main`, no upstream PR merge, and no production installer release is authorized by this checkpoint.
