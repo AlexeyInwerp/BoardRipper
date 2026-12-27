@@ -1,0 +1,135 @@
+name: Windows Release Bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/intelligent-library-workspace-l6
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-bundle:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: src/frontend
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: src/frontend
+
+      - name: Build Windows Server EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/server | Out-Null
+          Push-Location src/backend
+          try {
+            $env:CGO_ENABLED = "0"
+            go build -trimpath -ldflags="-s -w" -o ../../dist/server/DTIT-BoardRipper-Server.exe .
+          } finally {
+            Pop-Location
+          }
+
+      - name: Windows Server runtime health smoke
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $data = Join-Path $env:RUNNER_TEMP "dtit-server-data"
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          $env:DATA_DIR = $data
+          $env:STATIC_DIR = Join-Path $root "src/frontend/dist"
+          $env:PORT = "18780"
+          $env:BIND_HOST = "127.0.0.1"
+          $exe = Join-Path $root "dist/server/DTIT-BoardRipper-Server.exe"
+          $proc = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+          try {
+            $healthy = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:18780/api/health" -TimeoutSec 3
+                if ($response.StatusCode -eq 200) { $healthy = $true; break }
+              } catch {}
+              if ($proc.HasExited) { throw "Server exited with code $($proc.ExitCode)" }
+            }
+            if (-not $healthy) { throw "Server health endpoint did not become ready" }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
+
+      - name: Install Electron dependencies
+        run: npm ci
+        working-directory: desktop
+
+      - name: Package Windows Electron Client
+        shell: pwsh
+        run: |
+          npm run build:win
+          $app = Get-ChildItem -Path out-win -Directory | Where-Object { $_.Name -like "BoardRipper-win32-*" } | Select-Object -First 1
+          if (-not $app) { throw "Electron Windows package folder was not produced" }
+          New-Item -ItemType Directory -Force -Path ../dist/client | Out-Null
+          Compress-Archive -Path $app.FullName -DestinationPath ../dist/client/DTIT-BoardRipper-Windows-Client.zip -Force
+        working-directory: desktop
+
+      - name: Create combined release bundle
+        shell: pwsh
+        run: |
+          $bundle = "dist/DTIT-Intelligent-Library-Windows-Bundle"
+          New-Item -ItemType Directory -Force -Path $bundle/server,$bundle/client,$bundle/docs | Out-Null
+          Copy-Item dist/server/DTIT-BoardRipper-Server.exe $bundle/server/
+          Copy-Item dist/client/DTIT-BoardRipper-Windows-Client.zip $bundle/client/
+          @"
+          DTIT Intelligent Library Windows Bundle
+          Commit: $env:GITHUB_SHA
+
+          Included:
+          - server/DTIT-BoardRipper-Server.exe
+          - client/DTIT-BoardRipper-Windows-Client.zip
+
+          Notes:
+          - The Server EXE passed the automated HTTP health smoke test.
+          - The Client is packaged as a portable Electron folder ZIP; it is not an installer.
+          - A standalone License Server executable and Backup/Restore executable are not present in this repository build configuration and are not fabricated or included.
+          - Complete LAN commissioning, TLS certificate trust, license activation, backup/restore rehearsal and code signing separately before production deployment.
+          "@ | Set-Content -Encoding UTF8 "$bundle/README.txt"
+          Get-ChildItem $bundle -Recurse -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $($_.Path.Substring($bundle.Length + 1))" } | Set-Content -Encoding ASCII "$bundle/SHA256SUMS.txt"
+          Compress-Archive -Path "$bundle/*" -DestinationPath "dist/DTIT-Intelligent-Library-Windows-Bundle.zip" -Force
+
+      - name: Upload combined ZIP artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: dtit-intelligent-library-windows-bundle
+          path: dist/DTIT-Intelligent-Library-Windows-Bundle.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload individual build outputs
+        uses: actions/upload-artifact@v5
+        with:
+          name: dtit-windows-server-and-client
+          path: |
+            dist/server/DTIT-BoardRipper-Server.exe
+            dist/client/DTIT-BoardRipper-Windows-Client.zip
+          if-no-files-found: error
+          retention-days: 30
