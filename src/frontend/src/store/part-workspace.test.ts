@@ -46,4 +46,22 @@ describe('Part Number workspace matching', () => {
     const a = file({ id: 8, path: 'a/48.4WQ02.001.brd', filename: '48.4WQ02.001.brd' });
     expect(findExactPartWorkspaceMatches('48.4WQ02.001', [z, a]).map(x => x.file.id)).toEqual([8, 9]);
   });
+  it('groups assets with the same exact board number and ignores manufacturer-only matches', () => {
+    const board = file({ id: 20, board_number: '820-02016', filename: 'board.brd', path: '820-02016/board.brd' });
+    const schematic = file({ id: 21, board_number: '820.02016', filename: 'schematic.pdf', path: '820-02016/schematic.pdf', file_type: 'pdf' });
+    const unrelated = file({ id: 22, manufacturer: 'Dell', filename: 'other.pdf', path: 'Dell/other.pdf', file_type: 'pdf' });
+    expect(groupFilesByPartNumber([board, schematic, unrelated])).toEqual([
+      { partNumber: '820-02016', files: [board, schematic] },
+    ]);
+  });
+
+  it('uses an exact containing folder identifier when explicit board metadata is absent', () => {
+    const board = file({ id: 23, filename: 'board.brd', path: '48.4WQ02.001/board.brd' });
+    const image = file({ id: 24, filename: 'reference.png', path: '48.4WQ02.001/reference.png', file_type: 'image' });
+    expect(groupFilesByPartNumber([image, board]).map(group => ({
+      partNumber: group.partNumber,
+      ids: group.files.map(item => item.id),
+    }))).toEqual([{ partNumber: '48.4WQ02.001', ids: [23, 24] }]);
+  });
+
 });
