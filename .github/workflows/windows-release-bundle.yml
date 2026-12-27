@@ -50,6 +50,8 @@ jobs:
           } finally {
             Pop-Location
           }
+          # Ship the built SPA beside the EXE; the server defaults to ./static.
+          Copy-Item -Path src/frontend/dist -Destination dist/server/static -Recurse -Force
 
       - name: Windows Server runtime health smoke
         shell: pwsh
@@ -58,7 +60,7 @@ jobs:
           $data = Join-Path $env:RUNNER_TEMP "dtit-server-data"
           New-Item -ItemType Directory -Force -Path $data | Out-Null
           $env:DATA_DIR = $data
-          $env:STATIC_DIR = Join-Path $root "src/frontend/dist"
+          $env:STATIC_DIR = Join-Path $root "dist/server/static"
           $env:PORT = "18780"
           $env:BIND_HOST = "127.0.0.1"
           $exe = Join-Path $root "dist/server/DTIT-BoardRipper-Server.exe"
@@ -74,6 +76,8 @@ jobs:
               if ($proc.HasExited) { throw "Server exited with code $($proc.ExitCode)" }
             }
             if (-not $healthy) { throw "Server health endpoint did not become ready" }
+            $ui = Invoke-WebRequest -Uri "http://127.0.0.1:18780/" -TimeoutSec 5
+            if ($ui.StatusCode -ne 200 -or $ui.Content -notmatch "<html") { throw "Frontend root did not serve index.html" }
           } finally {
             if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           }
@@ -97,7 +101,7 @@ jobs:
         run: |
           $bundle = "dist/DTIT-Intelligent-Library-Windows-Bundle"
           New-Item -ItemType Directory -Force -Path $bundle/server,$bundle/client,$bundle/docs | Out-Null
-          Copy-Item dist/server/DTIT-BoardRipper-Server.exe $bundle/server/
+          Copy-Item dist/server/* $bundle/server/ -Recurse -Force
           Copy-Item dist/client/DTIT-BoardRipper-Windows-Client.zip $bundle/client/
           @"
           DTIT Intelligent Library Windows Bundle
@@ -105,7 +109,11 @@ jobs:
 
           Included:
           - server/DTIT-BoardRipper-Server.exe
+          - server/static/ (built frontend: index.html + assets)
           - client/DTIT-BoardRipper-Windows-Client.zip
+
+          Start the server with its working directory set to the server folder,
+          or set STATIC_DIR to the absolute path of server/static.
 
           Notes:
           - The Server EXE passed the automated HTTP health smoke test.
