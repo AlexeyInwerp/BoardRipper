@@ -84,7 +84,7 @@ test.describe('Intelligent Library preview regression', () => {
     await expect(page.locator('.library-workspace-selected-name')).toHaveText('schematic-a.pdf');
     await expect(page.getByRole('img', { name: 'Preview of schematic-a.pdf' })).toHaveCount(0);
     await expect(page.getByText('Part / Board No.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Open in Viewer' })).toBeVisible();
+    await expect(page.getByTestId('intelligent-library-workspace').getByRole('button', { name: 'Open in Viewer' })).toBeVisible();
   });
 
   test('a delayed BIOS response cannot replace a newly selected image preview', async ({ page }) => {
