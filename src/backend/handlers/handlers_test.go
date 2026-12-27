@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"bytes"
 	"encoding/json"
 	"mime/multipart"
@@ -342,3 +343,35 @@ func TestUpload_SameBytesOnDiskIsReused(t *testing.T) {
 		t.Fatalf("expected reindex of the existing path, got %v", got)
 	}
 }
+
+
+func TestGetByPath_DeniesReadAndDownloadWhenVaultACLRejects(t *testing.T) {
+	root := t.TempDir()
+	h := NewFileHandler(root, func() string { return root }, nil, nil)
+	h.SetACLChecker(func(_ context.Context, _ int64, _ string, _ string) bool { return false })
+
+	boardDir := filepath.Join(root, "boards")
+	if err := os.MkdirAll(boardDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(boardDir, "restricted.brd"), []byte("PRIVATE-BOARD-DATA"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, target := range []string{
+		"/api/files/path/boards/restricted.brd",
+		"/api/files/path/boards/restricted.brd?download=1",
+	} {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req.SetPathValue("path", "boards/restricted.brd")
+		rec := httptest.NewRecorder()
+		h.GetByPath(rec, req)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s: expected denied response, got %d", target, rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "PRIVATE-BOARD-DATA") {
+			t.Fatalf("%s: denied response leaked file contents", target)
+		}
+	}
+}
+
