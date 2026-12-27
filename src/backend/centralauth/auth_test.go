@@ -255,6 +255,8 @@ func (s *Store) dbUserID(ctx context.Context, username string) (int64, error) {
 func TestFeaturePermissionRouteMatrix(t *testing.T) {
 	cases := []struct{ method,path,want string }{
 		{http.MethodGet,"/api/files","vault.read"},
+		{http.MethodGet,"/api/files/path/Apple/MacBook/board.brd","vault.read"},
+		{http.MethodHead,"/api/files/path/Apple/MacBook/board.brd","vault.read"},
 		{http.MethodPost,"/api/upload","vault.upload"},
 		{http.MethodDelete,"/api/files/test.brd","vault.delete"},
 		{http.MethodGet,"/api/databank/tree","databank.view"},
