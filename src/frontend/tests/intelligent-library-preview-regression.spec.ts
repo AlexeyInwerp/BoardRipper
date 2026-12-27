@@ -7,6 +7,7 @@ const files = [
   { id: 104, path: 'parts/TEST/schematic-a.pdf', filename: 'schematic-a.pdf', extension: '.pdf', file_type: 'pdf', size: 2048, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: true, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 105, path: 'parts/TEST/schematic-open.pdf', filename: 'schematic-open.pdf', extension: '.pdf', file_type: 'pdf', size: 500, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'PDF', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
   { id: 106, path: 'parts/TEST/test-board.bvr', filename: 'test-board.bvr', extension: '.bvr', file_type: 'board', size: 4096, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BVR', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
+  { id: 107, path: 'parts/TEST/restricted.bin', filename: 'restricted.bin', extension: '.bin', file_type: 'bios', size: 4, mod_time: 1, scan_time: 1, board_number: 'TEST', manufacturer: 'Test', model: 'Fixture', format_id: 'BIN', part_count: null, net_count: null, donor_pool: false, has_preview: false, board_manufacturer: 'Test', resolution_status: 'resolved' },
 ];
 
 const imageBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>');
@@ -61,6 +62,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false, delayFirstI
       if (delayFirstBios && filePath.endsWith('firmware-a.bin')) await new Promise(resolve => setTimeout(resolve, 350));
       if (delayFirstImage && filePath.endsWith('reference-a.svg')) await new Promise(resolve => setTimeout(resolve, 600));
       if (filePath.endsWith('.svg')) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: imageBytes });
+      if (filePath.endsWith('restricted.bin')) return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Vault permission denied' }) });
       if (filePath.endsWith('.bin')) return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: biosBytes });
       if (filePath.endsWith('.pdf')) return route.fulfill({ status: 200, contentType: 'application/pdf', body: minimalPdf() });
       if (filePath.endsWith('.bvr')) {
@@ -122,6 +124,17 @@ test.describe('Intelligent Library preview regression', () => {
     await page.getByTestId('intelligent-library-workspace').getByRole('button', { name: 'Open in Viewer' }).click();
     await fileRequest;
     await expect(page.locator('.dv-tab', { hasText: 'schematic-open.pdf' })).toBeVisible({ timeout: 10000 });
+  });
+
+  test('a server-denied BIOS read does not open a local preview', async ({ page }) => {
+    await installLibraryApi(page);
+    await openWorkspace(page);
+
+    await page.getByRole('button', { name: /restricted\.bin/ }).click();
+    await page.getByRole('button', { name: 'Preview BIOS (read-only)' }).click();
+
+    await expect(page.getByRole('alert')).toContainText(/permission denied|403/i);
+    await expect(page.getByRole('dialog', { name: 'BIOS read-only viewer' })).toHaveCount(0);
   });
 
   test('a failed PDF thumbnail is hidden without breaking selected-file details', async ({ page }) => {
