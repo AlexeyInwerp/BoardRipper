@@ -67,3 +67,20 @@ The feature also changes shared application wiring and other shared modules. The
 ## Current decision
 
 The integration branch is based on `main`. No source feature commits have been copied yet. File-level and hunk-level dependency review is required before code transfer.
+
+
+## Backend compatibility audit — current `main` versus source feature
+
+Reviewed the corresponding files on both refs. The backend work cannot be safely transferred as a small isolated UI dependency:
+
+- `main`'s `src/backend/databank/scanner.go` does not contain the server-approved extension registry hooks. The feature version calls `DB.FileExtensionRegistry()`, snapshots the policy, and uses `FileTypeFromRegistry()` during scanning.
+- `src/backend/databank/extension_registry.go` is a new feature-branch file. It adds persisted extension policy, validation, safe defaults for board/PDF/BIOS/image types, and rejects active/executable extensions. The new DB methods use the existing config store, but still need tests against the exact main DB implementation.
+- `main`'s `src/backend/handlers/files.go` already has `GetByPath`; the feature version adds registry-based file classification and changes file handling around the endpoint. This must be reviewed as a focused patch, not replaced wholesale.
+- `main` already registers `GET /api/files/path/{path...}` in `src/backend/main.go`. The feature version adds extension-registry API wiring and a handler setter. Copying the full feature `main.go` would also import unrelated central-auth and licensing changes and is prohibited.
+- `src/backend/databank/db.go` appears byte-identical at the fetched file-content level on both refs; the registry methods are supplied by the new `extension_registry.go` file, not by an unrelated DB schema migration.
+
+### Backend integration decision
+
+**Do not transfer backend files yet.** The safe next unit is a minimal patch set consisting of the new extension registry module plus narrowly scoped scanner/file-handler wiring and route registration. Before applying it, inspect the exact main-branch handler constructor, route middleware, DB config semantics, and existing scanner tests. Then add focused tests on the integration branch and run Go backend tests before any frontend work is copied.
+
+No ACL middleware, TLS, authentication, licensing, or account-policy changes are approved as part of this Library integration.
