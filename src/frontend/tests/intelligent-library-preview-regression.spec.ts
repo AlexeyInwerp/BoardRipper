@@ -14,6 +14,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
     const path = new URL(route.request().url()).pathname;
     const json = (body: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
+    if (path === '/api/central/setup/status') return route.fulfill({ status: 404, body: 'Not configured' });
     if (path === '/api/health') return json({});
     if (path === '/api/databank/files/stream') {
       const body = [
