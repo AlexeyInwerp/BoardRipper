@@ -1600,7 +1600,7 @@ class DatabankStore extends Emitter {
   /** Fetch a single file's detail including its bindings */
   async fetchFileDetail(id: number): Promise<FileDetail | null> {
     const data = await this.apiFetch<FileDetail>(`/api/databank/files/${id}`);
-    if (data) {
+    if (data && this._selectedFileId === id) {
       this._selectedFileDetail = data;
       this.notify();
     }
@@ -2463,8 +2463,11 @@ class DatabankStore extends Emitter {
 
   selectFile(id: number | null) {
     this._selectedFileId = id;
-    if (id === null) this._selectedFileDetail = null;
+    this._selectedFileDetail = null;
     this.notify();
+    // Load the selected row's bindings/details without blocking the UI.
+    // fetchFileDetail guards against a slower previous selection winning a race.
+    if (id !== null) void this.fetchFileDetail(id);
   }
 
   /** Fetch a file's ArrayBuffer from the backend for opening in the viewer.
