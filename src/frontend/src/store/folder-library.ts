@@ -174,9 +174,11 @@ function fileExt(name: string): string {
   return i > 0 ? name.slice(i).toLowerCase() : '';
 }
 
-function classify(name: string, boardExts: Set<string>): 'board' | 'pdf' | null {
+function classify(name: string, boardExts: Set<string>): 'board' | 'pdf' | 'bios' | 'image' | null {
   const ext = fileExt(name);
   if (ext === PDF_EXT) return 'pdf';
+  if (['.bin', '.rom', '.fd', '.cap', '.bios'].includes(ext)) return 'bios';
+  if (['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'].includes(ext)) return 'image';
   return boardExts.has(ext) ? 'board' : null;
 }
 
@@ -236,8 +238,8 @@ async function resolveFormatId(file: File, ambiguous: Set<string>): Promise<stri
 
 /** One index row. `fullPath` is Electron-only and deliberately absent here —
  *  a browser never sees an absolute path. */
-function makeRow(id: number, relPath: string, name: string, size: number, lastModified: number, type: 'board' | 'pdf', formatId?: string): DatabankFile {
-  const boardNumber = type === 'board' ? (extractBoardNumberFromFilename(name) ?? '') : '';
+function makeRow(id: number, relPath: string, name: string, size: number, lastModified: number, type: 'board' | 'pdf' | 'bios' | 'image', formatId?: string): DatabankFile {
+  const boardNumber = type === 'board' || type === 'bios' ? (extractBoardNumberFromFilename(name) ?? '') : '';
   return {
     id,
     path: relPath,
