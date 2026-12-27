@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log"
@@ -317,6 +318,7 @@ func main() {
 	// Optional Central LAN authentication. Local desktop deployments retain
 	// their existing behaviour unless CENTRAL_AUTH_ENABLED=true is set.
 	var centralAuth *centralauth.Handler
+	centralTLSCert, centralTLSKey := "", ""
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("CENTRAL_AUTH_ENABLED")), "true") {
 		centralStore, openErr := centralauth.Open(filepath.Join(dataDir, "central"))
 		if openErr != nil {
@@ -324,6 +326,11 @@ func main() {
 		}
 		defer centralStore.Close()
 		centralAuth = centralauth.NewHandler(centralStore, secret, os.Getenv("DTIT_LICENSE_PUBLIC_KEY"))
+		centralTLSCert = strings.TrimSpace(os.Getenv("CENTRAL_TLS_CERT_FILE"))
+		centralTLSKey = strings.TrimSpace(os.Getenv("CENTRAL_TLS_KEY_FILE"))
+		if centralTLSCert == "" || centralTLSKey == "" {
+			log.Fatal("CENTRAL_AUTH_ENABLED requires CENTRAL_TLS_CERT_FILE and CENTRAL_TLS_KEY_FILE; refusing to expose bearer sessions over plaintext HTTP")
+		}
 		mux.Handle("/api/central/", centralAuth)
 		folderHandler, folderErr := centralvault.NewFolderHandler(scanner.ScanRoot())
 		if folderErr != nil {
@@ -700,6 +707,9 @@ func main() {
 		WriteTimeout:      5 * time.Minute,
 		IdleTimeout:       2 * time.Minute,
 	}
+	if centralAuth != nil {
+		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+	}
 
 	// Graceful shutdown. On SIGTERM (Docker stop / Synology container
 	// restart) or SIGINT (Ctrl-C in dev): cancel any active scan, stop
@@ -711,8 +721,14 @@ func main() {
 	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
 	serverErrCh := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serverErrCh <- err
+		var serveErr error
+		if centralAuth != nil {
+			serveErr = srv.ListenAndServeTLS(centralTLSCert, centralTLSKey)
+		} else {
+			serveErr = srv.ListenAndServe()
+		}
+		if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			serverErrCh <- serveErr
 		}
 		close(serverErrCh)
 	}()
