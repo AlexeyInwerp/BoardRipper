@@ -491,6 +491,26 @@ func permissionForRequest(method, path string) string {
 
 // Middleware is fail-closed for every API route in Central Server mode.
 // Static frontend assets remain public so the login/setup screen can load.
+// vaultACLRequest maps file API requests to the independent path ACL.
+// The role permission gate below and this resource ACL must both allow access.
+func vaultACLRequest(r *http.Request) (resource, permission string, ok bool) {
+	switch {
+	case r.URL.Path == "/api/files":
+		resource, permission, ok = "*", "read", true
+	case strings.HasPrefix(r.URL.Path, "/api/files/path/"):
+		resource, permission, ok = strings.TrimPrefix(r.URL.Path, "/api/files/path/"), "read", true
+	case strings.HasPrefix(r.URL.Path, "/api/files/"):
+		resource, permission, ok = strings.TrimPrefix(r.URL.Path, "/api/files/"), "read", true
+	case r.URL.Path == "/api/upload" && r.Method == http.MethodPost:
+		resource, permission, ok = "incoming", "upload", true
+	}
+	if !ok { return "", "", false }
+	if permission == "read" && r.URL.Query().Get("download") == "1" {
+		permission = "download"
+	}
+	return resource, permission, true
+}
+
 func (h *Handler) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path,"/api/") || r.URL.Path=="/api/health" ||
@@ -500,10 +520,28 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 		p,err:=h.Store.Authenticate(r.Context(),token)
 		if err!=nil { http.Error(w,"authentication required",401); return }
 		permission := permissionForRequest(r.Method,r.URL.Path)
+		// File and folder deletion is reserved to the server-verified Super Admin.
+		// A custom role grant must never turn a regular account into a deleter.
+		if r.Method == http.MethodDelete &&
+			(strings.HasPrefix(r.URL.Path, "/api/files/") || r.URL.Path == "/api/files" ||
+				strings.HasPrefix(r.URL.Path, "/api/vault/folders")) &&
+			p.Role != RoleSuperAdmin {
+			h.Store.Audit(r.Context(),p,clientIP(r),"access_denied",r.Method+" "+r.URL.Path,403)
+			http.Error(w,"Super Admin permission required",403)
+			return
+		}
 		// A metadata/read request is not equivalent to a file download. Require
 		// the explicit vault.download role permission for download=1 streams.
 		if permission=="vault.read" && r.URL.Query().Get("download")=="1" {
 			permission="vault.download"
+		}
+		if resource, aclPermission, isVault := vaultACLRequest(r); isVault && p.Role != RoleSuperAdmin {
+			allowed, aclErr := h.Store.CheckVaultAccess(r.Context(), p.ID, resource, aclPermission)
+			if aclErr != nil || !allowed {
+				h.Store.Audit(r.Context(),p,clientIP(r),"vault_acl_denied",r.Method+" "+r.URL.Path,403)
+				http.Error(w,"Vault access denied by path ACL",403)
+				return
+			}
 		}
 		if p.Role!=RoleSuperAdmin && (permission=="" || !h.Store.HasPermission(r.Context(),p.ID,permission)) {
 			h.Store.Audit(r.Context(),p,clientIP(r),"access_denied",r.Method+" "+r.URL.Path,403)
