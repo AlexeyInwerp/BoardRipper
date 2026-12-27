@@ -80,6 +80,7 @@ jobs:
       - name: Build Windows Server executable
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
           cd src/backend
           $env:CGO_ENABLED = "0"
           go build -trimpath -o ../../dist/DTIT-BoardRipper-Server.exe .
