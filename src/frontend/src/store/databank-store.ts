@@ -49,7 +49,7 @@ export interface DatabankFile {
   path: string;
   filename: string;
   extension: string;
-  file_type: 'board' | 'pdf';
+  file_type: 'board' | 'pdf' | 'bios' | 'image';
   size: number;
   mod_time: number;
   scan_time: number;
@@ -2689,9 +2689,10 @@ class DatabankStore extends Emitter {
     this._folderState = folderLibrary.state;
     this._libraryPath = scan.rootName;
     const boards = scan.files.reduce((n, f) => n + (f.file_type === 'board' ? 1 : 0), 0);
+    const pdfs = scan.files.reduce((n, f) => n + (f.file_type === 'pdf' ? 1 : 0), 0);
     this._stats = {
       boards,
-      pdfs: scan.files.length - boards,
+      pdfs,
       bindings: 0,
       db_size_bytes: 0,
       last_file_scan_at: Math.floor(Date.now() / 1000),
