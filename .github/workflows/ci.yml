@@ -49,7 +49,7 @@ jobs:
       - run: cd src/frontend && npm ci
       - run: cd src/frontend && npx playwright install --with-deps chromium
       - name: Smoke test — open board + PDF
-        run: cd src/frontend && npx playwright test ci-smoke.spec.ts
+        run: cd src/frontend && npx playwright test ci-smoke.spec.ts intelligent-library-preview-regression.spec.ts
         env:
           CI: true
       - uses: actions/upload-artifact@v5
