@@ -45,6 +45,10 @@ export function LibraryAssetViewer({ file, kind, onClose }: Props) {
   const pageEnd = Math.min(file.size, pageStart + PAGE_BYTES);
 
   useEffect(() => {
+    // Clear data from the previous selection before the new file is read.
+    // This prevents a brief stale BIOS dump or image URL during fast switching.
+    setUrl(null);
+    setHex('');
     setError('');
     setHash('');
     setHashError('');
