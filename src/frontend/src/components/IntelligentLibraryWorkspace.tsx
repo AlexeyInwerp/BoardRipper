@@ -1,0 +1,80 @@
+import { useMemo, useState } from 'react';
+import { useDatabank } from '../hooks/useDatabank';
+import type { DatabankFile, FolderNode } from '../store/databank-store';
+import { findExactPartWorkspaceMatches, type PartMatchReason } from '../store/part-workspace';
+import { openLibraryFileById } from '../store/file-actions';
+
+function FolderTree({ node, selected, onSelect, depth = 0 }: {
+  node: FolderNode; selected: string; onSelect: (path: string) => void; depth?: number;
+}) {
+  const [expanded, setExpanded] = useState(depth < 1);
+  const children = node.children ?? [];
+  return <div>
+    <div style={{ display: 'flex', gap: 5, padding: '3px 4px', paddingLeft: 6 + depth * 12 }}>
+      {children.length > 0 && <button type="button" aria-label={expanded ? `Collapse ${node.name}` : `Expand ${node.name}`} onClick={() => setExpanded(v => !v)}>{expanded ? '−' : '+'}</button>}
+      <button type="button" aria-pressed={selected === node.path} onClick={() => onSelect(node.path)}>{node.name || 'Library root'}</button>
+    </div>
+    {expanded && children.map(child => <FolderTree key={child.path} node={child} selected={selected} onSelect={onSelect} depth={depth + 1} />)}
+  </div>;
+}
+
+function reasonLabel(reason: PartMatchReason): string {
+  return reason === 'exact_board_number' ? 'Board number' : reason === 'exact_model' ? 'Model' : 'Filename token';
+}
+
+/** Opt-in Explorer view. It deliberately supports the currently authorized board/PDF model only. */
+export function IntelligentLibraryWorkspace() {
+  const { files, filesVersion, folderTree, selectedFileId, selectedFileDetail } = useDatabank();
+  const [folderPath, setFolderPath] = useState('');
+  const [query, setQuery] = useState('');
+  const [type, setType] = useState<'all' | 'board' | 'pdf'>('all');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const matches = useMemo(() => findExactPartWorkspaceMatches(query, files), [query, filesVersion, files]);
+  const matched = useMemo(() => new Map(matches.map(x => [x.file.id, x.reason])), [matches]);
+  const visible = useMemo(() => files.filter(file =>
+    (!folderPath || file.path === folderPath || file.path.startsWith(folderPath + '/')) &&
+    (type === 'all' || file.file_type === type) &&
+    (!query.trim() || matched.has(file.id))
+  ).sort((a, b) => a.path.localeCompare(b.path) || a.id - b.id), [files, folderPath, type, query, matched]);
+  const selected: DatabankFile | null = (selectedFileDetail?.id === selectedFileId ? selectedFileDetail : null)
+    ?? files.find(file => file.id === selectedFileId) ?? null;
+
+  const open = async (file: DatabankFile) => {
+    setBusy(true); setError('');
+    try { await openLibraryFileById(file.id); }
+    catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+    finally { setBusy(false); }
+  };
+
+  return <section data-testid="intelligent-library-workspace" aria-label="Intelligent Library Workspace"
+    style={{ display: 'grid', gridTemplateColumns: 'minmax(170px, 22%) minmax(260px, 1fr) minmax(210px, 28%)', gap: 10, minHeight: 360, height: '100%' }}>
+    <aside aria-label="Folder Tree" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
+      <strong>Folder Tree</strong>
+      <button type="button" onClick={() => setFolderPath('')} aria-pressed={!folderPath}>All folders</button>
+      {folderTree ? <FolderTree node={folderTree} selected={folderPath} onSelect={setFolderPath} /> : <p>Folder tree unavailable in this storage mode.</p>}
+    </aside>
+    <section aria-label="File List" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
+      <strong>File List ({visible.length})</strong>
+      <label>Part Number <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Exact Part Number" /></label>
+      <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option></select></label>
+      {query.trim() && <p role="status">{matches.length} exact matches; fuzzy matches are excluded.</p>}
+      {visible.map(file => <button type="button" key={file.id} onClick={() => void open(file)} disabled={busy}
+        style={{ display: 'block', width: '100%', textAlign: 'left', padding: 8, marginTop: 4 }}>
+        <strong>{file.filename}</strong><small style={{ display: 'block' }}>{file.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'} · {file.path}</small>
+        {matched.has(file.id) && <small>Matched by {reasonLabel(matched.get(file.id)!)}</small>}
+      </button>)}
+      {visible.length === 0 && <p>No files match this selection.</p>}
+    </section>
+    <aside aria-label="Preview and Details" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
+      <strong>Preview / Details</strong>
+      {selected ? <><h3>{selected.filename}</h3><dl>
+        <dt>Type</dt><dd>{selected.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'}</dd>
+        <dt>Board number</dt><dd>{selected.board_number || '—'}</dd>
+        <dt>Model</dt><dd>{selected.model || '—'}</dd>
+        <dt>Path</dt><dd>{selected.path}</dd>
+      </dl><button type="button" onClick={() => void open(selected)} disabled={busy}>Open in Viewer</button></> : <p>Select a file to inspect details.</p>}
+      {error && <p role="alert">{error}</p>}
+    </aside>
+  </section>;
+}
