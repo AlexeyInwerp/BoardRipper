@@ -236,3 +236,31 @@ The current integration branch contains direct `GetByPath` tests for inline-vs-d
 - Windows EXE / installer packaging: intentionally deferred until Central security and the remaining acceptance gates pass.
 
 No merge to `main`, no upstream PR merge, and no production installer release is authorized by this checkpoint.
+
+
+## Owner-approved simplified Library permission policy — 2026-12-27
+
+Per-file/per-folder ACL rule management is not required for shared Library access. Any authenticated Central user may list, search, open, preview, download, upload/copy files, and create/rename folders throughout the shared Library. Only a server-verified Central account with role exactly `super_admin` may delete files or folders. Unauthenticated requests must receive 401; authenticated regular-user delete requests must receive 403 without filesystem/index mutation. The restriction must be enforced in backend routes/handlers, not only by hiding UI controls. Do not trust client-supplied role headers, JSON, query parameters, local storage, or UI state. Preserve existing Central session validation, expiry/revocation, audit logging, license enforcement, accounts, and data.
+
+### Revised L6 acceptance matrix
+
+| Operation | Authenticated regular user | Super Admin |
+|---|---:|---:|
+| List/search/open/preview/download | Allow | Allow |
+| Upload/copy | Allow | Allow |
+| Create/rename folder | Allow | Allow |
+| Delete file | Deny (403) | Allow |
+| Delete folder | Deny (403) | Allow |
+| Unauthenticated request | Deny (401) | Deny (401) |
+
+Path-level ACL rule authoring/evaluation is no longer a release requirement for this shared Library policy. The existing Central Auth/session middleware and trusted server-side principal remain mandatory to distinguish Super Admin from regular users. The current integration branch still lacks that middleware; therefore this policy is documented but not yet implemented or acceptance-tested.
+
+### Minimal implementation required
+
+1. Port the existing Central Auth/session middleware and server-verified role principal as a reviewed dependency set. Preserve its database, password hashing, session expiry/revocation, and licensing integration; do not create a second login database.
+2. Add a fail-closed server-side helper that permits delete only when the request context principal role is exactly `super_admin`.
+3. Apply it to file DELETE and folder DELETE before any filesystem, databank, or index mutation. Authenticated regular users may still upload, read, download, create and rename folders.
+4. Test regular-user DELETE file/folder -> 403 and unchanged data; Super Admin -> success; unauthenticated/expired/revoked session -> 401; spoofed role header/body -> no escalation.
+5. Verify audit attribution for allowed and denied delete attempts.
+
+Do not mark L6 complete until these tests pass against the integrated Central Auth middleware. Do not merge or release while any delete endpoint lacks server-side Super Admin enforcement.
