@@ -63,6 +63,19 @@ export function IntelligentLibraryWorkspace() {
     finally { setBusy(false); }
   };
 
+  const handleFileListKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.classList.contains('intelligent-library-file')) return;
+    const rows = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.intelligent-library-file:not(:disabled)'));
+    const index = rows.indexOf(target as HTMLButtonElement);
+    if (index < 0 || rows.length === 0) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1
+      : (index + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+    rows[next]?.focus();
+  };
+
   return <section data-testid="intelligent-library-workspace" aria-label="Intelligent Library Workspace"
     className="intelligent-library-workspace">
     <aside aria-label="Folder Tree" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
@@ -70,7 +83,7 @@ export function IntelligentLibraryWorkspace() {
       <button type="button" onClick={() => setFolderPath('')} aria-pressed={!folderPath}>All folders</button>
       {folderTree ? <FolderTree node={folderTree} selected={folderPath} onSelect={setFolderPath} /> : <p>Folder tree unavailable in this storage mode.</p>}
     </aside>
-    <section aria-label="File List" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
+    <section aria-label="File List" onKeyDown={handleFileListKeyDown} style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
       <strong>File List ({visible.length})</strong>
       <label>Part Number <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Exact Part Number" /></label>
       <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option></select></label>
