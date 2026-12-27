@@ -342,3 +342,45 @@ func TestUpload_SameBytesOnDiskIsReused(t *testing.T) {
 		t.Fatalf("expected reindex of the existing path, got %v", got)
 	}
 }
+
+
+func TestGetByPath_RejectsHiddenAndUnsupportedFiles(t *testing.T) {
+	root := t.TempDir()
+	h := NewFileHandler(root, func() string { return root }, nil, nil)
+	for name, body := range map[string]string{
+		".private.brd": "hidden",
+		"notes.txt":    "unsupported",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+		req := httptest.NewRequest("GET", "/api/files/path/"+name, nil)
+		req.SetPathValue("path", name)
+		w := httptest.NewRecorder()
+		h.GetByPath(w, req)
+		if w.Code != http.StatusNotFound {
+			t.Errorf("GetByPath(%q): expected 404, got %d", name, w.Code)
+		}
+	}
+}
+
+func TestGetByPath_RejectsSymlinkEscape(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	secret := filepath.Join(outside, "secret.brd")
+	if err := os.WriteFile(secret, []byte("outside library"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "escape.brd")
+	if err := os.Symlink(secret, link); err != nil {
+		t.Skipf("symlink unavailable on this platform: %v", err)
+	}
+	h := NewFileHandler(root, func() string { return root }, nil, nil)
+	req := httptest.NewRequest("GET", "/api/files/path/escape.brd", nil)
+	req.SetPathValue("path", "escape.brd")
+	w := httptest.NewRecorder()
+	h.GetByPath(w, req)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("expected symlink escape to be denied with 404, got %d", w.Code)
+	}
+}
