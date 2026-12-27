@@ -96,13 +96,37 @@ jobs:
           Compress-Archive -Path $app.FullName -DestinationPath ../dist/client/DTIT-BoardRipper-Windows-Client.zip -Force
         working-directory: desktop
 
+      - name: Preserve portable client folder
+        shell: pwsh
+        run: |
+          $app = Get-ChildItem -Path desktop/out-win -Directory | Where-Object { $_.Name -like "BoardRipper-win32-*" } | Select-Object -First 1
+          if (-not $app) { throw "Portable Windows app folder missing" }
+          New-Item -ItemType Directory -Force -Path dist/client/app | Out-Null
+          Copy-Item -Path "$($app.FullName)\\*" -Destination dist/client/app -Recurse -Force
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build standalone Setup.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/installer | Out-Null
+          $iscc = Join-Path $env:ProgramFiles(x86) "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = Join-Path $env:ProgramFiles "Inno Setup 6/ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found" }
+          & $iscc "packaging/windows/DTIT-Repair-AI-Standalone.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
+          $setup = "dist/installer/DTIT-Repair-AI-Standalone-Setup.exe"
+          if (-not (Test-Path $setup)) { throw "Standalone Setup.exe was not produced" }
+
       - name: Create combined release bundle
         shell: pwsh
         run: |
           $bundle = "dist/DTIT-Intelligent-Library-Windows-Bundle"
-          New-Item -ItemType Directory -Force -Path $bundle/server,$bundle/client,$bundle/docs | Out-Null
+          New-Item -ItemType Directory -Force -Path $bundle/server,$bundle/client,$bundle/docs,$bundle/installer | Out-Null
           Copy-Item dist/server/* $bundle/server/ -Recurse -Force
-          Copy-Item dist/client/DTIT-BoardRipper-Windows-Client.zip $bundle/client/
+          Copy-Item dist/client/DTIT-BoardRipper-Windows-Client.zip $bundle/client/\n          Copy-Item dist/installer/DTIT-Repair-AI-Standalone-Setup.exe $bundle/installer/
           @"
           DTIT Intelligent Library Windows Bundle
           Commit: $env:GITHUB_SHA
@@ -110,14 +134,14 @@ jobs:
           Included:
           - server/DTIT-BoardRipper-Server.exe
           - server/static/ (built frontend: index.html + assets)
-          - client/DTIT-BoardRipper-Windows-Client.zip
+          - client/DTIT-BoardRipper-Windows-Client.zip (portable standalone)\n          - installer/DTIT-Repair-AI-Standalone-Setup.exe (per-user installer)
 
           Start the server with its working directory set to the server folder,
           or set STATIC_DIR to the absolute path of server/static.
 
           Notes:
           - The Server EXE passed the automated HTTP health smoke test.
-          - The Client is packaged as a portable Electron folder ZIP; it is not an installer.
+          - The Client ZIP is the portable standalone build.\n          - The Setup.exe installs the same standalone app per-user and creates Start Menu/uninstall entries; desktop shortcut is optional.
           - A standalone License Server executable and Backup/Restore executable are not present in this repository build configuration and are not fabricated or included.
           - Complete LAN commissioning, TLS certificate trust, license activation, backup/restore rehearsal and code signing separately before production deployment.
           "@ | Set-Content -Encoding UTF8 "$bundle/README.txt"
@@ -138,6 +162,6 @@ jobs:
           name: dtit-windows-server-and-client
           path: |
             dist/server/DTIT-BoardRipper-Server.exe
-            dist/client/DTIT-BoardRipper-Windows-Client.zip
+            dist/client/DTIT-BoardRipper-Windows-Client.zip\n            dist/installer/DTIT-Repair-AI-Standalone-Setup.exe
           if-no-files-found: error
           retention-days: 30
