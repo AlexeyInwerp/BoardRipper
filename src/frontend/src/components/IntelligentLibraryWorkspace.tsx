@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useDatabank } from '../hooks/useDatabank';
 import type { DatabankFile, FolderNode } from '../store/databank-store';
 import { findExactPartWorkspaceMatches, groupFilesByPartNumber, type PartMatchReason } from '../store/part-workspace';
@@ -63,7 +64,7 @@ export function IntelligentLibraryWorkspace() {
     finally { setBusy(false); }
   };
 
-  const handleFileListKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+  const handleFileListKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     const target = event.target;
     if (!(target instanceof HTMLElement) || !target.classList.contains('intelligent-library-file')) return;
