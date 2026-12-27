@@ -52,3 +52,36 @@ export function findExactPartWorkspaceMatches(
     a.file.path.localeCompare(b.file.path) || a.file.id - b.file.id,
   );
 }
+
+
+export interface PartWorkspaceGroup {
+  partNumber: string;
+  files: DatabankFile[];
+}
+
+/**
+ * Group indexed files by an explicit board number first, then model, then
+ * the containing folder name. Folder fallback is accepted only when the
+ * folder token is a plausible part identifier and never merges on manufacturer.
+ */
+export function groupFilesByPartNumber(files: readonly DatabankFile[]): PartWorkspaceGroup[] {
+  const groups = new Map<string, { label: string; files: DatabankFile[] }>();
+  for (const file of files) {
+    const parent = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')).split('/').pop() ?? '' : '';
+    const candidates = [
+      { value: file.board_number || '', priority: 0 },
+      { value: file.model || '', priority: 1 },
+      { value: parent, priority: 2 },
+    ];
+    const chosen = candidates.find(candidate => normalizePartNumber(candidate.value).length >= 5);
+    if (!chosen) continue;
+    const key = normalizePartNumber(chosen.value);
+    const current = groups.get(key) ?? { label: chosen.value, files: [] };
+    current.files.push(file);
+    groups.set(key, current);
+  }
+  return [...groups.values()]
+    .filter(group => group.files.length > 1)
+    .map(group => ({ partNumber: group.label, files: group.files.sort((a, b) => a.path.localeCompare(b.path) || a.id - b.id) }))
+    .sort((a, b) => normalizePartNumber(a.partNumber).localeCompare(normalizePartNumber(b.partNumber)));
+}
