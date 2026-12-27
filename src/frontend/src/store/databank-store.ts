@@ -1027,11 +1027,12 @@ class DatabankStore extends Emitter {
    *  ensureLoaded can transition to 'error' on any thrown failure. */
   private async _runStartupLoad(): Promise<void> {
     try {
-      // First contact: an empty History tab is a dead-end — a new user with a
-      // mounted library would see nothing. Boot to the Board# view instead;
-      // History stays the default once the user has actually opened files.
+      // First contact: an empty History tab is a dead-end. Start in the
+      // Intelligent Library Workspace so BoardView, schematic/PDF, BIOS and
+      // reference-image assets are discoverable together by part number.
+      // Users with history retain the familiar History landing view.
       if (this._viewMode === 'history' && this._recentItems.length === 0) {
-        this._viewMode = 'metadata';
+        this._viewMode = 'workspace';
       }
 
       // Lite web build: no HTTP backend and no Electron IPC — there is
