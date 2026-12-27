@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useDatabank } from '../hooks/useDatabank';
 import type { DatabankFile, FolderNode } from '../store/databank-store';
-import { findExactPartWorkspaceMatches, type PartMatchReason } from '../store/part-workspace';
+import { findExactPartWorkspaceMatches, groupFilesByPartNumber, type PartMatchReason } from '../store/part-workspace';
 import { openLibraryFileById } from '../store/file-actions';
 import { databankStore } from '../store/databank-store';
 
@@ -19,6 +19,10 @@ function FolderTree({ node, selected, onSelect, depth = 0 }: {
   </div>;
 }
 
+function visibleFiles(files: DatabankFile[], folderPath: string): DatabankFile[] {
+  return files.filter(file => !folderPath || file.path === folderPath || file.path.startsWith(folderPath + '/'));
+}
+
 function reasonLabel(reason: PartMatchReason): string {
   return reason === 'exact_board_number' ? 'Board number' : reason === 'exact_model' ? 'Model' : 'Filename token';
 }
@@ -33,6 +37,8 @@ export function IntelligentLibraryWorkspace() {
   const [error, setError] = useState('');
   const matches = useMemo(() => findExactPartWorkspaceMatches(query, files), [query, filesVersion, files]);
   const matched = useMemo(() => new Map(matches.map(x => [x.file.id, x.reason])), [matches]);
+  const partGroups = useMemo(() => groupFilesByPartNumber(visibleFiles(files, folderPath)), [files, folderPath]);
+  const groupedFileIds = useMemo(() => new Map(partGroups.flatMap(group => group.files.map(file => [file.id, group.partNumber] as const)), [partGroups]);
   const visible = useMemo(() => files.filter(file =>
     (!folderPath || file.path === folderPath || file.path.startsWith(folderPath + '/')) &&
     (type === 'all' || file.file_type === type) &&
@@ -64,6 +70,7 @@ export function IntelligentLibraryWorkspace() {
         className={`intelligent-library-file${selectedFileId === file.id ? ' selected' : ''}`}>
         <strong>{file.filename}</strong><small style={{ display: 'block' }}>{file.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'} · {file.path}</small>
         {matched.has(file.id) && <small>Matched by {reasonLabel(matched.get(file.id)!)}</small>}
+        {groupedFileIds.has(file.id) && <small>Part group: {groupedFileIds.get(file.id)}</small>}
       </button>)}
       {visible.length === 0 && <p>No files match this selection.</p>}
     </section>
