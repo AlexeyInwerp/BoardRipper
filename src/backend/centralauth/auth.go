@@ -5,6 +5,7 @@ package centralauth
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -491,24 +492,45 @@ func permissionForRequest(method, path string) string {
 
 // Middleware is fail-closed for every API route in Central Server mode.
 // Static frontend assets remain public so the login/setup screen can load.
-// vaultACLRequest maps file API requests to the independent path ACL.
-// The role permission gate below and this resource ACL must both allow access.
-func vaultACLRequest(r *http.Request) (resource, permission string, ok bool) {
+type vaultACLTarget struct {
+	resource string
+	permission string
+}
+
+// vaultACLRequests maps file and folder API operations to path-scoped ACL
+// checks. Folder rename checks both the source and destination paths.
+func vaultACLRequests(r *http.Request) ([]vaultACLTarget, bool) {
 	switch {
 	case r.URL.Path == "/api/files":
-		resource, permission, ok = "*", "read", true
+		return []vaultACLTarget{{"*", "read"}}, true
 	case strings.HasPrefix(r.URL.Path, "/api/files/path/"):
-		resource, permission, ok = strings.TrimPrefix(r.URL.Path, "/api/files/path/"), "read", true
+		resource := strings.TrimPrefix(r.URL.Path, "/api/files/path/")
+		permission := "read"
+		if r.URL.Query().Get("download") == "1" { permission = "download" }
+		return []vaultACLTarget{{resource, permission}}, true
 	case strings.HasPrefix(r.URL.Path, "/api/files/"):
-		resource, permission, ok = strings.TrimPrefix(r.URL.Path, "/api/files/"), "read", true
+		resource := strings.TrimPrefix(r.URL.Path, "/api/files/")
+		permission := "read"
+		if r.URL.Query().Get("download") == "1" { permission = "download" }
+		return []vaultACLTarget{{resource, permission}}, true
 	case r.URL.Path == "/api/upload" && r.Method == http.MethodPost:
-		resource, permission, ok = "incoming", "upload", true
+		return []vaultACLTarget{{"incoming", "upload"}}, true
+	case r.URL.Path == "/api/vault/folders" && (r.Method == http.MethodPost || r.Method == http.MethodPatch):
+		body, err := io.ReadAll(io.LimitReader(r.Body, 4097))
+		if err != nil || len(body) > 4096 { return nil, true }
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		var req struct { Path string `json:"path"`; NewPath string `json:"new_path"` }
+		if json.Unmarshal(body, &req) != nil || strings.TrimSpace(req.Path) == "" { return nil, true }
+		targets := []vaultACLTarget{{req.Path, "manage"}}
+		if r.Method == http.MethodPatch {
+			if strings.TrimSpace(req.NewPath) == "" { return nil, true }
+			targets = append(targets, vaultACLTarget{req.NewPath, "manage"})
+		}
+		return targets, true
+	case r.URL.Path == "/api/vault/folders" && r.Method == http.MethodDelete:
+		return nil, true // Middleware separately reserves all Vault deletion to Super Admin.
 	}
-	if !ok { return "", "", false }
-	if permission == "read" && r.URL.Query().Get("download") == "1" {
-		permission = "download"
-	}
-	return resource, permission, true
+	return nil, false
 }
 
 func (h *Handler) Middleware(next http.Handler) http.Handler {
@@ -535,12 +557,19 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 		if permission=="vault.read" && r.URL.Query().Get("download")=="1" {
 			permission="vault.download"
 		}
-		if resource, aclPermission, isVault := vaultACLRequest(r); isVault && p.Role != RoleSuperAdmin {
-			allowed, aclErr := h.Store.CheckVaultAccess(r.Context(), p.ID, resource, aclPermission)
-			if aclErr != nil || !allowed {
-				h.Store.Audit(r.Context(),p,clientIP(r),"vault_acl_denied",r.Method+" "+r.URL.Path,403)
-				http.Error(w,"Vault access denied by path ACL",403)
+		if targets, isVault := vaultACLRequests(r); isVault && p.Role != RoleSuperAdmin {
+			if targets == nil {
+				h.Store.Audit(r.Context(),p,clientIP(r),"vault_acl_invalid_request",r.Method+" "+r.URL.Path,400)
+				http.Error(w,"invalid Vault path request",400)
 				return
+			}
+			for _, target := range targets {
+				allowed, aclErr := h.Store.CheckVaultAccess(r.Context(), p.ID, target.resource, target.permission)
+				if aclErr != nil || !allowed {
+					h.Store.Audit(r.Context(),p,clientIP(r),"vault_acl_denied",r.Method+" "+r.URL.Path+" "+target.resource,403)
+					http.Error(w,"Vault access denied by path ACL",403)
+					return
+				}
 			}
 		}
 		if p.Role!=RoleSuperAdmin && (permission=="" || !h.Store.HasPermission(r.Context(),p.ID,permission)) {
