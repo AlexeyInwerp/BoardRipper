@@ -78,8 +78,14 @@ async function openWorkspace(page: Page) {
   await page.addInitScript(() => { try { localStorage.setItem('boardripper-welcome-done', '1'); } catch { /* test isolation */ } });
   await page.goto('/');
   await page.waitForSelector('.library-tabs-row');
+  const streamResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/databank/files/stream';
+  }, { timeout: 15000 });
   await page.locator('[data-library-tab="workspace"]').click();
-  await expect(page.getByRole('button', { name: /firmware-a\.bin/ })).toBeVisible();
+  const stream = await streamResponse;
+  expect(stream.ok(), `Library fixture stream returned HTTP ${stream.status()}`).toBeTruthy();
+  await expect(page.getByRole('button', { name: /firmware-a\.bin/ })).toBeVisible({ timeout: 15000 });
 }
 
 test.describe('Intelligent Library preview regression', () => {
