@@ -56,7 +56,7 @@ func (s *Store) ensureRolePermissionSchema() error {
 	var userRoleID,adminRoleID int64
 	if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_roles WHERE name='user'").Scan(&userRoleID); err!=nil { return err }
 	if err:=s.db.QueryRowContext(ctx,"SELECT id FROM central_roles WHERE name='super_admin'").Scan(&adminRoleID); err!=nil { return err }
-	for _,key:=range []string{"session.view","session.logout","vault.read","databank.view","boardview.view","pdfindex.view"} {
+	for _,key:=range []string{"session.view","session.logout","vault.read","vault.upload","vault.manage","databank.view","boardview.view","pdfindex.view"} {
 		if _,err:=s.db.ExecContext(ctx,"INSERT OR IGNORE INTO central_role_permissions(role_id,permission_key) VALUES(?,?)",userRoleID,key); err!=nil { return err }
 	}
 	// Preserve the established default regular-user read/download access
@@ -64,6 +64,8 @@ func (s *Store) ensureRolePermissionSchema() error {
 	// roles receive no implicit grants, and existing ACL rows are never rewritten.
 	if _,err:=s.db.ExecContext(ctx,`INSERT OR IGNORE INTO central_vault_acl(subject_type,subject_id,resource_path,permission,effect,inherit) VALUES('role','user','*','read','allow',1)`); err!=nil { return err }
 	if _,err:=s.db.ExecContext(ctx,`INSERT OR IGNORE INTO central_vault_acl(subject_type,subject_id,resource_path,permission,effect,inherit) VALUES('role','user','*','download','allow',1)`); err!=nil { return err }
+	if _,err:=s.db.ExecContext(ctx,`INSERT OR IGNORE INTO central_vault_acl(subject_type,subject_id,resource_path,permission,effect,inherit) VALUES('role','user','incoming','upload','allow',1)`); err!=nil { return err }
+	if _,err:=s.db.ExecContext(ctx,`INSERT OR IGNORE INTO central_vault_acl(subject_type,subject_id,resource_path,permission,effect,inherit) VALUES('role','user','*','manage','allow',1)`); err!=nil { return err }
 	rows,err:=s.db.QueryContext(ctx,"SELECT id,role FROM central_users"); if err!=nil { return err }
 	type pair struct{id int64; role string}; var users []pair
 	for rows.Next(){ var p pair; if err:=rows.Scan(&p.id,&p.role); err!=nil { rows.Close(); return err }; users=append(users,p) }
