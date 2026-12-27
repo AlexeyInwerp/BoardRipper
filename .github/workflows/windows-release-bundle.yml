@@ -126,7 +126,8 @@ jobs:
           $bundle = "dist/DTIT-Intelligent-Library-Windows-Bundle"
           New-Item -ItemType Directory -Force -Path $bundle/server,$bundle/client,$bundle/docs,$bundle/installer | Out-Null
           Copy-Item dist/server/* $bundle/server/ -Recurse -Force
-          Copy-Item dist/client/DTIT-BoardRipper-Windows-Client.zip $bundle/client/\n          Copy-Item dist/installer/DTIT-Repair-AI-Standalone-Setup.exe $bundle/installer/
+          Copy-Item -LiteralPath "dist/client/DTIT-BoardRipper-Windows-Client.zip" -Destination "$bundle/client/" -Force
+          Copy-Item -LiteralPath "dist/installer/DTIT-Repair-AI-Standalone-Setup.exe" -Destination "$bundle/installer/" -Force
           @"
           DTIT Intelligent Library Windows Bundle
           Commit: $env:GITHUB_SHA
@@ -134,14 +135,16 @@ jobs:
           Included:
           - server/DTIT-BoardRipper-Server.exe
           - server/static/ (built frontend: index.html + assets)
-          - client/DTIT-BoardRipper-Windows-Client.zip (portable standalone)\n          - installer/DTIT-Repair-AI-Standalone-Setup.exe (per-user installer)
+          - client/DTIT-BoardRipper-Windows-Client.zip (portable standalone)
+          - installer/DTIT-Repair-AI-Standalone-Setup.exe (per-user installer)
 
           Start the server with its working directory set to the server folder,
           or set STATIC_DIR to the absolute path of server/static.
 
           Notes:
           - The Server EXE passed the automated HTTP health smoke test.
-          - The Client ZIP is the portable standalone build.\n          - The Setup.exe installs the same standalone app per-user and creates Start Menu/uninstall entries; desktop shortcut is optional.
+          - The Client ZIP is the portable standalone build.
+          - The Setup.exe installs the same standalone app per-user and creates Start Menu/uninstall entries; desktop shortcut is optional.
           - A standalone License Server executable and Backup/Restore executable are not present in this repository build configuration and are not fabricated or included.
           - Complete LAN commissioning, TLS certificate trust, license activation, backup/restore rehearsal and code signing separately before production deployment.
           "@ | Set-Content -Encoding UTF8 "$bundle/README.txt"
@@ -162,6 +165,7 @@ jobs:
           name: dtit-windows-server-and-client
           path: |
             dist/server/DTIT-BoardRipper-Server.exe
-            dist/client/DTIT-BoardRipper-Windows-Client.zip\n            dist/installer/DTIT-Repair-AI-Standalone-Setup.exe
+            dist/client/DTIT-BoardRipper-Windows-Client.zip
+            dist/installer/DTIT-Repair-AI-Standalone-Setup.exe
           if-no-files-found: error
           retention-days: 30
