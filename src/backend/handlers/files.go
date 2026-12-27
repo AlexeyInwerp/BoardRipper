@@ -647,6 +647,10 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	}
 
 	safeName := filepath.Base(relPath)
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
 	ext := strings.ToLower(filepath.Ext(safeName))
 
 	// Determine a safe content type from the server-approved extension policy.
