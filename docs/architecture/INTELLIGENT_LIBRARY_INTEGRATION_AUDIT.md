@@ -185,3 +185,32 @@ A second read-only audit of the source feature branch confirms that its Central 
 ### Gate status
 
 **Central ACL remains BLOCKED on the integration branch.** The Probe defect is confirmed in the source branch but is not patched here because the integration branch does not yet contain the authoritative Central middleware/package. Applying a standalone permission-mapping edit without that package would create dead code and false confidence. No production authorization behavior was changed in this audit.
+
+
+## Probe and folder-handler contract verification — 2026-12-27
+
+The earlier note that the Probe route mapping should simply be changed to `vault.read` is not yet accepted as a fix. The source feature branch currently has a regression test that expects a regular user without an explicit mapped permission to receive 403 from `GET /api/files/probe`. The middleware is intentionally fail-closed for an empty permission mapping. Separately, the Probe handler itself performs a path-scoped `read` ACL check and documents that it exposes metadata and reads sample bytes. These two layers are not contradictory if Probe is intentionally Super-Admin-only at the route layer, but the intended product policy is not documented. Therefore, classify this as a **policy decision requiring an explicit contract**, not as a confirmed bug. Do not change it until the owner confirms whether non-admin users with `vault.read` should be allowed to probe paths they can read.
+
+The source `centralvault.FolderHandler` was also inspected. It validates relative paths, confines operations to the Vault root, rejects symlinks, prevents moving a folder into itself/descendants, and refuses non-empty folder deletion. However, it receives only a root path and has no user principal or ACL callback. The Central middleware maps folder routes to broad role permissions (`vault.manage` / `vault.delete`) but does not evaluate the affected path. Consequently:
+
+- Create currently checks the role permission, but not `vault.manage` on the requested destination path.
+- Rename/move currently checks the role permission, but not `vault.delete` or `vault.manage` on the source and destination paths.
+- Delete currently checks the role permission, but not `vault.delete` on the target path.
+
+This is a confirmed path-level authorization gap in the source feature implementation. The route's role permission is not a substitute for the authoritative per-path ACL.
+
+### Safe implementation contract
+
+Before enabling folder mutations for ordinary users, inject an authorization callback into `FolderHandler` that receives the authenticated principal and normalized Vault-relative path. Require:
+
+- Create: `vault.manage` on the destination path (and verify parent path authorization if the policy defines it).
+- Rename/move: `vault.delete` or a dedicated move permission on the source, plus `vault.manage` on the destination; evaluate both before any filesystem mutation.
+- Delete: `vault.delete` on the target path.
+- Super Admin bypass only through the existing Central authorization contract, never a second local role store.
+- Fail closed on missing principal, callback error, unknown path, or ACL-store error.
+
+Tests must prove inherited allow, explicit deny precedence, no matching rule default-deny, source-allowed/destination-denied move rejection, symlink rejection, and that denied operations leave the filesystem unchanged.
+
+### Gate decision
+
+**Folder path ACL is BLOCKED and must be fixed before ordinary users receive folder mutation permissions.** Probe remains policy-unresolved, not patched. No runtime authorization code was changed in this audit.
