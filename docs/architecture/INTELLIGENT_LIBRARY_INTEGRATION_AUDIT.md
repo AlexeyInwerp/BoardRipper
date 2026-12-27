@@ -99,3 +99,30 @@ Audited the exact `main` implementation and compared it with the source feature 
 ## Security and implementation gate
 
 No production code was copied in this follow-up. The registry is not yet exposed through an API, and the current main file handler does not yet enforce the feature branch's BIOS/image read-only policy. Do not mark backend compatibility complete until the registry API is mounted behind the existing administrator authorization, all file-serving and mutation paths are checked against the registry, and Central ACL tests prove no access widening. In particular, do not infer that an unwrapped streaming route is public: verify the outer server middleware and Central ACL path before changing it.
+
+## Central ACL route audit — 2026-12-27
+
+The current integration branch was rechecked after CI #146 passed.
+
+### Verified route wiring
+
+```go
+POST   /api/upload                  -> fileHandler.Upload
+GET    /api/files                   -> read(fileHandler.List)
+GET    /api/files/{name}            -> fileHandler.Get
+DELETE /api/files/{name}            -> write(fileHandler.Delete)
+GET    /api/files/path/{path...}    -> fileHandler.GetByPath
+GET    /api/files/probe             -> read(fileHandler.Probe)
+```
+
+The server's global middleware is security headers, CSRF checking, and gzip. These are not user identity or Central ACL checks. `WithUpdateAuth` in `handlers/auth.go` protects update-token endpoints only; it is not Central user-session authorization.
+
+The `main.go` listener comment explicitly describes the library endpoints as having no login of their own and relying on a trusted network. Therefore, this branch does not currently demonstrate Central account authentication or role/ACL enforcement on the file routes above. The extension registry is wired to the file handler (`fileHandler.SetExtensionRegistry(scanner.FileExtensions())`), but file-type allowlisting is not authorization.
+
+### Gate decision
+
+**Central ACL remains BLOCKED.** Do not add a new local login, role database, token format, or ad-hoc middleware. Do not expose this service on an untrusted LAN while this gate is unresolved.
+
+The GitHub repositories visible to the current linked account include `digitaltestkolkata/DTIT_BoardRipper` and `digitaltestkolkata/desktop-tutorial`; no authoritative DTIT Central Server / Central Vault repository is visible in that repository list. The canonical ACL implementation must be made available before a safe integration can be implemented.
+
+Required next input: the exact repository name and branch containing the authoritative Central Server authentication/session and ACL middleware (or an accessible repository connection). Once available, compare its server-side identity contract and route guards, then add tests for GET/list, GET/by-name, GET/by-path, POST/upload, and DELETE. No ACL code was invented or changed.
