@@ -28,7 +28,7 @@ function minimalPdf(): Buffer {
 }
 
 
-async function installLibraryApi(page: Page, delayFirstBios = false) {
+async function installLibraryApi(page: Page, delayFirstBios = false, delayFirstImage = false) {
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     const json = (body: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -59,6 +59,7 @@ async function installLibraryApi(page: Page, delayFirstBios = false) {
     if (path.startsWith('/api/files/path/')) {
       const filePath = decodeURIComponent(path.slice('/api/files/path/'.length));
       if (delayFirstBios && filePath.endsWith('firmware-a.bin')) await new Promise(resolve => setTimeout(resolve, 350));
+      if (delayFirstImage && filePath.endsWith('reference-a.svg')) await new Promise(resolve => setTimeout(resolve, 600));
       if (filePath.endsWith('.svg')) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: imageBytes });
       if (filePath.endsWith('.bin')) return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: biosBytes });
       if (filePath.endsWith('.pdf')) return route.fulfill({ status: 200, contentType: 'application/pdf', body: minimalPdf() });
@@ -134,6 +135,24 @@ test.describe('Intelligent Library preview regression', () => {
     await expect(page.getByRole('img', { name: 'Preview of schematic-a.pdf' })).toHaveCount(0);
     await expect(page.getByText('Part / Board No.')).toBeVisible();
     await expect(page.getByTestId('intelligent-library-workspace').getByRole('button', { name: 'Open in Viewer' })).toBeVisible();
+  });
+
+  test('a delayed image response cannot replace a newly selected BIOS preview', async ({ page }) => {
+    await installLibraryApi(page, false, true);
+    await openWorkspace(page);
+
+    await page.getByRole('button', { name: /reference-a\.svg/ }).click();
+    await page.getByRole('button', { name: 'Preview Image' }).click();
+
+    await page.getByRole('button', { name: /firmware-b\.bin/ }).click();
+    await page.getByRole('button', { name: 'Preview BIOS (read-only)' }).click();
+    const biosViewer = page.getByRole('dialog', { name: 'BIOS read-only viewer' });
+    await expect(biosViewer.locator('header')).toContainText('firmware-b.bin');
+    await expect(biosViewer.getByLabel('BIOS hexadecimal data')).toContainText('41 42 43 44');
+
+    await page.waitForTimeout(700);
+    await expect(page.getByRole('dialog', { name: 'Image viewer' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'BIOS read-only viewer' })).toBeVisible();
   });
 
   test('a delayed BIOS response cannot replace a newly selected image preview', async ({ page }) => {
