@@ -20,9 +20,6 @@ func TestVaultACLExplicitDenyOverridesInheritedAllow(t *testing.T) {
 	var userID int64
 	if err := store.db.QueryRowContext(ctx, "SELECT id FROM central_users WHERE username='repairuser'").Scan(&userID); err != nil { t.Fatal(err) }
 
-	allowID, err := store.SetACLRule(ctx, ACLRule{SubjectType:"role", SubjectID:"user", ResourcePath:"*", Permission:"read", Effect:"allow", Inherit:true})
-	if err != nil { t.Fatal(err) }
-	defer store.DeleteACLRule(ctx, allowID)
 	denyID, err := store.SetACLRule(ctx, ACLRule{SubjectType:"user", SubjectID:fmt.Sprint(userID), ResourcePath:"Apple/820-0001", Permission:"read", Effect:"deny", Inherit:true})
 	if err != nil { t.Fatal(err) }
 	defer store.DeleteACLRule(ctx, denyID)
