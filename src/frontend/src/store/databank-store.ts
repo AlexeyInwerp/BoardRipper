@@ -307,7 +307,7 @@ export type ViewMode = 'history' | 'metadata' | 'folders' | 'model' | 'search' |
 /** Entry in the recently-opened history */
 export interface RecentItem {
   fileName: string;
-  fileType: 'board' | 'pdf';
+  fileType: 'board' | 'pdf' | 'bios' | 'image';
   path: string;
   openedAt: number;
   /** Databank file ID (if available) */
