@@ -59,6 +59,62 @@ jobs:
           path: src/frontend/test-results/
           retention-days: 7
 
+  windows-server-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: src/backend/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - name: Build frontend assets
+        run: |
+          cd src/frontend
+          npm ci
+          npm run build
+      - name: Build Windows Server executable
+        shell: pwsh
+        run: |
+          cd src/backend
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -o ../../dist/DTIT-BoardRipper-Server.exe .
+      - name: Windows runtime health smoke test
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $data = Join-Path $env:RUNNER_TEMP "dtit-server-data"
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          $env:DATA_DIR = $data
+          $env:STATIC_DIR = Join-Path $root "src/frontend/dist"
+          $env:PORT = "18780"
+          $env:BIND_HOST = "127.0.0.1"
+          $proc = Start-Process -FilePath (Join-Path $root "dist/DTIT-BoardRipper-Server.exe") -PassThru -WindowStyle Hidden
+          try {
+            $healthy = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:18780/api/health" -TimeoutSec 3
+                if ($response.StatusCode -eq 200) { $healthy = $true; break }
+              } catch {}
+              if ($proc.HasExited) { throw "Windows Server process exited with code $($proc.ExitCode)" }
+            }
+            if (-not $healthy) { throw "Windows Server health endpoint did not become ready" }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
+      - name: Upload Windows Server executable
+        uses: actions/upload-artifact@v5
+        with:
+          name: dtit-boardripper-windows-server
+          path: dist/DTIT-BoardRipper-Server.exe
+          if-no-files-found: error
+
   backend-tests:
     runs-on: ubuntu-24.04
     steps:
