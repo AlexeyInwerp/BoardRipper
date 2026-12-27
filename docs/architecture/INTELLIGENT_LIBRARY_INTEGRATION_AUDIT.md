@@ -126,3 +126,29 @@ The `main.go` listener comment explicitly describes the library endpoints as hav
 The GitHub repositories visible to the current linked account include `digitaltestkolkata/DTIT_BoardRipper` and `digitaltestkolkata/desktop-tutorial`; no authoritative DTIT Central Server / Central Vault repository is visible in that repository list. The canonical ACL implementation must be made available before a safe integration can be implemented.
 
 Required next input: the exact repository name and branch containing the authoritative Central Server authentication/session and ACL middleware (or an accessible repository connection). Once available, compare its server-side identity contract and route guards, then add tests for GET/list, GET/by-name, GET/by-path, POST/upload, and DELETE. No ACL code was invented or changed.
+## L6 frontend integration audit — 2026-12-27
+
+Compared the integration branch frontend tree with `feature/intelligent-library-workspace-v1` at the audited source head.
+
+### Integration branch findings
+
+- The integration branch does not contain `components/IntelligentLibraryWorkspace.tsx`, `components/LibraryAssetViewer.tsx`, or `store/part-workspace.ts`.
+- Existing `panels/LibraryPanel.tsx`, `store/databank-store.ts`, `store/file-actions.ts`, and `store/folder-library.ts` are present and form the current library implementation.
+- The current file action module exposes `openLibraryFileById(fileId, page?)`; preserve this as the canonical open path. The feature workspace calls this function rather than opening a filesystem path directly.
+- Existing local-folder library classification currently models board and PDF assets. BIOS/image support is not demonstrated in the current integration branch's local-folder scanner.
+
+### Source feature capability review
+
+- `IntelligentLibraryWorkspace.tsx` provides a three-pane folder/file/details view, file-type counts, exact part-number search, match-reason labels, and calls `openLibraryFileById` for opening.
+- `part-workspace.ts` normalizes identifiers and matches exact board number, exact model, or delimited filename token. Fuzzy matches are not auto-included.
+- `LibraryAssetViewer.tsx` provides read-only image viewing and BIOS hex inspection with bounded page reads and SHA-256 calculation.
+- The feature component references `bios` and `image` file types, but the current integration branch's frontend model/local folder scanner does not yet establish complete support for those types.
+- The feature UI is not yet shown to provide a unified preview for every BoardView/PDF/BIOS/Image format. Existing BoardView/PDF opening remains through the current file actions; BIOS/image use the separate asset viewer.
+
+### Decision
+
+**L6 frontend integration is NOT COMPLETE.** The workspace files are absent from the integration branch, and the source feature's dependencies are not yet transferred. Do not cherry-pick the full `LibraryPanel.tsx`, `databank-store.ts`, or `file-actions.ts`; they contain shared application behavior and must be integrated by minimal reviewed hunks.
+
+Next safe implementation unit: transfer the pure `part-workspace.ts` module and its focused tests first, then wire the workspace component behind a feature flag or dedicated view after verifying current `DatabankFile` type compatibility. Add BIOS/image type support only after the server registry and Central ACL contract are both enforced. Keep `openLibraryFileById()` as the only library-open entry point and add regression tests for local and server-backed storage.
+
+Acceptance remains blocked on Central ACL source, BIOS/image end-to-end authorization, preview coverage, responsive/keyboard tests, and final integration CI. No frontend production code was copied in this audit.
