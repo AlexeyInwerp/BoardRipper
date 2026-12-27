@@ -78,9 +78,10 @@ test.describe('Intelligent Library preview regression', () => {
     await installLibraryApi(page);
     await openWorkspace(page);
 
+    const failedPreview = page.waitForResponse(response => response.url().endsWith('/api/databank/preview/104') && response.status() === 404);
     await page.getByRole('button', { name: /schematic-a\.pdf/ }).click();
-    await expect(page.getByText('schematic-a.pdf', { exact: true })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Preview of schematic-a.pdf' })).toBeVisible();
+    await failedPreview;
+    await expect(page.locator('.library-workspace-selected-name')).toHaveText('schematic-a.pdf');
     await expect(page.getByRole('img', { name: 'Preview of schematic-a.pdf' })).toHaveCount(0);
     await expect(page.getByText('Part / Board No.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open in Viewer' })).toBeVisible();
