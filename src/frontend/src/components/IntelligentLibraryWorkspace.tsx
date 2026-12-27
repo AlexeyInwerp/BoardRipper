@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDatabank } from '../hooks/useDatabank';
 import { databankStore, type DatabankFile, type FolderNode } from '../store/databank-store';
 import { findExactPartWorkspaceMatches, type PartMatchReason } from '../store/part-workspace';
@@ -55,7 +55,9 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
   });
   const [partQuery, setPartQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
-  const [asset, setAsset] = useState<{ file: File; kind: 'bios' | 'image' } | null>(null);
+  const [asset, setAsset] = useState<{ file: File; kind: 'bios' | 'image'; fileId: number } | null>(null);
+  const previewRequest = useRef(0);
+  const [pdfPreviewFailed, setPdfPreviewFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -79,21 +81,40 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
 
   const selected = selectedFileDetail ?? files.find(file => file.id === selectedFileId) ?? null;
 
-  const selectFile = async (file: DatabankFile) => {
-    databankStore.selectFile(file.id);
+  // A preview belongs to one exact file selection. Invalidate pending reads and
+  // revoke the previous viewer when selection changes so stale content cannot
+  // appear under a different file's metadata.
+  useEffect(() => {
+    previewRequest.current += 1;
+    setAsset(null);
+    setBusy(false);
     setError('');
+    setPdfPreviewFailed(false);
+  }, [selectedFileId]);
+
+  const selectFile = async (file: DatabankFile) => {
+    previewRequest.current += 1;
+    setAsset(null);
+    setBusy(false);
+    setError('');
+    setPdfPreviewFailed(false);
+    databankStore.selectFile(file.id);
     await databankStore.fetchFileDetail(file.id).catch(err => setError(err instanceof Error ? err.message : String(err)));
   };
 
   const previewAsset = async () => {
     if (!selected || (selected.file_type !== 'bios' && selected.file_type !== 'image')) return;
+    const fileId = selected.id;
+    const request = ++previewRequest.current;
     setBusy(true); setError('');
     try {
       const file = await databankStore.fetchFileBuffer(selected);
-      setAsset({ file, kind: selected.file_type });
+      if (previewRequest.current === request) setAsset({ file, kind: selected.file_type, fileId });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally { setBusy(false); }
+      if (previewRequest.current === request) setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (previewRequest.current === request) setBusy(false);
+    }
   };
 
   const openSelected = async () => {
@@ -108,7 +129,7 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
 
   return (
     <div className="library-workspace" data-testid="intelligent-library-workspace">
-      {asset && <LibraryAssetViewer file={asset.file} kind={asset.kind} onClose={() => setAsset(null)} />}
+      {asset && selectedFileId === asset.fileId && <LibraryAssetViewer file={asset.file} kind={asset.kind} onClose={() => setAsset(null)} />}
       <aside className="library-workspace-pane library-workspace-folders" aria-label="Folder Tree">
         <header className="library-workspace-pane-head"><strong>Folder Tree</strong><span>{folderTree ? 'Indexed folders' : 'Library'}</span></header>
         <button type="button" className={`library-workspace-tree-row${folderPath === '' ? ' selected' : ''}`} onClick={() => setFolderPath('')}>▣ All folders</button>
@@ -150,6 +171,12 @@ export function IntelligentLibraryWorkspace({ searchFilter = '' }: Props) {
         {!selected ? <p className="library-workspace-muted">Select a file to inspect its details.</p> : (
           <div className="library-workspace-detail">
             <strong className="library-workspace-selected-name">{selected.filename}</strong>
+            {selected.file_type === 'pdf' && selected.has_preview && !pdfPreviewFailed && (
+              <div className="library-workspace-document-preview" aria-label="Schematic PDF preview">
+                <img src={databankStore.previewUrl(selected) ?? undefined} alt={`Preview of ${selected.filename}`}
+                  loading="lazy" onError={() => setPdfPreviewFailed(true)} />
+              </div>
+            )}
             <dl>
               <dt>Type</dt><dd>{fileKindLabel(selected)}</dd>
               <dt>Part / Board No.</dt><dd>{selected.board_number || '—'}</dd>
