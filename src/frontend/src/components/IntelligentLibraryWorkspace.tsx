@@ -37,14 +37,38 @@ export function IntelligentLibraryWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pdfPreviewFailed, setPdfPreviewFailed] = useState(false);
+  const [assetPreviewUrl, setAssetPreviewUrl] = useState<string | null>(null);
+  const [biosHex, setBiosHex] = useState<string>('');
+  const [assetPreviewStatus, setAssetPreviewStatus] = useState<string>('');
 
   // A preview belongs to the currently selected file only. Clear its failure
   // state immediately when selection changes so a previous broken thumbnail
   // cannot suppress the next file's preview.
   useEffect(() => {
-    setPdfPreviewFailed(false);
-    setError('');
-  }, [selectedFileId]);
+    setPdfPreviewFailed(false); setError(''); setAssetPreviewUrl(null); setBiosHex(''); setAssetPreviewStatus('');
+    if (!selected || (selected.file_type !== 'image' && selected.file_type !== 'bios')) return;
+    let cancelled = false; let objectUrl: string | null = null;
+    setAssetPreviewStatus('Loading secure read-only preview…');
+    void databankStore.fetchFileBuffer(selected).then(async file => {
+      if (cancelled) return;
+      if (selected.file_type === 'image') {
+        const allowed = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/gif']);
+        const mime = file.type.toLowerCase();
+        if (!allowed.has(mime)) throw new Error('Unsupported or unverified image MIME type; preview blocked.');
+        objectUrl = URL.createObjectURL(new Blob([file], { type: mime }));
+        if (!cancelled) { setAssetPreviewUrl(objectUrl); setAssetPreviewStatus(''); }
+      } else {
+        const bytes = new Uint8Array(await file.slice(0, 256).arrayBuffer());
+        const rows: string[] = [];
+        for (let i = 0; i < bytes.length; i += 16) {
+          const hex = Array.from(bytes.slice(i, i + 16), b => b.toString(16).padStart(2, '0')).join(' ');
+          rows.push(i.toString(16).padStart(4, '0') + ': ' + hex);
+        }
+        if (!cancelled) { setBiosHex(rows.join('\n')); setAssetPreviewStatus('Read-only BIOS inspection · ' + file.size.toLocaleString() + ' bytes · first ' + bytes.length + ' bytes'); }
+      }
+    }).catch(err => { if (!cancelled) setAssetPreviewStatus(err instanceof Error ? err.message : String(err)); });
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [selected?.id, selected?.path, selected?.file_type]);
   const matches = useMemo(() => findExactPartWorkspaceMatches(query, files), [query, filesVersion, files]);
   const matched = useMemo(() => new Map(matches.map(x => [x.file.id, x.reason])), [matches]);
   const partGroups = useMemo(() => groupFilesByPartNumber(visibleFiles(files, folderPath)), [files, folderPath]);
@@ -100,6 +124,8 @@ export function IntelligentLibraryWorkspace() {
     <aside aria-label="Preview and Details" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
       <strong>Preview / Details</strong>
       {selected ? <><h3>{selected.filename}</h3>
+        {selected.file_type === 'image' && assetPreviewUrl && <div aria-label="Reference image preview" style={{ margin: '8px 0', maxHeight: 320, overflow: 'auto', border: '1px solid var(--border-color, #777)' }}><img src={assetPreviewUrl} alt={'Preview of ' + selected.filename} style={{ display: 'block', maxWidth: '100%', maxHeight: 300, objectFit: 'contain', margin: '0 auto' }} /></div>}
+        {selected.file_type === 'bios' && biosHex && <div aria-label="BIOS read-only hex preview" style={{ margin: '8px 0', maxHeight: 240, overflow: 'auto' }}><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 11 }}>{biosHex}</pre></div>}
         {selected.file_type === 'pdf' && selected.has_preview && !pdfPreviewFailed && databankStore.previewUrl(selected) && (
           <div aria-label="Schematic PDF preview" style={{ margin: '8px 0', maxHeight: 280, overflow: 'auto', border: '1px solid var(--border-color, #777)' }}>
             <img src={databankStore.previewUrl(selected) ?? undefined} alt={`Preview of ${selected.filename}`}
@@ -113,7 +139,7 @@ export function IntelligentLibraryWorkspace() {
         <dt>Model</dt><dd>{selected.model || '—'}</dd>
         <dt>Path</dt><dd>{selected.path}</dd>
         {selectedFileDetail?.id === selected.id && selectedFileDetail.bindings.length > 0 && <><dt>Linked files</dt><dd>{selectedFileDetail.bindings.length}</dd></>}
-      </dl>{(selected.file_type === 'board' || selected.file_type === 'pdf') ? <button type="button" onClick={() => void open(selected)} disabled={busy}>Open in Viewer</button> : <p role="status">Read-only asset indexed. Secure preview will be enabled after Central ACL-backed preview routing is validated.</p>}</> : <p>Select a file to inspect details.</p>}
+      </dl>{(selected.file_type === 'board' || selected.file_type === 'pdf') ? <button type="button" onClick={() => void open(selected)} disabled={busy}>Open in Viewer</button> : selected.file_type === 'bios' ? <p role="status">BIOS is read-only. Hex inspection only; execution and flashing are not available here.</p> : null}{assetPreviewStatus && <p role="status">{assetPreviewStatus}</p>}</> : <p>Select a file to inspect details.</p>}
       {error && <p role="alert">{error}</p>}
     </aside>
   </section>;
