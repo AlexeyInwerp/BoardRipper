@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -63,6 +64,7 @@ const uncategorizedSubdir = "uncategorized"
 const maxUploadBytes = 512 << 20 // 512 MiB
 
 type FileHandler struct {
+	extensionRegistry func() []databank.FileExtension
 	dataDir    string
 	scanRootFn ScanRootFunc        // returns the active scan root (may differ from dataDir if library_dir is set)
 	extractFn  ExtractMetadataFunc // resolves brand/model so we can pick a subfolder (may be nil → flat incoming/)
@@ -79,6 +81,24 @@ type FileInfo struct {
 
 func NewFileHandler(dataDir string, scanRootFn ScanRootFunc, extractFn ExtractMetadataFunc, indexFn IndexFileFunc) *FileHandler {
 	return &FileHandler{dataDir: dataDir, scanRootFn: scanRootFn, extractFn: extractFn, indexFn: indexFn}
+}
+
+// SetExtensionRegistry supplies the active server-approved extension policy.
+func (h *FileHandler) SetExtensionRegistry(fn func() []databank.FileExtension) { h.extensionRegistry = fn }
+
+func (h *FileHandler) extensionType(name string) string {
+	if h.extensionRegistry != nil { return databank.FileTypeFromRegistry(name, h.extensionRegistry()) }
+	return databank.FileTypeFromExt(name)
+}
+func (h *FileHandler) isSupportedFile(name string) bool { return h.extensionType(name) != "" }
+func (h *FileHandler) extensionReadOnly(name string) bool {
+	if h.extensionRegistry == nil { return strings.EqualFold(filepath.Ext(name), ".pdf") }
+	for _, item := range h.extensionRegistry() {
+		if strings.EqualFold(item.Extension, filepath.Ext(name)) && item.Enabled {
+			return item.ReadOnly || item.FileType == "bios" || item.FileType == "image" || item.FileType == "pdf"
+		}
+	}
+	return false
 }
 
 // SetDedupFunc installs the ingest-time duplicate check. Without it every
@@ -542,7 +562,7 @@ func (h *FileHandler) List(w http.ResponseWriter, r *http.Request) {
 		if entry.IsDir() {
 			continue
 		}
-		if !databank.IsSupportedFile(entry.Name()) {
+		if !h.isSupportedFile(entry.Name()) {
 			continue
 		}
 		info, err := entry.Info()
@@ -573,7 +593,7 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	// (.update-secret, .mcp-secret, .update-counter) and anything that isn't
 	// a supported board/PDF (e.g. *.db). Mirrors the allowlist List()/Upload()
 	// already apply, keeping the data-dir's private state files unreachable.
-	if strings.HasPrefix(safeName, ".") || !databank.IsSupportedFile(safeName) {
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
@@ -629,13 +649,15 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	safeName := filepath.Base(relPath)
 	ext := strings.ToLower(filepath.Ext(safeName))
 
-	// Determine content type
+	// Determine a safe content type from the server-approved extension policy.
 	contentType := "application/octet-stream"
-	if ext == ".pdf" {
-		contentType = "application/pdf"
-	} else if databank.IsBoardFile(safeName) {
-		contentType = "text/plain; charset=utf-8"
+	switch h.extensionType(safeName) {
+	case "pdf": contentType = "application/pdf"
+	case "board": contentType = "text/plain; charset=utf-8"
+	case "image":
+		if detected := mime.TypeByExtension(ext); detected != "" && strings.HasPrefix(detected, "image/") { contentType = detected }
 	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 
 	disposition := "inline"
 	if r.URL.Query().Get("download") == "1" {
@@ -787,8 +809,12 @@ func (h *FileHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	// this endpoint. Reject dotfiles (.update-secret, .mcp-secret,
 	// .update-counter) and non-supported files (e.g. *.db) so the data-dir's
 	// private state files can't be deleted through it.
-	if strings.HasPrefix(safeName, ".") || !databank.IsSupportedFile(safeName) {
+	if strings.HasPrefix(safeName, ".") || !h.isSupportedFile(safeName) {
 		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
+	if h.extensionReadOnly(safeName) {
+		http.Error(w, "File type is read-only", http.StatusForbidden)
 		return
 	}
 	filePath := filepath.Join(h.dataDir, safeName)
