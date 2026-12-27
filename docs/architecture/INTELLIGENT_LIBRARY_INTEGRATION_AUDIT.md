@@ -161,3 +161,27 @@ The pure matching module and focused Vitest suite are now present on the integra
 Next implementation must therefore begin with a board/PDF-only Explorer view using the existing `FolderNode`, `DatabankFile`, `databankStore.fetchFileDetail`, `databankStore.fetchFileBuffer`, and `openLibraryFileById` contracts. Do not add BIOS/image to the current frontend union or local folder scanner until the backend extension registry, storage classification, and authoritative Central ACL enforcement are integrated and tested.
 
 Keep the existing LibraryPanel workflows intact. Integrate the Explorer as an opt-in view first, with tests for folder selection, exact Part Number filtering, match reason, and opening board/PDF by ID.
+
+## Central ACL deep audit — Probe and folder scope — 2026-12-27
+
+A second read-only audit of the source feature branch confirms that its Central authentication package is a separate integration dependency, not present on the current integration branch. The integration branch still has no `src/backend/centralauth` package or Central middleware wiring; therefore none of the following source-branch behavior is active in the integration branch.
+
+### Source-branch findings
+
+- `centralauth.permissionForRequest()` maps `GET/HEAD /api/files` and `/api/files/*` to `vault.read`, `DELETE /api/files/*` to `vault.delete`, and `POST /api/upload` to `vault.upload`.
+- It currently maps `GET /api/files/probe` to an empty permission. The Central middleware is fail-closed for non-Super-Admin users when the mapped permission is empty, so regular users are denied Probe before the handler's own path-scoped `read` ACL check. This is a functional authorization-mapping defect; the intended mapping is `vault.read`.
+- The source `FileHandler.Probe` separately validates supported file extensions, blocks dotfiles, applies `h.allowed(..., "read")`, confines resolution to the scan/data roots, and then reads a bounded sample. That handler-level ACL does not remove the need for the middleware route permission.
+- The source Central middleware upgrades `download=1` requests from `vault.read` to `vault.download`; the file handler then checks the path-scoped `download` ACL. Preserve both layers when porting.
+- Folder endpoints have role-level route permissions (`vault.read`, `vault.manage`, `vault.delete`). The current audit has not yet established complete per-folder source/destination path ACL checks for create, rename/move, and delete. Treat those operations as unverified; do not claim path-scoped folder ACL coverage.
+
+### Required correction and tests before Central ACL can pass
+
+1. Map `GET /api/files/probe` to `vault.read` and retain the handler's path-scoped `read` check.
+2. Add middleware tests proving a regular user with `vault.read` can call Probe, a user without it receives 403, and a user with role permission but no path ACL cannot probe a protected path.
+3. Add folder-operation tests for create, rename/move (both source and destination), and delete against inherited allow, explicit deny, and default-deny cases.
+4. Add authenticated endpoint tests for list, by-name, by-path, upload, download, delete, and symlink/traversal rejection.
+5. Port the Central package and route wiring only as a reviewed dependency set; do not transplant the feature branch's entire `main.go` or bypass existing Central session/licensing enforcement.
+
+### Gate status
+
+**Central ACL remains BLOCKED on the integration branch.** The Probe defect is confirmed in the source branch but is not patched here because the integration branch does not yet contain the authoritative Central middleware/package. Applying a standalone permission-mapping edit without that package would create dead code and false confidence. No production authorization behavior was changed in this audit.
