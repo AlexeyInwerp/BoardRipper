@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDatabank } from '../hooks/useDatabank';
 import type { DatabankFile, FolderNode } from '../store/databank-store';
 import { findExactPartWorkspaceMatches, groupFilesByPartNumber, type PartMatchReason } from '../store/part-workspace';
@@ -35,6 +35,15 @@ export function IntelligentLibraryWorkspace() {
   const [type, setType] = useState<'all' | 'board' | 'pdf'>('all');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pdfPreviewFailed, setPdfPreviewFailed] = useState(false);
+
+  // A preview belongs to the currently selected file only. Clear its failure
+  // state immediately when selection changes so a previous broken thumbnail
+  // cannot suppress the next file's preview.
+  useEffect(() => {
+    setPdfPreviewFailed(false);
+    setError('');
+  }, [selectedFileId]);
   const matches = useMemo(() => findExactPartWorkspaceMatches(query, files), [query, filesVersion, files]);
   const matched = useMemo(() => new Map(matches.map(x => [x.file.id, x.reason])), [matches]);
   const partGroups = useMemo(() => groupFilesByPartNumber(visibleFiles(files, folderPath)), [files, folderPath]);
@@ -76,11 +85,20 @@ export function IntelligentLibraryWorkspace() {
     </section>
     <aside aria-label="Preview and Details" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
       <strong>Preview / Details</strong>
-      {selected ? <><h3>{selected.filename}</h3><dl>
+      {selected ? <><h3>{selected.filename}</h3>
+        {selected.file_type === 'pdf' && selected.has_preview && !pdfPreviewFailed && databankStore.previewUrl(selected) && (
+          <div aria-label="Schematic PDF preview" style={{ margin: '8px 0', maxHeight: 280, overflow: 'auto', border: '1px solid var(--border-color, #777)' }}>
+            <img src={databankStore.previewUrl(selected) ?? undefined} alt={`Preview of ${selected.filename}`}
+              loading="lazy" style={{ display: 'block', maxWidth: '100%', height: 'auto', margin: '0 auto' }}
+              onError={() => setPdfPreviewFailed(true)} />
+          </div>
+        )}
+        <dl>
         <dt>Type</dt><dd>{selected.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'}</dd>
         <dt>Board number</dt><dd>{selected.board_number || '—'}</dd>
         <dt>Model</dt><dd>{selected.model || '—'}</dd>
         <dt>Path</dt><dd>{selected.path}</dd>
+        {selectedFileDetail?.id === selected.id && selectedFileDetail.bindings.length > 0 && <><dt>Linked files</dt><dd>{selectedFileDetail.bindings.length}</dd></>}
       </dl><button type="button" onClick={() => void open(selected)} disabled={busy}>Open in Viewer</button></> : <p>Select a file to inspect details.</p>}
       {error && <p role="alert">{error}</p>}
     </aside>
