@@ -20,6 +20,7 @@ import (
 
 	"boardripper/boarddb"
 	"boardripper/centralauth"
+	"boardripper/centralvault"
 	"boardripper/databank"
 	"boardripper/handlers"
 	"boardripper/librarysync"
@@ -324,6 +325,11 @@ func main() {
 		defer centralStore.Close()
 		centralAuth = centralauth.NewHandler(centralStore, secret, os.Getenv("DTIT_LICENSE_PUBLIC_KEY"))
 		mux.Handle("/api/central/", centralAuth)
+		folderHandler, folderErr := centralvault.NewFolderHandler(scanner.ScanRoot())
+		if folderErr != nil {
+			log.Fatalf("central Vault folder handler: %v", folderErr)
+		}
+		mux.Handle("/api/vault/folders", folderHandler)
 		log.Printf("Central LAN authentication enabled; session lifetime=%s", centralauth.SessionLifetime)
 	}
 
