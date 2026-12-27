@@ -33,7 +33,7 @@ export function IntelligentLibraryWorkspace() {
   const { files, filesVersion, folderTree, selectedFileId, selectedFileDetail } = useDatabank();
   const [folderPath, setFolderPath] = useState('');
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<'all' | 'board' | 'pdf'>('all');
+  const [type, setType] = useState<'all' | 'board' | 'pdf' | 'bios' | 'image'>('all');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pdfPreviewFailed, setPdfPreviewFailed] = useState(false);
@@ -87,11 +87,11 @@ export function IntelligentLibraryWorkspace() {
     <section aria-label="File List" onKeyDown={handleFileListKeyDown} style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
       <strong>File List ({visible.length})</strong>
       <label>Part Number <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Exact Part Number" /></label>
-      <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option></select></label>
+      <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option><option value="bios">BIOS (read-only)</option><option value="image">Reference Image</option></select></label>
       {query.trim() && <p role="status">{matches.length} exact matches; fuzzy matches are excluded.</p>}
       {visible.map(file => <button type="button" key={file.id} onClick={() => databankStore.selectFile(file.id)} onDoubleClick={() => void open(file)} aria-pressed={selectedFileId === file.id} disabled={busy}
         className={`intelligent-library-file${selectedFileId === file.id ? ' selected' : ''}`}>
-        <strong>{file.filename}</strong><small style={{ display: 'block' }}>{file.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'} · {file.path}</small>
+        <strong>{file.filename}</strong><small style={{ display: 'block' }}>{file.file_type === 'board' ? 'BoardView' : file.file_type === 'pdf' ? 'Schematic / PDF' : file.file_type === 'bios' ? 'BIOS · read-only' : 'Reference Image · read-only'} · {file.path}</small>
         {matched.has(file.id) && <small>Matched by {reasonLabel(matched.get(file.id)!)}</small>}
         {groupedFileIds.has(file.id) && <small>Part group: {groupedFileIds.get(file.id)}</small>}
       </button>)}
@@ -108,12 +108,12 @@ export function IntelligentLibraryWorkspace() {
           </div>
         )}
         <dl>
-        <dt>Type</dt><dd>{selected.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'}</dd>
+        <dt>Type</dt><dd>{selected.file_type === 'board' ? 'BoardView' : selected.file_type === 'pdf' ? 'Schematic / PDF' : selected.file_type === 'bios' ? 'BIOS · read-only' : 'Reference Image · read-only'}</dd>
         <dt>Board number</dt><dd>{selected.board_number || '—'}</dd>
         <dt>Model</dt><dd>{selected.model || '—'}</dd>
         <dt>Path</dt><dd>{selected.path}</dd>
         {selectedFileDetail?.id === selected.id && selectedFileDetail.bindings.length > 0 && <><dt>Linked files</dt><dd>{selectedFileDetail.bindings.length}</dd></>}
-      </dl><button type="button" onClick={() => void open(selected)} disabled={busy}>Open in Viewer</button></> : <p>Select a file to inspect details.</p>}
+      </dl>{(selected.file_type === 'board' || selected.file_type === 'pdf') ? <button type="button" onClick={() => void open(selected)} disabled={busy}>Open in Viewer</button> : <p role="status">Read-only asset indexed. Secure preview will be enabled after Central ACL-backed preview routing is validated.</p>}</> : <p>Select a file to inspect details.</p>}
       {error && <p role="alert">{error}</p>}
     </aside>
   </section>;
