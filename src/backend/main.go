@@ -229,6 +229,7 @@ func main() {
 
 	// File API routes (existing)
 	fileHandler := handlers.NewFileHandler(dataDir, scanner.ScanRoot, scanner.ExtractMetadata, scanner.IndexFile)
+	fileHandler.SetExtensionRegistry(scanner.FileExtensions)
 	// Drop-to-library dedup: a byte-identical file anywhere in the library
 	// is reused instead of copied into incoming/.
 	fileHandler.SetDedupFunc(scanner.FindIdenticalFile)
