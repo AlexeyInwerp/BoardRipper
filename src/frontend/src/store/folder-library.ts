@@ -143,7 +143,7 @@ export interface FolderScan {
 export interface ScanProgress {
   /** Directory entries visited so far (files of every kind). */
   scanned: number;
-  /** Board + PDF files kept. */
+  /** BoardView, PDF, BIOS and reference-image files kept. */
   matched: number;
   /** Most recent path, for the progress strip. */
   current: string;
@@ -706,7 +706,7 @@ class FolderLibrary {
         const rel = prefix ? `${prefix}/${child.name}` : child.name;
         if (child.isDirectory) { await walk(child, rel); continue; }
         scanned++;
-        const type = classify(child.name, boardExts);
+        const type = classifyFolderAsset(child.name, boardExts);
         if (type) {
           const file = await getFile(child);
           if (!file) { log.scan.warn(`folder scan: cannot read ${rel}`); continue; }
