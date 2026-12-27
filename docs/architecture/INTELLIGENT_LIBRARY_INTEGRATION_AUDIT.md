@@ -152,3 +152,12 @@ Compared the integration branch frontend tree with `feature/intelligent-library-
 Next safe implementation unit: transfer the pure `part-workspace.ts` module and its focused tests first, then wire the workspace component behind a feature flag or dedicated view after verifying current `DatabankFile` type compatibility. Add BIOS/image type support only after the server registry and Central ACL contract are both enforced. Keep `openLibraryFileById()` as the only library-open entry point and add regression tests for local and server-backed storage.
 
 Acceptance remains blocked on Central ACL source, BIOS/image end-to-end authorization, preview coverage, responsive/keyboard tests, and final integration CI. No frontend production code was copied in this audit.
+## Part Number matching integration validation — 2026-12-27
+
+CI run #150 for commit `21c87baa66aa2e24269509426bed8a32701f4f65` completed successfully: backend-tests, frontend-tests, lint-and-typecheck, and docker-build all passed.
+
+The pure matching module and focused Vitest suite are now present on the integration branch. Compatibility review confirms the current `DatabankFile` contract exposes `board_number` and `model`, which are sufficient for exact metadata matching; its `file_type` is currently restricted to `board | pdf`. The matching helper itself does not require BIOS/image types and does not change file-open behavior.
+
+Next implementation must therefore begin with a board/PDF-only Explorer view using the existing `FolderNode`, `DatabankFile`, `databankStore.fetchFileDetail`, `databankStore.fetchFileBuffer`, and `openLibraryFileById` contracts. Do not add BIOS/image to the current frontend union or local folder scanner until the backend extension registry, storage classification, and authoritative Central ACL enforcement are integrated and tested.
+
+Keep the existing LibraryPanel workflows intact. Integrate the Explorer as an opt-in view first, with tests for folder selection, exact Part Number filtering, match reason, and opening board/PDF by ID.
