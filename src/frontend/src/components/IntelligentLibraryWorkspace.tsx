@@ -3,6 +3,7 @@ import { useDatabank } from '../hooks/useDatabank';
 import type { DatabankFile, FolderNode } from '../store/databank-store';
 import { findExactPartWorkspaceMatches, type PartMatchReason } from '../store/part-workspace';
 import { openLibraryFileById } from '../store/file-actions';
+import { databankStore } from '../store/databank-store';
 
 function FolderTree({ node, selected, onSelect, depth = 0 }: {
   node: FolderNode; selected: string; onSelect: (path: string) => void; depth?: number;
@@ -48,7 +49,7 @@ export function IntelligentLibraryWorkspace() {
   };
 
   return <section data-testid="intelligent-library-workspace" aria-label="Intelligent Library Workspace"
-    style={{ display: 'grid', gridTemplateColumns: 'minmax(170px, 22%) minmax(260px, 1fr) minmax(210px, 28%)', gap: 10, minHeight: 360, height: '100%' }}>
+    className="intelligent-library-workspace">
     <aside aria-label="Folder Tree" style={{ overflow: 'auto', border: '1px solid var(--border-color, #777)', padding: 8 }}>
       <strong>Folder Tree</strong>
       <button type="button" onClick={() => setFolderPath('')} aria-pressed={!folderPath}>All folders</button>
@@ -59,8 +60,8 @@ export function IntelligentLibraryWorkspace() {
       <label>Part Number <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Exact Part Number" /></label>
       <label>Type <select value={type} onChange={e => setType(e.target.value as 'all' | 'board' | 'pdf')}><option value="all">All</option><option value="board">BoardView</option><option value="pdf">Schematic / PDF</option></select></label>
       {query.trim() && <p role="status">{matches.length} exact matches; fuzzy matches are excluded.</p>}
-      {visible.map(file => <button type="button" key={file.id} onClick={() => void open(file)} disabled={busy}
-        style={{ display: 'block', width: '100%', textAlign: 'left', padding: 8, marginTop: 4 }}>
+      {visible.map(file => <button type="button" key={file.id} onClick={() => databankStore.selectFile(file.id)} onDoubleClick={() => void open(file)} aria-pressed={selectedFileId === file.id} disabled={busy}
+        className={`intelligent-library-file${selectedFileId === file.id ? ' selected' : ''}`}>
         <strong>{file.filename}</strong><small style={{ display: 'block' }}>{file.file_type === 'board' ? 'BoardView' : 'Schematic / PDF'} · {file.path}</small>
         {matched.has(file.id) && <small>Matched by {reasonLabel(matched.get(file.id)!)}</small>}
       </button>)}
