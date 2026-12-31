@@ -10,9 +10,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The runner is pinned, not `ubuntu-latest`: in December 2026 the label moved to
+# 26.04, which the Playwright version in the lockfile has no browser for, and
+# the frontend job failed on every push. Raise it together with @playwright/test.
 jobs:
   lint-and-typecheck:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -37,7 +40,7 @@ jobs:
   # `skipped` — so the Docker build and smoke test stopped running entirely and
   # nobody noticed. Independent jobs surface independent breakage.
   frontend-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -59,7 +62,7 @@ jobs:
           retention-days: 7
 
   backend-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v5
@@ -75,7 +78,7 @@ jobs:
   # Gated on backend-tests only (the image embeds the Go binary, so a failing
   # backend makes the build pointless). Deliberately NOT gated on lint.
   docker-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: backend-tests
     steps:
       - uses: actions/checkout@v5
