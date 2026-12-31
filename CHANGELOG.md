@@ -1,6 +1,8 @@
 # BoardRipper changelog
 
-## Unreleased
+## v0.59.0 — 2026-12-31
+
+The desktop apps also get everything from v0.58.1 and v0.58.2 below.
 
 ### Security
 
