@@ -13,6 +13,11 @@
 
 ### Fixed
 
+- **Library: no more long wait at "0 %".** Loading the list of a large library
+  could stand at 0 % for half a minute after the server had been idle, and then
+  count against a wrong total. The first files now show after a few seconds, and
+  the total is right. A scan says how many files it has found while it is still
+  looking through the folders.
 - **Opening a board no longer freezes the page while it is cached.** With 20
   boards in the browser's cache, every newly opened board, however small, froze
   the page for seconds. A large board also froze it once more after opening.

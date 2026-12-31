@@ -837,6 +837,7 @@
   "library.status.showDetails": "Show details",
   "library.status.showFailedTitle": "Show failed PDF files",
   "library.status.summary": "{boards} boards · {pdfs} PDFs{indexed, select, none {} other { · {indexed} indexed}}",
+  "library.status.walking": "Looking for files — {n, plural, one {# found} other {# found}}",
   "library.tab.boards": "Board #",
   "library.tab.folders": "Folders",
   "library.tab.foldersTitle": "Browse folders",

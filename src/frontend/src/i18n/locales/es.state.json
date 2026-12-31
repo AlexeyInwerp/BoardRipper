@@ -5027,6 +5027,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "library.status.walking": {
+    "state": "machine",
+    "src": "a449f55f",
+    "at": "2026-12-31",
+    "by": "manual:claude-opus-5.6"
+  },
   "library.tab.boards": {
     "state": "machine",
     "src": "97fb69a5",

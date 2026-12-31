@@ -269,6 +269,13 @@ export interface SearchResult {
   }[];
 }
 
+/** The order of the file list: manufacturer, board number, file name, compared
+ *  as plain strings — what `GET /api/databank/files` sorts by in SQL. */
+export function compareListing(a: DatabankFile, b: DatabankFile): number {
+  const cmp = (x: string | undefined, y: string | undefined) => { const p = x ?? '', q = y ?? ''; return p < q ? -1 : p > q ? 1 : 0; };
+  return cmp(a.manufacturer, b.manufacturer) || cmp(a.board_number, b.board_number) || cmp(a.filename, b.filename);
+}
+
 export interface ScanStatus {
   running: boolean;
   scanned: number;
@@ -278,6 +285,8 @@ export interface ScanStatus {
   deleted: number;
   errors: number;
   duration_ms: number;
+  /** Files met so far while the scan walks the folders; `total` is still 0 then. */
+  found?: number;
   phase?: string;
   last_file?: string;
   completed_at?: number;
@@ -1300,7 +1309,7 @@ class DatabankStore extends Emitter {
   }
 
   /** Bulk transport: one gzipped GET /api/databank/files returning the whole
-   *  board+pdf list as a JSON array (identical set + order to the stream). No
+   *  board+pdf list as a JSON array, already in the list's order. No
    *  progressive rows, but a single compressed body — smaller/faster than the
    *  stream on slow links, and the auto-fallback when the stream fails. */
   private async _fetchFilesBulk(signature: string | null, startedAt: number): Promise<void> {
@@ -1343,8 +1352,10 @@ class DatabankStore extends Emitter {
     let ttfb = 0;
     let serverSig = signature;
     const batchAll: DatabankFile[] = [];
+    let flushedAt = 0;
     const flushBatch = () => {
       if (batchAll.length === 0) return;
+      flushedAt = performance.now();
       this._appendFiles(batchAll);
       libraryLoadStore.advance(this._files.length, total || this._files.length);
       this._scheduleStreamNotify();
@@ -1395,6 +1406,8 @@ class DatabankStore extends Emitter {
             flushBatch();
           }
         }
+        // A slow disk sends rows long before it fills a batch: show them.
+        if (performance.now() - flushedAt > 250) flushBatch();
       }
       // Drain anything still pending — partial final batch, or backend that
       // omitted the `done` envelope.
@@ -1410,6 +1423,9 @@ class DatabankStore extends Emitter {
     }
 
     libraryLoadStore.setPhase('finalizing', t('library.load.indexing', 'Indexing…'));
+    // The stream comes in disk order so its first rows need no sorting on the
+    // server; the list, its trees and the local cache want this one.
+    this._files.sort(compareListing);
     this._finalizeFiles(serverSig);
     libraryLoadStore.advance(this._files.length, this._files.length);
     libraryLoadStore.finish();

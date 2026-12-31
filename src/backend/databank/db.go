@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -22,6 +23,8 @@ type DB struct {
 	writer *sql.DB // single-connection pool for writes
 	reader *sql.DB // multi-connection pool for reads
 	mu     sync.Mutex // serialises writes at the Go level
+	path   string     // databank.db, for readAhead
+	ahead  atomic.Bool
 }
 
 // Open creates or opens the databank SQLite database at dataDir/databank.db.
@@ -47,7 +50,7 @@ func Open(dataDir string) (*DB, error) {
 	}
 	reader.SetMaxOpenConns(4) // concurrent readers via WAL
 
-	db := &DB{writer: writer, reader: reader}
+	db := &DB{writer: writer, reader: reader, path: dbPath}
 	if err := db.migrate(); err != nil {
 		writer.Close()
 		reader.Close()
@@ -769,20 +772,27 @@ func (db *DB) bumpFilesRevLocked() error {
 // data, different browser) can skip the multi-MB list transfer when it's
 // already current.
 func (db *DB) FilesETag() (string, error) {
-	var total int
+	etag, _, err := db.FilesVersion()
+	return etag, err
+}
+
+// FilesVersion is FilesETag plus the number of files the list holds. Take the
+// count from here, never from the tag's text: its last field became files_rev
+// and the Library announced "0 / 121 (0%)" for 120,241 files (2026-12-31).
+func (db *DB) FilesVersion() (etag string, total int64, err error) {
 	if err := db.reader.QueryRow(
 		`SELECT COUNT(*) FROM files WHERE file_type IN ('board','pdf')`,
 	).Scan(&total); err != nil {
-		return "", err
+		return "", 0, err
 	}
 	var lastScan int64
 	if v, err := db.GetConfig("last_file_scan_at"); err == nil && v != "" {
 		fmt.Sscanf(v, "%d", &lastScan)
 	}
 	if rev := db.filesRev(); rev > 0 {
-		return fmt.Sprintf(`"%d:%d:%d"`, lastScan, total, rev), nil
+		return fmt.Sprintf(`"%d:%d:%d"`, lastScan, total, rev), total, nil
 	}
-	return fmt.Sprintf(`"%d:%d"`, lastScan, total), nil
+	return fmt.Sprintf(`"%d:%d"`, lastScan, total), total, nil
 }
 
 // ResetAll wipes all scan data from the database.
@@ -1031,11 +1041,18 @@ func (db *DB) ListFiles(ctx context.Context, fileType string, manufacturer strin
 // must stay aligned with FilesETag's COUNT so the "total" advisory in the
 // stream's begin envelope doesn't overshoot 100 % when other file types
 // land in the table.
+//
+// Rows come in disk order; the client sorts them when the last one is in. A
+// server-side ORDER BY must read every row before it can send the first: with
+// 120,000 files not in memory that was 31–38 s of an empty list on the NAS,
+// against 2 s to the first rows now (measured 2026-12-31). The unary + keeps
+// SQLite off idx_files_type, which would read the table once per type.
 func (db *DB) ListFilesStreaming(ctx context.Context, fn func(*FileRecord) error) error {
 	const query = `SELECT ` + fileColumns + `
 	               FROM files
-	               WHERE file_type IN ('board','pdf')
-	               ORDER BY manufacturer, board_number, filename`
+	               WHERE +file_type IN ('board','pdf')
+	               ORDER BY id`
+	db.readAhead()
 	rows, err := db.reader.QueryContext(ctx, query)
 	if err != nil {
 		return err
@@ -1054,6 +1071,35 @@ func (db *DB) ListFilesStreaming(ctx context.Context, fn func(*FileRecord) error
 		}
 	}
 	return rows.Err()
+}
+
+// readAheadMax bounds what readAhead pulls into the page cache.
+const readAheadMax = 1 << 30
+
+// readAhead reads the database file once in the background in large blocks, so
+// the 4 KB page reads of a full table scan find it in memory. On a NAS disk
+// the scan alone took 27 s, with this running ahead of it about 11 s. Costs a
+// few dozen milliseconds when the file is cached already. One at a time.
+func (db *DB) readAhead() {
+	if db.path == "" || !db.ahead.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer db.ahead.Store(false)
+		f, err := os.Open(db.path)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		buf := make([]byte, 1<<20)
+		for n := 0; n < readAheadMax; {
+			k, err := f.Read(buf)
+			n += k
+			if err != nil {
+				return
+			}
+		}
+	}()
 }
 
 // ListFilesByIDs returns files for the given ID set. Order is unspecified.

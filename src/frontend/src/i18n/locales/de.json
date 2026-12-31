@@ -837,6 +837,7 @@
   "library.status.showDetails": "Details zeigen",
   "library.status.showFailedTitle": "Fehlgeschlagene PDF-Dateien zeigen",
   "library.status.summary": "{boards} Platinen · {pdfs} PDFs{indexed, select, none {} other { · {indexed} indexiert}}",
+  "library.status.walking": "Dateien werden gesucht — {n, plural, one {# gefunden} other {# gefunden}}",
   "library.tab.boards": "Platinen-Nr.",
   "library.tab.folders": "Ordner",
   "library.tab.foldersTitle": "Ordner durchsuchen",

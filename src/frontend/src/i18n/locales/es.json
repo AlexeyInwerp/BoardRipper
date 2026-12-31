@@ -837,6 +837,7 @@
   "library.status.showDetails": "Mostrar detalles",
   "library.status.showFailedTitle": "Mostrar los PDF con error",
   "library.status.summary": "{boards} placas · {pdfs} PDF{indexed, select, none {} other { · {indexed} indexados}}",
+  "library.status.walking": "Buscando archivos — {n, plural, one {# encontrado} other {# encontrados}}",
   "library.tab.boards": "N.º placa",
   "library.tab.folders": "Carpetas",
   "library.tab.foldersTitle": "Explorar carpetas",

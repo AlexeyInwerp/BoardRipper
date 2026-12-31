@@ -182,6 +182,7 @@
   "library.status.lastScan": "result of the last library scan: files added (+), deleted (-) and updated (~)",
   "library.status.scanning": "status line while the library scan runs; {progress} is \"scanned/total\" or empty, {phase} the scanner's phase name or empty",
   "library.status.summary": "collapsed library status line; {indexed} is the count of text-indexed PDFs, shown only when known",
+  "library.status.walking": "status line while the library scan walks the folders and does not know the total yet",
   "library.tab.boards": "library tab caption: files grouped by board number",
   "library.tab.recent": "library tab caption, one short word: recently opened files",
   "library.tree.idx": "tiny button beside a folder: run the PDF text indexer on it; keep to three or four letters",

@@ -837,6 +837,7 @@
   "library.status.showDetails": "显示详情",
   "library.status.showFailedTitle": "显示失败的 PDF 文件",
   "library.status.summary": "{boards} 块点位图 · {pdfs} 个 PDF{indexed, select, none {} other { · 已索引 {indexed}}}",
+  "library.status.walking": "正在查找文件 — {n, plural, other {已找到 # 个}}",
   "library.tab.boards": "板号",
   "library.tab.folders": "文件夹",
   "library.tab.foldersTitle": "浏览文件夹",

@@ -31,6 +31,7 @@ type ScanStatus struct {
 	Running  bool   `json:"running"`
 	Scanned  int64  `json:"scanned"`
 	Total    int64  `json:"total"`
+	Found    int64  `json:"found,omitempty"` // files met so far while walking the folders, before Total is known
 	Added    int64  `json:"added"`
 	Updated  int64  `json:"updated"`
 	Deleted  int64  `json:"deleted"`
@@ -490,6 +491,12 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 			size:    info.Size(),
 			modTime: info.ModTime().Unix(),
 		})
+		// The walk took 51–94 s for 120,000 files on the NAS with nothing to
+		// show for it; say how far it is.
+		s.mu.Lock()
+		s.status.Found = int64(len(diskFiles))
+		s.status.LastFile = relPath
+		s.mu.Unlock()
 		return nil
 	})
 	if err != nil {
@@ -519,6 +526,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 
 	s.mu.Lock()
 	s.status.Total = total
+	s.status.Found = 0
 	s.status.Phase = "Comparing with database"
 	s.mu.Unlock()
 

@@ -446,7 +446,7 @@ function IndexingStatusCard() {
         {running && (
           <>
             <DetailRow label={t('settings.librarySync.row.phase', 'phase')} value={scanStatus.phase || '—'} />
-            <DetailRow label={t('settings.librarySync.row.files', 'files')} value={`${fmtNum(scanStatus.scanned)} / ${fmtNum(scanStatus.total)}`} />
+            <DetailRow label={t('settings.librarySync.row.files', 'files')} value={scanStatus.found && !scanStatus.total ? fmtNum(scanStatus.found) : `${fmtNum(scanStatus.scanned)} / ${fmtNum(scanStatus.total)}`} />
             <DetailRow label={t('settings.librarySync.row.added', 'added')} value={fmtNum(scanStatus.added)} />
             <DetailRow label={t('settings.librarySync.row.updated', 'updated')} value={fmtNum(scanStatus.updated)} />
             <DetailRow label={t('settings.librarySync.row.errors', 'errors')} value={fmtNum(scanStatus.errors)} />

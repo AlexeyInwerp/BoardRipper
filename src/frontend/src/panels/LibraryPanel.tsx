@@ -911,7 +911,10 @@ export function LibraryPanel() {
     || showLoadStrip
     || isIncomplete;
   const statusExpanded = opPending || statusOpen;
-  const summaryText = scanning
+  const summaryText = scanning && scanStatus?.found && !scanStatus.total
+    // i18n: status line while the library scan walks the folders and does not know the total yet
+    ? t('library.status.walking', 'Looking for files — {n, plural, one {# found} other {# found}}', { n: scanStatus.found })
+    : scanning
     // i18n: status line while the library scan runs; {progress} is "scanned/total" or empty, {phase} the scanner's phase name or empty
     ? t('library.status.scanning', 'Indexing {progress}{phase, select, none {…} other { — {phase}}}', {
         progress: scanStatus && scanStatus.total > 0 ? `${scanStatus.scanned}/${scanStatus.total}` : '',

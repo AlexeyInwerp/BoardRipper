@@ -837,6 +837,7 @@
   "library.status.showDetails": "Показать подробности",
   "library.status.showFailedTitle": "Показать PDF с ошибками",
   "library.status.summary": "{boards} плат · {pdfs} PDF{indexed, select, none {} other { · {indexed} проиндексировано}}",
+  "library.status.walking": "Поиск файлов — {n, plural, one {найден #} few {найдено #} many {найдено #} other {найдено #}}",
   "library.tab.boards": "№ платы",
   "library.tab.folders": "Папки",
   "library.tab.foldersTitle": "Просмотр папок",

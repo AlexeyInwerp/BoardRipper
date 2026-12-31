@@ -196,11 +196,14 @@ func (h *DatabankHandler) ListFiles(w http.ResponseWriter, r *http.Request) {
 // Then one  : {"type":"file", ...FileRecord}
 // Final line: {"type":"done","count":<actual>}
 //
+// Files come in no useful order (see ListFilesStreaming); the client sorts.
+// `total` only feeds the progress bar — the client trusts the actual stream.
+//
 // Flushes every flushEveryN rows so the client renders progressively instead
 // of waiting for the whole multi-MB body. ETag-aware: matches the bulk endpoint
 // so a 304 still short-circuits this path.
 func (h *DatabankHandler) ListFilesStream(w http.ResponseWriter, r *http.Request) {
-	etag, _ := h.db.FilesETag()
+	etag, total, _ := h.db.FilesVersion()
 	if etag != "" {
 		if match := r.Header.Get("If-None-Match"); match != "" && match == etag {
 			w.Header().Set("ETag", etag)
@@ -209,18 +212,6 @@ func (h *DatabankHandler) ListFilesStream(w http.ResponseWriter, r *http.Request
 		}
 		w.Header().Set("ETag", etag)
 		w.Header().Set("Cache-Control", "no-cache")
-	}
-
-	// Derive the "total" hint from the ETag body (shape `last_scan:count`);
-	// purely advisory — the client trusts the actual stream. Saves a second
-	// COUNT(*) round-trip just to populate the progress bar.
-	var total int64
-	if sigBody := strings.Trim(etag, "\""); sigBody != "" {
-		if idx := strings.LastIndex(sigBody, ":"); idx >= 0 {
-			if n, err := strconv.ParseInt(sigBody[idx+1:], 10, 64); err == nil {
-				total = n
-			}
-		}
 	}
 
 	w.Header().Set("Content-Type", "application/x-ndjson")
