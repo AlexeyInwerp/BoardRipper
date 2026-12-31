@@ -1575,13 +1575,18 @@ class DatabankStore extends Emitter {
     await this._folderTreeInflight;
   }
 
-  /** Fetch a single file's detail including its bindings */
+  /** Fetch a single file's detail including its bindings. The detail pane
+   *  shows the *selected* file, so an answer for any other file is returned
+   *  and not shown: answers arrive in any order, and the open paths ask about
+   *  files nobody selected (a board's bindings while its PDF is the one
+   *  opened) — both used to put another file's details under the selection. */
   async fetchFileDetail(id: number): Promise<FileDetail | null> {
     const data = await this.apiFetch<FileDetail>(`/api/databank/files/${id}`);
-    if (data) {
-      this._selectedFileDetail = data;
-      this.notify();
-    }
+    if (this._selectedFileId !== id) return data;
+    if (data) this._selectedFileDetail = data;
+    // No answer: better no details than the previously selected file's.
+    else if (this._selectedFileDetail?.id !== id) this._selectedFileDetail = null;
+    this.notify();
     return data;
   }
 
@@ -2439,10 +2444,13 @@ class DatabankStore extends Emitter {
     this.notify();
   }
 
+  /** Select a file and load its details. The previous file's details stay up
+   *  until the answer is in, so the pane does not blink out between clicks. */
   selectFile(id: number | null) {
     this._selectedFileId = id;
     if (id === null) this._selectedFileDetail = null;
     this.notify();
+    if (id !== null) void this.fetchFileDetail(id);
   }
 
   /** Fetch a file's ArrayBuffer from the backend for opening in the viewer.

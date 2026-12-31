@@ -40,7 +40,7 @@ test('bind picker renders at most 200 candidates, filter narrows, Show all expan
     return !!s && s.files.length >= 3001;
   }, null, { timeout: 15000 });
 
-  await page.evaluate(() => (window as unknown as { __databankStore: { fetchFileDetail(id: number): Promise<unknown> } }).__databankStore.fetchFileDetail(1));
+  await page.evaluate(() => (window as unknown as { __databankStore: { selectFile(id: number): void } }).__databankStore.selectFile(1));
   const plus = page.locator('.library-detail-bind-btn');
   await expect(plus).toBeVisible({ timeout: 10000 });
   await plus.click();

@@ -730,12 +730,10 @@ export function LibraryPanel() {
    *  views' handleSelectFile). */
   const handleSelectResult = useCallback((fileId: number) => {
     databankStore.selectFile(fileId);
-    databankStore.fetchFileDetail(fileId);
   }, []);
 
   const handleSelectFile = useCallback((file: DatabankFile) => {
     databankStore.selectFile(file.id);
-    databankStore.fetchFileDetail(file.id);
   }, []);
 
   /** Open a donor PDF (double-click / Enter). Synthesizes a DatabankFile when

@@ -1,5 +1,14 @@
 # BoardRipper changelog
 
+## Unreleased
+
+### Fixed
+
+- **Library: the details belong to the selected file.** Clicking two files
+  quickly could leave the first one's details under the second, and opening a
+  schematic could show its board's details instead. A file whose details cannot
+  be read now shows none.
+
 ## v0.58.2 — 2026-12-26
 
 ### Fixed
