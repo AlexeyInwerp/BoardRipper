@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- **Opening a board no longer freezes the page while it is cached.** With 20
+  boards in the browser's cache, every newly opened board, however small, froze
+  the page for seconds. A large board also froze it once more after opening.
 - **Library: the details belong to the selected file.** Clicking two files
   quickly could leave the first one's details under the second, and opening a
   schematic could show its board's details instead. A file whose details cannot

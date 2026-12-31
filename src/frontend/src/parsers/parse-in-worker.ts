@@ -12,12 +12,25 @@ import { getFzKey, fzKeyStore } from '../store/fz-key-store';
 import { isOfflineBuild } from '../store/build-mode';
 import { log } from '../store/log-store';
 import type { BoardData } from './types';
-import type { ParseWorkerRequest, ParseWorkerResponse, ParseWorkerLogMsg } from './parse-worker';
+import { boardCache } from '../store/board-cache';
+import type { BoardCacheIdentity, ParseWorkerCacheMsg, ParseWorkerRequest, ParseWorkerResponse, ParseWorkerLogMsg } from './parse-worker';
 
 let worker: Worker | null = null;
 let workerBroken = false;
 let nextId = 1;
-const pending = new Map<number, { resolve: (b: BoardData) => void; reject: (e: unknown) => void }>();
+const pending = new Map<number, { resolve: (b: BoardData) => void; reject: (e: unknown) => void; fileName: string; cacheAs?: BoardCacheIdentity }>();
+
+/** Boards the worker is still writing to the cache, kept in case it cannot. */
+const uncached = new Map<number, { board: BoardData; fileName: string; cacheAs: BoardCacheIdentity }>();
+
+/** Cache a board from the page: only where no worker could. Runs in the
+ *  background — a failed write must not fail a load that already worked. */
+function cacheFromPage(board: BoardData, fileName: string, cacheAs: BoardCacheIdentity): void {
+  const t0 = performance.now();
+  void boardCache.put(fileName, cacheAs.size, cacheAs.lastModified, board)
+    .then(ok => { if (ok) log.perf.log(`cache put: ${(performance.now() - t0).toFixed(0)}ms (page)`); })
+    .catch(e => log.cache.error(`Cache write failed for ${fileName}:`, String(e)));
+}
 
 /** Forwarded worker log entries re-enter the main log store under their
  *  original scope so Debug-panel filtering keeps working. */
@@ -45,12 +58,19 @@ async function loadInlineWorker(): Promise<(new () => Worker) | null> {
 }
 
 function wireWorker(w: Worker): Worker {
-  w.onmessage = (ev: MessageEvent<ParseWorkerResponse | ParseWorkerLogMsg>) => {
+  w.onmessage = (ev: MessageEvent<ParseWorkerResponse | ParseWorkerLogMsg | ParseWorkerCacheMsg>) => {
     if ('log' in ev.data) { relayLog(ev.data.log); return; }
+    if ('cacheId' in ev.data) {
+      const u = uncached.get(ev.data.cacheId);
+      uncached.delete(ev.data.cacheId);
+      if (u && !ev.data.reached) cacheFromPage(u.board, u.fileName, u.cacheAs);
+      return;
+    }
     const resp = ev.data;
     const p = pending.get(resp.id);
     if (!p) return;
     pending.delete(resp.id);
+    if (resp.ok && p.cacheAs) uncached.set(resp.id, { board: resp.board as BoardData, fileName: p.fileName, cacheAs: p.cacheAs });
     if (resp.ok) p.resolve(resp.board as BoardData);
     else if (resp.fzReason) p.reject(new FZKeyError(resp.fzReason));
     else p.reject(Object.assign(new Error(resp.message), { name: resp.errName }));
@@ -59,6 +79,7 @@ function wireWorker(w: Worker): Worker {
     log.parser.error('Parse worker crashed — falling back to inline parsing:', e.message ?? String(e));
     for (const p of pending.values()) p.reject(Object.assign(new Error('parse worker crashed'), { name: 'WorkerCrash' }));
     pending.clear();
+    uncached.clear();
     worker?.terminate();
     worker = null;
     workerBroken = true;
@@ -88,7 +109,16 @@ export function isWorkerTransportError(e: unknown): boolean {
   return e instanceof Error && (e.name === 'DataCloneError' || e.name === 'WorkerCrash');
 }
 
-export async function parseBoardFileInWorker(buffer: ArrayBuffer, fileName: string): Promise<BoardData> {
+/** Parse on the page: no worker, or it failed on this file. */
+export async function parseBoardFileInline(buffer: ArrayBuffer, fileName: string, cacheAs?: BoardCacheIdentity): Promise<BoardData> {
+  const board = await parseBoardFile(buffer, fileName);
+  if (cacheAs) cacheFromPage(board, fileName, cacheAs);
+  return board;
+}
+
+/** Parse off the page and, with `cacheAs`, store the result in the board cache
+ *  (in the background, by the worker). Callers never write the cache themselves. */
+export async function parseBoardFileInWorker(buffer: ArrayBuffer, fileName: string, cacheAs?: BoardCacheIdentity): Promise<BoardData> {
   if (isOfflineBuild() && !worker && !workerBroken) {
     const Ctor = await loadInlineWorker();
     if (Ctor) {
@@ -98,11 +128,11 @@ export async function parseBoardFileInWorker(buffer: ArrayBuffer, fileName: stri
     }
   }
   const w = ensureWorker();
-  if (!w) return parseBoardFile(buffer, fileName);
+  if (!w) return parseBoardFileInline(buffer, fileName, cacheAs);
   const id = nextId++;
-  const req: ParseWorkerRequest = { id, buffer, fileName, fzKey: getFzKey(), caeKey: fzKeyStore.caeKey };
+  const req: ParseWorkerRequest = { id, buffer, fileName, fzKey: getFzKey(), caeKey: fzKeyStore.caeKey, cacheAs: cacheAs && { size: cacheAs.size, lastModified: cacheAs.lastModified } };
   const board = await new Promise<BoardData>((resolve, reject) => {
-    pending.set(id, { resolve, reject });
+    pending.set(id, { resolve, reject, fileName, cacheAs });
     try {
       w.postMessage(req, [buffer]); // transfer — buffer is detached from here
     } catch (e) {

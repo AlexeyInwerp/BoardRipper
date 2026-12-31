@@ -1,4 +1,5 @@
 import type { BoardData, BoardRevision, BomAlternateCluster, DiodeReferenceChannel, GhostComponent, Net, Pad, Point, SilkscreenPath, Trace, Via } from '../parsers';
+import { putBounded, STAMPS_KEY } from './idb-lru';
 
 const DB_NAME = 'boardripper-cache';
 // DB_VERSION is ONLY bumped for schema changes (new/removed object stores,
@@ -487,8 +488,8 @@ class BoardCache {
       const count = (storeName: string): Promise<number> =>
         new Promise((resolve, reject) => {
           const tx = db.transaction(storeName, 'readonly');
-          const req = tx.objectStore(storeName).count();
-          req.onsuccess = () => resolve(req.result);
+          const req = tx.objectStore(storeName).getAllKeys();
+          req.onsuccess = () => resolve(req.result.filter(k => k !== STAMPS_KEY).length);
           req.onerror = () => reject(req.error);
         });
       const [boards, pdfTexts] = await Promise.all([
@@ -501,61 +502,24 @@ class BoardCache {
     }
   }
 
-  /** Evict oldest entries from an object store when count exceeds max.
-   *  Uses count() first to avoid deserializing all entries when under limit.
-   *  Entries must have a `timestamp` (number) and `key` (string) field. */
-  private async evictOldest(storeName: string, max: number): Promise<void> {
-    try {
-      const db = await this.openDB();
-      // Quick count check — avoids getAll() in the common case
-      const count: number = await new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readonly');
-        const req = tx.objectStore(storeName).count();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      if (count <= max) return;
-      // Only now fetch all entries to find oldest by timestamp
-      const all: { key: string; timestamp: number }[] = await new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readonly');
-        const req = tx.objectStore(storeName).getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      all.sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-      const toDelete = all.slice(0, all.length - max);
-      const tx = db.transaction(storeName, 'readwrite');
-      const store = tx.objectStore(storeName);
-      for (const entry of toDelete) store.delete(entry.key);
-    } catch { /* non-critical */ }
-  }
-
-  async put(fileName: string, fileSize: number, lastModified: number, board: BoardData): Promise<void> {
-    try {
-      const db = await this.openDB();
-      const key = makeCacheKey(fileName, fileSize, lastModified);
-      const entry: CachedBoard = {
-        key,
-        fileName,
-        fileSize,
-        lastModified,
-        timestamp: Date.now(),
-        parserVersion: PARSER_VERSION,
-        data: serialize(board),
-      };
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(BOARD_STORE, 'readwrite');
-        const store = tx.objectStore(BOARD_STORE);
-        const req = store.put(entry);
-        req.onsuccess = () => {
-          this.evictOldest(BOARD_STORE, MAX_BOARD_ENTRIES);
-          resolve();
-        };
-        req.onerror = () => reject(req.error);
-      });
-    } catch {
-      // Cache failure is non-critical
-    }
+  /** Store a parsed board. Cloning a big board takes over a second (1.5 s for
+   *  the 22-layer Legion TVW), so the parse worker calls this, not the page —
+   *  see parse-worker.ts. Resolves false when IndexedDB cannot be opened from
+   *  here, rejects when the write itself fails. */
+  async put(fileName: string, fileSize: number, lastModified: number, board: BoardData): Promise<boolean> {
+    let db: IDBDatabase;
+    try { db = await this.openDB(); } catch { return false; }
+    const entry: CachedBoard = {
+      key: makeCacheKey(fileName, fileSize, lastModified),
+      fileName,
+      fileSize,
+      lastModified,
+      timestamp: Date.now(),
+      parserVersion: PARSER_VERSION,
+      data: serialize(board),
+    };
+    await putBounded(db, BOARD_STORE, entry, { entries: MAX_BOARD_ENTRIES });
+    return true;
   }
 
   // ── PDF text cache ─────────────────────────────────────────────────
@@ -596,15 +560,7 @@ class BoardCache {
       }
       const db = await this.openDB();
       const key = makeCacheKey(fileName, fileSize, lastModified);
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(PDF_TEXT_STORE, 'readwrite');
-        const req = tx.objectStore(PDF_TEXT_STORE).put({ key, pagesJson, timestamp: Date.now() });
-        req.onsuccess = () => {
-          this.evictOldest(PDF_TEXT_STORE, MAX_PDF_TEXT_ENTRIES);
-          resolve();
-        };
-        req.onerror = () => reject(req.error);
-      });
+      await putBounded(db, PDF_TEXT_STORE, { key, pagesJson, timestamp: Date.now() } as { key: string }, { entries: MAX_PDF_TEXT_ENTRIES });
     } catch { /* non-critical */ }
   }
 
@@ -633,41 +589,11 @@ class BoardCache {
     try {
       const db = await this.openDB();
       const key = `${fileName}:${fileSize}:${lastModified}`;
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(PDF_BYTES_STORE, 'readwrite');
-        const req = tx.objectStore(PDF_BYTES_STORE).put({ key, bytes, size: bytes.byteLength, timestamp: Date.now() });
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
-      await this.evictPdfBytes();
+      await putBounded(db, PDF_BYTES_STORE, { key, bytes, size: bytes.byteLength, timestamp: Date.now() } as { key: string },
+        { entries: MAX_PDF_BYTES_ENTRIES, bytes: MAX_PDF_BYTES_TOTAL });
     } catch {
       // Storage full / blocked — the PDF still opens, it just won't survive a reload.
     }
-  }
-
-  private async evictPdfBytes(): Promise<void> {
-    const db = await this.openDB();
-    const all: { key: string; size: number; timestamp: number }[] = await new Promise((resolve, reject) => {
-      const tx = db.transaction(PDF_BYTES_STORE, 'readonly');
-      const req = tx.objectStore(PDF_BYTES_STORE).getAll();
-      // getAll() would also pull the bytes; a keyed cursor is cheaper but this
-      // store never holds more than a handful of entries.
-      req.onsuccess = () => resolve(req.result.map((r: { key: string; size?: number; bytes?: ArrayBuffer; timestamp?: number }) =>
-        ({ key: r.key, size: r.size ?? r.bytes?.byteLength ?? 0, timestamp: r.timestamp ?? 0 })));
-      req.onerror = () => reject(req.error);
-    });
-    all.sort((a, b) => a.timestamp - b.timestamp);
-    let total = all.reduce((n, e) => n + e.size, 0);
-    const doomed: string[] = [];
-    while (all.length > 0 && (all.length > MAX_PDF_BYTES_ENTRIES || total > MAX_PDF_BYTES_TOTAL)) {
-      const e = all.shift()!;
-      doomed.push(e.key);
-      total -= e.size;
-    }
-    if (doomed.length === 0) return;
-    const tx = db.transaction(PDF_BYTES_STORE, 'readwrite');
-    const store = tx.objectStore(PDF_BYTES_STORE);
-    for (const k of doomed) store.delete(k);
   }
 }
 

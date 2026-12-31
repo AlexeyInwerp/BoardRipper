@@ -1,10 +1,10 @@
 import type { BoardData, BoardRevision, Part, Pin } from '../parsers';
 import { Emitter } from './emitter';
 import { boardCache } from './board-cache';
-import { parseBoardFile, getFormat, getFileExtension } from '../parsers';
+import { getFormat, getFileExtension } from '../parsers';
 import { bundleAscFiles, identifyAscSection } from '../parsers/bdv-asc-parser';
 import { ASC_SECTIONS, ascSectionFromName } from '../parsers/asc-siblings';
-import { parseBoardFileInWorker, isWorkerTransportError } from '../parsers/parse-in-worker';
+import { parseBoardFileInWorker, parseBoardFileInline, isWorkerTransportError } from '../parsers/parse-in-worker';
 import { FZKeyError } from '../parsers/fz-parser';
 import { fzKeyStore } from './fz-key-store';
 import { computeBBox, generateSyntheticOutline, detectGhostComponents, computeAdjacentNets, buildNets, flagMechanicalParts } from '../parsers/types';
@@ -1247,7 +1247,7 @@ class BoardStore extends Emitter {
         loadProgressStore.setPhase(t('load.phase.parsing', 'Parsing'), t('load.phase.parsingDetail', '{format} format', { format: file.name.split('.').pop()?.toUpperCase() ?? '' }));
         let board;
         try {
-          board = await parseBoardFileInWorker(buffer, file.name);
+          board = await parseBoardFileInWorker(buffer, file.name, file);
         } catch (e) {
           // Encrypted FZ files need a user-supplied key. Both "missing" and
           // "invalid" reasons open the dialog so the user can fetch/paste/replace.
@@ -1260,10 +1260,10 @@ class BoardStore extends Emitter {
             if (e.reason === 'invalid') fzKeyStore.clearKey(kind);
             const ok = await fzKeyStore.ensureFzKey(kind);
             if (!ok) throw e;
-            board = await parseBoardFileInWorker(await file.arrayBuffer(), file.name);
+            board = await parseBoardFileInWorker(await file.arrayBuffer(), file.name, file);
           } else if (isWorkerTransportError(e)) {
             log.parser.warn(`Worker parse failed for ${file.name} — retrying inline`);
-            board = await parseBoardFile(await file.arrayBuffer(), file.name);
+            board = await parseBoardFileInline(await file.arrayBuffer(), file.name, file);
           } else {
             throw e;
           }
@@ -1317,15 +1317,6 @@ class BoardStore extends Emitter {
           tab.showTop = true;
           tab.showBottom = true;
         }
-
-        // Cache write runs in the background — the renderer handoff below must
-        // not wait on IndexedDB serialization (hundreds of ms on big boards),
-        // and a failed write must not fail the load (the board is already good).
-        loadProgressStore.pushLog('Cache write scheduled (background)');
-        const tCache = performance.now();
-        void boardCache.put(file.name, file.size, file.lastModified, board)
-          .then(() => log.perf.log(`cache put: ${(performance.now() - tCache).toFixed(0)}ms (background)`))
-          .catch(e => log.cache.error(`Cache write failed for ${file.name}:`, e));
 
         if (board.parserNotes) {
           for (const note of board.parserNotes) this.addToast(note, 'info');
@@ -2161,7 +2152,7 @@ class BoardStore extends Emitter {
       log.parser.log(`Re-parsing ${file.name}…`);
       const t0 = performance.now();
       const buffer = await file.arrayBuffer();
-      const board = await parseBoardFileInWorker(buffer, file.name);
+      const board = await parseBoardFileInWorker(buffer, file.name, file);
       log.parser.log(`Re-parsed in ${(performance.now() - t0).toFixed(0)}ms`);
       tab.board = board;
       tab.unedited = undefined;
@@ -2170,7 +2161,6 @@ class BoardStore extends Emitter {
       tab.selection = emptySelection;
       tab.searchSelectionActive = false;
       tab.searchQuery = '';
-      await boardCache.put(file.name, file.size, file.lastModified, board);
       this.notify();
       return true;
     } catch (err) {
@@ -2193,7 +2183,7 @@ class BoardStore extends Emitter {
       if (!file) { skipped++; continue; }
       try {
         const buffer = await file.arrayBuffer();
-        const board = await parseBoardFileInWorker(buffer, file.name);
+        const board = await parseBoardFileInWorker(buffer, file.name, file);
         tab.board = board;
         tab.unedited = undefined;
         invalidateDerivedBoard(tab);
@@ -2201,7 +2191,6 @@ class BoardStore extends Emitter {
         tab.selection = emptySelection;
         tab.searchSelectionActive = false;
         tab.searchQuery = '';
-        await boardCache.put(file.name, file.size, file.lastModified, board);
         reparsed++;
       } catch (err) {
         log.parser.error(`Re-parse failed for ${tab.fileName}:`, err);
