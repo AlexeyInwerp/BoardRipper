@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Security
+
+- **Private files of the server can no longer be downloaded.** The address that
+  serves library files also answered for the data folder's own files: the AI
+  assistant's API keys, the library sync password and the MCP and update
+  secrets. No login was needed, only access to the port. It now serves boards
+  and PDFs and nothing else. If others could reach your BoardRipper port,
+  replace the API keys and the sync password after updating.
+
 ### Fixed
 
 - **Library: the details belong to the selected file.** Clicking two files

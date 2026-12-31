@@ -623,8 +623,29 @@ func (h *FileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	serveFileEager(w, r, filePath, "text/plain; charset=utf-8")
 }
 
-// GetByPath serves files from subdirectories within dataDir.
-// The path is taken from the full URL after /api/files/path/.
+// isLibraryFilePath reports whether relPath names something the library itself
+// would list: a supported board or PDF, with no hidden folder or file on the
+// way. The path endpoints fall back to the data dir, which also holds the
+// install's private state (assistant.json with the API keys, databank.db with
+// the sync password, .mcp-secret, .update-secret), and they take no login —
+// so anything else is answered as not found.
+func isLibraryFilePath(relPath string) bool {
+	return !hasHiddenSegment(relPath) && databank.IsSupportedFile(relPath)
+}
+
+// hasHiddenSegment reports a path component that starts with a dot. Both
+// separators count: on Windows filepath.Clean hands back backslashes.
+func hasHiddenSegment(relPath string) bool {
+	for _, seg := range strings.FieldsFunc(relPath, func(r rune) bool { return r == '/' || r == '\\' }) {
+		if seg != "." && strings.HasPrefix(seg, ".") {
+			return true
+		}
+	}
+	return false
+}
+
+// GetByPath serves the library's boards and PDFs by their path under the scan
+// root (or the data dir). The path is taken from the URL after /api/files/path/.
 func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	// Extract the path portion after /api/files/path/
 	relPath := r.PathValue("path")
@@ -637,6 +658,10 @@ func (h *FileHandler) GetByPath(w http.ResponseWriter, r *http.Request) {
 	relPath = filepath.Clean(relPath)
 	if strings.Contains(relPath, "..") {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+	if !isLibraryFilePath(relPath) {
+		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
 
@@ -728,6 +753,12 @@ func (h *FileHandler) Probe(w http.ResponseWriter, r *http.Request) {
 	relPath = filepath.Clean(relPath)
 	if strings.Contains(relPath, "..") {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+	// Same rule as GetByPath, so the probe cannot be used to ask what private
+	// files exist. It takes a library file; a folder has nothing to probe.
+	if !isLibraryFilePath(relPath) {
+		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
 

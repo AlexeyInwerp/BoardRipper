@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -234,6 +235,68 @@ func TestGetByPath_DownloadQueryFlipsToAttachment(t *testing.T) {
 	want := `attachment; filename="a.brd"`
 	if got != want {
 		t.Errorf("Content-Disposition: got %q, want %q", got, want)
+	}
+}
+
+// The path endpoints take no login and fall back to the data dir, which holds
+// the install's keys and passwords next to nothing the library would list.
+func TestPathEndpoints_ServeOnlyLibraryFiles(t *testing.T) {
+	dataDir, lib := t.TempDir(), t.TempDir()
+	h := NewFileHandler(dataDir, func() string { return lib }, nil, nil)
+	write := func(root, rel string) {
+		t.Helper()
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("content"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := func(rel string) int {
+		req := httptest.NewRequest("GET", "/api/files/path/x", nil)
+		req.SetPathValue("path", rel)
+		w := httptest.NewRecorder()
+		h.GetByPath(w, req)
+		return w.Code
+	}
+	probe := func(rel string) int {
+		req := httptest.NewRequest("GET", "/api/files/probe?path="+url.QueryEscape(rel), nil)
+		w := httptest.NewRecorder()
+		h.Probe(w, req)
+		return w.Code
+	}
+
+	for _, rel := range []string{
+		"assistant.json", ".mcp-secret", ".update-secret", "mcp-pairings.json",
+		"databank.db", "databank.db-wal", "pdfindex.db", "worklists/a.json",
+		"backups/donors.json", ".previews/1.pdf", ".hidden.brd", "sub/.unpack-1/a.brd",
+	} {
+		write(dataDir, rel)
+		write(lib, rel)
+		for _, asked := range []string{rel, "./" + rel, "sub//../" + rel} {
+			if got := get(asked); got == http.StatusOK {
+				t.Errorf("GetByPath(%q) served a private file", asked)
+			}
+			if got := probe(asked); got == http.StatusOK {
+				t.Errorf("Probe(%q) answered for a private file", asked)
+			}
+		}
+	}
+
+	// What the library lists is still served, from either root.
+	write(lib, "Apple/A2338 (v1.2)/820-02020.BRD")
+	write(lib, "Apple/schematic.pdf")
+	write(dataDir, "incoming/uncategorized/board.kicad_pcb")
+	for _, rel := range []string{
+		"Apple/A2338 (v1.2)/820-02020.BRD", "Apple/schematic.pdf", "incoming/uncategorized/board.kicad_pcb",
+	} {
+		if got := get(rel); got != http.StatusOK {
+			t.Errorf("GetByPath(%q) = %d, want 200", rel, got)
+		}
+		if got := probe(rel); got != http.StatusOK {
+			t.Errorf("Probe(%q) = %d, want 200", rel, got)
+		}
 	}
 }
 
